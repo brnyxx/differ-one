@@ -626,7 +626,20 @@ function calendar() {
     modal.close()
   })
 }
+function playFilm(start) {
+  const video = $('.demo-player video')
+  $('.play-cover').hidden = true
+  video.controls = true
+  if (start !== undefined) {
+    video.currentTime = Number(start)
+    video.scrollIntoView({ block: 'center' })
+  }
+  video.focus({ preventScroll: true })
+  return video.play()
+}
 const actions = {
+  'play-film': () => playFilm(),
+  'play-scene': (b) => playFilm(b.dataset.start),
   cancel: () => modal.close(),
   reload: () => location.reload(),
   back: () => {
@@ -771,6 +784,24 @@ document.addEventListener('click', async (e) => {
 })
 async function initialize() {
   badge()
+  const script = $('#script')
+  if (script) {
+    if (location.hash === '#script') script.open = true
+    const video = $('.demo-player video')
+    const cover = $('.play-cover')
+    if (video.paused && !video.currentTime && !video.error) {
+      video.controls = false
+      cover.hidden = false
+      video.addEventListener(
+        'error',
+        () => {
+          video.controls = true
+          cover.hidden = true
+        },
+        { once: true }
+      )
+    }
+  }
   if (!host) return
   if (page === 'join') return inputCode()
   if (page === 'mine') return mine()

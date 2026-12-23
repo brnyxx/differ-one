@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { dataDir, readIndex, sync } from './sync.js'
 import { rank, createCatalog, listPicks } from './match.js'
 import { check, openRooms, codePattern, pickFor } from './rooms.js'
+import { feature, short } from './demo.js'
 import { frame, pageFor, sitemap, errorPage } from './pages.js'
 
 const port = Number(process.env.PORT || 8932)
@@ -29,6 +30,7 @@ const assets = new Set([
   'pretendard.woff2',
   'pretendard-license.txt',
   'share/demo.png',
+  'share/demo-short.png',
   'share/home.png',
   'share/room.png',
   'share/movie.png',
@@ -184,7 +186,11 @@ export function makeServer(store, rooms, site = origin) {
       const post = req.method === 'POST'
       check(['GET', 'HEAD'].includes(req.method) || (api && post), '허용되지 않은 요청이에요.', 405)
       const file = path.slice(1)
-      if (file === 'demo.mp4' || file === 'demo.webm') return await serveDemo(req, res, file)
+      if (/^demo(?:-short)?\.(mp4|webm)$/.test(file)) return await serveDemo(req, res, file)
+      if (file === 'demo.ko.vtt' || file === 'demo-short.ko.vtt') {
+        const film = file === 'demo.ko.vtt' ? feature : short
+        return send(200, film.captions, 'text/vtt; charset=utf-8', 'no-cache')
+      }
       if (assets.has(file)) {
         const suffix = file.split('.').pop()
         const data = await readFile(new URL('./public/' + file, import.meta.url))

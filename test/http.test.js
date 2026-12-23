@@ -124,9 +124,16 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
   const { get } = await setup(test)
   const page = await get('/demo')
   assert.equal(page.status, 200)
-  assert.ok((await page.text()).includes('src="/demo.mp4"'))
-  for (const file of ['demo.mp4', 'demo.webm']) {
+  const html = await page.text()
+  assert.match(html, /<source src="\/demo\.mp4\?v=\d+" type="video\/mp4">/)
+  assert.match(html, /<source src="\/demo\.webm\?v=\d+" type="video\/webm">/)
+  assert.match(html, /56초 · 한국어 음성 및 자막/)
+  assert.match(html, /출처: GenRank\.com · 2026-12-20 측정 주/)
+  assert.match(html, /href="\/demo\/short"/)
+  assert.match(html, /href="\/demo-short\.mp4\?v=\d+" download=/)
+  for (const file of ['demo.mp4', 'demo.webm', 'demo-short.mp4', 'demo-short.webm']) {
     const response = await get('/' + file, { method: 'HEAD' })
+    assert.equal(response.headers.get('content-type'), file.endsWith('mp4') ? 'video/mp4' : 'video/webm')
     assert.equal(response.headers.get('accept-ranges'), 'bytes')
     const bytes = Number(response.headers.get('content-length'))
     assert.ok(bytes > 1000)
@@ -139,3 +146,45 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
     assert.equal((await suffix.arrayBuffer()).byteLength, 7)
   }
 })
+
+for (const [path, file, width, height, duration, lines, chapters] of [
+  ['/demo', 'demo', 1920, 1080, 56, 26, 5],
+  ['/demo/short', 'demo-short', 1080, 1920, 22, 11, 4],
+]) {
+  test(`${path} plays the right film and matches Korean captions to the script`, async (test) => {
+    const { get } = await setup(test)
+    const page = await get(path)
+    assert.equal(page.status, 200)
+    const html = await page.text()
+    assert.ok(html.includes(`<link rel="canonical" href="${site}${path}">`))
+    assert.ok(html.includes(`property="og:video" content="${site}/${file}.mp4?v=`))
+    assert.ok(html.includes(`width="${width}" height="${height}"`))
+    assert.ok(html.includes(`<source src="/${file}.mp4?v=`))
+    assert.ok(html.includes(`<source src="/${file}.webm?v=`))
+    const poster = html.match(/<video [^>]*poster="([^"]+)"/)?.[1]
+    assert.ok(poster?.startsWith(`/share/${file}.png?`))
+    assert.equal((await get(poster, { method: 'HEAD' })).status, 200)
+    const sub = html.match(/<track kind="captions"[^>]+srclang="ko" src="([^"]+)"/)?.[1]
+    assert.ok(sub?.startsWith(`/${file}.ko.vtt?`))
+    const captions = await get(sub)
+    assert.equal(captions.status, 200)
+    assert.match(captions.headers.get('content-type'), /^text\/vtt; charset=utf-8$/)
+    const [header, ...cues] = (await captions.text()).trim().split('\n\n')
+    assert.equal(header, 'WEBVTT')
+    assert.equal(cues.length, lines)
+    const seconds = (time) => Date.parse('1970-01-01T' + time + 'Z') / 1000
+    let previous = 0
+    const starts = []
+    for (const cue of cues) {
+      const [range, line] = cue.split('\n')
+      const [start, end] = range.split(' --> ').map(seconds)
+      assert.ok(start >= previous && end > start && end <= duration)
+      assert.ok(html.includes(line.replace(/^(?:\([^)]+\) )?(?:\[[^\]]+\] )?/, '')))
+      starts.push(start)
+      previous = end
+    }
+    const scenes = [...html.matchAll(/data-action="play-scene" data-start="([\d.]+)"/g)]
+    assert.equal(scenes.length, chapters)
+    assert.ok(scenes.every(([, time]) => starts.includes(Number(time))))
+  })
+}

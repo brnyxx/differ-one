@@ -1,3 +1,4 @@
+import { feature, short } from './demo.js'
 import { topics } from './topics.js'
 import { rank, validatePick } from './match.js'
 import { icon, logo, underline, spark, illustration, face } from './public/art.js'
@@ -18,11 +19,12 @@ import {
 const brand = `<a href="/" class="brand" aria-label="이견일치 홈">${logo}이견일치</a>`
 const homeDesc =
   '친구와 주말에 어디 갈지, 뭘 볼지 의견이 갈릴 때. 각자 원하는 이유를 모아 모두에게 맞는 후보를 찾고 함께 결정해요.'
-export const assetVersion = '1'
+export const assetVersion = '4'
 export function frame(page, origin) {
   const title = page.home ? '이견일치 — 의견은 달라도, 결정은 같이' : page.title + ' · 이견일치'
   const desc = page.desc || homeDesc
-  const share = '/share/' + (page.art || 'home') + '.png'
+  const video = page.video
+  const share = '/share/' + (page.art || 'home') + '.png' + (video ? '?v=' + assetVersion : '')
   const path = h(origin + page.path)
   return `<!DOCTYPE html>
 <html lang="ko"><head>
@@ -31,9 +33,9 @@ export function frame(page, origin) {
 <meta name="theme-color" content="#fffaf0">
 ${page.private ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${path}">`}
 <meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="이견일치">
-${page.path === '/demo' ? `<meta property="og:type" content="video.other"><meta property="og:video" content="${h(origin)}/demo.mp4"><meta property="og:video:type" content="video/mp4">` : '<meta property="og:type" content="website">'}<meta property="og:title" content="${h(title)}">
+${video ? `<meta property="og:type" content="video.other"><meta property="og:video" content="${h(origin)}/${video.file}.mp4?v=${assetVersion}"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="${video.width}"><meta property="og:video:height" content="${video.height}">` : '<meta property="og:type" content="website">'}<meta property="og:title" content="${h(title)}">
 <meta property="og:description" content="${h(desc)}"><meta property="og:url" content="${path}">
-<meta property="og:image" content="${h(origin + share)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image" content="${h(origin + share)}"><meta property="og:image:width" content="${video?.width ?? 1200}"><meta property="og:image:height" content="${video?.height ?? 630}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="preload" href="/pretendard.woff2" as="font" type="font/woff2" crossorigin>
@@ -69,29 +71,54 @@ function home() {
       </section>
       <section class="examples" aria-labelledby="try-label">
         <div class="examples-heading"><h2 id="try-label">혼자 먼저 해보기${spark}</h2>
-          <span>세 사람의 의견을 바꿔보며 결과를 확인해요.</span><a href="/demo" class="watch-link">${icon('play', 16)} 41초 시연</a></div>
+          <span>세 사람의 의견을 바꿔보며 결과를 확인해요.</span><a href="/demo" class="watch-link">${icon('play', 16)} ${feature.duration}초 시연</a></div>
         ${topicCards(topics)}
       </section>
     </div>`,
   }
 }
-function demonstration() {
+function demonstration(video) {
+  const portrait = video === short
+  const { file, duration, width, height, transcript } = video
+  const title = portrait ? '게임을 바꾸면 되지!' : '셋이서 2인용 게임을?'
+  const version = portrait ? '세로 광고' : '시연 영상'
+  const other = portrait
+    ? ['/demo', `본편 ${feature.duration}초 보기`]
+    : ['/demo/short', `세로 ${short.duration}초 보기`]
+  const poster = `/share/${file}.png?v=${assetVersion}`
   return {
-    path: '/demo',
-    title: '시연 영상 · 셋이서 2인용 게임을?',
-    art: 'demo',
-    desc: '세 명이 서로 다른 기기에서 의견을 내고, GenRank.com 질문의 교집합과 게임 인원 정보를 바탕으로 모두 동의하는 PC 게임을 정하는 41초 시연입니다.',
-    body: `<div class="demo-wrap">
-      <div class="demo-title"><h1>셋이서 2인용 게임을?</h1><p>이견일치 시연 영상 · 41초 · 무음 자막</p></div>
-      <video controls playsinline preload="metadata" poster="/share/demo.png" width="1600" height="900" aria-label="세 사람이 PC 게임을 결정하는 과정" aria-describedby="demo-description">
-      <source src="/demo.mp4" type="video/mp4"><source src="/demo.webm" type="video/webm">
-      <a href="/demo.mp4">시연 영상 열기</a></video>
-      <div class="demo-meta"><a href="${source('q', 'gaming-pc-best-general-2')}" ${ext}>출처: GenRank.com · 2026-12-20 측정 주 ${icon('open', 13)}</a><a href="/demo.mp4" download="이견일치-시연.mp4">MP4 내려받기</a></div>
+    path: portrait ? '/demo/short' : '/demo',
+    title: title + ' · ' + version,
+    video,
+    art: file,
+    desc: `“그럼… 나 빠질게.” 첫 제안은 2인용 게임, 모인 친구는 셋. 모두 함께할 게임을 찾는 이견일치의 ${duration}초 ${version}입니다.`,
+    body: `<div class="demo-wrap${portrait ? ' portrait' : ''}">
+      <div class="demo-title"><h1>${title}</h1>
+        <p>${duration}초 · 한국어 음성 및 자막</p>
+        <a class="watch-link" href="${other[0]}">${icon('play', 16)} ${other[1]}</a>
+      </div>
+      <div class="demo-player">
+        <video controls playsinline preload="metadata" poster="${poster}" width="${width}" height="${height}" aria-label="세 친구가 함께할 PC 게임을 정하는 이견일치 ${version}" aria-describedby="demo-description">
+          <source src="/${file}.mp4?v=${assetVersion}" type="video/mp4">
+          <source src="/${file}.webm?v=${assetVersion}" type="video/webm">
+          <track kind="captions" label="한국어" srclang="ko" src="/${file}.ko.vtt?v=${assetVersion}">
+          <a href="/${file}.mp4">${version} 열기</a>
+        </video>
+        <button type="button" class="play-cover" data-action="play-film" aria-label="${duration}초 ${version} 재생" hidden><span></span></button>
+      </div>
+      <div class="demo-meta"><a href="${source('q', 'gaming-pc-best-general-2')}" ${ext}>출처: GenRank.com · 2026-12-20 측정 주 ${icon('open', 13)}</a>
+        <span class="demo-downloads">MP4 내려받기
+          <a href="/demo.mp4?v=${assetVersion}" download="이견일치-시연.mp4">가로 ${feature.duration}초</a>
+          <a href="/demo-short.mp4?v=${assetVersion}" download="이견일치-세로.mp4">세로 ${short.duration}초</a>
+        </span>
+      </div>
       <div class="actions"><a class="btn solid" href="/try/game">직접 해보기 ${icon('arrow', 17)}</a><a class="btn line" href="/new">모임 만들기</a></div>
-      <details class="extra" id="demo-description"><summary>영상 내용을 글로 보기 ${icon('down', 17)}</summary>
-      <p>세 명이 게임을 하려는데 첫 제안은 두 명이 하는 잇 테이크 투입니다. 첫 사람은 친구와 함께 즐길 게임을 원합니다. 링크로 들어온 두 번째 친구는 저사양 노트북에서 돌아가야 한다고 말하고, 세 번째 친구는 처음 하는 사람도 즐길 수 있기를 원합니다.</p>
-      <p>세 질문의 최근 4주 답변을 교차하고 플레이 인원을 확인하니 후보가 네 개 남습니다. 첫 후보 Stardew Valley는 세 질문에 각각 24회 중 15회, 22회, 22회 언급됐습니다. 세 명이 모두 동의한 뒤 약속을 캘린더에 넣습니다.</p>
-      <p>실제 서비스의 시연용 모임에서 진행한 화면에 설명과 터치 표시를 넣어 편집했습니다. 영상 속 초대 코드는 종료됐습니다. 현재 측정 주가 달라지면 결과도 바뀔 수 있습니다.</p></details>
+      <details class="extra" id="script"><summary>영상 대본과 장면 설명 ${icon('down', 17)}</summary>
+        <p id="demo-description">세 친구가 함께할 게임을 정합니다. 각 장면의 시간을 누르면 그 부분부터 재생돼요.</p>
+        ${transcript}
+        <p>실제 서비스에서 서로 다른 브라우저로 참여한 화면에 대화와 그림, 터치 표시를 더했습니다. 촬영용 모임은 종료됐어요. 측정 주에 따라 실제 결과는 달라질 수 있어요.</p>
+        <p><a href="/${file}.ko.vtt?v=${assetVersion}" download="이견일치-${portrait ? '세로' : '본편'}.ko.vtt">한국어 자막 내려받기</a> · <a href="/about#credits">제작 도구와 데이터</a></p>
+      </details>
     </div>`,
   }
 }
@@ -107,7 +134,7 @@ function about() {
     <li>${face(0)}<div><h2>각자 제안하거나 이유만 골라요.</h2><p>“난 수족관!”이라고 했다면, 가고 싶은 이유가 실내라서인지, 아이와 함께라서인지 골라요. 떠오르는 장소가 없어도 괜찮아요.</p></div></li>
     <li>${face(1)}<div><h2>서로 다른 질문에 함께 나온 후보를 찾아요.</h2><p>실내 명소, 아이와 배울 거리, 전시를 묻는 세 질문의 답변에서 같은 장소가 나왔다면 모두에게 보여줘요. 아무도 처음에 말하지 않은 장소도요.</p></div></li>
     <li>${face(2)}<div><h2>한 사람도 빠짐없이 동의하면 결정!</h2><p>어려운 후보는 뺄 수 있어요. 근거가 부족한 이유가 있다면 짚어드려요. 그 이유를 바꿀지는 직접 정해요.</p></div></li></ol>
-    <div class="actions"><a href="/new" class="btn solid">모임 만들기 ${icon('arrow')}</a><a href="/demo" class="btn line">${icon('play', 17)} 41초 시연 보기</a></div></section>
+    <div class="actions"><a href="/new" class="btn solid">모임 만들기 ${icon('arrow')}</a><a href="/demo" class="btn line">${icon('play', 17)} ${feature.duration}초 시연 보기</a></div></section>
     <section id="method"><h2>누구의 이유도 빠지지 않도록</h2>
     <p>GenRank.com은 여러 AI 서비스에 같은 질문을 매주 묻습니다. 이견일치는 API에서 한국어 전국 측정이 끝난 최신 주를 확인하고, 그 주에 참여한 AI의 최근 4주 답변을 모아요. 제안 이름을 검색하면 그 후보가 실제로 언급된 질문만 이유로 연결해요.</p>
     <p>같은 질문은 한 번만 세요. 세 사람이 영화를 볼 때 두 사람이 같은 취향이어도 나머지 한 사람의 이유는 그대로 남아요. 각 질문의 언급 비율을 낮은 순서부터 비교해요. 가령 두 이유에서 각각 90%와 10%인 후보보다 40%와 40%인 후보가 앞서요. 동률이면 모든 질문에서 이 후보를 언급한 AI의 수, 다음은 이름순이에요.</p>
@@ -121,7 +148,9 @@ function about() {
     <p>모임은 생성 7일 후 만료돼요. 의견, 제외, 동의 및 참여 권한은 서버에서 만료 후 한 시간 안에 정리해요. 만든 사람은 언제든 모임을 삭제할 수 있어요. 개인 의견과 검색어를 GenRank에 보내지 않아요. 공개 예시 링크에 담은 의견은 링크를 가진 사람이 볼 수 있어요.</p></section>
     <section id="credits"><h2>만든 도구와 데이터</h2>
     <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. 이견일치의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
-    <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발하고 실제 시연 화면과 자막을 영상으로 편집했습니다. OpenAI 이미지 생성 도구로 실뭉치 일러스트를 만들었습니다. 글꼴은 <a href="/pretendard-license.txt">Pretendard</a>를 사용합니다.</p></section>
+    <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 실뭉치 일러스트를 만들었습니다.</p>
+    <p><a href="/demo#script">시연 영상</a>은 실제 서비스에서 촬영했습니다. ChatGPT와 Codex로 대본을 쓰고 캐릭터 애니메이션과 자막을 제작해 화면과 소리를 편집했습니다. ElevenLabs로 내레이션(Eunji), 세 친구의 대사(주황 Yongkwang, 노랑 Yeonmi, 파랑 Jay), 배경 음악과 효과음을 만들었습니다.</p>
+    <p>글꼴은 <a href="/pretendard-license.txt">Pretendard</a>를 사용합니다.</p></section>
   </div>`,
   }
 }
@@ -246,7 +275,8 @@ export function pageFor(catalog, url) {
   const t = Object.hasOwn(catalog, key) ? catalog[key] : null
   if (path === '/') return home()
   if (path === '/about') return about()
-  if (path === '/demo') return demonstration()
+  if (path === '/demo') return demonstration(feature)
+  if (path === '/demo/short') return demonstration(short)
   if (path === '/new' || path === '/topics') {
     const creating = path === '/new'
     return {
@@ -306,7 +336,7 @@ export const errorPage = (status = 404) => ({
   body: `<div class="narrow">${secondaryHeader(null, status === 503 ? '데이터를 준비하고 있어요.' : '페이지를 찾을 수 없어요.', status === 503 ? '잠시 후 다시 열어 주세요.' : '주소를 확인해 주세요.')}<a href="/" class="btn solid">처음으로 ${icon('arrow')}</a></div>`,
 })
 export function sitemap(catalog, origin) {
-  const paths = new Set(['/', '/demo', '/about', '/new', '/topics', '/join'])
+  const paths = new Set(['/', '/demo', '/demo/short', '/about', '/new', '/topics', '/join'])
   for (const t of Object.values(catalog)) {
     paths.add('/topic/' + t.key)
     paths.add('/try/' + t.key)

@@ -1,6 +1,6 @@
 # 이견일치
 
-[바로 시작하기](https://differ.brian-dev.cloud) · [41초 시연 영상](https://differ.brian-dev.cloud/demo) · [세 사람의 나들이 예시](https://differ.brian-dev.cloud/try/outing) · [PC 게임 예시](https://differ.brian-dev.cloud/try/game) · [조건이 안 맞을 때](https://differ.brian-dev.cloud/try/outing?case=night) · [추천 원리](https://differ.brian-dev.cloud/about#method)
+[바로 시작하기](https://differ.brian-dev.cloud) · [56초 시연 영상](https://differ.brian-dev.cloud/demo) · [세 사람의 나들이 예시](https://differ.brian-dev.cloud/try/outing) · [PC 게임 예시](https://differ.brian-dev.cloud/try/game) · [조건이 안 맞을 때](https://differ.brian-dev.cloud/try/outing?case=night) · [추천 원리](https://differ.brian-dev.cloud/about#method)
 
 **친구들과 뭘 할지 정할 때, 각자 하나씩 제안하면 모두의 이유가 겹치는 후보를 찾습니다.**
 
@@ -14,6 +14,14 @@
 - **다른 사람은** 초대 링크 또는 아홉 자리 코드로 들어옵니다. 마지막 의견이 들어오면 공통 후보가 열립니다. 후보를 빼거나, 내 의견을 수정하거나, 후보 하나에 동의할 수 있습니다. 전원이 같은 후보에 동의하면 결정이 확정됩니다.
 - **바로 이어서** 지도를 열고, 영화의 시청처를 찾고, 게임의 플레이 인원을 확인하거나 여행 정보를 검색합니다. 결과를 공유하고 약속을 캘린더 파일로 받을 수도 있습니다.
 - **혼자 또는 한 기기에서** 첫 화면의 예시를 고릅니다. 세 사람의 입력을 바꾸거나 사람을 더하고 뺄 수 있습니다. 의견 링크는 입력을 공유하며 제외 기록과 동의는 포함하지 않습니다. ‘친구와 결정하기’를 누르면 내 의견 하나로 실제 모임을 엽니다.
+
+## 셋이서 2인용 게임을?
+
+[56초 시연과 한국어 대본](https://differ.brian-dev.cloud/demo) · [가로 영상 MP4](https://differ.brian-dev.cloud/demo.mp4) · [세로 광고 22초와 대본](https://differ.brian-dev.cloud/demo/short) · [세로 영상 MP4](https://differ.brian-dev.cloud/demo-short.mp4)
+
+“그럼… 나 빠질게.” 친구의 말에 게임을 바꾸기로 합니다. 세 친구가 각각 원하는 이유를 고르고, 네 후보 중 한 게임에 모두 동의한 뒤 저녁 8시 약속을 일정 파일로 받습니다. 두 영상 모두 대본에서 시간을 누르면 해당 장면을 재생합니다. 한국어 자막은 [본편](https://differ.brian-dev.cloud/demo.ko.vtt)과 [세로 광고](https://differ.brian-dev.cloud/demo-short.ko.vtt)에서 내려받을 수 있습니다.
+
+영상의 화면은 실제 서비스에 서로 다른 세 브라우저로 참여해 촬영했습니다. 2026년 12월 20일 측정 주를 사용했고 촬영용 모임은 삭제했습니다. 측정 주가 바뀌면 게임 후보와 언급 횟수도 달라질 수 있습니다.
 
 ## 무엇을 계산하나요?
 
@@ -65,8 +73,11 @@ npm run sync -- --force  # 같은 주를 수동으로 다시 받아야 할 때
 | `match.js` | 이유 검색, 교차 추천, 처음 제안과 비교, 게임 인원 검증 |
 | `rooms.js`, `server.js` | 모임, 동의, 저장 및 만료, HTTP 처리 |
 | `pages.js`, `public/` | 공개 HTML 렌더링, 모바일 화면, 공유와 일정 |
+| `demo.js` | 시연 영상의 장면별 대본과 WebVTT 자막 |
 | `test/` | 집계, 추천, 동시 제출, 권한, 만료, 공개 페이지 검증 |
 
-기획과 방향 결정은 제작자가 담당했습니다. ChatGPT와 OpenAI Codex를 아이디어 구체화, 화면 설계, API 연동, 클라이언트와 서버 구현, 테스트, 배포, 시연 영상의 화면 캡처와 자막 편집 및 문서 작성에 사용했습니다. 실뭉치 그림에는 OpenAI 이미지 생성 도구를 사용했습니다. 주제 일러스트와 UI 아이콘은 SVG로 작성했습니다. 앱 사용 중에는 별도의 생성형 모델에 참가자의 입력을 보내지 않습니다.
+기획과 방향 결정은 제작자가 담당했습니다. ChatGPT와 OpenAI Codex를 아이디어 구체화, 화면 설계, API 연동, 클라이언트와 서버 구현, 테스트, 배포, 문서 작성에 사용했습니다. 실뭉치 그림에는 OpenAI 이미지 생성 도구를 사용했습니다. 주제 일러스트와 UI 아이콘은 SVG로 작성했습니다. 앱 사용 중에는 별도의 생성형 모델에 참가자의 입력을 보내지 않습니다.
+
+영상은 ChatGPT와 Codex로 대본을 쓰고 실제 사용 화면을 캡처한 뒤, 캐릭터 애니메이션과 자막을 제작하고 소리를 편집했습니다. ElevenLabs의 ElevenCreative를 사용해 내레이션(Eunji)과 세 친구의 대사(주황 Yongkwang, 노랑 Yeonmi, 파랑 Jay), 배경 음악과 효과음을 만들었습니다.
 
 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)를 사용합니다. [SIL Open Font License 및 저작권 고지](public/pretendard-license.txt)를 포함합니다.
