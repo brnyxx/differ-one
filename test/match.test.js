@@ -149,3 +149,53 @@ test('a one-person compromise preserves the original idea, and predicts the exac
   assert.ok(remaining.every((change) => change.from === qb))
   assert.equal(rank(t, inputs, ['possible', 'excluded', 'another', 'proposal']).changes.length, 0)
 })
+
+test('removing one question predicts the new first choice while keeping the original party size', () => {
+  const t = outing()
+  for (const x of rank(t, picks).changedBy) {
+    const other = picks.find((p) => p.q !== x.q)
+    const predicted = rank(t, [other, other]).top[0]
+    assert.equal(x.alternative.id, predicted.id)
+    assert.equal(x.alternative.mentions, 1)
+  }
+  const more = rank(t, [...picks, picks[0]])
+  assert.equal(more.changedBy.length, 2)
+})
+test('search handles Korean initials, spaces, alternate names and exact matches before frequency', () => {
+  const t = createCatalog({
+    week: '2026-12-20',
+    questions: {
+      [qa]: question(qa, [
+        entry('a', 1, 'museum', '국립중앙박물관'),
+        entry('b', 6, 'child', '국립중앙박물관 어린이박물관'),
+        entry('x', 6, 'terraria-2', 'Terraria'),
+      ]),
+    },
+  }).outing
+  assert.equal(listPicks(t, 'ㄱㄹㅈㅇㅂㅁㄱ').length, 2)
+  assert.equal(listPicks(t, '국립 중앙 박물관')[0].id, 'a')
+  assert.equal(listPicks(t, '테라리아')[0].id, 'x')
+  assert.deepEqual(listPicks(t, '...'), [])
+})
+
+test('malformed weekly counts are rejected before replacing any saved measurement', () => {
+  const row = {
+    question: { slug: 'q', text: '질문' },
+    week_start: '2026-12-20',
+    models: [{ model_id: 'm', name: 'Model' }],
+    entities: [{ id: 'a', name: '이름', slug: 'a' }],
+    cells_4w: { from_week: '2026-11-29', to_week: '2026-12-20', cells: [] },
+  }
+  for (const [mentions, trials] of [
+    [-1, 4],
+    [5, 4],
+    ['3', 4],
+    [1.2, 4],
+    [1, 0],
+  ]) {
+    row.cells_4w.cells = [{ entity_id: 'a', model_id: 'm', mentions, trials }]
+    assert.throws(() => condense(row), /Invalid measurement counts/)
+  }
+  row.cells_4w.from_week = null
+  assert.throws(() => condense(row), /Incomplete measurement/)
+})

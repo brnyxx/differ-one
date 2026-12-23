@@ -1,5 +1,10 @@
 // All interface symbols use the same round ink stroke.
 const paths = {
+  compare: 'M3 6h7v13H3zM14 4h7v15h-7z',
+  clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2',
+  phone: 'M5 5q0-3 3-3h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3ZM11 18h2',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4M14 21h2m5-1v1',
   play: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM10 8l6 4-6 4Z',
   arrow: 'M4 12h16M13 5l7 7-7 7',
   back: 'M20 12H4m7-7-7 7 7 7',

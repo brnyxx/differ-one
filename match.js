@@ -26,6 +26,28 @@ const multiplayer = {
   plateup: [4, 1599600],
   '피코파크-2': [8, 2644470],
   'don-t-starve-together': [6, 322330],
+  'path-of-exile-2': [6, 2694490],
+  '파이널-판타지-14': [8, 0, 'https://na.finalfantasyxiv.com/game_manual/pp/', '일반 파티 · 임무별 제한'],
+  로스트아크: [
+    4,
+    0,
+    'https://www.playlostark.com/en-us/game/releases/the-shadows-rise',
+    '레이드 그룹 신청',
+  ],
+  '월드-오브-워크래프트': [5, 0, 'https://worldofwarcraft.blizzard.com/ko-kr/news/24315821', '포에버 던전'],
+  '리그-오브-레전드': [
+    5,
+    0,
+    'https://www.leagueoflegends.com/ko-kr/how-to-play/',
+    '소환사의 협곡 일반전 한 팀',
+  ],
+  'valorant-2': [5, 0, 'https://playvalorant.com/ko-kr/', '일반전 한 팀'],
+  배틀그라운드: [
+    4,
+    578080,
+    'https://support.pubg.com/hc/en-us/articles/115004198834-How-to-play-PUBG',
+    '스쿼드',
+  ],
 }
 export function gameInfo(slug) {
   if (!Object.hasOwn(multiplayer, slug)) return null
@@ -128,9 +150,14 @@ export function createCatalog(snapshot) {
             slug: item,
             signals: new Map(),
             game: key === 'game' ? gameInfo(item) : null,
+            search: searchForms(name, item),
           })
         people.get(id).signals.set(slug, { n, d, by })
       }
+    }
+    const byQuestion = new Map(questions.map((q) => [q.slug, []]))
+    for (const e of people.values()) {
+      for (const slug of e.signals.keys()) byQuestion.get(slug).push(e)
     }
     const samples = t.samples
       .map((q, i) => {
@@ -143,6 +170,7 @@ export function createCatalog(snapshot) {
       week: snapshot.week,
       questions,
       people,
+      byQuestion,
       overlaps: questionOverlap(people),
       samples,
       name: t.name,
@@ -153,22 +181,50 @@ export function createCatalog(snapshot) {
   return catalog
 }
 
+const normalize = (s) =>
+  s
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]+/gu, '')
+const initial = (s) =>
+  s.replace(
+    /[가-힣]/g,
+    (c) => 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((c.charCodeAt(0) - 0xac00) / 588)]
+  )
+function searchForms(name, slug) {
+  return [name, slug, aliases[slug] || '', initial(name)].filter(Boolean).map(normalize)
+}
 export function listPicks(topic, search = '') {
-  const norm = (s) =>
-    s
-      .normalize('NFKC')
-      .toLowerCase()
-      .replace(/[\s._\-!()]+/g, '')
-  const needle = norm(search)
+  const needle = normalize(search)
+  if (search && !needle) return []
   const rows = []
   for (const e of topic.people.values()) {
-    if (needle && !norm(e.name + e.slug + (aliases[e.slug] || '')).includes(needle)) continue
+    const match = needle
+      ? Math.min(
+          ...e.search.map((v) => (v === needle ? 0 : v.startsWith(needle) ? 1 : v.includes(needle) ? 2 : 3))
+        )
+      : 0
+    if (match === 3) continue
     const reasons = [...e.signals].sort((a, b) => b[1].n - a[1].n).map(([q]) => q)
-    rows.push({ id: e.id, name: e.name, slug: e.slug, reasons, strength: e.signals.get(reasons[0]).n })
+    rows.push({
+      id: e.id,
+      name: e.name,
+      slug: e.slug,
+      reasons,
+      strength: e.signals.get(reasons[0]).n,
+      match,
+    })
   }
   return rows
-    .sort((a, b) => b.strength - a.strength || b.reasons.length - a.reasons.length)
+    .sort(
+      (a, b) =>
+        a.match - b.match ||
+        b.strength - a.strength ||
+        b.reasons.length - a.reasons.length ||
+        a.name.localeCompare(b.name, 'ko')
+    )
     .slice(0, search ? 14 : 8)
+    .map(({ match, ...item }) => item)
 }
 const aliases = {
   'stardew-valley-2': '스타듀밸리',
@@ -178,6 +234,33 @@ const aliases = {
   '포털-2': 'portal2',
   '리썰-컴퍼니': 'lethalcompany',
   마인크래프트: 'minecraft',
+  'path-of-exile-2': '패스 오브 엑자일 2',
+  배틀그라운드: '배그 pubg',
+  '파이널-판타지-14': '파판14 ff14 ffxiv',
+  '월드-오브-워크래프트': '와우 wow',
+  로스트아크: '로아 lostark',
+  '리그-오브-레전드': '롤 lol',
+  'valorant-2': '발로란트',
+  'vampire-survivors-2': '뱀파이어 서바이버즈 뱀서',
+  'baldur-s-gate-3-2': '발더스 게이트 3',
+  'helldivers-2-2': '헬다이버즈 2',
+}
+
+export function topicView(topic, ids = []) {
+  const { key, name, title, unit, week, questions, samples } = topic
+  return {
+    key,
+    name,
+    title,
+    unit,
+    week,
+    questions,
+    samples,
+    picks: [...new Set(ids.slice(0, 6))]
+      .map((id) => topic.people.get(id))
+      .filter(Boolean)
+      .map((e) => ({ id: e.id, name: e.name, slug: e.slug, reasons: [...e.signals.keys()] })),
+  }
 }
 
 export function validatePick(topic, pick) {
@@ -190,14 +273,55 @@ export function validatePick(topic, pick) {
 
 // Leximin: compare the weakest question first, then the next weakest.
 // Duplicate requests never outweigh a different person's missing evidence.
-export function rank(topic, picks, exclude = []) {
+function compare(a, b) {
+  if (a.missing.length !== b.missing.length) return a.missing.length - b.missing.length
+  for (let i = 0; i < a.score.length; i++) if (a.score[i] !== b.score[i]) return b.score[i] - a.score[i]
+  return b.models - a.models || a.name.localeCompare(b.name, 'ko')
+}
+function quality(evidence) {
+  const score = evidence.map((v) => v.n / v.d).sort((a, b) => a - b)
+  const models = new Set(evidence[0].by.map((m) => m[0]))
+  for (const s of evidence.slice(1))
+    for (const m of models) if (!s.by.some((b) => b[0] === m)) models.delete(m)
+  return { score, models: models.size }
+}
+// Re-rank with the same party, vetoes and capacities. Only this one question changes.
+function impact(rows, q) {
+  let best,
+    extra = 0,
+    example
+  for (const row of rows) {
+    if (row.missing.length > 1 || (row.missing.length && row.missing[0] !== q)) continue
+    if (row.missing.length) {
+      extra++
+      example ??= row.name
+    }
+    const rest = row.evidence.filter((e) => e.q !== q)
+    if (!rest.length) continue
+    const option = { ...row, missing: [], ...quality(rest) }
+    if (!best || compare(option, best) < 0) best = option
+  }
+  const alternative =
+    best && best.id !== rows[0].id
+      ? {
+          id: best.id,
+          name: best.name,
+          slug: best.slug,
+          mentions: best.evidence.find((s) => s.q === q)?.n || 0,
+        }
+      : undefined
+  return { q, extra, example, alternative }
+}
+
+export function rank(topic, picks, exclude = [], { limit = 5, include = [] } = {}) {
   const ignored = new Set(exclude)
   const requested = [...new Set(picks.map((p) => p.q))].sort()
   const named = new Set(picks.map((p) => p.id).filter(Boolean))
   const tooSmall = []
   let unknown = 0
   const rows = []
-  for (const entity of topic.people.values()) {
+  const pool = new Set(requested.flatMap((q) => topic.byQuestion.get(q) || []))
+  for (const entity of pool) {
     const { id, slug, name, signals, game } = entity
     if (ignored.has(id)) continue
     const support = requested.map((q) => [q, signals.get(q)]).filter(([, s]) => s)
@@ -219,31 +343,27 @@ export function rank(topic, picks, exclude = []) {
       }
     }
     const missing = requested.filter((q) => !signals.has(q))
-    const score = support.map(([, v]) => v.n / v.d).sort((a, b) => a - b)
     const evidence = support.map(([q, v]) => ({ q, ...v }))
-    const supportingModels = new Set(evidence[0].by.map((m) => m[0]))
-    for (const s of evidence)
-      for (const m of supportingModels) if (!s.by.some((b) => b[0] === m)) supportingModels.delete(m)
     rows.push({
       id,
       slug,
       name,
       game,
-      score,
       missing,
       evidence,
-      models: supportingModels.size,
+      ...quality(evidence),
       proposed: named.has(id),
     })
   }
-  rows.sort((a, b) => {
-    if (a.missing.length !== b.missing.length) return a.missing.length - b.missing.length
-    for (let i = 0; i < a.score.length; i++) if (a.score[i] !== b.score[i]) return b.score[i] - a.score[i]
-    return b.models - a.models || a.name.localeCompare(b.name, 'ko')
-  })
+  rows.sort(compare)
   const count = rows.filter((c) => !c.missing.length).length
   const closest = count || rows.filter((c) => c.missing.length === rows[0]?.missing.length).length
-  const top = rows.slice(0, Math.min(5, closest))
+  // Votes beyond the visible page must surface for every member without removing other candidates.
+  const pins = new Set(include)
+  const top = []
+  for (let i = 0; i < closest; i++) {
+    if (i < limit || pins.has(rows[i].id)) top.push({ ...rows[i], position: i + 1 })
+  }
   const comparisons = [...named].map((id) => {
     const { name, slug, signals, game } = topic.people.get(id)
     const missing = requested.filter((q) => !signals.has(q))
@@ -278,19 +398,20 @@ export function rank(topic, picks, exclude = []) {
       })
     }
   }
-  const changedBy = requested.map((q) => {
-    const without = rows.filter((c) => c.missing.length === 1 && c.missing[0] === q)
-    return { q, extra: without.length, example: without[0]?.name }
-  })
+  const changedBy = requested.length > 1 ? requested.map((q) => impact(rows, q)) : []
   return {
     top,
     count,
     closest,
+    visible: Math.min(limit, closest),
     changedBy,
     comparisons,
     changes: !count && rows[0]?.missing.length === 1 ? oneChange(topic, picks, requested, rows) : [],
     options: options.slice(0, 3),
     unknown,
-    tooSmall: tooSmall.sort((a, b) => b.weight - a.weight).slice(0, 3),
+    tooSmall: tooSmall
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, 3)
+      .map(({ weight, ...game }) => game),
   }
 }

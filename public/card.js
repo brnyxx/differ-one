@@ -1,0 +1,142 @@
+import { label } from './ui.js'
+import { timeLabel } from './appointment.js'
+
+// Draw only the decision. Never include the invitation, private title or individual ballot.
+export async function decisionCard(topic, room) {
+  const page = document.createElement('canvas')
+  page.width = 1080
+  page.height = 1350
+  const c = page.getContext('2d')
+  const row = room.matches.top[0]
+  const art = new Image()
+  art.src = '/friends.webp'
+  await Promise.all([art.decode(), document.fonts.ready])
+  const ink = '#202127',
+    muted = '#56534d',
+    paper = '#fffbf3'
+  const colors = ['#ff6540', '#ffbb16', '#426ef6', '#4ea87d', '#ff80a7', '#9a7ce2']
+  const font = (size, weight) => {
+    c.font = `${weight} ${size}px 'Differ UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif`
+  }
+  function text(s, x, y, size, weight = 700, color = ink, align = 'left', width = 922) {
+    font(size, weight)
+    while (c.measureText(s).width > width && size > 24) font(--size, weight)
+    c.fillStyle = color
+    c.textBaseline = 'middle'
+    c.textAlign = align
+    c.fillText(s, x, y, width)
+  }
+  function line(x0, y0, x1, y1, dash = []) {
+    c.beginPath()
+    c.setLineDash(dash)
+    c.moveTo(x0, y0)
+    c.lineTo(x1, y1)
+    c.stroke()
+    c.setLineDash([])
+  }
+  const title = (name) => {
+    for (let size = 106; size >= 38; size -= 2) {
+      font(size, 900)
+      const lines = ['']
+      for (const word of name.split(/\s+/)) {
+        if (c.measureText(word).width > 932) {
+          lines.push('', '')
+          break
+        }
+        const phrase = (lines.at(-1) + ' ' + word).trim()
+        if (c.measureText(phrase).width <= 932) lines[lines.length - 1] = phrase
+        else lines.push(word)
+      }
+      if (lines.length > 2) continue
+      lines.forEach((s, i) =>
+        text(s, 540, 314 + (i - (lines.length - 1) / 2) * size * 1.12, size, 900, ink, 'center')
+      )
+      return
+    }
+    const chars = Array.from(name)
+    const half = Math.ceil(chars.length / 2)
+    text(chars.slice(0, half).join(''), 540, 285, 44, 850, ink, 'center')
+    text(chars.slice(half).join(''), 540, 340, 44, 850, ink, 'center')
+  }
+  c.fillStyle = paper
+  c.fillRect(0, 0, page.width, page.height)
+  c.lineCap = 'round'
+  c.save()
+  c.translate(65, 55)
+  c.scale(1.85, 1.85)
+  c.lineWidth = 5
+  for (const [d, color] of [
+    ['M25 23C20 11 5 6 4 21s17 11 23 1', '#f04a20'],
+    ['M24 21C17-1 40-2 31 15L20 30Q17 35 11 35', '#ffbb08'],
+    ['M27 21C34 12 46 11 48 21c2 13-13 14-22 3q-3 7 2 13', '#2156dd'],
+  ]) {
+    c.strokeStyle = color
+    c.stroke(new Path2D(d))
+  }
+  c.restore()
+  text('이견일치', 174, 92, 47, 920)
+  text(
+    topic.name + '  ·  ' + room.size + (room.local ? '명 함께 선택' : '명 전원 동의'),
+    1010,
+    92,
+    34,
+    710,
+    muted,
+    'right'
+  )
+  c.lineWidth = 2
+  c.strokeStyle = '#d8cfbc'
+  line(70, 156, 1010, 156, [6, 10])
+  title(row.name)
+  c.drawImage(art, 205, 426, 670, 447)
+  if (room.schedule) {
+    text(timeLabel(room.schedule), 540, 917, 44, 800, ink, 'center')
+  } else text('의견은 달라도, 결정은 같이.', 540, 917, 46, 850, ink, 'center')
+  c.lineWidth = 2
+  line(70, 984, 1010, 984, [6, 10])
+  const many = room.qs.length > 3
+  const dy = many ? 65 : 68
+  const lines = many ? Math.ceil(room.qs.length / 2) : room.qs.length
+  for (const [i, q] of room.qs.entries()) {
+    const x = many && i % 2 ? 560 : 72
+    const w = many ? 445 : 920
+    const y = 1112 + ((many ? Math.floor(i / 2) : i) - (lines - 1) / 2) * dy
+    const e = row.evidence.find((v) => v.q === q)
+    c.beginPath()
+    c.arc(x + 10, y, 10, 0, 2 * Math.PI)
+    c.fillStyle = colors[i]
+    c.fill()
+    text(label(topic, q), x + 40, y, many ? 30 : 36, 740, ink, 'left', w - (many ? 168 : 214))
+    text(
+      e ? e.n + ' / ' + e.d + '회' : '언급 없음',
+      x + w,
+      y,
+      many ? 27 : 33,
+      720,
+      muted,
+      'right',
+      many ? 120 : 174
+    )
+  }
+  line(70, 1242, 1010, 1242)
+  text(
+    '최근 4주 언급 수 · ' + topic.week + ' 측정 주 · 출처: GenRank.com',
+    70,
+    1293,
+    25,
+    540,
+    muted,
+    'left',
+    650
+  )
+  text(location.host, 1010, 1293, 25, 740, ink, 'right', 292)
+  return new Promise((resolve, reject) =>
+    page.toBlob(
+      (file) =>
+        file
+          ? resolve(file)
+          : reject(new Error('카드를 저장할 수 없어요. 결정 공유하기로 다시 시도해 주세요.')),
+      'image/png'
+    )
+  )
+}

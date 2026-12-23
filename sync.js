@@ -32,15 +32,27 @@ export function condense(row) {
     row.entities.map((e) => [e.id, { id: e.id, name: e.name, slug: e.slug, n: 0, d: 0, by: [] }])
   )
   const models = new Map(row.models.map((m) => [m.model_id, m.name]))
+  if (!q.text || !models.size || !window.from_week || window.to_week !== week)
+    throw new Error('Incomplete measurement')
   for (const v of window.cells) {
     const e = entries.get(v.entity_id)
-    if (!e || !v.trials || !models.has(v.model_id)) continue
+    if (!e || !models.has(v.model_id)) continue
+    if (
+      !Number.isSafeInteger(v.mentions) ||
+      !Number.isSafeInteger(v.trials) ||
+      v.mentions < 0 ||
+      v.trials < v.mentions
+    )
+      throw new Error('Invalid measurement counts')
+    if (!v.trials) continue
     e.n += v.mentions
     e.d += v.trials
     if (v.mentions) e.by.push([models.get(v.model_id) || v.model_id, v.mentions, v.trials])
   }
   const items = [...entries.values()]
-    .filter((e) => e.slug && e.n > 0 && e.d >= e.n)
+    .filter(
+      (e) => [e.slug, e.name, e.id].every((v) => typeof v === 'string' && v.trim()) && e.n > 0 && e.d >= e.n
+    )
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ko'))
   return { slug: q.slug, text: q.text, week, from: window.from_week, category: q.categories?.[0], items }
 }
@@ -51,7 +63,13 @@ export async function sync(old, force = false) {
   ).trim()
   if (!/^grk_/.test(key)) throw new Error('Invalid API key format')
   const { runs } = await get('runs', key)
-  const week = runs.find((r) => r.scope === 'national' && r.status === 'completed')?.week_start
+  const week = runs
+    .filter(
+      (r) => r.scope === 'national' && r.status === 'completed' && /^\d{4}-\d{2}-\d{2}$/.test(r.week_start)
+    )
+    .map((r) => r.week_start)
+    .sort()
+    .at(-1)
   if (!week) throw new Error('No completed measurement')
   const slugs = [...new Set(Object.values(topics).flatMap((t) => Object.keys(t.questions)))]
   if (!force && old?.version === 2 && old.week === week && slugs.every((s) => old.questions[s])) return old

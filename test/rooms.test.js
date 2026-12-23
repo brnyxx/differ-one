@@ -149,3 +149,180 @@ test('each participant only sees their own possible change of reason', (test) =>
     assert.equal(v.matches.changes[0].alternatives[0].q, qc)
   }
 })
+
+test('votes submitted together can agree, but the same ballot cannot be toggled by retrying', (test) => {
+  const { rooms, key, code, act, get } = room(test)
+  const other = act(null, 'join').key
+  const first = get(key)
+  const yes = {
+    action: 'vote',
+    version: first.version,
+    ballotVersion: first.ballotVersion,
+    previous: null,
+    id: 'B',
+  }
+  const vote = (k) => rooms.act(rooms.find(code), t, k, yes)
+  assert.equal(vote(key).final, false)
+  assert.throws(() => vote(key), { status: 409 })
+  assert.equal(vote(other).final, true)
+  assert.deepEqual(get(key).tally, { B: 2 })
+})
+test('only votes commute, and only if no person, opinion, or candidate list changed', (test) => {
+  const { rooms, key, code, get, act } = room(test)
+  const other = act(null, 'join').key
+  function staleVote() {
+    const v = get(key)
+    return () =>
+      rooms.act(rooms.find(code), t, key, {
+        action: 'vote',
+        version: v.version,
+        ballotVersion: v.ballotVersion,
+        previous: v.vote,
+        id: 'C',
+      })
+  }
+  const a = staleVote()
+  act(other, 'exclude', 'A')
+  assert.throws(a, { status: 409 })
+  const b = staleVote()
+  act(other, 'restore')
+  assert.throws(b, { status: 409 })
+  const c = staleVote()
+  act(other, 'vote', 'B')
+  act(key, 'vote', 'C')
+  act(key, 'vote', 'C')
+  assert.throws(c, { status: 409 })
+  const d = staleVote()
+  act(other, 'leave')
+  act(null, 'join')
+  assert.throws(d, { status: 409 })
+})
+test('organizer can fit the room to the guests who arrived, never eject a guest or change a decision', (test) => {
+  const { rooms, key, code, get, act } = room(test)
+  const other = act(null, 'join').key
+  const resize = (k, size) =>
+    rooms.act(rooms.find(code), t, k, { action: 'resize', size, version: get(k).version })
+  assert.throws(() => resize(other, 4), { status: 403 })
+  for (const size of [1, 2.5, 7, '3', null]) assert.throws(() => resize(key, size), { status: 400 })
+  act(other, 'vote', 'B')
+  assert.equal(resize(key, 4).matches, undefined)
+  const third = act(null, 'join').key
+  assert.throws(() => resize(key, 2), { status: 400 })
+  const view = resize(key, 3)
+  assert.equal(view.joined, 3)
+  assert.equal(view.matches.top[0].name, 'A')
+  assert.deepEqual(view.tally, {})
+  for (const k of [key, other, third]) act(k, 'vote', 'B')
+  assert.throws(() => resize(key, 5), { status: 409 })
+  assert.equal(get(key).final, true)
+})
+test('a scheduled time is private to members, follows a decision and can be corrected by the owner', (test) => {
+  const { rooms, key, code, get, act } = room(test)
+  const other = act(null, 'join').key
+  const schedule = (k, s) =>
+    rooms.act(rooms.find(code), t, k, { action: 'schedule', schedule: s, version: get(k).version })
+  const at = Math.ceil(Date.now() / 60000) * 60000 + 3600000
+  const event = { start: at, minutes: 90 }
+  assert.throws(() => schedule(key, event), { status: 409 })
+  act(key, 'vote', 'C')
+  act(other, 'vote', 'C')
+  assert.throws(() => schedule(other, event), { status: 403 })
+  for (const invalid of [
+    undefined,
+    {},
+    { start: 0, minutes: 90 },
+    { start: at, minutes: 0 },
+    { start: at + 1, minutes: 90 },
+  ])
+    assert.throws(() => schedule(key, invalid), { status: 400 })
+  const next = schedule(key, event)
+  const uid = next.schedule.uid
+  assert.match(uid, /^[\w-]{32}$/)
+  assert.deepEqual(get(other).schedule, { ...event, version: next.version, uid })
+  assert.equal(get().schedule, undefined)
+  const revised = schedule(key, { ...event, minutes: 60 }).schedule
+  assert.equal(revised.minutes, 60)
+  assert.equal(revised.uid, uid)
+  assert.equal(schedule(key, null).schedule, null)
+  assert.equal(get(other).matches.top[0].id, 'C')
+})
+test('retrying a lost response recovers the same membership and does not leak the retry secret', (test) => {
+  const { rooms } = room(test)
+  const requestId = 'x'.repeat(32)
+  const create = () => rooms.create(t, 3, pick, { requestId, title: '  영화   친구들  ' })
+  const saved = create()
+  assert.deepEqual(create(), saved)
+  assert.throws(() => rooms.create(t, 2, pick, { requestId: 'hi' }))
+  assert.throws(() => rooms.create(t, 2, pick, { title: 'z'.repeat(31) }))
+  const { code, key } = saved
+  const id = 'y'.repeat(32)
+  const join = () =>
+    rooms.act(rooms.find(code), t, undefined, { action: 'join', pick: { q: b }, requestId: id })
+  const guest = join()
+  assert.deepEqual(join(), guest)
+  const read = (k) => rooms.view(rooms.find(code), t, k)
+  assert.equal(read(key).joined, 2)
+  assert.equal(read().title, '영화 친구들')
+  for (const v of [read(), read(key), read(guest.key)]) {
+    for (const privateValue of [key, guest.key, id, requestId])
+      assert.ok(!JSON.stringify(v).includes(privateValue))
+  }
+})
+test('a vote for an option beyond the default page appears for another voter and survives unrelated vetoes', (test) => {
+  const raw = mock()
+  for (const q of Object.values(raw.questions))
+    for (const id of 'DEFGH') q.items.push({ ...q.items[2], id, name: id, slug: id })
+  const topic = createCatalog(raw).outing
+  const { rooms } = room(test)
+  const { code, key } = rooms.create(topic, 2, pick)
+  const get = (k, limit) => rooms.view(rooms.find(code), topic, k, undefined, limit)
+  const act = (k, action, id) =>
+    rooms.act(rooms.find(code), topic, k, { action, id, pick: { q: b }, version: get(k).version })
+  const other = act(null, 'join').key
+  assert.equal(get(key).matches.top.length, 5)
+  assert.equal(get(key, 10).matches.top.length, 8)
+  act(key, 'vote', 'H')
+  assert.equal(get(other).matches.top.at(-1).position, 8)
+  act(other, 'exclude', 'A')
+  act(other, 'exclude', 'B')
+  assert.equal(get(key).vote, 'H')
+  assert.equal(get(key).removedItems.length, 0)
+  assert.throws(() => act(other, 'restore', 'H'), { status: 400 })
+  assert.equal(act(other, 'restore', 'A').removedItems[0].id, 'B')
+  assert.equal(get(key).vote, null)
+})
+
+test('someone else’s game name does not leak through examples of games with too few places', (test) => {
+  const q = topics.game.samples[0]
+  const games = [
+    '잇-테이크-투',
+    '포털-2',
+    '어-웨이-아웃',
+    'split-fiction-2025-video-game',
+    'stardew-valley-2',
+  ]
+  const items = games.map((slug, i) => ({
+    id: slug,
+    name: slug,
+    slug,
+    n: 6 - i,
+    d: 6,
+    by: [['M', 6 - i, 6]],
+  }))
+  const t = createCatalog({ week: '2026-12-20', questions: { [q]: { slug: q, text: q, items } } }).game
+  const rooms = openRooms(':memory:')
+  test.after(() => rooms.close())
+  const { code, key } = rooms.create(t, 3, { q, id: games[3] })
+  const member = rooms.act(rooms.find(code), t, undefined, { action: 'join', pick: { q } })
+  rooms.act(rooms.find(code), t, undefined, { action: 'join', pick: { q } })
+  const own = rooms.view(rooms.find(code), t, key)
+  const other = rooms.view(rooms.find(code), t, member.key)
+  assert.equal(own.matches.tooSmall[0].slug, games[3])
+  assert.deepEqual(
+    other.matches.tooSmall.map((g) => g.slug),
+    games.slice(0, 3)
+  )
+  assert.ok(!JSON.stringify(other).includes(games[3]))
+  assert.ok(!JSON.stringify(other).includes('"weight"'))
+  assert.equal(own.matches.top[0].id, other.matches.top[0].id)
+})

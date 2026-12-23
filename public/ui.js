@@ -36,7 +36,7 @@ export function topicCards(all, href = '/try/') {
     .join('')}</div>`
 }
 export function steps(number) {
-  return `<div class="steps" aria-label="3단계 중 ${number}단계">${['주제', '인원', '내 의견'].map((x, i) => `<span class="${i + 1 === number ? 'current' : i < number ? 'done' : ''}"><b>${i + 1 < number ? icon('check', 14) : i + 1}</b>${x}</span>`).join('')}</div>`
+  return `<div class="steps" aria-label="3단계 중 ${number}단계">${['주제', '인원', '내 의견'].map((x, i) => `<span ${i + 1 === number ? 'aria-current="step"' : ''} class="${i + 1 === number ? 'current' : i < number ? 'done' : ''}"><b>${i + 1 < number ? icon('check', 14) : i + 1}</b>${x}</span>`).join('')}</div>`
 }
 export function secondaryHeader(t, title, subtitle, back = '/') {
   return `<div class="inner-title"><a class="go-back" href="${back}" aria-label="이전으로">${icon('back', 24)}</a>
@@ -44,8 +44,8 @@ export function secondaryHeader(t, title, subtitle, back = '/') {
   <h1>${h(title)}</h1>${subtitle ? `<p>${h(subtitle)}</p>` : ''}</div>${t ? illustration(t.key) : ''}</div>`
 }
 export function pickButton(t, p, i, edit = true) {
-  const name = p.name || '이유만 선택'
-  return `<button type="button" class="opinion" data-action="edit" data-index="${i}" ${edit ? '' : 'disabled'} aria-label="${i + 1}번째 의견 ${h(label(t, p.q))}${edit ? ' 바꾸기' : ''}">
+  const name = p.name || i + 1 + '번째 의견'
+  return `<button type="button" class="opinion" data-action="edit" data-index="${i}" ${edit ? '' : 'disabled'} aria-label="${i + 1}번째 의견 ${p.name ? h(p.name) + ' ' : ''}${h(label(t, p.q))}${edit ? ' 바꾸기' : ''}">
     ${face(i)}<span><small>${h(name)}</small><strong>${h(label(t, p.q))}</strong></span>${edit ? icon('edit', 16) : ''}</button>`
 }
 export function sampleHeader(t, picks) {
@@ -53,7 +53,7 @@ export function sampleHeader(t, picks) {
     <button type="button" aria-label="한 명 줄이기" data-action="less" ${picks.length <= 2 ? 'disabled' : ''}>${icon('minus', 16)}</button><b>${picks.length}명</b>
     <button type="button" aria-label="한 명 더하기" data-action="more" ${picks.length >= 6 ? 'disabled' : ''}>${icon('plus', 16)}</button></div></div>
     <div class="opinions">${picks.map((p, i) => pickButton(t, p, i)).join('')}</div>
-    <p class="hint center">각 의견을 눌러 제안이나 이유를 바꿔 보세요.</p></section>`
+    <p class="hint center">의견을 누르면 제안과 이유를 바꿀 수 있어요.</p></section>`
 }
 export function detailsFor(t, row) {
   return `<details class="evidence"><summary>어떤 답변에서 나왔나요? ${icon('down', 16)}</summary>
@@ -84,11 +84,13 @@ function resultCard(t, row, index, state) {
   const myVote = vote === row.id
   const partial = row.missing.length > 0
   const badge = final
-    ? size + '명 전원 동의'
+    ? size + (state.local ? '명 함께 선택' : '명 전원 동의')
     : partial
       ? '일부 이유만 겹쳐요'
       : row.proposed
-        ? '직접 제안한 후보'
+        ? room
+          ? '내가 제안한 후보'
+          : '직접 제안한 후보'
         : state.named
           ? '새로 찾은 후보'
           : '함께 나온 후보'
@@ -105,16 +107,19 @@ function resultCard(t, row, index, state) {
       final
         ? ''
         : `<div class="row-actions">
-      <button type="button" class="quiet" data-action="exclude" data-id="${h(row.id)}">${icon('ban', 16)} 후보에서 빼기</button>
+      <button type="button" class="quiet" aria-label="${h(row.name)} 후보에서 빼기" data-action="exclude" data-id="${h(row.id)}">${icon('ban', 16)} 후보에서 빼기</button>
       ${
         room
-          ? `<button type="button" data-action="vote" data-id="${h(row.id)}" class="btn ${myVote ? 'agreed' : 'solid'}" aria-pressed="${!!myVote}">${icon('check', 18)} ${myVote ? '동의 취소' : partial ? '이 조건으로 동의' : '여기에 동의'} <b>${tally[row.id] || 0}/${size}</b></button>`
-          : `<button type="button" class="btn soft" data-action="share-pick" data-id="${h(row.id)}">${icon('share', 17)} 제안 공유</button>`
+          ? `<button type="button" data-action="vote" data-id="${h(row.id)}" aria-label="${h(row.name)} ${myVote ? '동의 취소' : partial ? '이 조건으로 동의' : '여기에 동의'}, ${size}명 중 ${tally[row.id] || 0}명 동의" class="btn ${myVote ? 'agreed' : 'solid'}" aria-pressed="${!!myVote}">${icon('check', 18)} ${myVote ? '동의 취소' : partial ? '이 조건으로 동의' : '여기에 동의'} <b>${tally[row.id] || 0}/${size}</b></button>`
+          : state.local
+            ? `<button type="button" class="btn solid" data-action="decide" data-id="${h(row.id)}">${icon('check', 18)} 이걸로 결정</button>`
+            : `<button type="button" class="btn soft" data-action="share-pick" data-id="${h(row.id)}">${icon('share', 17)} 제안 공유</button>`
       }
     </div>`
     }`
-  if (index === 0 || final) return `<article class="candidate first">${body}</article>`
-  return `<details class="candidate" data-row="${h(row.id)}" ${myVote ? 'open' : ''}><summary><span class="ordinal">${index + 1}</span>
+  if (index === 0 || final)
+    return `<article class="candidate first" data-row="${h(row.id)}">${body}</article>`
+  return `<details class="candidate" data-row="${h(row.id)}" ${myVote ? 'open' : ''}><summary><span class="ordinal">${row.position || index + 1}</span>
     <strong>${h(row.name)}</strong><small>${room ? '동의 ' + (tally[row.id] || 0) + '/' + size : partial ? '일부 일치' : row.proposed ? '직접 제안' : '공통 후보'}</small>${icon('down', 20)}</summary><div>${body}</div></details>`
 }
 function changingReasons(t, m, state) {
@@ -130,7 +135,7 @@ function changingReasons(t, m, state) {
       .map(
         (a) => `<div class="new-reason">
       <div><a href="${source('q', a.q)}" ${ext}><b>${h(label(t, a.q))}</b> ${icon('open', 13)}</a>
-      <small>기존 질문과 겹치는 후보 ${a.common}개</small></div>
+      <small>${a.examples.slice(0, 2).map(h).join(' · ')}${a.total > 2 ? ' 외 ' + (a.total - 2) + '개' : ''}</small></div>
       <button data-action="swap" data-old="${h(change.from)}" data-q="${h(a.q)}">공통 후보 ${a.total}개 보기 ${icon('arrow', 14)}</button>
     </div>`
       )
@@ -155,7 +160,7 @@ function changingReasons(t, m, state) {
 }
 function firstChoices(t, m, state) {
   const proposals = m.comparisons || []
-  if (!proposals.length || state.final || !m.top.length) return ''
+  if (!proposals.length || state.final) return ''
   const gap = (c) => c.excluded || c.unknown || c.tooSmall || c.missing.length > 0
   const allMissing = proposals.every(gap)
   const title = state.room
@@ -181,8 +186,51 @@ function firstChoices(t, m, state) {
     <p class="hint">답변에 나오지 않아도 실제로는 조건에 맞을 수 있어요.</p>${sourceLine(t, 'e', proposals[0].slug)}</details>`
 }
 
+function impact(t, m, qs) {
+  if (!m.count || qs.length < 2 || !m.changedBy?.length) return ''
+  const rows = qs.map((q) => m.changedBy.find((item) => item.q === q)).filter(Boolean)
+  if (!rows.some((x) => x.alternative || x.extra)) return ''
+  return `<details class="extra impact"><summary>어느 조건이 결과를 바꿨나요? ${icon('down', 17)}</summary>
+    <p>인원과 제외한 후보는 그대로 두고, 한 번에 한 조건만 빼고 다시 계산했어요.</p>
+    ${rows
+      .map(
+        ({ q, extra, alternative: a }, i) => `<div>
+      <a href="${source('q', q)}" ${ext}><i class="dot f${i}"></i><b>${h(label(t, q))}</b> ${icon('open', 13)}</a>
+      <p>이 조건을 빼면 ${a ? `<a href="${source('e', a.slug)}" ${ext}><b>${h(a.name)}</b></a> 후보가 맨 앞에 와요.` : '첫 후보는 그대로예요.'}
+      ${extra ? `후보가 ${extra}개 늘어요.` : '후보 수도 같아요.'}</p>
+    </div>`
+      )
+      .join('')}
+    ${sourceLine(t, 'q', qs[0])}
+  </details>`
+}
+
+function removedChoices(state) {
+  const items = state.removedItems || []
+  if (!state.removed || state.final) return ''
+  if (items.length <= 1)
+    return `<button class="quiet restore" data-action="restore">${icon('reset', 15)} ${items.length ? h(items[0].name) : '내가 뺀 후보 ' + state.removed + '개'} 다시 넣기</button>`
+  return `<details class="extra removed"><summary>내가 뺀 후보 ${state.removed}개 ${icon('down', 17)}</summary>
+    ${items.map(({ id, name }) => `<div><strong>${h(name)}</strong><button class="quiet" data-action="restore" data-id="${h(id)}">${icon('reset', 15)} 다시 넣기</button></div>`).join('')}
+    <button class="quiet restore" data-action="restore">모두 다시 넣기</button></details>`
+}
+
+function contextLine(t, m, state) {
+  const changes = m.changedBy || []
+  const change = state.room
+    ? changes.find((v) => v.q === state.pick?.q)
+    : [...changes].sort((a, b) => b.extra - a.extra)[0]
+  if (change?.extra) {
+    const reason = `<a href="${source('q', change.q)}" ${ext}>‘${h(label(t, change.q))}’</a>`
+    return `${reason}까지 반영해 ${m.count + change.extra}개에서 ${m.count}개로 좁혔어요.`
+  }
+  if (state.room) return '같은 후보에 모두 동의하면 결정돼요.'
+  return state.qs.length > 1
+    ? '각 조건에서 고르게 언급된 후보부터 보여드려요.'
+    : '이 질문에서 자주 언급된 후보부터 보여드려요.'
+}
 export function results(t, m, state) {
-  const { qs, room, final, removed } = state
+  const { qs, final } = state
   const title = m.count
     ? qs.length === 1
       ? '같은 이유로 찾은 후보 ' + m.count + '개'
@@ -191,37 +239,97 @@ export function results(t, m, state) {
       ? '남은 후보가 없어요'
       : '모든 이유가 겹치는 후보가 없어요'
   const desc = !m.top.length
-    ? '빠진 후보를 다시 넣거나, 의견을 바꿔 보세요.'
+    ? t.key === 'game'
+      ? '이 인원이 함께할 수 있다고 확인된 게임이 없어요. 다른 조건으로 찾아보세요.'
+      : '제외한 후보를 다시 넣거나 다른 조건으로 찾아보세요.'
     : !m.count
-      ? '어디까지 겹치는지 살펴보고, 바꿔도 괜찮은 이유만 조정해 보세요.'
-      : room
-        ? '한 명씩 동의해 주세요. 모두 같은 후보를 고르면 결정돼요.'
-        : '모든 질문에서 골고루 언급된 후보부터 보여드려요.'
-  const limited = m.count > m.top.length && !final
-  const extra = m.changedBy?.filter((x) => x.extra > 0)
-  return `<section class="results" aria-label="의견을 모은 결과">
+      ? '빈칸이 있는 후보예요. 바꿔도 괜찮은 조건만 조정해 보세요.'
+      : contextLine(t, m, state)
+  const more = !final && m.closest > m.top.length
+  return `<section id="results" class="results" aria-label="의견을 모은 결과">
     ${
       final
         ? '<h2 class="sr-only">최종 결정</h2>'
         : `<div class="meeting">${logo}</div>
-    <div class="result-heading"><h2>${title}</h2><p>${desc}</p></div>`
+    <div class="result-heading"><h2 tabindex="-1">${title}</h2><p>${desc}</p></div>`
     }
-    ${firstChoices(t, m, state)}
+    ${
+      !final && m.top.length > 1
+        ? `<div class="result-tools"><button class="text-link" type="button" data-action="compare">${icon('compare', 17)} 두 후보 비교</button>
+      ${firstChoices(t, m, state)}</div>`
+        : firstChoices(t, m, state)
+    }
     ${changingReasons(t, m, state)}
     ${m.top.map((r, i) => resultCard(t, r, i, state)).join('')}
-    ${limited ? `<p class="hint center">먼저 ${m.top.length}개를 보여드려요. 후보를 빼면 다음 후보가 올라와요.</p>` : ''}
-    ${extra?.length && m.count && qs.length > 1 ? `<details class="extra"><summary>각 의견이 결과를 어떻게 바꿨나요? ${icon('down', 17)}</summary>${extra.map((x) => `<p>‘<b>${h(label(t, x.q))}</b>’ 질문에서는 <a href="${source('q', x.q)}" ${ext}>${h(x.example)}${x.extra > 1 ? ' 외 ' + (x.extra - 1) + '개' : ''}</a>가 나오지 않아 공통 후보에서 빠졌어요.</p>`).join('')}</details>` : ''}
+    ${more ? `<button type="button" data-action="show-more" class="more-results btn line">${icon('plus', 17)} 후보 더 보기 <small>${m.top.length} / ${m.closest}</small></button>` : ''}
+    ${removedChoices(state)}
+    ${!final ? impact(t, m, qs) : ''}
     ${
       t.key === 'game' && !final
-        ? `<div class="limits">${
+        ? `<details class="extra limits"><summary>플레이 인원을 확인했어요 ${icon('down', 17)}</summary>${
             m.tooSmall.length
-              ? `<strong>함께 하기엔 자리가 부족해요</strong>
-      <p>${m.tooSmall.map((g) => `<a href="${h(g.source)}" ${ext}>${h(g.name)} · 최대 ${g.max}명 ${icon('open', 12)}</a>`).join('　')}</p>`
+              ? `<strong>함께하기엔 자리가 부족해요</strong>
+          <p>${m.tooSmall.map((g) => `<a href="${h(g.source)}" ${ext}>${h(g.name)} · 최대 ${g.max}명 ${icon('open', 12)}</a>`).join('　')}</p>`
               : ''
           }
-      <p>PC에서 함께할 수 있는 인원이 확인된 게임만 남겼어요. ${m.unknown ? '확인되지 않은 ' + m.unknown + '개는 보류했어요. ' : ''}구매 전 기기 사양과 이용 조건을 확인해 주세요.</p></div>`
+        <p>인원이 확인된 게임만 남겼어요. ${m.unknown ? '확인하지 못한 ' + m.unknown + '개는 보류했어요. ' : ''}모드나 서버에 따라 조건이 달라질 수 있어요. 구매 전 기기 사양과 이용 조건을 확인해 주세요.</p></details>`
         : ''
     }
-    ${removed && !final ? `<button class="quiet restore" data-action="restore">${icon('reset', 15)} 내가 뺀 후보 ${removed}개 다시 넣기</button>` : ''}
     ${!m.top.length ? sourceLine(t, 'q', qs[0]) : ''}</section>`
+}
+
+// Start with the decision people are actually split on, even below the first five.
+export function comparisonPair(rows, tally = {}, vote) {
+  const votes = rows
+    .map((row, i) => ({ i, n: tally[row.id] || 0, own: row.id === vote }))
+    .filter((v) => v.n > 0)
+    .sort((a, b) => Number(b.own) - Number(a.own) || b.n - a.n)
+  const left = votes[0]?.i ?? 0
+  const other = rows.findIndex((row, i) => i !== left && row.missing.join() !== rows[left].missing.join())
+  const right = votes[1]?.i ?? (other >= 0 ? other : left ? 0 : 1)
+  return [left, right]
+}
+export function comparison(t, rows, qs, left = 0, right = 1) {
+  const pair = [rows[left], rows[right]]
+  const pick = (at, i) => `<label><span>${i ? '두 번째' : '첫 번째'} 후보</span>
+    <select data-compare="${i}">${rows.map((r, k) => `<option value="${k}" ${k === at ? 'selected' : ''}>${r.position || k + 1}. ${h(r.name)}</option>`).join('')}</select></label>`
+  const evidence = (row, q) => row.evidence.find((e) => e.q === q)
+  return `<div class="compare-picks">${pick(left, 0)}${pick(right, 1)}</div>
+    <p class="hint">최근 4주간 AI 답변에서 언급된 횟수예요. 더 자주 나온 쪽에 색을 표시했어요.</p>
+    <table class="compare-table"><caption class="sr-only">후보별 조건 비교</caption><thead><tr><th scope="col">조건</th>
+      ${pair.map((row) => `<th scope="col"><a href="${source('e', row.slug)}" ${ext}>${h(row.name)} ${icon('open', 12)}</a></th>`).join('')}</tr></thead>
+      <tbody>${qs
+        .map((q, i) => {
+          const values = pair.map((row) => evidence(row, q))
+          return `<tr><th scope="row"><a href="${source('q', q)}" ${ext}><i class="dot f${i}"></i>${h(label(t, q))} ${icon('open', 12)}</a></th>
+        ${values
+          .map((v, k) => {
+            const other = values[1 - k]
+            const higher = v && (!other || v.n / v.d > other.n / other.d)
+            return `<td>${v ? `<span class="${higher ? 'higher' : ''}">${higher ? '<span class="sr-only">더 자주 언급됨 </span>' : ''}<b>${v.n}</b> / ${v.d}</span>` : '언급 없음'}</td>`
+          })
+          .join('')}</tr>`
+        })
+        .join('')}
+    ${t.key === 'game' ? `<tr><th scope="row">함께할 인원</th>${pair.map((r) => `<td><a href="${h(r.game.source)}" ${ext}>최대 ${r.game.max}명 ${icon('open', 12)}</a></td>`).join('')}</tr>` : ''}
+    </tbody></table>
+    ${sourceLine(t, 'e', pair[0].slug)}
+    <div class="compare-actions">${pair.map((row) => `<button type="button" data-action="open-candidate" data-id="${h(row.id)}" class="btn line">${h(row.name)} 보기 ${icon('right', 15)}</button>`).join('')}</div>`
+}
+
+export function samplePanel(t, picks, m, removedItems = [], local = false) {
+  const qs = [...new Set(picks.map((p) => p.q))]
+  return `<div class="decision-board">
+    <div class="decision-context">
+      ${secondaryHeader(t, t.title, local ? '직접 모은 의견이에요. 각자 고른 조건을 확인해 보세요.' : '의견을 눌러 우리 취향으로 바꿔 보세요.')}
+      ${sampleHeader(t, picks)}
+      <button class="quiet fresh-round" data-action="fresh">${icon('phone', 17)} 한 기기로 처음부터 고르기</button>
+    </div>
+    <div class="decision-content">${results(t, m, { qs, local, named: picks.some((p) => p.id), removed: removedItems.length, removedItems })}</div>
+    <div class="decision-bottom">
+      <div class="end-actions"><button class="btn line" data-action="share">${icon('link', 17)} 의견 링크 복사</button>
+        <button class="btn ${local ? 'line' : 'solid'}" data-action="convert">${icon('users', 18)} ${local ? '각자 투표하기' : '친구와 결정하기'}</button></div>
+      <a class="bottom-link" href="/topics">다른 주제도 보기 ${icon('right', 16)}</a>
+    </div>
+  </div>`
 }

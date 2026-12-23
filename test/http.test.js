@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { makeServer } from '../server.js'
+import { makeServer, refreshStore } from '../server.js'
 import { topics } from '../topics.js'
 import { createCatalog } from '../match.js'
 import { openRooms } from '../rooms.js'
@@ -27,7 +27,8 @@ async function setup(test) {
   const snapshot = { week, questions }
   const catalog = createCatalog(snapshot)
   const rooms = openRooms(':memory:')
-  const server = makeServer({ catalog: () => catalog, snapshot }, rooms, site)
+  const store = { catalog: () => catalog, snapshot }
+  const server = makeServer(store, rooms, site)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   test.after(() => {
@@ -42,7 +43,7 @@ async function setup(test) {
       headers: { origin: site, 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(body),
     })
-  return { get, post }
+  return { get, post, store }
 }
 test('home and create routes use real topic keys and public content is present in the first HTML', async (test) => {
   const { get } = await setup(test)
@@ -188,3 +189,127 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     assert.ok(scenes.every(([, time]) => starts.includes(Number(time))))
   })
 }
+
+test('examples start from escaped server data and never replace a broken shared choice with sample picks', async (test) => {
+  const { get } = await setup(test)
+  const [a, b] = topics.movie.samples
+  const url = '/try/movie?together=1&p=' + a + '~one&p=' + b
+  const response = await get(url)
+  const html = await response.text()
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.ok(!html.includes('<test>'))
+  assert.match(html, /noindex/)
+  const data = JSON.parse(
+    html.match(/<script type="application\/json" id="sample-data">([^<]+)<\/script>/)[1]
+  )
+  assert.equal(data.topic.picks[0].name, '<test> & "영화"')
+  assert.equal(data.topic.people, undefined)
+  assert.deepEqual(
+    data.picks.map((p) => p.q),
+    [a, b]
+  )
+  assert.equal(data.matches.top[0].id, 'one')
+  for (const broken of [
+    '?p=' + a,
+    '?together=1',
+    '?p=' + a + '~one~two&p=' + b,
+    '?p=' + a + '~gone&p=' + b + '&case=night',
+  ]) {
+    const result = await get('/try/movie' + broken)
+    assert.equal(result.status, 400)
+    const body = await result.text()
+    assert.ok(body.includes('다시 고르기') && !body.includes('id="sample"'))
+  }
+})
+test('room creation and joining can retry once and concurrent votes on the same ballot are counted', async (test) => {
+  const { get, post } = await setup(test)
+  const [a, b] = topics.movie.samples
+  const create = {
+    topic: 'movie',
+    title: '  주말  <영화> ',
+    size: 2,
+    pick: { q: a },
+    requestId: 'a'.repeat(32),
+  }
+  const owner = await (await post('/api/rooms', create)).json()
+  assert.ok(owner.key)
+  assert.deepEqual(await (await post('/api/rooms', create)).json(), owner)
+  const path = '/api/rooms/' + owner.code
+  const add = { action: 'join', pick: { q: b }, requestId: 'b'.repeat(32) }
+  const member = await (await post(path, add)).json()
+  assert.deepEqual(await (await post(path, add)).json(), member)
+  const auth = (v) => ({ Authorization: 'Bearer ' + v.key })
+  const unlisted = await (await get(path)).json()
+  const anonymous = await (await get(path + '?context=1')).json()
+  assert.deepEqual(anonymous.room, unlisted)
+  assert.deepEqual(anonymous.topic.picks, [])
+  assert.equal(anonymous.topic.people, undefined)
+  assert.equal(anonymous.room.matches, undefined)
+  assert.equal(unlisted.title, '주말 <영화>')
+  assert.equal(unlisted.joined, 2)
+  for (const key of ['requestId', 'matches', 'pick', 'members', 'schedule', 'tally', 'key'])
+    assert.equal(unlisted[key], undefined)
+  const result = await (await get(path, { headers: auth(member) })).json()
+  assert.equal((await get(path + '?limit=-1')).status, 400)
+  const vote = {
+    action: 'vote',
+    id: result.matches.top[0].id,
+    version: result.version,
+    ballotVersion: result.ballotVersion,
+    previous: null,
+  }
+  const responses = await Promise.all([owner, member].map((v) => post(path, vote, auth(v))))
+  assert.deepEqual(
+    responses.map((v) => v.status),
+    [200, 200]
+  )
+  const final = await (await get(path, { headers: auth(owner) })).json()
+  assert.equal(final.final, true)
+  const schedule = { start: Math.ceil(Date.now() / 60000) * 60000 + 3600000, minutes: 90 }
+  assert.equal(
+    (await post(path, { action: 'schedule', version: final.version, schedule }, auth(member))).status,
+    403
+  )
+  assert.equal(
+    (await post(path, { action: 'schedule', version: final.version, schedule }, auth(owner))).status,
+    200
+  )
+  const shared = await (await get(path, { headers: auth(member) })).json()
+  assert.equal(shared.schedule.start, schedule.start)
+  assert.ok(shared.schedule.uid)
+  assert.equal((await (await get(path)).json()).schedule, undefined)
+})
+test('the smaller font and sharing modules are served with explicit content types', async (test) => {
+  const { get } = await setup(test)
+  for (const path of ['/differ-ui.woff2', '/invite.js', '/appointment.js', '/card.js']) {
+    const res = await get(path)
+    assert.equal(res.status, 200)
+    assert.equal(
+      res.headers.get('content-type').split(';')[0],
+      path.endsWith('.js') ? 'text/javascript' : 'font/woff2'
+    )
+    if (path.endsWith('.woff2')) assert.ok((await res.arrayBuffer()).byteLength < 300000)
+  }
+})
+
+test('failed measurement keeps the saved week visible and a later refresh removes the warning', async (test) => {
+  const { get, store } = await setup(test)
+  const saved = store.snapshot
+  const warn = test.mock.method(console, 'warn', () => {})
+  test.mock.method(console, 'log', () => {})
+  await refreshStore(store, async () => {
+    throw new Error('sensitive internal detail')
+  })
+  assert.equal(store.snapshot, saved)
+  assert.ok(!JSON.stringify(warn.mock.calls[0].arguments).includes('sensitive internal detail'))
+  const health = await (await get('/api/health')).json()
+  assert.deepEqual(health, { ok: true, week, questions: Object.keys(questions).length, delivery: 'saved' })
+  const sample = await (await get('/try/outing')).text()
+  assert.match(sample, /class="delayed"/)
+  assert.match(sample, /저장된 자료/)
+  assert.ok(sample.includes(week) && sample.includes('id="sample-data"'))
+  assert.ok(!sample.includes('sensitive internal detail'))
+  await refreshStore(store, async (old) => old)
+  assert.equal((await (await get('/api/health')).json()).delivery, 'current')
+  assert.doesNotMatch(await (await get('/')).text(), /class="delayed"/)
+})

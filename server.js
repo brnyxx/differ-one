@@ -4,8 +4,8 @@ import { createReadStream } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { dataDir, readIndex, sync } from './sync.js'
-import { rank, createCatalog, listPicks } from './match.js'
-import { check, openRooms, codePattern, pickFor } from './rooms.js'
+import { rank, createCatalog, listPicks, topicView } from './match.js'
+import { check, openRooms, codePattern, pickFor, pageSize } from './rooms.js'
 import { feature, short } from './demo.js'
 import { frame, pageFor, sitemap, errorPage } from './pages.js'
 
@@ -24,9 +24,13 @@ const assets = new Set([
   'style.css',
   'art.js',
   'ui.js',
+  'card.js',
+  'invite.js',
+  'appointment.js',
   'client.js',
   'icon.svg',
   'friends.webp',
+  'differ-ui.woff2',
   'pretendard.woff2',
   'pretendard-license.txt',
   'share/demo.png',
@@ -74,6 +78,7 @@ export async function openStore(dir, rooms, first) {
     }
   }
   await replace(first)
+  rooms.clean()
   for (const week of rooms.activeWeeks()) {
     if (past.has(week) || !datePattern.test(week)) continue
     const data = JSON.parse(await readFile(join(dir, archiveName(week)), 'utf8'))
@@ -229,6 +234,7 @@ export function makeServer(store, rooms, site = origin) {
         if (!post && path === '/api/health') {
           return json({
             ok: true,
+            delivery: store.delayed ? 'saved' : 'current',
             week: store.snapshot.week,
             questions: Object.keys(store.snapshot.questions).length,
           })
@@ -240,22 +246,7 @@ export function makeServer(store, rooms, site = origin) {
           check(!r || r.topic === id, '모임 주제를 확인해 주세요.')
           const t = topic(id, r?.week)
           if (route === 'picks') return json(listPicks(t, (s.get('q') || '').slice(0, 70).trim()))
-          const { key: topicKey, name, title, unit, week, questions, samples } = t
-          return json({
-            key: topicKey,
-            name,
-            title,
-            unit,
-            week,
-            questions,
-            samples,
-            picks: s
-              .getAll('id')
-              .slice(0, 6)
-              .map((id) => t.people.get(id))
-              .filter(Boolean)
-              .map((e) => ({ id: e.id, name: e.name, slug: e.slug, reasons: [...e.signals.keys()] })),
-          })
+          return json(topicView(t, s.getAll('id')))
         }
         if (path === '/api/preview' && post) {
           const t = topic(input.topic)
@@ -272,23 +263,34 @@ export function makeServer(store, rooms, site = origin) {
             rank(
               t,
               input.picks.map((p) => pickFor(t, p)),
-              exclude
+              exclude,
+              { limit: pageSize(input.limit) }
             )
           )
         }
         if (path === '/api/rooms' && post)
-          return json(rooms.create(topic(input.topic), input.size, input.pick), 201)
+          return json(rooms.create(topic(input.topic), input.size, input.pick, input), 201)
         if (route === 'rooms' && parts.length === 3) {
           const r = room(id)
           const t = topic(r.topic, r.week)
-          return json(post ? rooms.act(r, t, key, input) : rooms.view(r, t, key, s.get('version')))
+          if (post) return json(rooms.act(r, t, key, input))
+          const view = rooms.view(
+            r,
+            t,
+            key,
+            s.get('version'),
+            pageSize(s.has('limit') ? Number(s.get('limit')) : undefined)
+          )
+          if (s.get('context') === '1' && !view.unchanged)
+            return json({ room: view, topic: topicView(t, [view.pick?.id]) })
+          return json(view)
         }
         check(false, '요청을 찾을 수 없어요.', 404)
       }
       const page = pageFor(catalog, url)
       return send(
         page.status || 200,
-        frame({ ...page, week: store.snapshot.week }, site),
+        frame({ ...page, week: store.snapshot.week, delayed: store.delayed }, site),
         'text/html; charset=utf-8',
         page.private || url.search ? 'no-store' : 'public, max-age=60, must-revalidate'
       )
@@ -306,23 +308,26 @@ export function makeServer(store, rooms, site = origin) {
   })
   return server
 }
+export async function refreshStore(store, fetchMeasurement = sync) {
+  try {
+    const next = await fetchMeasurement(store.snapshot)
+    if (next !== store.snapshot) await store.replace(next)
+    store.delayed = false
+    console.log('GenRank measurement', next.week)
+  } catch (e) {
+    store.delayed = true
+    console.warn(
+      'Keeping previous measurement',
+      e?.message?.startsWith('GenRank HTTP') ? e.message : e?.code || e?.name
+    )
+  }
+}
 async function main() {
   await mkdir(dataDir, { mode: 0o700, recursive: true })
   const rooms = openRooms(join(dataDir, 'rooms.sqlite'))
   const saved = await readIndex()
   const store = await openStore(dataDir, rooms, saved || (await sync(null)))
-  const refresh = async () => {
-    try {
-      const next = await sync(store.snapshot)
-      if (next !== store.snapshot) await store.replace(next)
-      console.log('GenRank measurement', next.week)
-    } catch (e) {
-      console.warn(
-        'Keeping previous measurement',
-        e.message.startsWith('GenRank HTTP') ? e.message : e.code || e.name
-      )
-    }
-  }
+  const refresh = () => refreshStore(store)
   const server = makeServer(store, rooms)
   const ready = () => console.log('Ready', origin, store.snapshot.week)
   if (process.env.LISTEN_FDS === '1') server.listen({ fd: 3 }, ready)
