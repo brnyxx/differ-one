@@ -1085,12 +1085,11 @@ label {
   text-underline-offset: 3px;
 }
 .new-reason {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 14px;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  margin: 12px 0;
+  gap: 8px 12px;
+  margin: 15px 0;
 }
 .new-reason small {
   display: block;
@@ -1999,6 +1998,22 @@ details.candidate > div {
   }
   .instructions li {
     gap: 10px;
+  }
+}
+@media (max-width: 500px) {
+  .new-reason button {
+    padding-inline: 10px;
+  }
+  .new-reason small {
+    font-size: 13px;
+  }
+  .alternatives {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 355px) {
+  .new-reason {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 380px) {
