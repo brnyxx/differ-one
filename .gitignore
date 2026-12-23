@@ -1,0 +1,14 @@
+.env*
+*.key
+*.sqlite*
+data/
+private/
+output/
+.impeccable/
+.openspec/
+.DS_Store
+*.log
+
+PRODUCT.md
+DESIGN.md
+node_modules/

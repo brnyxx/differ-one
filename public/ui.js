@@ -1,0 +1,209 @@
+import { icon, illustration, face, logo } from './art.js'
+
+export const escapeHtml = (v) =>
+  String(v ?? '').replace(
+    /[&<>"']/g,
+    (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x]
+  )
+const h = escapeHtml
+export const encoded = encodeURIComponent
+export const qFor = (t, slug) => t.questions.find((q) => q.slug === slug)
+export const label = (t, slug) => qFor(t, slug)?.label || '선택 이유'
+export const ext = 'target="_blank" rel="noopener noreferrer"'
+export const source = (type = 'q', slug = '') =>
+  'https://www.genrank.com/ko-kr/' + (slug ? type + '/' + encoded(slug) : '')
+export const sourceLine = (t, kind, slug) =>
+  `<p class="source"><a href="${source(kind, slug)}" ${ext}>출처: GenRank.com ${icon('open', 13)}</a><span>${h(t.week)} 측정 주</span></p>`
+export const entityUrl = (t, e) => '/e/' + t.key + '/' + encoded(e.slug)
+export const questionLink = (t, q) =>
+  `<a class="note-link" href="/q/${encoded(q.slug)}">${h(q.label)} ${icon('right', 14)}</a>`
+export function actionLink(t, e) {
+  const term = encoded(e.name)
+  const [copy, url] = {
+    outing: ['지도에서 보기', 'https://map.naver.com/p/search/' + term],
+    movie: ['볼 수 있는 곳 찾기', 'https://www.justwatch.com/kr/검색?q=' + term],
+    game: ['게임 정보 보기', e.game?.shop || 'https://store.steampowered.com/search/?term=' + term],
+    trip: ['여행 정보 찾기', 'https://search.naver.com/search.naver?query=' + term + '%20여행'],
+  }[t.key]
+  return `<a class="text-link" href="${h(url)}" ${ext}>${copy} ${icon('open', 15)}</a>`
+}
+export function topicCards(all, href = '/try/') {
+  return `<div class="topics">${Object.entries(all)
+    .map(
+      ([key, t]) => `<a href="${href}${key}" class="topic-item ${key}">
+    ${illustration(key)}<span><strong>${h(t.name)}</strong><small>${h(key === 'trip' ? '어느 나라로 떠날까?' : t.title)}</small></span>${icon('arrow', 19)}</a>`
+    )
+    .join('')}</div>`
+}
+export function steps(number) {
+  return `<div class="steps" aria-label="3단계 중 ${number}단계">${['주제', '인원', '내 의견'].map((x, i) => `<span class="${i + 1 === number ? 'current' : i < number ? 'done' : ''}"><b>${i + 1 < number ? icon('check', 14) : i + 1}</b>${x}</span>`).join('')}</div>`
+}
+export function secondaryHeader(t, title, subtitle, back = '/') {
+  return `<div class="inner-title"><a class="go-back" href="${back}" aria-label="이전으로">${icon('back', 24)}</a>
+  <div>${t ? `<a class="overline" href="/topic/${t.key}">${h(t.name)} ${icon('right', 14)}</a>` : ''}
+  <h1>${h(title)}</h1>${subtitle ? `<p>${h(subtitle)}</p>` : ''}</div>${t ? illustration(t.key) : ''}</div>`
+}
+export function pickButton(t, p, i, edit = true) {
+  const name = p.name || '이유만 선택'
+  return `<button type="button" class="opinion" data-action="edit" data-index="${i}" ${edit ? '' : 'disabled'} aria-label="${i + 1}번째 의견 ${h(label(t, p.q))}${edit ? ' 바꾸기' : ''}">
+    ${face(i)}<span><small>${h(name)}</small><strong>${h(label(t, p.q))}</strong></span>${edit ? icon('edit', 16) : ''}</button>`
+}
+export function sampleHeader(t, picks) {
+  return `<section class="inputs"><div class="section-head"><h2>각자 원하는 것</h2><div class="counter">
+    <button type="button" aria-label="한 명 줄이기" data-action="less" ${picks.length <= 2 ? 'disabled' : ''}>${icon('minus', 16)}</button><b>${picks.length}명</b>
+    <button type="button" aria-label="한 명 더하기" data-action="more" ${picks.length >= 6 ? 'disabled' : ''}>${icon('plus', 16)}</button></div></div>
+    <div class="opinions">${picks.map((p, i) => pickButton(t, p, i)).join('')}</div>
+    <p class="hint center">각 의견을 눌러 제안이나 이유를 바꿔 보세요.</p></section>`
+}
+export function detailsFor(t, row) {
+  return `<details class="evidence"><summary>어떤 답변에서 나왔나요? ${icon('down', 16)}</summary>
+    <p class="hint">숫자는 ${h(t.questions[0]?.from)}부터 4주간, 이 질문의 전체 답변 중 후보가 언급된 횟수예요. 만족도나 평점과는 달라요.</p>
+    ${row.evidence
+      .map(
+        ({ q, n, d, by }) => `<div class="proof"><strong>${h(qFor(t, q).text)}</strong>
+    <span class="measure">${n}/${d}회</span>
+    <ul>${by.map(([m, v, trials]) => `<li>${h(m)} <b>${v}/${trials}</b></li>`).join('')}</ul>
+    <div class="proof-links">${questionLink(t, qFor(t, q))}<a href="${source('q', q)}" ${ext}>GenRank 질문 보기 ${icon('open', 14)}</a></div></div>`
+      )
+      .join('')}
+    <a class="text-link" href="/about#method">후보를 정렬하는 방법 ${icon('right', 14)}</a></details>`
+}
+function recap(t, row, qs) {
+  return `<div class="measures">${qs
+    .map((q, i) => {
+      const cell = row.evidence.find((e) => e.q === q)
+      return `<a class="support ${!cell ? 'missing' : ''}" href="${source('q', q)}" ${ext}>
+       <span><i class="dot f${i}"></i>${h(label(t, q))} ${icon('open', 12)}</span>
+       <span class="track" aria-hidden="true">${cell ? `<meter class="f${i}" min="0" max="${cell.d}" value="${cell.n}"></meter>` : ''}</span>
+       <b>${cell ? `${cell.n}<small> / ${cell.d}회</small>` : '언급 없음'}</b></a>`
+    })
+    .join('')}</div>`
+}
+function resultCard(t, row, index, state) {
+  const { qs, room, final, tally = {}, vote, size } = state
+  const myVote = vote === row.id
+  const partial = row.missing.length > 0
+  const badge = final
+    ? size + '명 전원 동의'
+    : partial
+      ? '일부 이유만 겹쳐요'
+      : row.proposed
+        ? '직접 제안한 후보'
+        : state.named
+          ? '새로 찾은 후보'
+          : '함께 나온 후보'
+  const body = `<div class="decision-heading"><div>
+    <div class="result-kicker">${icon(partial ? 'info' : final ? 'check' : 'spark', 16)} ${badge}</div>
+    <h3><a href="${entityUrl(t, row)}">${h(row.name)} ${icon('right', 21)}</a></h3>
+    </div>${actionLink(t, row)}</div>
+    ${row.game ? `<p class="capacity"><a href="${h(row.game.source)}" ${ext}>${icon('users', 16)} ${h(row.game.mode)} 최대 ${row.game.max}명 ${icon('open', 13)}</a></p>` : ''}
+    ${partial ? `<p class="notice">‘${row.missing.map((q) => h(label(t, q))).join('’, ‘')}’ 질문에서는 이 후보가 나오지 않았어요. 괜찮은지 직접 확인해 주세요.</p>` : ''}
+    ${recap(t, row, qs)}
+    <div class="meta-strip">${sourceLine(t, 'e', row.slug)}<span>최근 4주 언급 횟수</span></div>
+    ${detailsFor(t, row)}
+    ${
+      final
+        ? ''
+        : `<div class="row-actions">
+      <button type="button" class="quiet" data-action="exclude" data-id="${h(row.id)}">${icon('ban', 16)} 후보에서 빼기</button>
+      ${
+        room
+          ? `<button type="button" data-action="vote" data-id="${h(row.id)}" class="btn ${myVote ? 'agreed' : 'solid'}" aria-pressed="${!!myVote}">${icon('check', 18)} ${myVote ? '동의 취소' : partial ? '이 조건으로 동의' : '여기에 동의'} <b>${tally[row.id] || 0}/${size}</b></button>`
+          : `<button type="button" class="btn soft" data-action="share-pick" data-id="${h(row.id)}">${icon('share', 17)} 제안 공유</button>`
+      }
+    </div>`
+    }`
+  if (index === 0 || final) return `<article class="candidate first">${body}</article>`
+  return `<details class="candidate" data-row="${h(row.id)}" ${myVote ? 'open' : ''}><summary><span class="ordinal">${index + 1}</span>
+    <strong>${h(row.name)}</strong><small>${room ? '동의 ' + (tally[row.id] || 0) + '/' + size : partial ? '일부 일치' : row.proposed ? '직접 제안' : '공통 후보'}</small>${icon('down', 20)}</summary><div>${body}</div></details>`
+}
+function changingReasons(t, m, state) {
+  if (!m.options?.length) return ''
+  const mine = state.pick?.q
+  return `<div class="alternatives"><h3>다른 조건도 괜찮다면</h3>
+    ${m.options
+      .map((o) => {
+        const editable = o.change.length === 1 && (!state.room || mine === o.change[0])
+        const buttons =
+          editable && o.alternatives.length
+            ? `<div class="swap">${o.alternatives.map((q) => `<button data-action="swap" data-old="${h(o.change[0])}" data-q="${h(q)}">${h(label(t, q))}로 변경 ${icon('arrow', 14)}</button>`).join('')}</div>`
+            : ''
+        return `<div class="suggestion"><p><b>${o.change.map((q) => h(label(t, q))).join(' · ')}</b> 조건을 빼면 <a href="${entityUrl(t, tCandidate(m, o))}">${h(o.name)}</a>${o.total > 1 ? ` 외 ${o.total - 1}개` : ''}의 근거가 겹쳐요.</p>${buttons}</div>`
+      })
+      .join('')}</div>`
+}
+function tCandidate(m, o) {
+  return m.top.find((r) => r.id === o.id) || o
+}
+function firstChoices(t, m, state) {
+  const proposals = m.comparisons || []
+  if (!proposals.length || state.final || !m.top.length) return ''
+  const gap = (c) => c.excluded || c.unknown || c.tooSmall || c.missing.length > 0
+  const allMissing = proposals.every(gap)
+  const title = state.room
+    ? '내가 제안한 후보는요?'
+    : m.count && allMissing && proposals.length > 1
+      ? '처음 제안은 왜 공통 후보에서 빠졌을까요?'
+      : '처음 제안과 비교하기'
+  const rows = proposals
+    .map((c) => {
+      let reason = '모든 질문에 언급됐어요.'
+      if (c.excluded) reason = '목록에서 제외한 후보예요.'
+      else if (c.unknown) reason = '같이 플레이할 수 있는 인원을 확인하지 못했어요.'
+      else if (c.tooSmall)
+        reason = `<a href="${h(c.game.source)}" ${ext}>최대 ${c.game.max}명까지 함께할 수 있어요. ${icon('open', 12)}</a>`
+      else if (c.missing.length)
+        reason =
+          c.missing.map((q) => `<a href="${source('q', q)}" ${ext}>‘${h(label(t, q))}’</a>`).join(', ') +
+          ' 질문에는 나오지 않았어요.'
+      return `<li><a href="${source('e', c.slug)}" ${ext}>${h(c.name)} ${icon('open', 13)}</a><span>${reason}</span></li>`
+    })
+    .join('')
+  return `<details class="before"><summary>${title} ${icon('down', 16)}</summary><ul>${rows}</ul>
+    <p class="hint">답변에 나오지 않아도 실제로는 조건에 맞을 수 있어요.</p>${sourceLine(t, 'e', proposals[0].slug)}</details>`
+}
+
+export function results(t, m, state) {
+  const { qs, room, final, removed } = state
+  const title = m.count
+    ? qs.length === 1
+      ? '같은 이유로 찾은 후보 ' + m.count + '개'
+      : '모든 이유가 겹치는 후보 ' + m.count + '개'
+    : !m.top.length
+      ? '남은 후보가 없어요'
+      : '모든 이유가 겹치는 후보가 없어요'
+  const desc = !m.top.length
+    ? '빠진 후보를 다시 넣거나, 의견을 바꿔 보세요.'
+    : !m.count
+      ? '어디까지 겹치는지 살펴보고, 바꿔도 괜찮은 이유만 조정해 보세요.'
+      : room
+        ? '한 명씩 동의해 주세요. 모두 같은 후보를 고르면 결정돼요.'
+        : '모든 질문에서 골고루 언급된 후보부터 보여드려요.'
+  const limited = m.count > m.top.length && !final
+  const extra = m.changedBy?.filter((x) => x.extra > 0)
+  return `<section class="results" aria-label="의견을 모은 결과">
+    ${
+      final
+        ? '<h2 class="sr-only">최종 결정</h2>'
+        : `<div class="meeting">${logo}</div>
+    <div class="result-heading"><h2>${title}</h2><p>${desc}</p></div>`
+    }
+    ${firstChoices(t, m, state)}
+    ${changingReasons(t, m, state)}
+    ${m.top.map((r, i) => resultCard(t, r, i, state)).join('')}
+    ${limited ? `<p class="hint center">먼저 ${m.top.length}개를 보여드려요. 후보를 빼면 다음 후보가 올라와요.</p>` : ''}
+    ${extra?.length && m.count && qs.length > 1 ? `<details class="extra"><summary>각 의견이 결과를 어떻게 바꿨나요? ${icon('down', 17)}</summary>${extra.map((x) => `<p>‘<b>${h(label(t, x.q))}</b>’ 질문에서는 <a href="${source('q', x.q)}" ${ext}>${h(x.example)}${x.extra > 1 ? ' 외 ' + (x.extra - 1) + '개' : ''}</a>가 나오지 않아 공통 후보에서 빠졌어요.</p>`).join('')}</details>` : ''}
+    ${
+      t.key === 'game' && !final
+        ? `<div class="limits">${
+            m.tooSmall.length
+              ? `<strong>함께 하기엔 자리가 부족해요</strong>
+      <p>${m.tooSmall.map((g) => `<a href="${h(g.source)}" ${ext}>${h(g.name)} · 최대 ${g.max}명 ${icon('open', 12)}</a>`).join('　')}</p>`
+              : ''
+          }
+      <p>PC에서 함께할 수 있는 인원이 확인된 게임만 남겼어요. ${m.unknown ? '확인되지 않은 ' + m.unknown + '개는 보류했어요. ' : ''}구매 전 기기 사양과 이용 조건을 확인해 주세요.</p></div>`
+        : ''
+    }
+    ${removed && !final ? `<button class="quiet restore" data-action="restore">${icon('reset', 15)} 내가 뺀 후보 ${removed}개 다시 넣기</button>` : ''}
+    ${!m.top.length ? sourceLine(t, 'q', qs[0]) : ''}</section>`
+}

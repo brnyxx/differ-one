@@ -1,0 +1,13 @@
+{
+  "name": "igyeon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GenRank 추천을 교차해서 함께 결정하는 이견일치",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "sync": "node sync.js",
+    "start": "node server.js",
+    "test": "node --test --test-concurrency=1"
+  }
+}
