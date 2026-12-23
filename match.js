@@ -54,6 +54,62 @@ function relevant(key, name) {
   return !unrelated[key]?.test(name)
 }
 
+// The weighted Jaccard overlap uses the original four-week mention rates.
+// Build it once per topic, before any person's preferences are known.
+function questionOverlap(people) {
+  const mass = new Map()
+  const overlaps = new Map()
+  for (const { signals } of people.values()) {
+    for (const [from, left] of signals) {
+      const rate = left.n / left.d
+      mass.set(from, (mass.get(from) || 0) + rate)
+      if (!overlaps.has(from)) overlaps.set(from, new Map())
+      const neighbors = overlaps.get(from)
+      for (const [to, right] of signals) {
+        if (from === to) continue
+        const link = neighbors.get(to) || { common: 0, weight: 0 }
+        link.common++
+        link.weight += Math.min(rate, right.n / right.d)
+        neighbors.set(to, link)
+      }
+    }
+  }
+  for (const [from, neighbors] of overlaps)
+    for (const [to, link] of neighbors) {
+      link.similarity = link.weight / (mass.get(from) + mass.get(to) - link.weight)
+    }
+  return overlaps
+}
+
+// Only suggest a change one person can actually make. Every counted candidate
+// has already cleared game capacity, exclusions, and all the other reasons.
+function oneChange(topic, picks, requested, rows) {
+  const changes = []
+  for (const { q: from, id } of picks) {
+    if (picks.filter((p) => p.q === from).length !== 1) continue
+    const proposal = topic.people.get(id)
+    const viable = rows.filter((e) => e.missing.length === 1 && e.missing[0] === from)
+    if (!viable.length) continue
+    const alternatives = []
+    for (const [q, link] of topic.overlaps.get(from) || []) {
+      if (requested.includes(q) || (proposal && !proposal.signals.has(q))) continue
+      const found = viable.filter((e) => topic.people.get(e.id).signals.has(q))
+      if (found.length)
+        alternatives.push({
+          q,
+          common: link.common,
+          similarity: link.similarity,
+          total: found.length,
+          examples: found.slice(0, 3).map((candidate) => candidate.name),
+        })
+    }
+    alternatives.sort((a, b) => b.similarity - a.similarity || b.total - a.total || a.q.localeCompare(b.q))
+    if (alternatives.length)
+      changes.push({ from, name: proposal?.name, alternatives: alternatives.slice(0, 2) })
+  }
+  return changes
+}
+
 export function createCatalog(snapshot) {
   const catalog = {}
   for (const [key, t] of Object.entries(topics)) {
@@ -87,6 +143,7 @@ export function createCatalog(snapshot) {
       week: snapshot.week,
       questions,
       people,
+      overlaps: questionOverlap(people),
       samples,
       name: t.name,
       title: t.title,
@@ -201,7 +258,7 @@ export function rank(topic, picks, exclude = []) {
       tooSmall: !!game && game.max < picks.length,
     }
   })
-  // For a deadlock, show which single preference could change to bring a suggestion back.
+  // Group the closest candidates by the reasons without evidence.
   const options = []
   if (!count && rows.length) {
     const missing = rows[0].missing.length
@@ -218,11 +275,6 @@ export function rank(topic, picks, exclude = []) {
         name: row.name,
         id: row.id,
         slug: row.slug,
-        alternatives: [...topic.people.get(row.id).signals]
-          .filter(([q]) => !requested.includes(q))
-          .sort((a, b) => b[1].n - a[1].n)
-          .map((v) => v[0])
-          .slice(0, 3),
       })
     }
   }
@@ -236,6 +288,7 @@ export function rank(topic, picks, exclude = []) {
     closest,
     changedBy,
     comparisons,
+    changes: !count && rows[0]?.missing.length === 1 ? oneChange(topic, picks, requested, rows) : [],
     options: options.slice(0, 3),
     unknown,
     tooSmall: tooSmall.sort((a, b) => b.weight - a.weight).slice(0, 3),

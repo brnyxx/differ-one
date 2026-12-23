@@ -86,6 +86,7 @@ export function openRooms(path) {
     const matches = r.final ? { ...r.final, top: [r.final.choice] } : result(r, t)
     // A comparison may quote a participant's proposal. Only return their own.
     if (matches.comparisons) matches.comparisons = matches.comparisons.filter((c) => c.id === me.pick.id)
+    if (matches.changes) matches.changes = matches.changes.filter((c) => c.from === me.pick.q)
     return { ...common, qs, tally, matches, final: !!r.final }
   }
 

@@ -119,21 +119,39 @@ function resultCard(t, row, index, state) {
 }
 function changingReasons(t, m, state) {
   if (!m.options?.length) return ''
-  const mine = state.pick?.q
-  return `<div class="alternatives"><h3>다른 조건도 괜찮다면</h3>
-    ${m.options
-      .map((o) => {
-        const editable = o.change.length === 1 && (!state.room || mine === o.change[0])
-        const buttons =
-          editable && o.alternatives.length
-            ? `<div class="swap">${o.alternatives.map((q) => `<button data-action="swap" data-old="${h(o.change[0])}" data-q="${h(q)}">${h(label(t, q))}로 변경 ${icon('arrow', 14)}</button>`).join('')}</div>`
-            : ''
-        return `<div class="suggestion"><p><b>${o.change.map((q) => h(label(t, q))).join(' · ')}</b> 조건을 빼면 <a href="${entityUrl(t, tCandidate(m, o))}">${h(o.name)}</a>${o.total > 1 ? ` 외 ${o.total - 1}개` : ''}의 근거가 겹쳐요.</p>${buttons}</div>`
-      })
+  const changes = m.changes || []
+  const suggestions = changes
+    .map((change) => {
+      const current = label(t, change.from)
+      const subject = change.name ? `<strong>${h(change.name)}</strong> 제안은 유지해요. ` : ''
+      return `<div class="suggestion">
+    <p>${subject}<a href="${source('q', change.from)}" ${ext}>‘${h(current)}’</a> 대신 다른 이유도 괜찮아요?</p>
+    ${change.alternatives
+      .map(
+        (a) => `<div class="new-reason">
+      <div><a href="${source('q', a.q)}" ${ext}><b>${h(label(t, a.q))}</b> ${icon('open', 13)}</a>
+      <small>기존 질문과 겹치는 후보 ${a.common}개</small></div>
+      <button data-action="swap" data-old="${h(change.from)}" data-q="${h(a.q)}">공통 후보 ${a.total}개 보기 ${icon('arrow', 14)}</button>
+    </div>`
+      )
       .join('')}</div>`
-}
-function tCandidate(m, o) {
-  return m.top.find((r) => r.id === o.id) || o
+    })
+    .join('')
+  const missing = m.options
+    .map(
+      (o) =>
+        `<p>‘<b>${o.change.map((q) => h(label(t, q))).join(' · ')}</b>’ 조건을 보류하면 <a href="${entityUrl(t, o)}">${h(o.name)}</a>${o.total > 1 ? ` 외 ${o.total - 1}개` : ''}의 근거가 남아요.</p>`
+    )
+    .join('')
+  return `<div class="alternatives">
+    ${
+      changes.length
+        ? `<h3>${state.room ? '내 이유 하나만 바꿔 보면' : '한 사람의 이유만 바꿔 보면'}</h3>
+    ${suggestions}<details><summary>현재 후보에서 빠진 근거 보기 ${icon('down', 16)}</summary>${missing}</details>`
+        : `<h3>어떤 이유가 안 겹쳤을까요?</h3>${missing}`
+    }
+    ${sourceLine(t, 'q', changes[0]?.from || m.options[0].change[0])}
+    </div>`
 }
 function firstChoices(t, m, state) {
   const proposals = m.comparisons || []

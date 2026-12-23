@@ -108,10 +108,11 @@ function about() {
     <li>${face(1)}<div><h2>서로 다른 질문에 함께 나온 후보를 찾아요.</h2><p>실내 명소, 아이와 배울 거리, 전시를 묻는 세 질문의 답변에서 같은 장소가 나왔다면 모두에게 보여줘요. 아무도 처음에 말하지 않은 장소도요.</p></div></li>
     <li>${face(2)}<div><h2>한 사람도 빠짐없이 동의하면 결정!</h2><p>어려운 후보는 뺄 수 있어요. 근거가 부족한 이유가 있다면 짚어드려요. 그 이유를 바꿀지는 직접 정해요.</p></div></li></ol>
     <div class="actions"><a href="/new" class="btn solid">모임 만들기 ${icon('arrow')}</a><a href="/demo" class="btn line">${icon('play', 17)} 41초 시연 보기</a></div></section>
-    <section id="method"><h2>조금 덜 소외되는 선택을 위해</h2>
+    <section id="method"><h2>누구의 이유도 빠지지 않도록</h2>
     <p>GenRank.com은 여러 AI 서비스에 같은 질문을 매주 묻습니다. 이견일치는 API에서 한국어 전국 측정이 끝난 최신 주를 확인하고, 그 주에 참여한 AI의 최근 4주 답변을 모아요. 제안 이름을 검색하면 그 후보가 실제로 언급된 질문만 이유로 연결해요.</p>
     <p>같은 질문은 한 번만 세요. 세 사람이 영화를 볼 때 두 사람이 같은 취향이어도 나머지 한 사람의 이유는 그대로 남아요. 각 질문의 언급 비율을 낮은 순서부터 비교해요. 가령 두 이유에서 각각 90%와 10%인 후보보다 40%와 40%인 후보가 앞서요. 동률이면 모든 질문에서 이 후보를 언급한 AI의 수, 다음은 이름순이에요.</p>
-    <p>모든 이유에서 언급된 후보가 없으면 빠진 이유가 가장 적은 후보와 조건을 바꾸는 방법을 제안해요. 언급은 추천의 단서예요. 상영 여부, 영업시간, 요금, 접근성은 방문 전에 확인해 주세요. AI 답변에 섞인 일부 플랫폼과 결제 수단은 제외합니다.</p>
+    <p>모든 이유에서 언급된 후보가 없으면 빠진 이유가 가장 적은 후보를 보여줘요. 한 사람의 이유를 바꿔도 괜찮다면, 다른 사람의 의견을 그대로 두고 공통 후보가 생기는 질문을 찾아요. 처음 제안한 이름이 있으면 그 이름이 나온 질문만 남겨요. 두 질문에서 겹치는 후보의 언급 비율이 비슷할수록 먼저 제시해요. 적용은 본인이 결정합니다.</p><p> 언급은 추천의 단서예요. 상영 여부, 영업시간, 요금, 접근성은 방문 전에 확인해 주세요. AI 답변에 섞인 일부 플랫폼과 결제 수단은 제외합니다.</p>
+    <a class="text-link" href="/try/outing?case=night">야경과 박물관, 두 의견을 맞춰 보기 ${icon('right', 16)}</a>
     <p>PC 게임은 별도 확인한 함께 플레이할 수 있는 최대 인원을 적용해요. 일반 온라인 협동 기준이며 예외는 각 결과에 적었어요. 인원 정보가 없는 게임은 공통 후보에서 보류해요.</p>
     <a class="text-link" href="https://www.genrank.com/methodology?hl=ko" ${ext}>GenRank.com 측정 방법 ${icon('open', 15)}</a></section>
     <section id="privacy"><h2>누가 무엇을 볼 수 있나요?</h2>
@@ -196,6 +197,17 @@ function entityPage(t, e) {
   }
 }
 export function samplePicks(t, params) {
+  if (t.key === 'outing' && params.get('case') === 'night') {
+    const examples = [
+      ['travel-attractions-best-general-3', 'N서울타워'],
+      ['cultural-best-general-8', '국립중앙박물관'],
+    ]
+    const picks = examples.map(([q, name]) => {
+      const e = [...t.people.values()].find((v) => v.name === name && v.signals.has(q))
+      return { q, id: e?.id || null, name: e?.name }
+    })
+    if (picks.every((p) => validatePick(t, p))) return picks
+  }
   const shared = params.getAll('p')
   if (shared.length >= 2 && shared.length <= 6) {
     const picks = shared.map((x) => {
@@ -215,9 +227,12 @@ export function example(t, params) {
   return {
     path: '/try/' + t.key,
     art: t.key,
-    title: t.name + ' 의견 합쳐 보기',
+    title:
+      t.key === 'outing' && params.get('case') === 'night'
+        ? '야경과 박물관, 두 의견 맞춰 보기'
+        : t.name + ' 의견 합쳐 보기',
     desc: `${picks.map((p) => p.name || t.questions.find((q) => q.slug === p.q).label).join(', ')}. 서로 다른 제안에서 출발한 ${picks.length}명에게 맞는 ${t.unit} 후보를 찾아보세요.`,
-    body: `<div class="narrow sample" data-page="try" data-topic="${t.key}">${secondaryHeader(t, t.title, '한 기기에서 2~6명의 의견을 모아 볼 수 있어요.')}
+    body: `<div class="narrow sample" data-page="try" data-picks="${h(JSON.stringify(picks))}" data-topic="${t.key}">${secondaryHeader(t, t.title, '한 기기에서 2~6명의 의견을 모아 볼 수 있어요.')}
       <div id="sample">${sampleHeader(t, picks)}${results(t, m, { qs, named: picks.some((p) => p.id) })}</div>
       <div class="end-actions"><button class="btn line" data-action="share">${icon('link', 17)} 의견 링크 복사</button>
       <button class="btn solid" data-action="convert">${icon('users', 18)} 친구와 결정하기</button></div>

@@ -778,6 +778,9 @@ dialog::backdrop {
 dialog p {
   color: var(--muted);
 }
+.confirm p {
+  white-space: pre-line;
+}
 .confirm .actions {
   margin-top: 24px;
 }
@@ -812,14 +815,13 @@ dialog .picker {
   background: white;
   box-shadow: 0 2px 4px #2c302016;
 }
-.chips,
-.swap {
+.chips {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 .chips button,
-.swap button {
+.new-reason button {
   border: 1px solid #cec9bf;
   padding: 11px 17px;
   border-radius: 40px;
@@ -1082,14 +1084,47 @@ label {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.swap {
-  margin-top: 10px;
-  gap: 7px;
+.new-reason {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 12px 0;
 }
-.swap button {
+.new-reason small {
+  display: block;
+  font-size: 14px;
+  color: #6d5728;
+  margin-top: 4px;
+}
+.new-reason a {
+  text-decoration: none;
+}
+.alternatives details {
+  padding: 8px 0 0;
+  border-top: 1px dashed #dbcb9e;
+}
+.alternatives summary {
+  font-weight: 720;
+  padding-block: 7px;
+}
+.alternatives p + p {
+  margin-top: 6px;
+}
+.alternatives .source {
+  margin-top: 10px;
+  color: #6d5728;
+}
+.alternatives p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.new-reason button {
   padding: 9px 13px;
   background: var(--paper);
-  border-color: #dbc580;
+  border-color: #b7943e;
+  min-height: 44px;
   font-size: 14px;
 }
 .limits {
@@ -1522,7 +1557,7 @@ details.candidate > div {
   }
   .opinion:hover,
   .chips button:hover,
-  .swap button:hover,
+  .new-reason button:hover,
   .counter button:not(:disabled):hover {
     border-color: var(--ink);
   }

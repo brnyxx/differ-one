@@ -116,3 +116,36 @@ test('only models still measured in the selected week count toward the four-week
   assert.equal(q.items[0].d, 7)
   assert.deepEqual(q.items[0].by, [['A', 2, 4]])
 })
+
+test('a one-person compromise preserves the original idea, and predicts the exact intersection', () => {
+  const other = 'places-best-general'
+  const t = createCatalog({
+    week: '2026-12-20',
+    questions: {
+      [qa]: question(qa, [entry('proposal', 9), entry('another', 5)]),
+      [qb]: question(qb, [entry('possible', 8), entry('excluded', 2)]),
+      [qc]: question(qc, [entry('proposal', 5), entry('possible', 4), entry('excluded', 2)]),
+      [other]: question(other, [entry('another', 8), entry('possible', 6)]),
+    },
+  }).outing
+  const inputs = [{ q: qa, id: 'proposal' }, { q: qb }]
+  const out = rank(t, inputs, ['excluded'])
+  assert.equal(out.count, 0)
+  const change = out.changes.find((c) => c.from === qa)
+  assert.equal(change.name, 'proposal')
+  assert.deepEqual(
+    change.alternatives.map((a) => a.q),
+    [qc]
+  )
+  assert.equal(change.alternatives[0].total, 1)
+  assert.deepEqual(change.alternatives[0].examples, ['possible'])
+  const changed = { ...inputs[0], q: change.alternatives[0].q }
+  assert.ok(validatePick(t, changed))
+  assert.equal(rank(t, [changed, inputs[1]], ['excluded']).count, change.alternatives[0].total)
+  assert.ok(!rank(t, [...inputs, inputs[0]]).changes.some((c) => c.from === qa))
+  // The second person can still change their reason to converge on the first proposal.
+  const remaining = rank(t, inputs, ['possible', 'excluded']).changes
+  assert.ok(remaining.length > 0)
+  assert.ok(remaining.every((change) => change.from === qb))
+  assert.equal(rank(t, inputs, ['possible', 'excluded', 'another', 'proposal']).changes.length, 0)
+})

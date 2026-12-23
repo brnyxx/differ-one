@@ -125,3 +125,27 @@ test('an active room keeps its week across a refresh and restart, then expires',
   await recovered.cleanup()
   assert.equal(recovered.catalog(r.week), undefined)
 })
+
+test('each participant only sees their own possible change of reason', (test) => {
+  const [qa, qb, qc] = topics.outing.samples
+  const d = mock()
+  d.questions[qc] = { ...d.questions[qa], slug: qc }
+  d.questions[qa].items = d.questions[qa].items.slice(0, 1)
+  d.questions[qb].items = d.questions[qb].items.slice(1)
+  const topic = createCatalog(d).outing
+  const rooms = openRooms(':memory:')
+  test.after(() => rooms.close())
+  const { key, code } = rooms.create(topic, 2, { q: qa, id: 'A' })
+  const guest = rooms.act(rooms.find(code), topic, null, { action: 'join', pick: { q: qb, id: 'B' } })
+  for (const [token, id] of [
+    [key, 'A'],
+    [guest.key, 'B'],
+  ]) {
+    const v = rooms.view(rooms.find(code), topic, token)
+    assert.deepEqual(
+      v.matches.changes.map((c) => c.name),
+      [id]
+    )
+    assert.equal(v.matches.changes[0].alternatives[0].q, qc)
+  }
+})

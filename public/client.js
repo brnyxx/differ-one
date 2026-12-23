@@ -485,18 +485,29 @@ function replaceRoom(next) {
 }
 let disconnected = false
 async function poll(force = false) {
-  if (stopRefresh || polling || !room?.member || (!force && (document.hidden || modal.open || working)))
+  if (
+    stopRefresh ||
+    polling ||
+    !room?.member ||
+    (!force && (document.hidden || (modal.open && !$('#copy-value')) || working))
+  )
     return
   const current = room.version
   polling = true
   try {
     const next = await request(roomPath + '?version=' + current)
-    if (stopRefresh || (!force && (modal.open || working)) || room.version !== current) return
+    if (
+      stopRefresh ||
+      (!force && ((modal.open && !$('#copy-value')) || working)) ||
+      room.version !== current
+    )
+      return
     if (disconnected) {
       disconnected = false
       toast('다시 연결했어요.')
     }
     if (!next.unchanged) {
+      if ($('#copy-value') && next.matches) modal.close()
       replaceRoom(next)
       if (next.final) toast('모두 동의했어요!')
       else toast('새로운 의견이 도착했어요.')
@@ -539,25 +550,34 @@ async function exclude(id) {
   }
 }
 async function swap(old, q) {
-  if (page === 'r') return changeMyPick({ q })
-  const i = picks.findIndex((p) => p.q === old)
-  if (i === -1) return
+  const personal = page === 'r'
+  const initial = personal ? room.pick : picks.find((p) => p.q === old)
+  const data = personal ? room.matches : matches
+  const before = data.changes.find((change) => change.from === old)
+  const suggestion = before?.alternatives.find((a) => a.q === q)
+  if (!initial || initial.q !== old || !suggestion) return
+  const remaining = suggestion.total - suggestion.examples.length
+  const names = suggestion.examples.join(' · ') + (remaining > 0 ? ' 외 ' + remaining + '개' : '')
+  const msg = `공통 후보 ${suggestion.total}개가 생겨요.
+${names}
+
+‘${label(t, old)}’ 대신 ‘${label(t, q)}’ 조건을 적용해요. ${initial.name ? '처음 제안한 이름과 ' : ''}다른 사람의 의견은 유지돼요.${personal && Object.keys(room.tally).length ? ' 기존 동의는 초기화돼요.' : ''}`
   if (
     !(await confirmAction(
-      '이유를 바꿔 볼까요?',
-      i +
-        1 +
-        '번째 의견을 ‘' +
-        label(t, q) +
-        '’로 바꾸고 제안 이름을 비웁니다. 다른 사람의 의견은 유지해요.',
-      '바꿔 보기'
+      personal ? '내 이유를 바꿀까요?' : picks.indexOf(initial) + 1 + '번째 의견을 바꿀까요?',
+      msg,
+      '이유 바꾸기'
     ))
   )
     return
-  await preview(
-    picks.map((p, k) => (k === i ? { q } : p)),
-    removed
-  )
+  const next = { ...initial, q }
+  if (personal) await act('pick', { pick: compact(next) })
+  else
+    await preview(
+      picks.map((p) => (p === initial ? next : p)),
+      removed
+    )
+  $('.result-heading')?.scrollIntoView({ block: 'center' })
 }
 function calendar() {
   const v = new Date(Date.now() + 86400000)
@@ -757,6 +777,7 @@ async function initialize() {
   if (page === 'r') {
     room = await request(roomPath)
     t = await loadTopic(room.topic, [room.pick?.id])
+    $('.credit span').textContent = t.week + ' 측정 주'
     renderRoom()
     if (room.member) {
       setInterval(poll, 3500)
@@ -766,31 +787,13 @@ async function initialize() {
     }
     return
   }
-  const shared = params.getAll('p').map((v) => v.split('~'))
-  t = await loadTopic(host.dataset.topic, [params.get('id'), ...shared.map((p) => p[1])])
+  const initial = JSON.parse(host.dataset.picks || '[]')
+  t = await loadTopic(host.dataset.topic, [params.get('id'), ...initial.map((p) => p.id)])
   if (page === 'new') {
     people = [2, 3, 4, 5, 6].includes(+params.get('size')) ? +params.get('size') : 3
     return chooseSize()
   }
-  if (page === 'try') {
-    let initial = t.samples
-    if (qFor(t, params.get('q')))
-      initial = [{ q: params.get('q') }, ...t.samples.filter((p) => p.q !== params.get('q')).slice(0, 2)]
-    if (
-      shared.length >= 2 &&
-      shared.length <= 6 &&
-      shared.every(
-        ([q, id]) => qFor(t, q) && (!id || t.picks.find((p) => p.id === id)?.reasons.includes(q))
-      )
-    ) {
-      initial = shared.map(([q, id]) => ({
-        q,
-        id: id || null,
-        name: t.picks.find((e) => e.id === id)?.name,
-      }))
-    }
-    return preview(initial, [], true)
-  }
+  if (page === 'try') return preview(initial.length ? initial : t.samples, [], true)
 }
 window.addEventListener('pageshow', (e) => {
   if (e.persisted && ['mine', 'r'].includes(page)) location.reload()
