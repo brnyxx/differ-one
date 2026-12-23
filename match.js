@@ -28,12 +28,7 @@ const multiplayer = {
   'don-t-starve-together': [6, 322330],
   'path-of-exile-2': [6, 2694490],
   '파이널-판타지-14': [8, 0, 'https://na.finalfantasyxiv.com/game_manual/pp/', '일반 파티 · 임무별 제한'],
-  로스트아크: [
-    4,
-    0,
-    'https://www.playlostark.com/en-us/game/releases/the-shadows-rise',
-    '레이드 그룹 신청',
-  ],
+  로스트아크: [4, 0, 'https://www.playlostark.com/en-us/game/releases/the-shadows-rise', '레이드 그룹 신청'],
   '월드-오브-워크래프트': [5, 0, 'https://worldofwarcraft.blizzard.com/ko-kr/news/24315821', '포에버 던전'],
   '리그-오브-레전드': [
     5,
@@ -285,6 +280,51 @@ function quality(evidence) {
     for (const m of models) if (!s.by.some((b) => b[0] === m)) models.delete(m)
   return { score, models: models.size }
 }
+
+// When no single choice covers everyone, try two outings with the same group.
+// Keep one winner per exact set of reasons. At six reasons that is at most 62
+// groups, even if the underlying API returns thousands of candidates.
+function twoDates(rows, requested) {
+  const groups = new Map()
+  for (const row of rows) {
+    const mask = row.evidence.reduce((m, s) => m | (1 << requested.indexOf(s.q)), 0)
+    if (!groups.has(mask)) groups.set(mask, row)
+  }
+  const full = (1 << requested.length) - 1
+  const pairs = []
+  for (const [a, left] of groups) {
+    for (const [b, right] of groups) {
+      if (a >= b || (a | b) !== full) continue
+      const both = requested.filter((q, i) => a & b & (1 << i))
+      const scores = [...left.score, ...right.score].sort((x, y) => x - y)
+      pairs.push({ left, right, both, scores })
+    }
+  }
+  pairs.sort((a, b) => {
+    if (a.both.length !== b.both.length) return b.both.length - a.both.length
+    for (let i = 0; i < a.scores.length; i++) {
+      if (a.scores[i] !== b.scores[i]) return b.scores[i] - a.scores[i]
+    }
+    return compare(a.left, b.left) || compare(a.right, b.right)
+  })
+  const item = ({ name, slug, evidence, game }) => ({
+    name,
+    slug,
+    evidence: evidence.map(({ q, n, d }) => ({ q, n, d })),
+    ...(game ? { game } : {}),
+  })
+  const offered = new Set()
+  const best = pairs.filter(({ both }, i) => {
+    const keep = !i || both.some((q) => !offered.has(q))
+    for (const q of both) offered.add(q)
+    return keep
+  })
+  return best.map(({ left, right, both }) => ({
+    both,
+    dates: [left, right].sort(compare).map(item),
+  }))
+}
+
 // Re-rank with the same party, vetoes and capacities. Only this one question changes.
 function impact(rows, q) {
   let best,
@@ -406,6 +446,7 @@ export function rank(topic, picks, exclude = [], { limit = 5, include = [] } = {
     visible: Math.min(limit, closest),
     changedBy,
     comparisons,
+    plans: !count && requested.length > 1 ? twoDates(rows, requested) : [],
     changes: !count && rows[0]?.missing.length === 1 ? oneChange(topic, picks, requested, rows) : [],
     options: options.slice(0, 3),
     unknown,

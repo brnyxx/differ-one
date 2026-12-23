@@ -28,6 +28,8 @@ const assets = new Set([
   'invite.js',
   'appointment.js',
   'client.js',
+  'program.js',
+  'weekend.css',
   'icon.svg',
   'friends.webp',
   'differ-ui.woff2',
@@ -67,6 +69,7 @@ export async function openStore(dir, rooms, first) {
   }
   async function cleanup() {
     rooms.clean()
+    if (!current) return
     const active = new Set([current.week, ...rooms.activeWeeks()])
     for (const f of await readdir(dir)) {
       if (!/^week-\d{4}-\d\d-\d\d\.json$/.test(f)) continue
@@ -77,7 +80,7 @@ export async function openStore(dir, rooms, first) {
       }
     }
   }
-  await replace(first)
+  if (first) await replace(first)
   rooms.clean()
   for (const week of rooms.activeWeeks()) {
     if (past.has(week) || !datePattern.test(week)) continue
@@ -89,7 +92,7 @@ export async function openStore(dir, rooms, first) {
     get snapshot() {
       return current
     },
-    catalog: (week = current.week) => past.get(week),
+    catalog: (week = current?.week) => past.get(week),
     replace,
     cleanup,
   }
@@ -196,6 +199,18 @@ export function makeServer(store, rooms, site = origin) {
         const film = file === 'demo.ko.vtt' ? feature : short
         return send(200, film.captions, 'text/vtt; charset=utf-8', 'no-cache')
       }
+      const poster = file.match(/^social\/(movie|game|trip|outing|home)\/([a-f0-9]{24})\.png$/)
+      if (poster) {
+        try {
+          const data = await readFile(join(dataDir, 'cards', poster[2] + '.png'))
+          return send(200, data, types.png, 'public, max-age=86400')
+        } catch (error) {
+          if (error.code !== 'ENOENT') throw error
+          // A candidate can be new this week. Keep a working topic cover until the next export.
+          const data = await readFile(new URL('./public/share/' + poster[1] + '.png', import.meta.url))
+          return send(200, data, types.png, 'public, max-age=300')
+        }
+      }
       if (assets.has(file)) {
         const suffix = file.split('.').pop()
         const data = await readFile(new URL('./public/' + file, import.meta.url))
@@ -215,6 +230,26 @@ export function makeServer(store, rooms, site = origin) {
           types.txt
         )
       const catalog = store.catalog()
+      if (!catalog) {
+        res.setHeader('Retry-After', '60')
+        const message = 'GenRank 측정 자료를 아직 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+        if (api) return json({ ok: false, error: message }, 503)
+        return send(
+          503,
+          frame(
+            {
+              path: '/',
+              status: 503,
+              private: true,
+              title: '측정 자료를 기다리고 있어요',
+              desc: message,
+              body: `<div class="narrow error-box"><h1>측정 자료를 기다리고 있어요</h1>
+            <p role="alert">${message}</p><a class="btn solid" href="">다시 시도</a></div>`,
+            },
+            site
+          )
+        )
+      }
       if (path === '/sitemap.xml')
         return send(200, sitemap(catalog, site), 'application/xml; charset=utf-8', 'public, max-age=3600')
       if (api) {
@@ -299,10 +334,7 @@ export function makeServer(store, rooms, site = origin) {
       if (code >= 500) console.error('Request failed', e.name, e.code || '')
       if (res.headersSent) return res.end()
       if (api)
-        return json(
-          { error: e.status ? e.message : '처리하지 못했어요. 잠시 후 다시 시도해 주세요.' },
-          code
-        )
+        return json({ error: e.status ? e.message : '처리하지 못했어요. 잠시 후 다시 시도해 주세요.' }, code)
       return send(code, frame(errorPage(code), site))
     }
   })
@@ -326,14 +358,17 @@ async function main() {
   await mkdir(dataDir, { mode: 0o700, recursive: true })
   const rooms = openRooms(join(dataDir, 'rooms.sqlite'))
   const saved = await readIndex()
-  const store = await openStore(dataDir, rooms, saved || (await sync(null)))
-  const refresh = () => refreshStore(store)
+  const store = await openStore(dataDir, rooms, saved)
+  const refresh = async () => {
+    await refreshStore(store)
+    // Keep a known week available during outages. A new install has no fallback yet.
+    setTimeout(refresh, store.snapshot ? 6 * 3600000 : 60000).unref()
+  }
   const server = makeServer(store, rooms)
-  const ready = () => console.log('Ready', origin, store.snapshot.week)
+  const ready = () => console.log('Ready', origin, store.snapshot?.week || 'awaiting first measurement')
   if (process.env.LISTEN_FDS === '1') server.listen({ fd: 3 }, ready)
   else server.listen(port, '127.0.0.1', ready)
-  if (saved) void refresh()
-  setInterval(refresh, 6 * 3600000).unref()
+  void refresh()
   setInterval(() => store.cleanup().catch((e) => console.error('Cleanup failed', e.name)), 3600000).unref()
   for (const signal of ['SIGTERM', 'SIGINT']) {
     process.once(signal, () =>

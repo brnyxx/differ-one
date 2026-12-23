@@ -56,12 +56,8 @@ const clean = (s) =>
     .replace(/\\/g, '\\\\')
     .replace(/\r\n?|\n/g, '\\n')
     .replace(/[,;]/g, (v) => '\\' + v)
-export function calendarFile({ start, minutes, uid, version = 0, title, location, description }) {
+function calendarEvent({ start, minutes, uid, version = 0, title, location, description }) {
   return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Differ One//KO',
-    'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     'UID:' + uid + '@differ.brian-dev.cloud',
     'SEQUENCE:' + version,
@@ -72,6 +68,16 @@ export function calendarFile({ start, minutes, uid, version = 0, title, location
     'DESCRIPTION:' + clean(description),
     ...(location ? ['LOCATION:' + clean(location)] : []),
     'END:VEVENT',
+  ]
+}
+export function calendarFile(appointment) {
+  const events = Array.isArray(appointment) ? appointment : [appointment]
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Differ One//KO',
+    'CALSCALE:GREGORIAN',
+    ...events.flatMap(calendarEvent),
     'END:VCALENDAR',
     '',
   ]

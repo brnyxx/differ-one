@@ -114,10 +114,7 @@ test('two HTTP participants, race on version, final decision and immediate delet
   const failed = votes[0].status === 409 ? creator : other
   const decision = await (await post(path, { ...vote, version: view.version + 1 }, auth(failed))).json()
   assert.equal(decision.final, true)
-  assert.equal(
-    (await post(path, { action: 'close', version: decision.version }, auth(creator))).status,
-    200
-  )
+  assert.equal((await post(path, { action: 'close', version: decision.version }, auth(creator))).status, 200)
   assert.equal((await get(path)).status, 404)
 })
 
@@ -312,4 +309,48 @@ test('failed measurement keeps the saved week visible and a later refresh remove
   await refreshStore(store, async (old) => old)
   assert.equal((await (await get('/api/health')).json()).delivery, 'current')
   assert.doesNotMatch(await (await get('/')).text(), /class="delayed"/)
+})
+
+test('first measurement outage is visible, retryable and never exposes API errors', async (t) => {
+  const { get, store } = await setup(t)
+  const catalog = store.catalog()
+  const snapshot = store.snapshot
+  store.catalog = () => null
+  store.snapshot = null
+  t.mock.method(console, 'warn', () => {})
+  t.mock.method(console, 'log', () => {})
+  await refreshStore(store, async () => {
+    throw new Error('private network detail')
+  })
+  const html = await get('/')
+  assert.equal(html.status, 503)
+  assert.equal(html.headers.get('retry-after'), '60')
+  const content = await html.text()
+  assert.ok(content.includes('측정 자료를 기다리고 있어요'))
+  assert.ok(content.includes('다시 시도') && content.includes('noindex'))
+  assert.ok(!content.includes('private network detail'))
+  const health = await get('/api/health')
+  assert.equal(health.status, 503)
+  assert.equal((await health.json()).ok, false)
+  assert.equal((await get('/style.css')).status, 200)
+  store.replace = async (value) => {
+    store.snapshot = value
+    store.catalog = () => catalog
+  }
+  await refreshStore(store, async () => snapshot)
+  assert.equal((await get('/')).status, 200)
+  assert.equal((await (await get('/api/health')).json()).delivery, 'current')
+})
+
+test('searchable pages own public images, while a missing or new card falls back to the topic', async (t) => {
+  const { get } = await setup(t)
+  for (const path of ['/weekend.css', '/program.js']) assert.equal((await get(path)).status, 200)
+  const image = await get('/social/movie/000000000000000000000000.png')
+  assert.equal(image.status, 200)
+  assert.equal(image.headers.get('content-type'), 'image/png')
+  assert.equal(Buffer.from(await image.arrayBuffer()).readUInt32BE(16), 1200)
+  assert.equal((await get('/social/movie/key.png')).status, 404)
+  assert.equal((await get('/social/rooms/000000000000000000000000.png')).status, 404)
+  const privatePage = await (await get('/r/ABCDEFGH2')).text()
+  assert.ok(privatePage.includes('noindex') && !privatePage.includes('/social/'))
 })

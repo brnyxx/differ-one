@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'Differ UI';
-  src: url('/differ-ui.woff2') format('woff2');
+  src: url('/differ-ui.woff2?v=7') format('woff2');
   font-style: normal;
   font-weight: 45 930;
   font-display: swap;
@@ -451,6 +451,8 @@ svg {
 }
 .examples-heading h2 {
   position: relative;
+  padding-right: 20px;
+  margin-right: -20px;
   font-size: 27px;
   font-weight: 830;
   letter-spacing: -0.04em;
@@ -459,7 +461,7 @@ svg {
   position: absolute;
   width: 21px;
   height: 21px;
-  right: -19px;
+  right: 1px;
   top: -8px;
   color: var(--orange);
 }

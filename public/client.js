@@ -1,5 +1,6 @@
 import { face, icon, illustration, logo } from './art.js'
 import { invitationId, inviteCode } from './invite.js'
+import { enablePrograms, showPrograms } from './program.js'
 import { durations, localValue, timeLabel, timeParts, calendarFile, download } from './appointment.js'
 import {
   escapeHtml as h,
@@ -158,7 +159,14 @@ async function request(url, { post, token = entered() } = {}) {
   const headers = {}
   if (token) headers.Authorization = 'Bearer ' + token
   if (post) headers['Content-Type'] = 'application/json'
-  let response
+  let response, value
+  const status = $('#connection-status')
+  const indicator = document.createElement('p')
+  const slow = setTimeout(() => {
+    indicator.textContent = '응답이 늦어지고 있어요. 입력은 그대로 두고 잠시 기다려 주세요.'
+    status.append(indicator)
+    status.hidden = false
+  }, 1800)
   try {
     response = await fetch(url, {
       headers,
@@ -167,14 +175,18 @@ async function request(url, { post, token = entered() } = {}) {
       signal: AbortSignal.timeout(12000),
       cache: 'no-store',
     })
+    value = await response.json().catch(() => null)
   } catch {
     throw new Error(
       navigator.onLine === false
         ? '인터넷 연결을 확인한 뒤 다시 시도해 주세요.'
         : '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'
     )
+  } finally {
+    clearTimeout(slow)
+    indicator.remove()
+    status.hidden = !status.childElementCount
   }
-  const value = await response.json().catch(() => null)
   if (!value) throw new Error('응답을 다 받지 못했어요. 다시 시도해 주세요.')
   if (!response.ok)
     throw Object.assign(new Error(value.error || '잠시 후 다시 시도해 주세요.'), {
@@ -283,11 +295,8 @@ function showStep() {
       ) + makePicker(round.items[round.index] || null, 'round')
   } else {
     flow.innerHTML =
-      stepHeader(
-        3,
-        '어떤 점이 가장 중요해요?',
-        `${people}명이 함께할 때 꼭 필요한 한 가지를 골라 주세요.`
-      ) + makePicker(draftPick || initial, 'create')
+      stepHeader(3, '어떤 점이 가장 중요해요?', `${people}명이 함께할 때 꼭 필요한 한 가지를 골라 주세요.`) +
+      makePicker(draftPick || initial, 'create')
   }
   drawPicker()
   const title = flow.querySelector('h1')
@@ -487,8 +496,7 @@ function compare() {
     const fields = [...modal.querySelectorAll('[data-compare]')]
     const values = fields.map((field) => Number(field.value))
     const changed = Number(e.target.dataset.compare)
-    if (values[0] === values[1])
-      values[1 - changed] = fields[changed].querySelector('option[selected]').index
+    if (values[0] === values[1]) values[1 - changed] = fields[changed].querySelector('option[selected]').index
     $('#comparison').innerHTML = comparison(t, rows, conditionKeys(), ...values)
     modal.querySelectorAll('[data-compare]')[changed].focus()
   })
@@ -560,6 +568,8 @@ async function mine() {
   const entries = Object.entries(readMine()).reverse()
   flow.innerHTML = `${secondaryHeader(null, '내 모임', '이 브라우저에서 참여한 모임이 여기에 남아요.')}<div id="my-list" class="my-list"></div>
   <div class="actions"><a class="btn solid" href="/new">${icon('plus', 18)} 새 모임 만들기</a><a href="/join" class="btn line">초대 코드 입력</a></div>`
+  $('#my-list').insertAdjacentHTML('beforebegin', '<section id="programs" hidden></section>')
+  showPrograms()
   const target = $('#my-list')
   for (const [id, entry] of entries) {
     const row = document.createElement('a')
@@ -598,7 +608,7 @@ async function mine() {
       } else show('열어서 다시 확인해 주세요', dateOf(entry.expires) + '까지')
     }
   }
-  if (!target.children.length)
+  if (!target.children.length && $('#programs').hidden)
     target.innerHTML = `<div class="empty-state">${logo}<p>아직 참여한 모임이 없어요.<br>첫 번째 모임을 만들어 보세요.</p></div>`
 }
 function forget(id) {
@@ -781,6 +791,7 @@ function renderRoom() {
   </div>`
 }
 function replaceRoom(next) {
+  const programme = flow.querySelector('[data-bill]')
   const expanded = [...flow.querySelectorAll('details[open]')].map((d) => [
     d.className,
     d.closest('.candidate')?.dataset.row,
@@ -791,11 +802,16 @@ function replaceRoom(next) {
   const old = room
   room = next
   renderRoom()
+  // A vote can repaint the room while I'm choosing the order of the two dates.
+  // Keep that choice only as long as the available plans and their evidence match.
+  const updated = flow.querySelector('[data-bill]')
+  if (programme && updated && programme.dataset.bill === updated.dataset.bill) {
+    updated.replaceWith(programme)
+    if (programme.contains(active)) active.focus({ preventScroll: true })
+  }
   if (old?.matches && room.matches && !!old.final === !!room.final) {
     flow.querySelectorAll('details').forEach((d) => {
-      if (
-        expanded.some(([cls, row]) => d.className === cls && row === d.closest('.candidate')?.dataset.row)
-      )
+      if (expanded.some(([cls, row]) => d.className === cls && row === d.closest('.candidate')?.dataset.row))
         d.open = true
     })
     if (action)
@@ -1209,6 +1225,7 @@ document.addEventListener('click', async (e) => {
 })
 async function initialize() {
   badge()
+  enablePrograms({ share, toast, dialog, confirmAction, announce })
   const script = $('#script')
   if (script) {
     if (location.hash === '#script') script.open = true
