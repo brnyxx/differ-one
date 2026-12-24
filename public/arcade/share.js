@@ -75,7 +75,7 @@ function ticket(c, character, face, cert) {
   c.restore()
   text('CODE ' + String(cert.number).padStart(2, '0'), 456, 223, 49, 890, 520, color)
   text(cert.name, 455, 310, 63, 900, 560)
-  text('AI 추천 이탈률', 457, 414, 36, 730, 320, '#d9d5ed')
+  text('AI와 다른 정도', 457, 414, 36, 730, 320, '#d9d5ed')
   c.textAlign = 'right'
   text(cert.score + '%', 1008, 416, 59, 880, 180, color)
   c.textAlign = 'left'

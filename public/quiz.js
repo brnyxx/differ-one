@@ -60,7 +60,7 @@ function compareAnswers(cert, otherMask, mine) {
     ? `<p>함께 고른 약속 후보 · AI 언급 횟수<br><b>${h(best.choice)} · ${best.n}/${best.d}</b></p>
       <a class="primary" data-pair-proposal href="${h(best.propose)}">둘이 약속 잡기 ${icon('arrow', 17)}</a>`
     : `<p>${both.length ? '이번엔 같은 카드를 맞혀볼까요?' : '열두 번 전부 다르게 골랐어요. 말없이 같은 카드 한 장을 맞힐 수 있을까요?'}</p>
-      <a class="primary" href="/arcade/telepathy">텔레파시로 한 판 더 ${icon('arrow', 17)}</a>`
+      <a class="primary" href="/arcade/telepathy">친구와 같은 카드 고르기 ${icon('arrow', 17)}</a>`
   return `<section class="panel stack friend-answers" aria-label="친구와 선택 비교">
     <div class="between"><h2>둘이 같은 답을 고른 횟수</h2><strong data-common>${both.length}/12</strong></div>
     <div class="answer-strip" aria-hidden="true">${rows.map((r, i) =>
@@ -434,7 +434,7 @@ async function initReport(root) {
     const myLink = document.createElement('a')
     myLink.className = 'primary'
     myLink.href = saved ? passUrl(saved) : target
-    myLink.textContent = saved ? '내 결과 보기' : '내 코드 받기'
+    myLink.textContent = saved ? '내 결과 보기' : '내 캐릭터 찾기'
     shareButton.replaceWith(myLink)
     $('[data-link-note]', root).textContent =
       '저장하면 이 링크의 결과가 이미지로 남아요. QR은 코드 소개만 열어요.'
@@ -452,7 +452,7 @@ async function initReport(root) {
     const readyToCompare = play && saved?.week === cert.week
     slot.innerHTML = `<div class="shared-code stack"><div class="between"><b>공유받은 코드예요.</b>
       ${readyToCompare ? '<button type="button" class="primary" data-compare>내 답과 비교하기</button>'
-        : `<a class="primary" href="${h(target)}">${play ? '나도 풀고 비교하기' : '내 코드 받기'} ${icon('arrow', 18)}</a>`}
+        : `<a class="primary" href="${h(target)}">${play ? '나도 풀고 비교하기' : '내 캐릭터 찾기'} ${icon('arrow', 18)}</a>`}
       </div>${play ? '<small>같은 질문 12개로 비교해요. 내 답은 친구에게 보내지 않아요.</small>' : ''}</div>`
     if (readyToCompare) $('[data-compare]', slot).onclick = () => {
       slot.innerHTML = compareAnswers(cert, saved.mask, false)
@@ -531,7 +531,7 @@ async function initCrew(root) {
   try { await update() }
   catch (error) {
     body.innerHTML = `<div role="alert" class="panel stack"><p>${h(error.message)}</p>
-      <a class="primary" href="/quiz">내 코드 받기</a><a href="/" class="secondary">오락실로</a></div>`
+      <a class="primary" href="/quiz">내 캐릭터 찾기</a><a href="/" class="secondary">오락실로</a></div>`
   }
 }
 

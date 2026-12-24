@@ -111,8 +111,13 @@ function firstGame(catalog, report) {
   if (!question || !round) return link(games[0], '내 취향 테스트 시작하기')
   const [a, b] = round.options
   const comparable = a.q === b.q && a.d === b.d
+  const questions = [...new Set(round.options.map((o) => o.q))]
+  const sources = questions.map((q, i) => {
+    const label = questions.length === 1 ? '출처: GenRank.com' : '질문 ' + (i + 1)
+    return `<a href="${source('q', q)}" ${ext}>${label} ${icon('open', 12)}</a>`
+  }).join(' ')
   const explanation = comparable
-    ? `“${h(a.qText || a.qLabel)}”<br>AI ${report.totalModels}종이 4주간 답했어요. 한 번에 여러 곳을 추천할 수 있어요.`
+    ? `“${h(a.qText || a.qLabel)}”<br>AI ${report.totalModels}곳이 4주간 답했어요. 한 답변에 여러 곳이 나올 수 있어요.`
     : '질문별 AI 답변 중 각 선택지가 나온 횟수예요.'
   return `<section class="hero-game" aria-label="내 취향 테스트 첫 문제">
     <img src="/arcade/travel.webp" alt="" width="1983" height="793" fetchpriority="high">
@@ -134,6 +139,8 @@ function firstGame(catalog, report) {
       <div class="first-actions"><a class="du-btn du-btn-primary" data-continue href="/quiz">취향 테스트 계속하기 ${icon('arrow', 17)}</a>
         <button type="button" data-change-pick>다시 고르기</button></div>
       <small>${quiz.totalRounds - 1}번 더 고르면 내 캐릭터를 알 수 있어요.</small>
+      <div class="first-source">${questions.length > 1 ? '출처: GenRank.com ' : ''}${sources}
+        <span>${h(report.week)} 측정 주</span></div>
     </div>
     <div class="quiz-resume" data-total="${quiz.totalRounds}" hidden>
       <span class="quiz-start">내 취향 테스트</span>
@@ -164,7 +171,7 @@ function reality(catalog) {
   }
   return `<section class="measure" id="evidence">
     <div><h2>1/24가 무슨 뜻인가요?</h2>
-    <p>AI ${report.totalModels}곳이 같은 질문에 4주 동안 내놓은 답을 세었어요. 24번 중 한 번만 등장했다면 <strong>1/24</strong>예요.</p>
+    <p>GenRank API로 AI ${report.totalModels}곳이 같은 질문에 4주 동안 내놓은 답을 모았어요. 24번 중 한 번만 등장했다면 <strong>1/24</strong>예요.</p>
     <p class="tiny">${report.week} 측정 주 · 주제별 카드 ${count(Object.values(catalog).reduce((n, t) => n + t.people.size, 0))}장<br>질문별 기록 ${count(report.totalSignals)}개 중 ${count(report.deepCount)}개가 한 번만 나왔어요. 실제 인기도와는 달라요.</p>
     <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 14)}</a></div>
     ${example.length ? `<div class="proof-demo">
