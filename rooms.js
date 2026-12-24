@@ -338,13 +338,13 @@ export function openRooms(path) {
       const candidates = t.byQuestion.get(q).filter((e) => ids.has(e.id))
       t = { ...t, byQuestion: new Map([[q, candidates]]) }
     }
-    // Names only personalize explanations. Do not let someone else's proposal affect
-    // which examples appear as undersized games or proposed answers in my view.
+    // Only pin the viewer's own proposal. Another member's private choice must
+    // never change the visible page or the examples shown to this viewer.
     return rank(
       t,
       r.members.map((m) => (m === viewer ? m.pick : { q: m.pick.q })),
       r.members.flatMap((m) => m.exclude),
-      { limit, include: [target, ...r.members.map((m) => m.vote)].filter(Boolean) }
+      { limit, include: [target, viewer?.pick?.id, ...r.members.map((m) => m.vote)].filter(Boolean) }
     )
   }
   const full = (r) => r.members.length === r.size

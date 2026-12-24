@@ -272,6 +272,25 @@ test('retrying a lost response recovers the same membership and does not leak th
       assert.ok(!JSON.stringify(v).includes(privateValue))
   }
 })
+test('a rare proposal stays reachable on its owner’s first page without identifying it to the guest', (test) => {
+  const raw = mock()
+  for (const q of Object.values(raw.questions))
+    for (const id of 'DEFGH') q.items.push({ ...q.items[2], id, name: id, slug: id })
+  const topic = createCatalog(raw).outing
+  const { rooms } = room(test)
+  const { code, key } = rooms.create(topic, 2, { q: a, id: 'H' })
+  const read = (k, limit) => rooms.view(rooms.find(code), topic, k, undefined, limit)
+  const guest = rooms.act(rooms.find(code), topic, null, { action: 'join', pick: { q: a }, version: read().version })
+  const mine = read(key).matches.top
+  assert.deepEqual(mine.map((r) => r.id), ['A', 'B', 'C', 'D', 'E', 'H'])
+  assert.equal(mine.at(-1).position, 8)
+  assert.equal(mine.at(-1).proposed, true)
+  assert.deepEqual(read(guest.key).matches.top.map((r) => r.id), ['A', 'B', 'C', 'D', 'E'])
+  assert.equal(read(guest.key, 10).matches.top.at(-1).proposed, false)
+  assert.deepEqual(read(guest.key).tally, {})
+  assert.equal(read(key, 10).matches.top.length, 8)
+})
+
 test('a vote for an option beyond the default page appears for another voter and survives unrelated vetoes', (test) => {
   const raw = mock()
   for (const q of Object.values(raw.questions))

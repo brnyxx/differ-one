@@ -255,6 +255,7 @@ export function results(t, m, state) {
         : '일부 조건에서만 언급된 후보예요. 바꿔도 괜찮은 조건만 조정해 보세요.'
       : contextLine(t, m, state)
   const more = !final && m.closest > m.top.length
+  const proposal = state.room && !final && m.top.find((row, i) => i > 0 && row.proposed && !state.tally?.[row.id])
   return `<section id="results" class="results" aria-label="의견을 모은 결과">
     ${
       final
@@ -270,6 +271,7 @@ export function results(t, m, state) {
     }
     ${!final ? twoDatePanel(t, qs, m.plans, false, state.size, { mode: state.room ? 'vote' : state.local ? 'local' : 'example', vote: state.vote, tally: state.tally, selection: state.selection, discovery: state.discovery }) : ''}
     ${changingReasons(t, m, state)}
+    ${proposal ? `<button type="button" class="btn soft" data-action="open-candidate" data-id="${h(proposal.id)}">내가 제안한 ‘${h(proposal.name)}’ 보기 ${icon('down', 16)}</button>` : ''}
     ${m.top.map((r, i) => resultCard(t, r, i, state)).join('')}
     ${more ? `<button type="button" data-action="show-more" class="more-results btn line">${icon('plus', 17)} 후보 더 보기 <small>${m.top.length} / ${m.closest}</small></button>` : ''}
     ${removedChoices(state)}
