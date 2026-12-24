@@ -10,6 +10,76 @@
   --pt-paper: #302b51;
   --pt-border: #574e83;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.pt-screen .pt-intro {
+  margin-top: 6px;
+  font-size: 15px;
+  color: #e0def5;
+}
+.pt-entry {
+  background: var(--panel);
+  border: 1px solid var(--pt-border);
+  border-radius: 12px;
+  padding-inline: 14px;
+}
+.pt-entry summary {
+  padding-block: 12px;
+  font-size: 15px;
+}
+.pt-entry strong {
+  color: var(--mint);
+  margin-left: 5px;
+}
+.pt-entry .pt-enter {
+  padding-bottom: 14px;
+}
+.pt-screen :is(.pt-modes, .pt-tabs) button {
+  flex-direction: column;
+  padding: 10px 5px;
+  gap: 3px;
+}
+.pt-screen :is(.pt-modes, .pt-tabs) small {
+  font-size: 13px;
+  font-weight: 610;
+}
+.pt-modes .secondary small,
+.pt-tabs button[aria-pressed="false"] small {
+  color: var(--dim);
+}
+.pt-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+  color: var(--dim);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 680;
+}
+.pt-steps li {
+  border-bottom: 3px solid var(--pt-border);
+  padding: 4px 0 8px;
+}
+.pt-steps [aria-current] {
+  color: var(--mint);
+  border-color: currentColor;
+  font-weight: 830;
+}
+.pt-scoring {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.pt-scoring b {
+  color: var(--text);
+  margin-right: auto;
+}
+.pt-scoring strong {
+  color: var(--yellow);
 }
 .pt-screen .pt-link {
   display: flex;
@@ -211,6 +281,7 @@
   border-top: 1px solid var(--edge-line);
 }
 .pt-submit b {
+  min-width: 0;
   font-size: 15px;
   line-height: 1.35;
 }
@@ -424,6 +495,12 @@
   to { opacity: 1; }
 }
 @media (max-width: 540px) {
+  .pt-screen .pt-setup {
+    gap: 11px;
+  }
+  .pt-scoring b {
+    flex-basis: 100%;
+  }
   .pt-screen .pt-field:has(select:is([name="first"],[name="second"])) {
     grid-column: 1 / -1;
   }
@@ -467,6 +544,9 @@
   }
 }
 @media (max-width: 370px) {
+  .pt-steps {
+    font-size: 13px;
+  }
   .pt-screen .pt-invite .row {
     display: grid;
   }
@@ -482,10 +562,11 @@
 }
 
 .pt-conditions {
-  display: grid;
-  gap: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
   color: var(--mint);
-  font-size: 14px;
+  font-size: 15px;
 }
 .pt-conditions b::before {
   content: '① ';
