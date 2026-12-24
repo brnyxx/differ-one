@@ -32,7 +32,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = '6개 AI의 4주 추천 기록으로 즐기는 THE ONE 오락실. 취향 판독부터 친구와 주말 약속까지, 24가지 게임을 만나 보세요.'
-export const assetVersion = '27'
+export const assetVersion = '28'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -512,7 +512,7 @@ function about() {
     <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
     <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 오락실의 밤하늘, 게임 표지 24장, 취향 코드 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
     <p>홍보 영상 <a href="/demo">취향과 약속</a>, <a href="/demo/short">카드 배틀</a>, <a href="/demo/night">두 토요일</a>은 실제 게임과 약속 만들기 화면을 녹화해 반복과 대기를 줄였습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다.</p>
-    <p>한국어 대화와 해설은 가상 인물의 합성 음성입니다. 음성과 효과음, 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
+    <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 본편은 Yooni와 Taek, 카드 배틀은 Taek, 두 토요일은 Han Aim의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
     <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
   </div>`,
   }

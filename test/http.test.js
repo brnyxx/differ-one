@@ -157,7 +157,7 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
 
 for (const [path, file, width, height, duration, lines, chapters] of [
   ['/demo', 'demo', 1920, 1080, 60, 27, 6],
-  ['/demo/night', 'demo-night', 1920, 1080, 36, 14, 5],
+  ['/demo/night', 'demo-night', 1920, 1080, 36, 15, 5],
   ['/demo/short', 'demo-short', 1080, 1920, 15, 7, 4],
 ]) {
   test(`${path} plays the right film and matches Korean captions to the script`, async (test) => {

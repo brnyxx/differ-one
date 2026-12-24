@@ -561,7 +561,7 @@ try {
     for (const [path, name, expected] of [
       ['/demo', 'feature', [1920, 1080, 60, 27]],
       ['/demo/short', 'short', [1080, 1920, 15, 7]],
-      ['/demo/night', 'night', [1920, 1080, 36, 14]],
+      ['/demo/night', 'night', [1920, 1080, 36, 15]],
     ]) {
       if (path !== '/demo') await a.locator(`.demo-films [href="${path}"]`).click()
       await a.waitForURL(site + path)
