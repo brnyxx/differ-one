@@ -464,7 +464,7 @@ async function initReport(root) {
   }
   const classic = !cert.number
   const number = classic ? '' : 'CODE ' + shortNumber(cert.number) + ' · '
-  const score = classic ? '홍대병 ' : 'AI와 다른 정도 '
+  const score = classic ? '이전 테스트 · ' : 'AI와 다른 정도 '
   const own = Number.isSafeInteger(cert.mask)
   const received = location.hash === '#compare'
   const other = !classic && own && !invite ? readOther(cert.week) : null
@@ -501,7 +501,7 @@ async function initReport(root) {
   }))
   const shareButton = $('[data-cert-share]', root)
   if (shareButton) shareButton.onclick = () =>
-    run(shareButton, () => share(`${number}${cert.name} · ${score}${cert.score}%\n${classic ? '너는 어떤 코드가 나올까?' : '12개 중 우리 둘이 같은 답을 고른 건 몇 개일까?'}`, url.href))
+    run(shareButton, () => share(`${number}${cert.name} · ${score}${cert.score}%\n${classic ? '이 유형에 어울리는 주말 후보를 같이 볼까?' : '12개 중 우리 둘이 같은 답을 고른 건 몇 개일까?'}`, url.href))
   if (classic) return
   // A section link must not overwrite #compare or put any answers in a new URL.
   for (const jump of root.querySelectorAll('[data-jump]')) {
@@ -593,6 +593,8 @@ async function initCrew(root) {
     const joined = !!read(CREW_KEY)[code]
     const saved = player?.code?.week === currentWeek ? player.code : null
     const members = crew.members
+    const comparable = (m) => m.week === currentWeek && m.typeSlug.startsWith('code-')
+    const mixed = members.some((m) => !comparable(m))
     const invitation = `/quiz?crew=${code}`
     const roomUrl = new URL('/crew/' + code, location.origin).href
     const draft = $('#crew-add-self input', body)?.value
@@ -604,19 +606,20 @@ async function initCrew(root) {
         <h1>${h(crew.title)}</h1>
         <p>${h(crew.week)} 시작 · ${members.length}명 참여</p>
         <div class="crew-score"><span>AI와 다르게 고른 정도<br>${members.length}명 평균</span><strong>${report.avgScore}%</strong></div>
-        <p>${members.length === 1 ? '한 명 더 참여하면 같은 답을 몇 개 골랐는지 볼 수 있어요.' : h(report.verdict)}</p>
+        <p>${members.length === 1 && !mixed ? '한 명 더 참여하면 같은 답을 몇 개 골랐는지 볼 수 있어요.' : h(report.verdict)}</p>
         ${readyToJoin ? `<a class="primary" href="${invitation}">테스트하고 참여하기 ${icon('arrow', 16)}</a>` : ''}
         <button type="button" class="${joined ? 'primary' : 'secondary'}" data-crew-share>${icon('share', 17)} 친구 초대하기</button>
         <p class="tiny muted">방 링크를 가진 사람은 이름과 테스트 결과를 볼 수 있어요.</p>
       </div>
       ${saved ? `<details class="explanation" ${!joined || editing ? 'open' : ''}><summary>${joined ? '내 이름이나 결과 바꾸기' : '내 결과로 바로 참여하기'} ${icon('down', 17)}</summary>${joinForm(code, saved)}</details>` : ''}
-      <div class="between crew-title"><h2>우리의 취향 고양이</h2>
+      <div class="between crew-title"><h2>${mixed ? '친구들의 취향' : '우리의 취향 고양이'}</h2>
         <button class="ghost" type="button" data-refresh>${icon('reset', 14)} 새로고침</button></div>
-      ${members.some((m) => m.week !== currentWeek) ? '<p class="muted">이번 주에 같은 질문을 푼 사람끼리만 답을 비교해요.</p>' : ''}
+      ${mixed ? '<p class="muted">이번 주 12문항을 푼 사람끼리만 같은 답을 몇 개 골랐는지 비교해요. 이전 결과는 다시 풀어 바꿀 수 있어요.</p>' : ''}
       <div class="crew-members">${members.map((m) =>
         `<a class="crew-member" href="/type/${h(m.typeSlug)}">
           ${portrait(Number(m.typeSlug.split('-')[1]), 50)}
-          <div><b>${h(m.nickname)}</b><span>${h(m.typeName)}${m.topAi ? ' · ' + aiBadge(m.topAi) : ''}</span></div>
+          <div><b>${h(m.nickname)}</b><span>${h(m.typeName)}${m.topAi ? ' · ' + aiBadge(m.topAi) : ''}</span>
+            ${comparable(m) ? '' : `<small>${m.typeSlug.startsWith('code-') ? h(m.week) + ' 측정 주' : '이전 테스트 · 10문항'}</small>`}</div>
           <strong>${m.score}%</strong>${icon('right', 16)}</a>`).join('')}</div>
       ${pairSummary(report)}
       ${saved || joined ? `<a class="secondary" href="${invitation}">테스트 다시 하고 참여하기</a>` : ''}

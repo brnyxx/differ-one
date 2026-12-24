@@ -156,6 +156,10 @@ test('HTTP diagnosis, reactions, and crew-to-room promise lifecycle work end-to-
   const personalHtml = await (await get(`/type/${scored.type.slug}?r=1023&w=${quiz.week}`)).text()
   assert.ok(personalHtml.includes('noindex'))
   assert.ok(personalHtml.includes('검사 기록지'))
+  assert.match(personalHtml, /이전 취향 테스트 · 10문항/)
+  assert.match(personalHtml, /이번 주의 12문항/)
+  assert.match(personalHtml, /이전 테스트 결과 1건 중 1건/)
+  assert.equal((personalHtml.match(/class="scorecard-item/g) || []).length, 10)
 
   // Reactions API
   const rx = scored.prescriptions[0]
@@ -183,7 +187,8 @@ test('HTTP diagnosis, reactions, and crew-to-room promise lifecycle work end-to-
   assert.equal(joined.crew.members.length, 2)
   assert.equal(joined.report.stageCounts.terminal, 1)
   assert.equal(joined.report.stageCounts.mainstream, 1)
-  assert.ok(joined.report.verdict.includes('2주 분할'))
+  assert.match(joined.report.verdict, /이번 주와 다음 주에 번갈아/)
+  assert.equal(joined.report.bestPair.overlap, undefined)
 
   // Check robots.txt disallows /crew/
   const robots = await (await get('/robots.txt')).text()

@@ -447,7 +447,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
             409
           )
           const scored = (legacy ? classic.scoreBitmask : scoreBitmask)(catalog, input.mask)
-          check(scored, '진단 결과를 다시 확인해 주세요.')
+          check(scored, '취향 테스트 결과를 다시 확인해 주세요.')
           const created = rooms.createCrew(store.snapshot.week, {
             title: input.title || '',
             nickname: input.nickname,
@@ -469,9 +469,9 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           return json({ crew: { ...crew, members }, report: crewReport(members, catalog) })
         }
         if (route === 'crews' && parts.length === 4 && post && sub === 'join') {
-          check(!input.week || input.week === store.snapshot.week, '새 측정 주가 시작됐어요. 이번 주 판독 후 다시 참여해 주세요.', 409)
+          check(!input.week || input.week === store.snapshot.week, '새 측정 주가 시작됐어요. 이번 주 취향 테스트를 마치고 다시 참여해 주세요.', 409)
           const scored = (legacy ? classic.scoreBitmask : scoreBitmask)(catalog, input.mask)
-          check(scored, '진단 결과를 다시 확인해 주세요.')
+          check(scored, '취향 테스트 결과를 다시 확인해 주세요.')
           const joined = rooms.joinCrew(
             id,
             {

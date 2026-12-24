@@ -5,6 +5,29 @@
   margin-inline: auto;
   padding-block: 18px 40px;
 }
+.old-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+  background: #edf3ff;
+  color: #172b52;
+  border-radius: 14px;
+}
+.old-result div { flex: 1 1 215px }
+.old-result p { margin: 4px 0 0; font-size: 14px; line-height: 1.55 }
+.old-result a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  color: #1543bf;
+  font-size: 15px;
+  font-weight: 750;
+}
 
 .diag-wide {
   width: min(960px, 100% - 32px);
@@ -160,7 +183,6 @@ meter.diag-meter.gold::-moz-meter-bar {
 progress.diag-progress::-webkit-progress-value {
   background: var(--orange);
   border-radius: 999px;
-  transition: width 0.25s ease;
 }
 
 progress.diag-progress::-moz-progress-bar {
@@ -352,6 +374,7 @@ progress.diag-progress::-moz-progress-bar {
 /* 6-AI Leaderboard */
 .ai-board {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -364,6 +387,7 @@ progress.diag-progress::-moz-progress-bar {
 
 .ai-row-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
@@ -374,7 +398,7 @@ progress.diag-progress::-moz-progress-bar {
   font-size: 14.5px;
 }
 
-.ai-row-top span {
+.ai-row-top > span {
   font-size: 12.5px;
   font-weight: 760;
   color: #b52b09;
@@ -864,6 +888,7 @@ progress.diag-progress::-moz-progress-bar {
 
 .scorecard-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -881,7 +906,7 @@ progress.diag-progress::-moz-progress-bar {
   border-radius: 999px;
   background: #e4ecff;
   color: #1f48aa;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .scorecard-item.niche .scorecard-badge {

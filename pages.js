@@ -82,8 +82,9 @@ ${video ? `<meta property="og:type" content="video.other"><meta property="og:vid
 <link rel="preload" href="/differ-ui.woff2?v=24" as="font" type="font/woff2" crossorigin>
 ${page.arcade ? '' : `
 <link rel="stylesheet" href="/style.css?v=${assetVersion}">
-${video ? '' : `<link rel="stylesheet" href="/weekend.css?v=${assetVersion}">
-<link rel="stylesheet" href="/quiz.css?v=${assetVersion}">`}
+${video ? '' : page.path.startsWith('/type/')
+  ? `<link rel="stylesheet" href="/quiz.css?v=${assetVersion}">`
+  : `<link rel="stylesheet" href="/weekend.css?v=${assetVersion}">`}
 <script type="module" src="/client.js?v=${assetVersion}"></script>`}
 <link rel="stylesheet" href="/vendor/daisyui.css?v=5.8.3">
 <link rel="stylesheet" href="/arcade.css?v=${assetVersion}">
@@ -165,8 +166,8 @@ function rxCardsHtml(items, reactionsMap, week) {
             <span>${h(item.n)}/${h(item.d)}회 · ${h(week)} 측정 주</span>
           </div>
           <div class="rx-react">
-            <button type="button" class="react-btn" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="keep" aria-pressed="false">나만 알기 <b data-count="keep">${rc.keep}</b></button>
-            <button type="button" class="react-btn" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="pass" aria-pressed="false">이건 좀 <b data-count="pass">${rc.pass}</b></button>
+            <button type="button" class="react-btn" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="keep" aria-pressed="false">내 취향 <b data-count="keep">${rc.keep}</b></button>
+            <button type="button" class="react-btn" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="pass" aria-pressed="false">패스 <b data-count="pass">${rc.pass}</b></button>
           </div>
         </article>`
       })
@@ -188,9 +189,10 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
   const ally = getType(type.ally)
   const rival = getType(type.rival)
   const typeCount = stats.byType?.[type.slug] || 0
-  const shareText = stats.total
-    ? `전체 검진자 ${stats.total}명 중 ${((typeCount / stats.total) * 100).toFixed(1)}%가 이 진단명을 받았어요.`
-    : `기준 농도 구간 ${type.range}`
+  const total = TYPES.reduce((n, t) => n + (stats.byType?.[t.slug] || 0), 0)
+  const shareText = total
+    ? `이전 테스트 결과 ${total}건 중 ${typeCount}건이 이 유형이에요.`
+    : `이 유형의 점수 범위는 ${type.range}예요.`
   const reactionsMap = getReactions(prescriptions.map((p) => ({ topic: p.topic, slug: p.slug })))
   const certData = {
     slug: type.slug,
@@ -214,10 +216,15 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
     private: isPersonal,
     art: type.art,
     title: `${type.name} — 홍대병 ${type.range} 진단서`,
-    desc: `${type.headline} ${week} 측정 주 AI 실측 데이터 기반 맞춤 비주류 처방전 4종과 환상의 공범·상극 유형을 확인해 보세요.`,
+    desc: `${type.headline} 이전 10문항 테스트의 결과와 ${week} 측정 주 추천 기록에서 찾은 주말 후보 네 가지를 확인하세요.`,
     body: `<div class="diag-shell" id="diagnosis-page">
       ${stateFor('cert-data', certData)}
       <div id="crew-invite-slot"></div>
+      <aside class="old-result">
+        <div><strong>이전 취향 테스트 · 10문항</strong>
+          <p>친구와 답을 비교하려면 둘 다 이번 주의 12문항을 풀어야 해요.</p></div>
+        <a href="/quiz">새 테스트 시작 ${icon('right', 16)}</a>
+      </aside>
       <article class="cert-card">
         <div class="cert-top">
           <div>
@@ -234,7 +241,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
           ${
             flagship
               ? `<div class="cert-flagship">
-                <div><span>이번 주 대표 처방 픽</span><br><strong>${h(flagship.name)}</strong> <small>(${h(flagship.badge)})</small></div>
+                <div><span>이 유형에 어울리는 주말 후보</span><br><strong>${h(flagship.name)}</strong> <small>(${h(flagship.badge)})</small></div>
                 <a href="${source('e', flagship.slug)}" ${ext}>원문 ${icon('open', 11)}</a>
               </div>`
               : ''
@@ -242,17 +249,17 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
         </div>
         <div class="cert-gauge">
           <div class="cert-gauge-head">
-            <span>홍대병 농도</span>
+            <span>${isPersonal ? 'AI와 다르게 고른 정도' : '유형 대표 점수'}</span>
             <strong class="${type.stage}">${score}%</strong>
           </div>
-          <meter class="diag-meter ${type.stage === 'mainstream' ? 'blue' : type.stage === 'mid' ? 'gold' : ''}" min="0" max="100" value="${score}" aria-label="홍대병 농도 ${score}%"></meter>
+          <meter class="diag-meter ${type.stage === 'mainstream' ? 'blue' : type.stage === 'mid' ? 'gold' : ''}" min="0" max="100" value="${score}" aria-label="이전 테스트 점수 ${score}%"></meter>
           <p class="cert-share-stat">${h(shareText)}</p>
         </div>
       </article>
 
       <section class="diag-block">
-        <h2>정밀 소견</h2>
-        <p class="block-sub">선택 패턴과 실측 언급 분포로 뽑은 특징이에요.</p>
+        <h2>이 유형의 특징</h2>
+        <p class="block-sub">어떤 답을 골랐는지에 따라 재미로 나눈 유형이에요.</p>
         <ul class="findings-list">
           ${type.findings.map((f) => `<li>${h(f)}</li>`).join('')}
         </ul>
@@ -262,13 +269,13 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
         personal
           ? `<section class="diag-block">
               <h2>내 선택과 가장 많이 겹친 AI</h2>
-              <p class="block-sub">내가 고른 ${personal.totalRounds}개를 가장 자주 추천한 AI는 <strong>${aiBadge(personal.doctorAi?.name || '')}</strong>예요.</p>
+              <p class="block-sub">각 AI가 4주 동안 내가 고른 답을 몇 번 추천했는지 세었어요. 가장 많이 추천한 AI의 막대가 가장 길어요.</p>
               <div class="ai-board">
                 ${personal.aiAffinity
                   .map(
                     (m) => `<div class="ai-row">
-                    <div class="ai-row-top"><strong>${aiBadge(m.name, 19, m.name)}</strong><span>${m.mentions}회 추천 · 일치율 ${m.syncPct}%</span></div>
-                    <meter class="diag-meter ${m.name === personal.doctorAi?.name ? '' : 'blue'}" min="0" max="100" value="${m.syncPct}" aria-label="${h(m.name)} 일치율 ${m.syncPct}%"></meter>
+                    <div class="ai-row-top"><strong>${aiBadge(m.name, 19)}</strong><span>${m.mentions}회 추천</span></div>
+                    <meter class="diag-meter ${m.name === personal.doctorAi?.name ? '' : 'blue'}" min="0" max="${Math.max(1, personal.doctorAi?.mentions || 0)}" value="${m.mentions}" aria-label="${h(m.name)} 추천 ${m.mentions}회"></meter>
                   </div>`
                   )
                   .join('')}
@@ -276,7 +283,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
             </section>
             <section class="diag-block">
               <h2>검사 기록지 (${personal.totalRounds}개 선택 비교)</h2>
-              <p class="block-sub">방금 감으로 고른 선택지들의 실제 ${h(week)} 측정 주 AI 언급 수예요.</p>
+              <p class="block-sub">각 문제에서 고른 답과 다른 보기를 AI가 몇 번 추천했는지 비교해 보세요.</p>
               <div class="scorecard-list">
                 ${personal.report
                   .map(
@@ -299,18 +306,18 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
       }
 
       <section class="diag-block">
-        <h2>이번 주 맞춤 처방전 4종</h2>
-        <p class="block-sub">${h(week)} 측정 주 API 데이터에서 이 진단명에 딱 맞게 실시간 추출했어요.</p>
+        <h2>이 유형과 어울리는 주말 후보</h2>
+        <p class="block-sub">${h(week)} 측정 주에 AI가 추천한 답에서 주제별로 하나씩 골랐어요.</p>
         ${rxCardsHtml(prescriptions, reactionsMap, week)}
       </section>
 
       <section class="diag-block">
-        <h2>궁합 소견</h2>
+        <h2>다른 유형과 비교하기</h2>
         <div class="match-grid">
           ${
             ally
               ? `<a class="match-card ally" href="/type/${ally.slug}">
-                <span class="match-label">함께 입원할 공범</span>
+                <span class="match-label">비슷한 취향</span>
                 ${typeStamp(ally.slug)}
                 <strong>${h(ally.name)}</strong>
               </a>`
@@ -319,7 +326,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
           ${
             rival
               ? `<a class="match-card rival" href="/type/${rival.slug}">
-                <span class="match-label">격리 필요 상극</span>
+                <span class="match-label">다른 취향</span>
                 ${typeStamp(rival.slug)}
                 <strong>${h(rival.name)}</strong>
               </a>`
@@ -329,20 +336,21 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
       </section>
 
       <div class="cert-actions">
-        <button type="button" class="btn solid" data-cert-save>${icon('download', 18)} 진단서 이미지 저장 (PNG)</button>
-        <button type="button" class="btn line" data-cert-share>${icon('share', 18)} 진단 링크 복사해서 친구 놀리기</button>
-        <button type="button" class="diag-cta orange" data-crew-toggle>${icon('users', 20)} 단톡방 집단 검진 열기</button>
+        <button type="button" class="btn solid" data-cert-save>${icon('download', 18)} 결과 카드 저장</button>
+        <button type="button" class="btn line" data-cert-share>${icon('share', 18)} 결과 링크 공유</button>
+        <button type="button" class="diag-cta orange" data-crew-toggle aria-controls="crew-create-form" aria-expanded="false" ${isPersonal ? '' : 'hidden'}>${icon('users', 20)} 친구와 주말 후보 고르기</button>
         <form id="crew-create-form" class="crew-inline-form" hidden>
-          <label>단톡방에 표시할 내 닉네임
+          <label>비교방에서 쓸 이름
             <input name="nickname" maxlength="12" placeholder="예: 철수" required>
           </label>
-          <label>단톡방 이름 (선택)
+          <label>비교방 이름 (선택)
             <input name="title" maxlength="30" placeholder="예: 토요일 주말팟">
           </label>
-          <button type="submit" class="btn solid">집단 검진 보드 만들기</button>
+          <p>링크를 받은 사람이 이름과 결과를 볼 수 있어요. 답을 하나씩 비교하려면 모두 이번 주 12문항을 풀어야 해요.</p>
+          <button type="submit" class="btn solid">비교방 만들기</button>
         </form>
         <div class="bridge-links">
-          <a class="btn soft" href="/quiz">다시 진단하기</a>
+          <a class="btn soft" href="/quiz">새 취향 테스트</a>
           <a class="btn soft" href="/types">새 캐릭터 도감</a>
         </div>
       </div>

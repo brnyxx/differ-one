@@ -25,8 +25,9 @@
 .pt-screen [tabindex="-1"]:focus-visible { outline-offset: 4px }
 .pt-storage {
   padding: 13px 15px;
-  border-left: 3px solid var(--negative);
-  background: var(--surface);
+  border-radius: 10px;
+  background: #fff2ef;
+  color: #8b2619;
   font-size: 14px;
 }
 .pt-storage strong { color: var(--negative) }

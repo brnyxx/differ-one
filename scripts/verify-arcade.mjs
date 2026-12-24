@@ -11,6 +11,7 @@ import { createCatalog } from '../match.js'
 import { games, gamePicks } from '../public/arcade/games.js'
 import { kstDay } from '../public/arcade/data.js'
 import { scoreBitmask } from '../diagnosis.js'
+import { scoreBitmask as scoreClassic } from '../diagnosis-classic.js'
 import { checkPuzzles } from './check-puzzles.mjs'
 import { checkMarket } from './check-market.mjs'
 import { checkParty } from './check-party.mjs'
@@ -704,13 +705,35 @@ async function onboarding({ page }) {
   await guest.context().close()
 }
 
+async function legacy({ page }) {
+  const score = scoreClassic(catalog, 1023)
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto(site + '/type/' + score.type.slug + '?r=1023&w=' + snapshot.week)
+  await page.locator('.old-result a[href="/quiz"]').waitFor()
+  assert.equal(await page.locator('.scorecard-item').count(), 10)
+  assert.equal(await page.locator('.ai-row').count(), score.aiAffinity.length)
+  await page.locator('.ai-board').scrollIntoViewIfNeeded()
+  const measures = await page.locator('.ai-row meter').evaluateAll((bars) =>
+    bars.map((bar) => [bar.value, bar.max]))
+  assert.deepEqual(measures, score.aiAffinity.map((ai) => [ai.mentions, Math.max(score.doctorAi.mentions, 1)]))
+  await capture(page, 'classic-frequencies')
+  await page.locator('[data-crew-toggle]').click()
+  await page.locator('#crew-create-form input[name=nickname]').fill('다람')
+  await page.locator('#crew-create-form button').click()
+  await page.waitForURL(/\/crew\//)
+  await page.locator('.crew-member').waitFor()
+  assert.match(await page.locator('.crew-member').innerText(), /이전 테스트 · 10문항/)
+  assert.equal(await page.locator('.pair-match').count(), 0)
+  await capture(page, 'classic-crew')
+}
+
 try {
   browser = await pw[engine].launch({
     headless: true, ...(engine === 'chromium' ? {
       executablePath: process.env.CHROME, args: ['--disable-background-networking','--disable-gpu','--mute-audio'],
     } : {}),
   })
-  const checks = { covers, measurements, guides, library, discovery, onboarding, compare, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
+  const checks = { covers, measurements, guides, library, discovery, onboarding, compare, legacy, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
   for (const [name, check] of Object.entries(checks)) {
     if (groups && !groups.includes(name)) continue
     const page = await newPage()

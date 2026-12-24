@@ -832,8 +832,8 @@
 .pair-results p { margin-top: 4px; color: #394c66; font-size: 15px }
 .pair-results .panel { background: var(--surface); border: none }
 .pair-results .panel strong { font-size: 17px }
-.pair-match { border-left: 4px solid var(--accent); padding: 3px 15px; margin: 1px 0 7px }
-.pair-match strong { font-size: 20px }
+.pair-match { padding-block: 6px; margin-bottom: 7px }
+.pair-match strong { color: var(--accent); font-size: 20px }
 #crew-body .report-block { margin-top: 22px }
 .promise-topics .secondary {
   justify-content: flex-start;

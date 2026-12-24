@@ -1117,7 +1117,7 @@ export function crewReport(members = [], types = TYPE_MAP) {
     return {
       count: 0,
       avgScore: 0,
-      verdict: '아직 판독 결과가 모이지 않았어요.',
+      verdict: '첫 번째로 취향 테스트 결과를 올려 보세요.',
       stageCounts: { mainstream: 0, mid: 0, terminal: 0 },
       mostMainstream: null,
       mostTerminal: null,
@@ -1152,15 +1152,15 @@ export function crewReport(members = [], types = TYPE_MAP) {
 
   let verdict
   if (enriched.length === 1) {
-    verdict = '친구 한 명을 초대하면 취향 궁합이 열려요.'
+    verdict = '친구를 초대해서 주말에 함께 할 일을 골라 보세요.'
   } else if (stageCounts.mainstream > 0 && stageCounts.terminal > 0) {
-    verdict = '대세파와 탈출파가 만났어요. 서로 번갈아 고르는 2주 분할 약속은 어때요?'
+    verdict = 'AI가 자주 추천한 답을 고른 친구도, 드문 답을 고른 친구도 있어요. 이번 주와 다음 주에 번갈아 골라 볼까요?'
   } else if (avgScore >= 72) {
-    verdict = '전원 탈출에 가까워요. 이번 주 1/24 후보부터 볼까요?'
+    verdict = 'AI가 드물게 추천한 답을 많이 골랐어요. 딱 한 번 나온 후보부터 볼까요?'
   } else if (avgScore >= 40) {
-    verdict = '대세와 숨은 명소가 고루 섞인 방이에요. 핫플만 뺀 차집합 코스를 살펴보세요.'
+    verdict = 'AI가 자주 추천한 답과 드물게 추천한 답을 두루 골랐어요. 둘 중 어떤 쪽이 끌리는지 투표해 보세요.'
   } else {
-    verdict = '대세파가 모였어요. 여럿이 꼽은 후보부터 확인해 보세요.'
+    verdict = 'AI가 자주 추천한 답을 많이 골랐어요. 여러 AI가 함께 추천한 후보부터 볼까요?'
   }
 
   return {
