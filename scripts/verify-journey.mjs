@@ -53,7 +53,8 @@ async function capture(p, name) {
         el.textContent.slice(0, 44),
       ])
   })
-  await p.screenshot({ path: join(dir, name + '.png'), animations: 'disabled' })
+  // Avoid the WebKit screenshotter's inline style injection under strict CSP.
+  if (engine === 'chromium') await p.screenshot({ path: join(dir, name + '.png'), animations: 'disabled' })
   if (issues.length) errors.push({ name, issues })
 }
 let browser
@@ -78,6 +79,9 @@ try {
     })
     p.setDefaultTimeout(11500)
     p.on('pageerror', (e) => errors.push(String(e)))
+    p.on('console', (msg) => {
+      if (msg.text().includes('Content Security Policy')) errors.push([p.url(), msg.text()])
+    })
     await p.route('**/*', (r) =>
       r
         .request()
@@ -100,7 +104,7 @@ try {
   const b = await tab(375, 667)
   const c = await tab(320, 568)
   const openHome = async (p) => {
-    await p.goto(site)
+    await p.goto(site + '/weekend')
     await p.waitForSelector('.movie-night')
   }
   const confirm = async (p) => p.locator('dialog[open] button[value="yes"]').click()
@@ -137,9 +141,9 @@ try {
       await openHome(screen)
       await capture(screen, 'home-' + width)
       const visible = await screen.evaluate(() => {
-        const header = document.querySelector('.site-header')
+        const header = document.querySelector('.arcade-bar')
         const jump = document.querySelector('.vote-jump')
-        const brand = header.querySelector('.brand')
+        const brand = header.querySelector('.one-logo')
         return [
           header.offsetHeight,
           brand.getBoundingClientRect().top,
@@ -158,6 +162,12 @@ try {
     }
     await a.setViewportSize({ width: 390, height: 844 })
     await openHome(a)
+    await a.locator('.pass-summary').click()
+    await a.locator('#player-pass[open]').waitFor()
+    assert.equal(await a.locator('#player-pass').evaluate((el) => getComputedStyle(el).color),
+      'rgb(250, 249, 255)')
+    await capture(a, 'weekend-pass')
+    await a.locator('[data-close-pass]').click()
     assert.deepEqual(await names(a), initial)
     await click(a, 'seen')
     const which = first.dates.findIndex(
@@ -189,7 +199,7 @@ try {
     await act(a, 'more')
     await a.locator('dialog [data-q="' + qs[1] + '"]').click()
     await a.locator('dialog [data-action=submit-pick]').click()
-    await a.locator('dialog').waitFor({ state: 'hidden' })
+    await a.locator('#modal').waitFor({ state: 'hidden' })
     assert.deepEqual(await names(a), custom)
     await click(a, 'save')
     await a.goto(site + '/mine')
@@ -197,7 +207,7 @@ try {
     assert.equal(await a.locator('.saved-line').count(), 2)
     assert.match(await a.locator('.saved-line .small-date').first().innerText(), /4명/)
     await saved(a, 'next')
-    await a.goto(site)
+    await a.goto(site + '/weekend')
     await a.waitForSelector('.saved-line')
     assert.equal(await a.locator('.movie-night').isVisible(), false)
     assert.ok((await a.locator('.saved-line h3').innerText()).includes(custom[1]))
@@ -221,7 +231,7 @@ try {
     await saved(b, 'next')
     await saved(b, 'share')
     assert.match((await b.evaluate(() => window.lastShare)).text, /두 번 다 함께/)
-    await b.goto(site)
+    await b.goto(site + '/weekend')
     await b.waitForSelector('[data-bill-act=undo-seen]')
     assert.ok((await names(b)).every((n) => !custom.includes(n)))
     await capture(b, 'finished')
@@ -351,13 +361,13 @@ try {
     assert.equal((remaining.match(/BEGIN:VEVENT/g) || []).length, 1)
     assert.ok(remaining.includes(custom[1]))
     await reader.context().close()
-    await c.goto(site)
+    await c.goto(site + '/weekend')
     await c.waitForSelector('#resume[data-agreed] a')
     const resumeTitle = await c.locator('#resume b').innerText()
     assert.ok(custom.every((n) => resumeTitle.includes(n)))
     assert.equal(await c.locator('.movie-night').isVisible(), false)
     assert.ok(
-      await c.locator('.brand').evaluate((el) => el.getBoundingClientRect().top > 5 && el.clientHeight < 46)
+      await c.locator('.one-logo').evaluate((el) => el.getBoundingClientRect().top > 5 && el.clientHeight < 46)
     )
     await capture(c, 'resume-320')
     console.log('ROOM', custom, 'Different order → unanimous → two shared times → both downloaded')
@@ -449,10 +459,10 @@ try {
     assert.ok(await submit.isEnabled())
     assert.ok((await a.locator('dialog #selection a').getAttribute('href')).endsWith('/q/' + reason))
     await submit.click()
-    await a.locator('dialog').waitFor({ state: 'hidden' })
+    await a.locator('#modal').waitFor({ state: 'hidden' })
     assert.ok((await a.locator('.opinion').first().getAttribute('aria-label')).includes(title))
     await capture(a, 'refreshed-choice')
-    await a.goto(site)
+    await a.goto(site + '/weekend')
     if (!part) {
       await a.waitForSelector('#resume[data-agreed]')
       await a.locator('#new-example').click()
@@ -534,17 +544,17 @@ try {
     await c.goto(site + '/')
     await c.setViewportSize({ width: 400, height: 820 })
     const initialHeight = await c
-      .locator('.site-header')
+      .locator('.arcade-bar')
       .evaluate((el) => el.getBoundingClientRect().height)
     await c.evaluate(() => document.documentElement.style.setProperty('zoom', '1.25'))
     assert.ok(
-      (await c.locator('.site-header').evaluate((el) => el.getBoundingClientRect().height)) > initialHeight
+      (await c.locator('.arcade-bar').evaluate((el) => el.getBoundingClientRect().height)) > initialHeight
     )
     assert.equal(await c.evaluate(() => parseFloat(getComputedStyle(document.documentElement).zoom)), 1.25)
     await capture(c, 'enlarged')
     console.log('PATHS 11 public routes, vote comparison, condition change and 125% scale')
   }
-  if (!part || part === 'movie') {
+  if ((!part && !process.env.QA_SKIP_VIDEO) || part === 'movie') {
     for (const path of ['/demo/night', '/demo', '/demo/short']) {
       await a.goto(site + path)
       const v = a.locator('.demo-player video')
@@ -578,7 +588,7 @@ try {
       console.log('FILM', path, 'play, seek, captions', details)
     }
   }
-  if (!part || part === 'memory') {
+  if (!part || part === 'memory' || part === 'saved') {
     const p = await tab(390, 844)
     const days = p.locator('.plan-dates input[name=day]')
     const submit = p.locator('.plan-dates button[type=submit]').first()
@@ -622,7 +632,7 @@ try {
     const original = await sent()
     const times = new URL(original.url).searchParams.get('at')
     assert.ok(times)
-    await p.goto(site)
+    await p.goto(site + '/weekend')
     await p.locator('#new-example').click()
     await click(p, 'save')
     await p.goto(site + '/mine')
@@ -646,7 +656,9 @@ try {
     assert.equal(new URL((await sent()).url).searchParams.get('step'), '2')
     await saved(p, 'remove')
     await confirm(p)
+    await p.locator('#programs .saved-line').waitFor({ state: 'detached' })
     await openHome(p)
+    assert.deepEqual(await names(p), initial)
     await click(p, 'save')
     await p.goto(site + '/mine')
     await saved(p, 'next')
@@ -663,13 +675,13 @@ try {
     assert.match(await p.locator('.slots').innerText(), /날짜 기록 없음/)
     const recovered = await getFile(p, () => click(p, 'download'))
     assert.equal((recovered.match(/BEGIN:VEVENT/g) || []).length, 1)
-    assert.ok(recovered.includes(initial[1]))
+    assert.ok(recovered.replaceAll(/\r\n /g, '').includes('SUMMARY:' + initial[1] + ' · THE ONE'))
     await p.context().close()
     console.log(
       'MEMORY full storage → download-only and retry. Dates retained on re-save, replace cancelled, progress 2 preserved over an older 1. Second date shared alone.'
     )
   }
-  if (!part || part === 'history') {
+  if (!part || part === 'history' || part === 'saved') {
     const p = await tab(375, 667)
     const programs = () => p.evaluate(() => JSON.parse(localStorage.getItem('igyeon:programs:1')))
     await openHome(p)
@@ -755,7 +767,7 @@ try {
       'HISTORY unscheduled proposal uses first/second. First elapsed, then completed, 120 min preserved. Second moved by one day with one 120 min ICS. Saved text, share and reopened dates agree. Both legacy orders retained in both storage orders.'
     )
   }
-  if (!part || part === 'limits') {
+  if (!part || part === 'limits' || part === 'saved') {
     // Exhaust one overlap while alternatives remain for another condition.
     for (const width of [320, 375, 390]) {
       const p = await tab(width, width === 320 ? 568 : 844)
@@ -817,7 +829,7 @@ try {
       'LIMITS 320/375/390 exhausted condition → alternative or undo, single picks include all source URLs, category aggregate references'
     )
   }
-  if (!part || part === 'archive') {
+  if (!part || part === 'archive' || part === 'saved') {
     // Form a signed order on an in-memory, older, modified snapshot. The HTTP
     // store only has the current week, just as it would after the archive expires.
     const older = structuredClone(snapshot)
@@ -922,6 +934,7 @@ try {
         'archive',
         'limits',
         'memory',
+        'saved',
         'history',
         'order',
         'regular',
