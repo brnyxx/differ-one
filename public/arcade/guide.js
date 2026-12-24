@@ -4,7 +4,7 @@ import { h } from './common.js'
 import { byGame } from './games.js'
 
 // Illustrate the rule without revealing a live answer or spending a turn.
-const examples = {
+export const examples = {
   quiz: [
     '주말에 딱 한 곳만 간다면? 공원 산책 vs. 미술관 구경',
     '두 곳 중 더 가고 싶은 쪽을 누르세요. AI와 달라도 괜찮아요.',

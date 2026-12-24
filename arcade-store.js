@@ -6,7 +6,7 @@ import { handleParty, partyHistory, setupParty } from './arcade-party.js'
 import { byGame, ranked, parties, stampBonuses } from './public/arcade/games.js'
 import { partyCode } from './public/arcade/party.js'
 import { kstDay } from './public/arcade/data.js'
-import { scoreQuiz } from './diagnosis.js'
+import { scoreQuiz, TYPE_MAP } from './diagnosis.js'
 
 const hash = (key) => createHash('sha256').update(key).digest('hex')
 const dayMs = 86400000
@@ -99,7 +99,11 @@ export function openArcade(db, check) {
   }
   function getPass(player) {
     const row = read.get(player)
-    return row ? JSON.parse(row.body) : null
+    if (!row) return null
+    const pass = JSON.parse(row.body)
+    const type = pass.code && TYPE_MAP.get(pass.code.slug)
+    if (type && type.code === pass.code.number) pass.code.name = type.name
+    return pass
   }
   function savePass(player, pass) {
     check(validAmount(pass.nc) && validAmount(pass.shards) && validAmount(pass.boosters), '포인트 정산이 올바르지 않아요.')

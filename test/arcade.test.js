@@ -14,7 +14,7 @@ import {
 import { TYPES as formerTypes } from '../diagnosis-classic.js'
 import { openArcade } from '../arcade-store.js'
 import { openRooms, check } from '../rooms.js'
-import { games, stampBonuses } from '../public/arcade/games.js'
+import { games, stampBonuses, gamePicks, quickRound } from '../public/arcade/games.js'
 
 const snapshot = JSON.parse(await readFile(new URL('../data/index.json', import.meta.url)))
 const catalog = createCatalog(snapshot)
@@ -22,6 +22,17 @@ const site = 'https://example.org'
 const week = snapshot.week
 const rounds = buildWeeklyQuiz(catalog)
 const answers = (mask) => rounds.map((r, i) => r.options.findIndex((o) => o.role === (mask & (1 << i) ? 'B' : 'A')))
+
+test('recommendations respect party size, time and the remaining free card packs', () => {
+  const pass = { stamps: ['universe'], market: { daily: { opened: 3, day: week } } }
+  const short = gamePicks('short', pass, week)
+  assert.ok(short.length >= 2 && short.every((game) => quickRound(game, 30) && game.price === '무료'))
+  assert.equal(short.at(-1).slug, 'universe')
+  assert.equal(gamePicks('minute', pass, week).some((g) => ['gacha', 'toto', 'updown', 'futures'].includes(g.slug)), false)
+  assert.ok(gamePicks('short', pass, '2026-12-27').some((g) => g.slug === 'gacha'))
+  assert.ok(gamePicks('duo', pass, week).some((g) => g.slug === 'telepathy'))
+  assert.ok(gamePicks('group', null, week).every((g) => g.people.endsWith('6인')))
+})
 
 test('12 ordered choices reach all 24 codes and preserve each question and alternative', () => {
   const publicData = publicQuiz(catalog)
@@ -178,6 +189,8 @@ test('the first completion, milestone bonuses and low balance claim are atomic, 
       .run(JSON.stringify({ ...pass, ...values }))
     return key
   }
+  const previous = { number: 1, slug: 'code-01', name: '이전 이름', mask: 0, week }
+  assert.deepEqual(store.read(seed({ code: previous })).code, { ...previous, name: TYPES[0].name })
   for (const [count, badge, bonus] of stampBonuses) {
     const key = seed({ stamps: games.slice(1, count).map((g) => g.slug) })
     const input = { game: 'quiz', action: 'score', choices: answers(0), requestId: randomUUID() }

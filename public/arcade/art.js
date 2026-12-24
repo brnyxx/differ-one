@@ -59,13 +59,18 @@ export function portrait(code, size = 60) {
     <image href="/arcade/codes-${sheet}.webp" width="1448" height="1086"/></svg>`
 }
 
-export function cover(game, eager = false) {
-  const index = game.id - 1
-  const source = index < 4 ? 'interests' : 'scenes-' + (1 + Math.floor(index / 6))
-  const sheetHeight = index < 4 ? 2 : 3
-  return `<div class="tile-cover rows-${sheetHeight}">
-    <img class="cover-${index % 6}" src="/arcade/${source}.webp" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="${eager ? 'auto' : 'async'}" width="${index < 4 ? 1536 : 1254}" height="${index < 4 ? 1024 : sheetHeight * 418}">
-  </div>`
+export function coverImage(game, eager, large) {
+  const file = '/arcade/covers/' + game.slug
+  const responsive = large
+    ? `srcset="${file}-sm.webp 240w, ${file}.webp 564w" sizes="${eager ? '' : 'auto, '}(max-width: 980px) 46vw, (max-width: 1280px) 23vw, 281px"` : ''
+  return `<img src="${file}-sm.webp" ${responsive} alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="240" height="160">`
+}
+
+export function cover(game, eager = false, large = false) {
+  const image = coverImage(game, eager, large)
+  return large && game.id > 4
+    ? `<div class="tile-cover" data-cover="${game.slug}"><noscript>${image}</noscript></div>`
+    : `<div class="tile-cover">${image}</div>`
 }
 
 export function sceneFrame(slug) {

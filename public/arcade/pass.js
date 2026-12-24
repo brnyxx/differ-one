@@ -1,7 +1,7 @@
 import { h } from './common.js'
-import { portrait, sprite, tokenIcon } from './art.js'
+import { cover, portrait, tokenIcon } from './art.js'
 import { icon } from '../art.js'
-import { games, byGame, stampBonuses } from './games.js'
+import { games, byGame, stampBonuses, zones } from './games.js'
 import { kstDay, shortNumber } from './data.js'
 
 const storage = 'theone:pass:1'
@@ -60,7 +60,7 @@ function syncUI() {
   const { code, nc, cards, stamps } = player
   const identity = code ? 'CODE ' + shortNumber(code.number) + ' ' + code.name : '테스트 전'
   $('.pass-summary')?.setAttribute('aria-label',
-    `내 기록과 보상 보기 · ${identity} · 스탬프 ${stamps.length}/24 · ${display(nc)} NC · 도감 ${display(cards.length)}장`)
+    `내 기록과 보상 보기 · ${identity} · 도장 ${stamps.length}/24 · ${display(nc)} NC · 도감 ${display(cards.length)}장`)
   for (const tag of document.querySelectorAll('[data-balance]')) tag.textContent = display(nc)
   for (const tag of document.querySelectorAll('[data-cleared]')) {
     tag.classList.toggle('cleared', stamps.includes(tag.dataset.cleared))
@@ -221,6 +221,28 @@ export async function act(game, action, payload = {}) {
   return result
 }
 
+function stampBoard(stamps) {
+  return `<div class="stamp-board">${zones.map((zone, i) => {
+    const group = games.filter((g) => g.zone === i)
+    const earned = group.filter((g) => stamps.includes(g.slug)).length
+    return `<details>
+      <summary><b>${zone}</b>
+        <span class="stamp-set" aria-hidden="true">${group.map((g) =>
+          stamps.includes(g.slug) ? tokenIcon('stamp', 20) : '<i></i>').join('')}</span>
+        <span class="mono">${earned} / ${group.length}</span>${icon('down', 16)}
+      </summary>
+      ${group.map((g) => {
+        const done = stamps.includes(g.slug)
+        return `<a href="${g.href}">
+          ${cover(g)}
+          <span>${g.name}<small>${g.people} · ${g.time} · ${g.price}</small></span>
+          ${done ? `<strong>${icon('check', 15)} 완료</strong>` : `<b>시작 ${icon('right', 13)}</b>`}
+        </a>`
+      }).join('')}
+    </details>`
+  }).join('')}</div>`
+}
+
 function renderPass() {
   const { name, code, stamps, cards, nc, boosters, shards, party } = player
   const badges = stampBonuses.filter(([n]) => stamps.length >= n).map(([, label]) => label)
@@ -258,12 +280,9 @@ function renderPass() {
     <section><div class="between"><h3>도장 ${stamps.length} / 24</h3><a href="/types">캐릭터 도감 ${icon('right', 15)}</a></div>
       <progress max="24" value="${stamps.length}" aria-label="모은 도장"></progress>
       <p class="tiny muted">${remaining}</p>
-      ${suggested ? `<a class="stamp-suggest" href="${suggested.href}">다음 도장 · ${suggested.name} ${icon('right', 14)}</a>` : ''}
-      <div class="stamp-board">${games.map((g) => {
-        const done = stamps.includes(g.slug)
-        return `<a href="${g.href}" class="${done ? 'stamped' : ''}" title="${g.name}" aria-label="${g.name} · ${done ? '획득' : '미획득'}">${done ? sprite(g.slug, 40) : shortNumber(g.id)}</a>`
-      }).join('')}</div>
-      <p class="tiny muted">번호를 누르면 게임이 열려요. 한 판을 마치고 도장을 모아 보세요.</p>
+      ${suggested ? `<a class="stamp-suggest" href="${suggested.href}">
+        ${cover(suggested, true)}<span><small>다음 도장에 도전하세요</small>${suggested.name}</span>${icon('right', 16)}</a>` : ''}
+      ${stampBoard(stamps)}
       ${badges.length ? `<p class="pass-badges">${badges.map((b) => tokenIcon('star', 14) + ' ' + h(b)).join('　')}</p>` : ''}
     </section>
     ${settle?.week === currentWeek ? `<a class="secondary" href="/arcade/futures?history=1">이번 주 예측 ${settle.count}건 정산 · ${display(settle.payout)} NC 지급 ${icon('right', 15)}</a>` : ''}
@@ -320,6 +339,8 @@ if (dialog) {
         opener = button
         renderPass()
         dialog.showModal()
+        $('[data-close-pass]').focus({ preventScroll: true })
+        dialog.querySelector('.du-modal-box').scrollTop = 0
       }
     } catch (e) { notify(e.message) }
     finally { button.removeAttribute('aria-busy') }

@@ -42,17 +42,20 @@ function guideButton(game, compact = false) {
 
 export function arcadeHeader(page) {
   const home = page.path === '/'
+  const friends = parties.some((slug) => page.path?.startsWith('/arcade/' + slug))
+  const calendar = ['/weekend', '/explore', '/new'].includes(page.path) || page.path?.startsWith('/new/')
   return `<header class="arcade-bar"><div class="arcade-wrap">
     <a href="/" class="one-logo" aria-label="THE ONE 게임 홈">${mascot(1, 38)}${wordmark}</a>
     <nav aria-label="주요 메뉴">
-      <a href="/" ${home ? 'aria-current="page"' : ''}>홈</a>
-      <a href="/#games" ${page.script === 'play' ? 'aria-current="page"' : ''}>게임 찾기</a>
-      <a href="/?zone=6#games">친구와 함께</a>
-      <a href="/types" ${page.path === '/types' ? 'aria-current="page"' : ''}>캐릭터 도감</a>
-      <a href="/weekend"${page.path === '/weekend' ? ' aria-current="page"' : ''}>주말 약속</a>
+      <a href="/" data-nav="home" ${home ? 'aria-current="page"' : ''}>홈</a>
+      <a href="/#games" data-nav="games" ${(page.script === 'play' && !friends) || page.path === '/quiz' ? 'aria-current="location"' : ''}>게임 찾기</a>
+      <a href="/?zone=6#games" data-nav="party" ${friends ? 'aria-current="location"' : ''}>친구 게임</a>
+      <a href="/types" ${page.path === '/types' || page.path?.startsWith('/type/') ? 'aria-current="location"' : ''}>캐릭터 도감</a>
+      <a href="/explore" ${calendar ? 'aria-current="location"' : ''}>주말 약속</a>
       <a href="/mine"${page.path === '/mine' ? ' aria-current="page"' : ''}>내 모임<span id="mine-count" hidden></span></a>
     </nav>
     <div class="account-tools">
+      ${home ? `<a class="head-invite" data-join href="/?zone=6#friend-guide">${icon('join', 18)} 초대 코드</a>` : ''}
       <a class="search-jump" href="/#find-game" aria-label="게임 검색">${icon('search', 22)}<span>게임 검색</span></a>
       <button type="button" class="pass-summary" data-open-pass aria-label="내 기록과 보상 보기" aria-haspopup="dialog">
         ${!home ? `<span class="wallet">${tokenIcon('coin', 18)} <b><span data-balance>500</span> NC</b></span>` : ''}
@@ -67,34 +70,67 @@ export function arcadeHeader(page) {
   </dialog>
   ${home || page.path === '/quiz' || page.path === '/explore' || page.script === 'play'
     ? '<dialog id="game-guide" class="du-modal" aria-labelledby="guide-title"></dialog><script type="module" src="/arcade/guide.js"></script>' : ''}
+  <div id="storage-notice" role="status" hidden>저장이 꺼져 있어요. 이 페이지를 떠나면 진행 기록이 사라질 수 있어요.</div>
   <div id="player-rescue" role="status" hidden></div>`
 }
 export function arcadeFooter(week) {
   return `<footer class="one-footer"><div class="arcade-wrap">
-    <div class="foot-index"><a href="/#games">모든 게임</a><a href="/types">캐릭터 도감</a>
-    <a href="/explore">약속 후보 찾기</a><a href="/weekend">두 주 상영표</a><a href="/mine">내 모임</a>
-    <a href="/discover">이번 주 발견</a><a href="/topics">질문과 후보</a><a href="/demo">홍보 영상</a><a href="/about">이용 방법</a></div>
-    <div class="foot-data"><a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 12)}</a> <span data-measured-week>${week ? h(week) + ' 측정 주' : ''}</span> · NC는 게임 안에서만 쓰는 포인트예요. 현금으로 바꿀 수 없어요.</div>
+    <div class="foot-index">
+      <a href="/" class="one-logo" aria-label="THE ONE 홈">${mascot(1, 32)}${wordmark}</a>
+      <nav aria-label="게임"><b>게임</b><a href="/#games">모든 게임</a><a href="/?zone=6#games">친구 게임</a><a href="/types">캐릭터 도감</a></nav>
+      <nav aria-label="친구와 약속"><b>친구와 약속</b><a href="/join">초대 코드 입력</a><a href="/mine">내 모임</a><a href="/explore">약속 후보 찾기</a><a href="/weekend">두 주 상영표</a></nav>
+      <nav aria-label="서비스 안내"><b>더 알아보기</b><a href="/about">이용 방법</a><a href="/demo">소개 영상</a><a href="/discover">이번 주 발견</a><a href="/topics">질문과 후보</a></nav>
+    </div>
+    <div class="foot-data"><a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 12)}</a> <span data-measured-week>${week ? h(week) + ' 측정 주' : ''}</span><span>NC는 게임 포인트예요. 현금으로 바꿀 수 없어요.</span></div>
   </div></footer>`
 }
 
-function quickPlay(game, label, note, detail) {
+function quickPlay(game, label, note, detail, short) {
   return `<a class="quick quick-${game.slug}" data-cleared="${game.slug}" href="${game.href}">
     ${cover(game, true)}
-    <div><strong>${label}</strong><p>${note}</p></div>
+    <div><strong>${label}</strong><strong class="quick-small">${short}</strong><p>${note}</p></div>
     <span ${game.slug === 'gacha' ? 'data-today-packs' : `data-special="${game.slug}"`}>${detail}</span>
     ${icon('right', 17)}
   </a>`
 }
 
+function gamePicker() {
+  return `<dialog id="game-picker" class="du-modal" aria-labelledby="picker-title">
+    <div class="du-modal-box">
+      <div class="picker-heading">
+        <img src="/arcade/aIdea.webp" alt="" width="65" height="65" loading="lazy">
+        <div><h2 id="picker-title">뭐 하고 놀까요?</h2>
+          <p>아직 안 끝낸 게임부터 골라드려요.</p></div>
+        <button type="button" data-picker-close aria-label="게임 추천 닫기">${icon('close', 23)}</button>
+      </div>
+      <div role="group" aria-label="시간과 인원" class="picker-modes">
+        <button type="button" data-mode="short" aria-pressed="false">혼자 30초</button>
+        <button type="button" data-mode="minute" aria-pressed="true">혼자 1분</button>
+        <button type="button" data-mode="duo" aria-pressed="false">둘이</button>
+        <button type="button" data-mode="group" aria-pressed="false">3~6명</button>
+      </div>
+      <div id="recommendation" aria-live="polite" aria-atomic="true"></div>
+      <div class="picker-actions">
+        <button type="button" class="secondary" data-redraw>${icon('reset', 18)} 다른 게임</button>
+        <a href="/quiz" class="primary" id="picker-start">시작하기 ${icon('arrow', 19)}</a>
+      </div>
+    </div>
+  </dialog>`
+}
+
+const friendsArt = `<div class="together-art" aria-hidden="true">
+  ${['aGame', 'heart', 'bGame'].map((name) => `<img src="/arcade/${name}.webp" alt="" width="200" height="200" loading="lazy">`).join('')}
+</div>`
 function tile(game) {
   const { name, slug, id, zone, href, tip, price, time, people } = game
   return `<li data-tile="${slug}" data-zone="${zone + 1}" data-cleared="${slug}" class="tile z${zone}">
     <a href="${href}">
-      ${cover(game, id < 5)}
+      ${cover(game, id < 3, true)}
+      ${slug === 'telepathy' ? friendsArt : ''}
       <div class="tile-info">
         <h3>${name}</h3><p>${tip}</p>
-        <div class="tile-meta"><span>${people}</span><span>${time}</span>${price === '무료' ? '' : `<span>${price}</span>`}
+        ${slug === 'telepathy' ? `<span class="play-friends">친구와 시작하기 ${icon('arrow', 17)}</span>` : ''}
+        <div class="tile-meta"><span>${people}</span><span>${time}</span>${price === '무료' ? '' : `<span>${price.replace(' NC', '&nbsp;NC')}</span>`}
           <span class="tile-check">${icon('check', 14)} 완료</span>
         </div>
       </div>
@@ -139,11 +175,12 @@ function firstGame(catalog, report) {
     ? `“${h(a.qText || a.qLabel)}”<br>AI ${report.totalModels}곳에 4주 동안 매주 물었어요. 한 답에 여러 곳이 나올 수 있어요.`
     : '질문별 AI 답변 중 각 선택지가 나온 횟수예요.'
   return `<section class="hero-game" aria-label="내 취향 테스트 첫 문제">
-    <img src="/arcade/travel.webp" alt="" width="1983" height="793" fetchpriority="high">
+    <img src="/arcade/travel.webp" srcset="/arcade/travel-sm.webp 990w, /arcade/travel.webp 1983w"
+      sizes="(max-width: 980px) 94vw, (max-width: 1280px) 60vw, 762px" alt="" width="1983" height="793" fetchpriority="high">
     <div class="hero-question">
-      <span class="quiz-start">내 취향 테스트 · 1/${quiz.totalRounds}</span>
+      <span class="quiz-start">내 취향 테스트 <b>1 / ${quiz.totalRounds}</b></span>
       <h2>${h(question.prompt).replace(', ', ',<br>')}</h2>
-      <p>내가 고른 곳, AI도 추천했을까요?</p>
+      <p>12번 고르면 나를 닮은 고양이가 나와요.</p>
       <div class="first-move">${question.options.map((o, i) =>
         `<a class="opening-pick du-btn" data-first="${i}" href="/quiz?first=${i}&amp;week=${report.week}"><b>${i ? 'B' : 'A'}</b>${h(o.name)}${icon('right', 17)}</a>`).join('')}</div>
     </div>
@@ -163,69 +200,127 @@ function firstGame(catalog, report) {
         <span>${h(report.week)} 측정 주</span></div>
     </div>
     <div class="quiz-resume" data-total="${quiz.totalRounds}" hidden>
-      <span class="quiz-start">내 취향 테스트</span>
+      <span class="quiz-start">내 취향 테스트 <b data-progress></b></span>
       <h2>이어서 풀까요?</h2>
       <p></p>
+      <progress max="${quiz.totalRounds}" value="0" aria-label="고른 답"></progress>
       <div class="first-actions"><a href="/quiz#resume" class="du-btn du-btn-primary">이어서 풀기 ${icon('arrow', 17)}</a>
         <button type="button" data-start-over>처음부터</button></div>
     </div>
+    <div class="hero-return" hidden></div>
   </section>`
 }
 
-function reality(catalog) {
-  const report = catalogReport(catalog)
-  const example = []
-  // Show a genuine 1/24 next to a frequent answer to that exact question.
-  for (const t of Object.values(catalog)) {
-    for (const q of t.questions) {
-      const items = t.byQuestion.get(q.slug)
-      const rare = items.find((e) => e.signals.get(q.slug).n === 1)
-      if (!rare) continue
-      const main = items.reduce((a, b) => a.signals.get(q.slug).n > b.signals.get(q.slug).n ? a : b)
-      if (main === rare || main.signals.get(q.slug).n <= (example[0]?.n ?? 1)) continue
-      example.length = 0
-      for (const item of [main, rare]) example.push({
-        name: item.name, slug: item.slug, q: q.slug, qText: q.text, ...item.signals.get(q.slug),
-      })
-    }
+// A frequency is comparable only within one question. Prefer complete
+// samples, then the clearest contrast, and skip topics without a single hit.
+function measuredExample(topic, expected) {
+  let best
+  for (const q of topic.questions) {
+    const rows = topic.byQuestion.get(q.slug)
+    const signal = (item) => item.signals.get(q.slug)
+    const single = rows.find((item) => signal(item).n === 1)
+    if (!single) continue
+    const frequent = rows.reduce((a, b) => signal(a).n >= signal(b).n ? a : b)
+    const { n, d } = signal(frequent)
+    if (n <= 1 || d !== signal(single).d) continue
+    const rank = Number(d === expected) + n / d
+    if (best && (rank < best.rank || (rank === best.rank &&
+      (!q.text.includes('추천') || best.q.text.includes('추천'))))) continue
+    best = { rank, q, pair: [frequent, single].map((item) =>
+      ({ name: item.name, slug: item.slug, ...signal(item) })) }
   }
-  return `<section class="measure" id="evidence">
-    <div><h2>1/24가 무슨 뜻인가요?</h2>
-    <p>GenRank API로 AI ${report.totalModels}곳이 같은 질문에 4주 동안 내놓은 답을 모았어요. 답변 24개 중 한 번만 등장했다면 <strong>1/24</strong>예요.</p>
-    ${aiList(report.models.map((m) => m.name))}
-    <p class="tiny">${report.week} 측정 주 · 주제별 카드 ${count(Object.values(catalog).reduce((n, t) => n + t.people.size, 0))}장<br>질문별 기록 ${count(report.totalSignals)}개 중 ${count(report.deepCount)}개가 한 번만 나왔어요. 실제 인기도와는 달라요.</p>
-    <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 14)}</a></div>
-    ${example.length ? `<div class="proof-demo">
-      <a href="${source('q', example[0].q)}" ${ext}>${h(example[0].qText)} ${icon('open', 15)}</a>
-      ${example.map((o) => `<div class="proof-example"><a href="${source('e', o.slug)}" ${ext}>${h(o.name)}</a>
-        <span class="bits" aria-hidden="true">${Array.from({ length: Math.min(o.d, 30) }, (_, i) =>
-          `<i class="${i < o.n ? 'lit' : ''}"></i>`).join('')}</span><b>${o.n}/${o.d}</b></div>`).join('')}
-    </div>` : ''}
-  </section>`
+  return best
+}
+
+function answerBars({ key, q, pair }, index) {
+  const only = pair[1].by[0]?.[0]
+  return `<article id="sample-${key}" ${index ? 'hidden' : ''}>
+    <h3><a href="${source('q', q.slug)}" ${ext}>${h(q.text)} ${icon('open', 15)}</a></h3>
+    ${pair.map(({ name, slug, n, d }) => `<div class="proof-example">
+      <a href="${source('e', slug)}" ${ext}>${h(name)} ${icon('open', 13)}</a>
+      <b>${n}<span> / ${d}회</span></b>
+      ${d <= 30 ? `<span class="bits" aria-hidden="true">${Array.from({ length: d }, (_, i) =>
+        `<i${i < n ? ' class="lit"' : ''}></i>`).join('')}</span>` : ''}
+    </div>`).join('')}
+    <p class="proof-note">${only ? `${aiBadge(only, 18)} 답변에만 한 번 나온 이름` : '한 번만 나온 이름'} · <strong>${h(pair[1].name)}</strong></p>
+  </article>`
+}
+
+function reality(catalog, report) {
+  const samples = []
+  for (const key of Object.keys(topics)) {
+    const example = catalog[key] && measuredExample(catalog[key], report.totalModels * 4)
+    if (example) samples.push({ key, ...example })
+  }
+  return `<div id="measure-slot">
+    <section class="measure" id="evidence" aria-labelledby="measure-title">
+      <div class="measure-intro">
+        <div class="measure-byline">GenRank API <span>${h(report.week)} 측정 주</span></div>
+        <h2 id="measure-title">AI가 딱 한 번만 추천한 건?</h2>
+        <p>AI ${report.totalModels}곳이 같은 질문에 4주 동안 내놓은 답을 모았어요. <strong>1/24</strong>는 답변 24개 중 딱 한 번 등장했다는 뜻이에요.</p>
+        ${aiList(report.models.map((m) => m.name))}
+        <p class="tiny">한 답변에 여러 이름이 나올 수 있어요. 추천 횟수는 실제 인기 순위와 달라요. <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 13)}</a></p>
+      </div>
+      ${samples.length ? `<div class="proof-demo">
+        <div class="sample-choices" role="group" aria-label="비교할 주제" hidden>
+          ${samples.map(({ key }, i) => `<button type="button" aria-pressed="${i === 0}"
+            aria-controls="sample-${key}">${topics[key]}</button>`).join('')}
+        </div>
+        <div aria-live="polite" aria-atomic="true">${samples.map(answerBars).join('')}</div>
+        ${link(byGame.get('sniper'), '45초 도전 · 드문 답 찾기')}
+      </div>` : ''}
+    </section>
+  </div>
+  <dialog class="du-modal" id="measure-dialog" aria-labelledby="measure-title">
+    <div class="du-modal-box">
+      <button type="button" data-close-measure aria-label="AI 답변 비교 닫기">${icon('close', 22)}</button>
+    </div>
+  </dialog>`
 }
 
 export function lobby(catalog) {
   const report = catalogReport(catalog)
+  const marks = `<span aria-hidden="true">${report.models.map(({ name }) => aiMark(name, 16)).join('')}</span>`
   return {
-    home: true, arcade: true, script: 'hub', path: '/',
+    home: true, arcade: true, script: 'hub', path: '/', zoneStyle: 'home',
     title: `THE ONE · AI 답변으로 즐기는 미니게임 24개 · ${report.week} 측정 주`,
     desc: '내가 고른 여행지를 AI도 추천했을까요? 6개 AI의 추천 기록으로 취향 테스트, 퀴즈, 친구와 카드 맞히기 등 24가지 게임을 즐겨 보세요.',
     body: `<div class="arcade-wrap lobby">
       <div class="lobby-title">
         <h1>AI 답변으로 즐기는 <strong>미니게임 24개</strong></h1>
-        <a class="watch-demo" href="/demo" aria-label="1분 소개 영상 보기">${icon('play', 18)} 1분 소개</a>
+        <a class="watch-demo" href="/demo" aria-label="1분 소개 영상 보기">${icon('play', 19)} 1분 소개</a>
       </div>
       <div class="featured">
         ${firstGame(catalog, report)}
         <section class="quick-games" aria-label="바로 시작하기">
           <h2>바로 한 판</h2>
-          ${quickPlay(games[4], '드문 답 찾기', '힌트를 보고 세 문제를 풀어요', '45초')}
-          ${quickPlay(games[21], '같은 카드 고르기', '말없이 친구와 답을 맞춰요', '2~6인')}
-          ${quickPlay(games[16], '카드 팩 열기', '한 팩에 다섯 장씩 뽑아요', '오늘 3팩 무료')}
+          ${quickPlay(games[4], '드문 답 찾기', 'AI가 가장 드물게 추천한 답은?', '45초', '드문 답 찾기')}
+          ${quickPlay(games[21], '친구와 같은 카드 고르기', '말없이 골라도 통할까요?', '2~6인', '같은 카드 고르기')}
+          ${quickPlay(games[16], '희귀 카드 뽑기', '다섯 장씩 뽑아 도감을 채워요', '오늘 3팩 무료', '카드 뽑기')}
+          <button class="pick-game" type="button" data-picker aria-haspopup="dialog" aria-controls="game-picker" hidden>
+            <svg class="picker-die" aria-hidden="true" viewBox="0 0 32 32" width="46" height="46" shape-rendering="crispEdges">
+              <path fill="#583bef" d="M0 0H32V32H0z"/>
+              <path fill="#9b74ff" d="M0 0h6v4h6v5h4v5H9V9H3V6H0zM20 25h8v4h4v3H20zM27 0h5v5h-5zM0 24h5v8H0z"/>
+              <path fill="#17194c" d="M13 4h7v2h4v2h3v2h2v13h-3v2h-4v2h-4v2h-6v-2H9v-2H6v-2H3V10h2V8h4V6h4z"/>
+              <path fill="#ffdd63" d="M13 6h7v2h4v2h2v1h-4v2h-4v2h-4v-2h-4v-2H6v-1h3V8h4z"/>
+              <path fill="#fff" d="M13 6h6v2h-6v2H9V8h4zM5 13h4v2h4v2h2v10h-2v-2h-3v-2H7v-2H5z"/>
+              <path fill="#ff856a" d="M25 13h2v9h-3v2h-4v2h-3v-9h2v-2h4v-2z"/>
+              <path fill="#151848" d="M14 9h5v3h-5zM7 16h3v3H7zM11 21h2v3h-2zM19 18h2v2h-2zM23 16h2v2h-2zM19 22h2v2h-2zM23 20h2v2h-2z"/>
+              <path fill="#fff" d="M4 2h1v2h2v1H5v2H4V5H2V4h2zM28 24h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/>
+            </svg>
+            <strong>골라줘</strong><span>게임 추천</span></button>
         </section>
       </div>
+      ${gamePicker()}
       <nav class="resume-play" id="resume-play" aria-label="내 진행 기록" hidden></nav>
+      <div class="lobby-links">
+        <a class="measure-link" href="#evidence" aria-label="GenRank API로 집계한 AI ${report.totalModels}곳의 답변 보기">
+          ${marks}<b>GenRank API</b><span>AI ${report.totalModels}곳의 추천 기록</span>${icon('right', 16)}
+        </a>
+        <a class="invite-jump" data-join href="/?zone=6#friend-guide">${icon('join', 18)} 초대 코드 입력 ${icon('right', 16)}</a>
+      </div>
       <section class="library" id="games" aria-label="게임 찾기">
+        <div class="library-head">
         <div class="browse-line">
           <nav class="zone-tabs du-tabs du-tabs-border" aria-label="게임 종류">
             <a href="/#games" class="du-tab du-tab-active" data-filter="0" aria-current="true">전체</a>
@@ -246,24 +341,28 @@ export function lobby(catalog) {
           <button type="button" class="unplayed" aria-pressed="false" id="unplayed">${icon('check', 16)} 미완료</button>
           <button type="button" class="saved-filter" aria-pressed="false" id="saved-filter">${icon('bookmark', 17)} 저장<span data-saved-total>0</span></button>
         </div>
+        </div>
         <p id="zone-note" hidden></p>
         <div id="friend-guide" hidden>
+          <div class="join-heading">${icon('join', 22)}<h2>초대받았나요?</h2>
+            <p>게임방, 취향 비교방, 약속 투표까지</p></div>
           <form id="join-game">
-            <label for="invite-code">${icon('users', 18)} 친구가 보낸 게임 초대</label>
+            <label class="sr-only" for="invite-code">친구가 보낸 초대 코드</label>
             <div><input type="text" id="invite-code" class="du-input" name="invite" placeholder="초대 코드 9자리 또는 링크" required
-              autocomplete="off" autocapitalize="characters" maxlength="256" aria-describedby="invite-error">
-              <button class="du-btn du-btn-primary">방 찾기</button></div>
+              autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="600" aria-describedby="invite-error">
+              <button class="du-btn du-btn-primary">확인하기</button></div>
             <p id="invite-error" role="alert" hidden></p>
           </form>
-          <nav aria-label="약속 바로가기"><a href="/join">${icon('calendar', 16)} 약속 코드 입력</a>
-            <a href="/mine">내 모임 ${icon('right', 14)}</a></nav>
         </div>
         <div id="games-list">${zones.map((label, i) =>
           `<section class="shelf" data-shelf="${i + 1}" aria-label="${label}">
             <div class="shelf-title"><h2>${[
               '내 취향 알아보기', '힌트 보고 맞히기', '머리 쓰는 퍼즐', '예측과 경매', '카드 모으고 대결하기', '친구와 함께',
-            ][i]}</h2>${i === 5 ? `<a href="/?zone=6#games" data-join>초대 코드 입력 ${icon('right', 16)}</a>` : ''}</div>
-            <ul class="cartridges">${games.filter((g) => g.zone === i).map(tile).join('')}</ul>
+            ][i]}</h2>
+            ${i === 0 ? `<a class="measure-link" href="#evidence">${marks} AI ${report.totalModels}곳의 답변 ${icon('right', 14)}</a>` : ''}
+            ${i === 5 ? `<a href="/?zone=6#friend-guide" data-join>초대 코드 입력 ${icon('right', 16)}</a>` : ''}</div>
+            <ul class="cartridges">${games.filter((g) => g.zone === i)
+              .sort((a, b) => Number(b.slug === 'telepathy') - Number(a.slug === 'telepathy')).map(tile).join('')}</ul>
           </section>`).join('')}</div>
         <div class="nothing" id="no-games" hidden>${mascot(5, 70)}
           <p id="empty-games" role="status">조건에 맞는 게임이 없어요.</p>
@@ -275,11 +374,16 @@ export function lobby(catalog) {
         </div>
       </section>
       <section class="go-out">
-        <div>${sprite('escape', 76)}<div><h2>같이 놀 날짜도 정해 볼까요?</h2><p>후보를 고르고 링크를 보내면 친구들이 투표할 수 있어요.</p></div></div>
-        <div class="row"><a href="/new" class="primary">약속 만들기 ${icon('arrow', 18)}</a><a href="/join" class="secondary">초대 코드 입력</a></div>
+        <div class="play-together">
+          ${friendsArt}
+          <div><h2>게임에서 통했다면,<br>이번 주말에 같이 갈까요?</h2>
+            <p>갈 곳이나 볼 영화를 정하고 링크를 보내세요.<br>친구들과 투표해서 날짜까지 정할 수 있어요.</p>
+            <div class="row"><a href="/new" class="primary">약속 만들기 ${icon('arrow', 18)}</a><a href="/demo" class="watch-story">${icon('play', 19)} 영상으로 보기</a></div>
+          </div>
+        </div>
         <nav aria-label="한 기기로 미리 해보기">한 기기로 정하기 ${Object.entries(topics).map(([k, label]) => tag('/try/' + k, label)).join('')}</nav>
       </section>
-      ${reality(catalog)}
+      ${reality(catalog, report)}
     </div>`,
   }
 }
@@ -333,72 +437,117 @@ export function quizPage(catalog, params) {
   const index = params.get('first')
   if ((index === '0' || index === '1') && params.get('week') === data.week) data.first = Number(index)
   return {
-    path: '/quiz', arcade: true, script: 'quiz',
+    path: '/quiz', arcade: true, script: 'quiz', zoneStyle: 'taste',
     gameCover: gameCover(games[0], '나를 닮은 캐릭터는?'),
     private: params.has('crew') || params.has('first'),
     title: `내 취향, AI와 얼마나 다를까? · 내 취향 테스트 · ${data.week} 측정 주`,
-    desc: `12번의 선택으로 알게 되는 나를 닮은 취향 캐릭터. ${data.week} 측정 주 AI 추천과 나를 비교하고 친구와 궁합을 봐요.`,
+    desc: `여행지부터 영화까지 12번 고르면 나를 닮은 취향 고양이가 나와요. ${data.week} 측정 주 AI 추천과 비교하고 친구와 같은 답도 확인해 보세요.`,
     body: `<div class="play-shell quiz-shell">
       ${state('quiz-data', data)}
-      <div id="quiz-app"><h1>내 취향 테스트</h1><p class="muted">취향을 고르면 AI 추천과 비교해요.</p>
+      <div id="quiz-app"><h1>내 취향 테스트</h1><p class="muted">12번 고르면 나를 닮은 고양이와 내 선택을 자주 추천한 AI를 알려드려요.</p>
       <noscript>테스트를 하려면 자바스크립트를 켜 주세요.</noscript></div>
-      <p class="quiz-fine">정답은 없어요. 더 끌리는 쪽으로 고르세요.<br>처음 끝내면 200 NC, 다시 끝내면 80 NC를 받아요.</p>
+      <p class="quiz-fine">${tokenIcon('coin', 16)} 처음 완료하면 200 NC, 그다음부터는 80 NC</p>
     </div>`,
   }
 }
+
+const families = [
+  ['익숙한 즐거움', '여러 AI가 자주 추천한 곳과 작품이 눈에 들어와요.'],
+  ['가끔은 새롭게', '좋아하는 분야에선 낯선 선택도 해 봐요.'],
+  ['취향이 뚜렷하게', '익숙한 답 사이에서 드물게 나온 답을 찾아내요.'],
+  ['나만의 발견', 'AI의 추천 목록에 좀처럼 등장하지 않는 쪽에 끌려요.'],
+]
 
 export function typesPage(catalog, stats) {
   const { week } = catalog.movie
   const total = TYPES.reduce((n, t) => n + (stats.byType[t.slug] || 0), 0)
   return {
-    path: '/types', arcade: true, title: '24가지 취향 캐릭터 도감 · ' + week + ' 측정 주',
-    desc: '아키텍트의 모범 답안부터 유일한 그까지, 내 취향을 설명하는 스물네 가지 코드와 이번 주 어울리는 후보를 확인하세요.',
-    body: `<div class="arcade-wrap sub-page">
-      <div class="between"><div><h1>취향 캐릭터 24종</h1><p class="muted">${week} 측정 주 · ${total ? '테스트 ' + count(total) + '회' : '12번 고르면 내 캐릭터를 알 수 있어요.'}</p></div>
+    path: '/types', arcade: true, zoneStyle: 'taste', title: '24가지 취향 캐릭터 도감 · ' + week + ' 측정 주',
+    desc: 'AI가 자주 추천하는 쪽부터 한 번만 등장한 쪽까지, 24가지 취향 고양이를 만나고 각자에게 어울리는 주말을 찾아보세요.',
+    body: `<div class="arcade-wrap sub-page" id="type-directory">
+      <div class="between"><div><h1>취향 캐릭터 도감</h1>
+        <p class="muted">고양이 24종을 만나 보세요. 마음에 드는 고양이를 누르면 어울리는 주말 코스를 볼 수 있어요.</p></div>
         <a class="primary" id="my-result" href="/quiz">내 캐릭터 찾기 ${icon('arrow', 17)}</a></div>
-      <nav class="code-index" aria-label="코드 번호로 이동">${tiers.map((name, i) =>
-        `<a class="tier-${i}" href="#codes-${i + 1}">${portrait(i * 6 + 1, 31)} ${shortNumber(6 * i + 1)}~${shortNumber(i * 6 + 6)}</a>`).join('')}</nav>
-      ${tiers.map((tier, index) => `<section class="code-family" id="codes-${index + 1}">
-        <h2>${tier}</h2>
+      <nav class="code-index" aria-label="취향별로 이동">${families.map(([label], i) =>
+        `<a class="tier-${i}" href="#codes-${i + 1}">${portrait(i * 6 + 1, 48)}
+          <span><small>${shortNumber(6 * i + 1)}–${shortNumber(i * 6 + 6)}</small>${label}</span>${icon('down', 15)}</a>`).join('')}</nav>
+      ${tiers.map((tier, index) => `<section class="code-family tier-${index}" id="codes-${index + 1}" tabindex="-1">
+        <h2>${families[index][0]} <small>${h(tier)}</small></h2>
+        <p class="muted">${families[index][1]}</p>
         <div class="codes">${TYPES.filter((t) => t.tier === index).map((t) =>
           `<a href="/type/${t.slug}" class="code-tile tier-${index}">
-            ${portrait(t.code, 75)}<div><span>CODE ${shortNumber(t.code)}</span>
-            <h3>${h(t.name)}</h3><p>${t.headline}</p>
-            ${stats.byType[t.slug] ? `<small>이번 주 ${count(stats.byType[t.slug])}회 나왔어요</small>` : ''}</div>
+            ${portrait(t.code, 88)}<div><span>CODE ${shortNumber(t.code)}</span>
+            <h3>${h(t.name)}</h3><p>${h(t.headline)}</p>
+            ${stats.byType[t.slug] ? `<small>이번 주 ${count(stats.byType[t.slug])}회 나왔어요</small>` : ''}</div>${icon('right', 17)}
           </a>`).join('')}</div></section>`).join('')}
+      <div class="directory-foot between"><p>${week} 측정 주${total ? ' · 테스트 ' + count(total) + '회' : ''}</p>
+        <a class="secondary" href="/quiz">테스트 시작하기 ${icon('arrow', 17)}</a></div>
     </div>`,
   }
+}
+
+function mentions(item) {
+  return `<strong class="rx-count"><small>AI 추천</small>${item.n}/${item.d}</strong>`
+}
+
+function recommendationBreakdown(by) {
+  return `<ul class="ai-counts">${by.map(([name, n, d]) =>
+    `<li>${aiBadge(name)} <b class="mono">${n}/${d}</b></li>`).join('')}</ul>`
 }
 
 const rxCard = (item, reactions, week, paired) => {
   const rc = reactions[item.topic + ':' + item.slug] || { keep: 0, pass: 0 }
   const other = paired && `<div class="other-route">
-    <small>같은 질문 · ${paired.n >= 20 ? 'AI가 자주 고른 답' : '덜 나온 답'}</small>
+    <small>같은 질문에서 ${paired.n >= 20 ? '자주 나온 답' : '드물게 나온 답'}</small>
     <div class="between"><a href="${source('e', paired.slug)}" ${ext}>${h(paired.name)} ${icon('open', 12)}</a>
-      <strong class="bright mono">${paired.n}/${paired.d}</strong></div>
+      ${mentions(paired)}</div>
     ${candidateActions(paired)}
     </div>`
   return `<article class="panel escape-item">
-    <small class="rx-topic">${item.anchor ? illustration(item.topic) : ''}${h(item.topicName)} · ${h(item.qLabel)}</small>
+    <small class="rx-topic">${illustration(item.topic)}${h(item.topicName)} · ${h(item.qLabel)}</small>
     <div class="between"><h3><a href="${entityUrl({ key: item.topic }, item)}?week=${week}">${h(item.name)} ${icon('right', 16)}</a></h3>
-      <strong class="bright mono">${item.n}/${item.d}</strong></div>
-    ${item.anchor ? `<p class="rx-anchor">${item.fromChoice ? shortNumber(item.anchorRound) + '번에서 고른 답' : '코드 대표 보기'} · ${h(item.anchor)} <b class="mono">${item.anchorN}/${item.anchorD}</b></p>` : ''}
-    <div class="between"><span class="tiny muted">${item.by?.length === 1 ? aiBadge(item.by[0][0]) + '만 추천' : 'AI ' + item.by.length + '곳이 추천'}</span>${sourceLinks(item)}</div>
+      ${mentions(item)}</div>
+    ${item.anchor ? `<p class="rx-anchor">${item.fromChoice ? shortNumber(item.anchorRound) + '번에서 고른 답' : '이 캐릭터의 대표 선택'} · ${h(item.anchor)} <b class="mono">${item.anchorN}/${item.anchorD}</b></p>` : ''}
+    <details class="rx-sources"><summary>${item.by.length === 1 ? aiBadge(item.by[0][0]) + '만 추천' : 'AI ' + item.by.length + '곳이 추천'} ${icon('down', 15)}</summary>
+      <p>${h(item.qText || item.qLabel)}</p>${recommendationBreakdown(item.by)}${sourceLinks(item)}
+    </details>
     ${candidateActions(item)}${other || ''}
     <div class="rx-votes">
-    ${paired ? `<small>‘${h(item.name)}’에 한 표</small>` : ''}
-    <div class="grid2">${[['keep', '나만 알기'], ['pass', '이건 좀']].map(([vote, label]) =>
-      `<button class="secondary" type="button" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="${vote}" aria-pressed="false">${label} <b data-count="${vote}">${count(rc[vote])}</b></button>`).join('')}</div></div>
+      <small>${paired ? '‘' + h(item.name) + '’에 ' : ''}이번 주 한 표</small>
+      <div class="grid2">${[['keep', '내 취향'], ['pass', '패스']].map(([vote, label]) =>
+        `<button class="secondary" type="button" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="${vote}" aria-pressed="false">${label} <b data-count="${vote}">${count(rc[vote])}</b></button>`).join('')}</div>
+    </div>
   </article>`
 }
 
 function comparison(o) {
-  return `<article class="choice-record"><div><small>${shortNumber(o.round)} · ${h(o.qLabel)}</small>
-    <div class="between"><strong>${h(o.name)}</strong><b class="mono bright">${o.n}/${o.d}</b></div>
-    <p>${o.by.map(([m, n, d]) => aiBadge(m, 16, aiName(m) + ' ' + n + '/' + d)).join(' · ')}</p>${sourceLinks(o)}
-    <p>다른 선택 · ${h(o.otherName)} ${o.otherN}/${o.otherD}</p>
-    ${o.otherQ !== o.q ? `<small>${h(o.otherLabel)}</small> ` : ''}${sourceLinks({ q: o.otherQ, slug: o.otherSlug })}
-    </div></article>`
+  return `<article class="choice-record">
+    <h3><span>${shortNumber(o.round)}</span> ${h(o.prompt)}</h3>
+    <div class="choice-pair">
+      <div><small>고른 답 · ${h(o.qLabel)}</small>
+        <div class="between"><strong>${h(o.name)}</strong><b class="mono">${o.n}/${o.d}</b></div>${sourceLinks(o)}</div>
+      <div><small>다른 답 · ${h(o.otherLabel)}</small>
+        <div class="between"><strong>${h(o.otherName)}</strong><b class="mono">${o.otherN}/${o.otherD}</b></div>
+        ${sourceLinks({ q: o.otherQ, slug: o.otherSlug })}</div>
+    </div>
+    <p>‘${h(o.name)}’ 추천 횟수</p>${recommendationBreakdown(o.by)}
+  </article>`
+}
+
+function pickHighlight(o) {
+  const row = (name, n, d, picked) => `<div class="pick-row">
+    <span>${picked ? '고른 답' : '다른 답'}</span><b>${h(name)}</b>
+    <strong>${n}/${d}</strong>
+    <meter min="0" max="${d}" value="${n}" aria-label="${h(name)} 추천 횟수"></meter>
+  </div>`
+  return `<article class="ticket-pick">
+    <small>${shortNumber(o.round)}번째 질문 · ${h(o.qLabel)}</small>
+    <h3>${h(o.prompt)}</h3>
+    ${row(o.name, o.n, o.d, true)}
+    ${row(o.otherName, o.otherN, o.otherD, false)}
+    <p>같은 질문에 AI가 답한 ${o.d}번 중 ‘${h(o.name)}’ 추천은 ${o.n}번이었어요.</p>
+    ${sourceLinks(o)}
+  </article>`
 }
 
 export function codePage(catalog, slug, params, stats, reactions) {
@@ -408,6 +557,8 @@ export function codePage(catalog, slug, params, stats, reactions) {
   const score = own && /^\d{1,4}$/.test(params.get('r')) && (!params.get('w') || params.get('w') === week)
     ? scoreBitmask(catalog, Number(params.get('r'))) : null
   const result = score?.type.slug === slug ? score : null
+  const rarer = result?.report.filter((o) => o.n * o.otherD < o.otherN * o.d).length
+  const tied = result?.report.filter((o) => o.n * o.otherD === o.otherN * o.d).length
   const code = 'CODE ' + shortNumber(type.code)
   const rx = result?.prescriptions || typePrescriptions(catalog, slug)
   const reaction = reactions(rx)
@@ -422,7 +573,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
   const cert = {
     slug, name: heading, week, mask: result?.mask ?? null, number: type.code,
     headline: type.headline, score: result?.deviation, topAi: result?.doctorAi?.name,
-    niche: result?.nichePicks, highlight: shared ? `${shared.qLabel} · ${shared.name}  ${shared.n}/${shared.d}` : '',
+    niche: rarer, highlight: shared ? `${shared.qLabel} · ${shared.name}  ${shared.n}/${shared.d}` : '',
     picks: rx.map((o) => o.name),
     suggestions: rx.map((o) => ({ name: o.name, topic: topics[o.topic] })),
     // A shared result can be compared locally, without submitting the other
@@ -435,7 +586,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
   }
   const saved = result ? `?r=${result.mask}&w=${week}` : ''
   return {
-    path: '/type/' + slug + saved, private: own || params.has('crew'), arcade: true, script: 'quiz',
+    path: '/type/' + slug + saved, private: own || params.has('crew'), arcade: true, script: 'quiz', zoneStyle: 'taste',
     preview: own ? { path: '/type/' + slug, title: fullTitle + ' · ' + type.stageLabel } : null,
     title: fullTitle + (result ? ' · AI와 다른 정도 ' + result.deviation + '%' : ' · ' + type.stageLabel),
     desc: type.headline + ' ' + week + ' 측정 주 AI 추천을 바탕으로 한 취향 코드와 어울리는 네 가지 후보를 만나요.',
@@ -443,71 +594,91 @@ export function codePage(catalog, slug, params, stats, reactions) {
       ${state('cert-data', cert)}
       ${own && !result ? '<p class="panel">해당 주차의 선택 기록을 확인할 수 없어 코드 설명을 보여드려요. <a href="/quiz">이번 주 다시 테스트하기</a></p>' : ''}
       <div id="crew-invite-slot"></div>
-      <article class="identity-ticket">
-        <div class="between"><b data-ticket-owner>THE ONE</b><small>${week} 측정 주</small></div>
-        <div class="ticket-face">${portrait(type.code, 132)}</div>
-        <strong class="id-number">${code}</strong>
-        <h1>${h(heading)}</h1>
-        <p>${h(type.headline)}</p>
-        ${result ? `<div class="escape-rate">
+      <div class="report-top">
+        <article class="identity-ticket">
+          <div class="between"><b data-ticket-owner>THE ONE</b><small>${week} 측정 주</small></div>
+          <div class="ticket-face">${portrait(type.code, 148)}</div>
+          <strong class="id-number">${code}</strong>
+          <h1>${h(heading)}</h1>
+          <p>${h(type.headline)}</p>
+          ${result ? `<div class="escape-rate">
             <div class="between"><span>AI와 다르게 고른 정도</span><strong>${result.deviation}%</strong></div>
             <progress aria-label="AI와 다르게 고른 정도" max="100" value="${result.deviation}"></progress>
-            <span>${result.nichePicks ? `${result.totalRounds}번 중 ${result.nichePicks}번, 덜 나온 쪽을 골랐어요.` : `${result.totalRounds}번 모두 더 자주 나온 쪽을 골랐어요.`}</span>
-            <small>두 보기의 추천 횟수 차이가 클수록 결과에 더 큰 영향을 줘요.</small>
-          </div>
-          ${shared ? `<div class="ticket-pick">
-            <span>기억에 남는 선택 · ${h(shared.qLabel)}</span><b>${h(shared.name)}　${shared.n}/${shared.d}</b>
-            <small>다른 쪽은 ${h(shared.otherName)}　${shared.otherN}/${shared.otherD}</small>
-            ${sourceLinks(shared)}
-          </div>` : ''}` : `<p class="id-range">${type.stageLabel} · ${type.range}</p>`}
-        ${total >= 10 && number ? `<small>이번 주 테스트 ${count(total)}회 중 ${count(number)}회가 이 코드예요.</small>` : ''}
-      </article>
-      <div class="report-actions stack">
-        ${result ? `<button type="button" class="primary" data-crew-toggle aria-expanded="false" aria-controls="crew-create-form" disabled>${icon('users', 20)} 친구와 취향 비교하기</button>
-          <form id="crew-create-form" class="stack panel" hidden>
-            <label>단톡방에 표시할 이름<input name="nickname" maxlength="12" required placeholder="예: 우주냥"></label>
-            <label>방 이름 (선택)<input name="title" maxlength="30" placeholder="이번 주 취향 모임"></label>
-            <p class="tiny muted">링크를 가진 사람이 이름, 코드, 선택 기록을 볼 수 있어요. 보드는 21일 동안 열려요.</p>
-            <button class="primary">우리 방 초대 링크 만들기</button>
-          </form>
-          <div class="grid2">
-            <button type="button" class="secondary" data-cert-save>${icon('download', 17)} 카드 저장</button>
-            <button type="button" class="secondary" data-cert-share disabled>${icon('share', 17)} 12개 선택 공유</button>
-          </div>
-          <p class="tiny muted center" data-link-note>저장 카드의 QR은 코드 소개만 열어요. 공유 링크에는 12개 선택이 포함돼요.</p>` : link(games[0], '내 취향도 확인하기')}
-        <a class="play-next" href="/arcade/sniper">${sprite('sniper', 54)}<span><small>다음 게임 · 1인 · 45초 · 무료</small><b>드문 답 찾기</b>이제 AI가 가장 드물게 고른 답을 맞혀 볼까요?</span>${icon('right')}</a>
+            <p>${rarer || tied
+              ? `${result.totalRounds}번 중 <b>${rarer}번</b>은 AI가 덜 추천한 쪽을 골랐어요.${tied ? ' 추천 비율이 같은 질문은 ' + tied + '개예요.' : ''}`
+              : `${result.totalRounds}번 모두 AI가 더 자주 추천한 쪽을 골랐어요.`}</p>
+            <small>두 답의 추천 비율 차이가 큰 질문일수록 점수에 더 크게 반영돼요.</small>
+          </div>` : `<p class="id-range">${h(type.stageLabel)} · ${h(type.range)}</p>`}
+          ${total >= 10 && number ? `<small>이번 주 테스트 ${count(total)}회 중 ${count(number)}회 나온 캐릭터예요.</small>` : ''}
+        </article>
+        <div class="report-actions stack">
+          ${result ? `${result.doctorAi ? `<a href="#ai-detail" data-jump class="best-match">
+              <span>선택이 가장 많이 겹친 AI</span>
+              <b>${aiBadge(result.doctorAi.name, 25)}</b>
+              <strong>${result.doctorAi.syncPct}% ${icon('right', 16)}</strong>
+            </a>` : ''}
+            <button type="button" class="primary" data-cert-share aria-describedby="link-note" disabled>${icon('share', 19)} 친구에게 내 답 보내기</button>
+            <p class="tiny muted" id="link-note" data-link-note>링크에 내 답 12개가 담겨요. 친구가 풀면 둘이 몇 개나 같았는지 친구 화면에 나와요.</p>
+            <div class="report-tools">
+              <button type="button" class="secondary" data-cert-save aria-describedby="image-note">${icon('download', 17)} 카드 저장</button>
+              <button type="button" class="secondary" data-crew-toggle aria-expanded="false" aria-controls="crew-create-form" disabled>${icon('users', 19)} 비교방 만들기</button>
+            </div>
+            <small class="muted" id="image-note">저장 카드의 QR은 캐릭터 소개만 열어요.</small>
+            <form id="crew-create-form" class="stack panel" hidden>
+              <h2>친구들과 한눈에 비교하기</h2>
+              <label>방에서 쓸 이름<input name="nickname" autocomplete="nickname" maxlength="12" required placeholder="우주냥"></label>
+              <label>방 이름 (선택)<input name="title" maxlength="30" placeholder="이번 주 취향 모임"></label>
+              <p class="tiny muted">21일 동안 링크를 가진 사람이 이름과 캐릭터, 선택 기록을 볼 수 있어요.</p>
+              <button class="primary">방 만들고 초대하기</button>
+            </form>` : `<h2>나랑 닮은 고양이는?</h2>
+              <p class="muted">여행지부터 영화까지 12번 골라 보세요. AI가 자주 추천한 답과 얼마나 겹치는지 알려드려요.</p>
+              ${link(games[0], '내 캐릭터 찾기')}`}
+          <a class="weekend-jump" href="#weekend-picks" data-jump>${icon('calendar', 18)} 어울리는 주말 후보 ${rx.length}개 보기 ${icon('down', 16)}</a>
+        </div>
       </div>
-      ${result ? `<section class="report-block">
-        <h2>선택이 가장 많이 겹친 AI</h2>
-        <p class="muted">고른 답을 각 AI가 얼마나 자주 추천했는지 세었어요.</p>
-        <div class="affinity">${result.aiAffinity.map((m) => `<div>
-          <div class="between"><b>${aiBadge(m.name, 20, m.name)}</b><span>${m.mentions}/${Math.round(m.trials)}회 · ${m.syncPct}%</span></div>
-          <meter min="0" max="100" value="${m.syncPct}" aria-label="${h(m.name)} 일치율"></meter></div>`).join('')}</div>
-        <details class="explanation"><summary>점수와 캐릭터는 어떻게 정하나요?</summary>
-          <p>매번 더 자주 나온 답을 택하면 0%, 매번 덜 나온 답을 택하면 100%예요. 두 답의 언급률 차이가 클수록 점수에 더 크게 반영돼요.</p>
-          <p>선택한 답의 평균 언급률은 ${result.avgRatePct}%, 표준편차는 ${(result.variance * 100).toFixed(1)}%p예요. ${alias[1] > 0 ? 'AI와 가장 다르게 고른 분야는 ' + topics[alias[0]] + '예요.' : '모든 분야에서 대세를 골랐어요.'} 이 수치와 AI별 언급 분포를 함께 봤어요.</p>
-          <p>재미로 보는 점수예요. 실제 성격이나 사람들 사이의 희귀도를 재는 검사는 아니에요.</p>
-        </details>
-        <details class="explanation"><summary>검사 기록지 · ${result.totalRounds}개 선택 비교</summary>
+      ${result ? `<section class="report-block" id="ai-detail" tabindex="-1">
+        <h2>어떤 AI가 이 답을 자주 추천했을까요?</h2>
+        <p class="muted">GenRank API로 모은 4주간의 답변 중 고른 답이 몇 번 나왔는지 AI별로 세었어요.</p>
+        <div class="result-evidence">
+          ${shared ? pickHighlight(shared) : ''}
+          <div class="affinity">${result.aiAffinity.map((m) => `<div>
+            <div class="between"><b>${aiBadge(m.name, 20)}</b><span>${m.mentions}/${Math.round(m.trials)}회 <strong>${m.syncPct}%</strong></span></div>
+            <meter min="0" max="100" value="${m.syncPct}" aria-label="${h(m.name)} 일치율"></meter></div>`).join('')}</div>
+        </div>
+        <details class="explanation"><summary>${result.totalRounds}개 질문과 고른 답 다시 보기 ${icon('down', 17)}</summary>
+          <p>고른 답과 다른 답이 각각 몇 번 추천됐는지 비교해 보세요. 보기마다 AI에 물어본 질문이 다를 수도 있어요.</p>
           ${result.report.map(comparison).join('')}</details>
+        <details class="explanation"><summary>점수와 캐릭터는 어떻게 정하나요? ${icon('down', 17)}</summary>
+          <p>더 자주 추천한 쪽만 고르면 0%, 더 드물게 추천한 쪽만 고르면 100%예요. 두 답의 추천 비율 차이가 큰 질문일수록 점수에 더 크게 반영돼요.</p>
+          <p>고른 답의 평균 추천 비율은 ${result.avgRatePct}%, 표준편차는 ${(result.variance * 100).toFixed(1)}%p예요. ${alias[1] > 0 ? 'AI와 다르게 고른 정도가 가장 큰 분야 중 하나는 ‘' + topics[alias[0]] + '’입니다.' : '모든 분야에서 자주 나온 답을 골랐어요.'}</p>
+          <p>어떤 분야에서 드문 답을 골랐는지, 어떤 AI가 그 답을 추천했는지도 캐릭터에 반영해요. 재미로 보는 결과예요. 실제 성격이나 사람들 사이의 희귀도를 뜻하지 않아요.</p>
+        </details>
       </section>` : ''}
-      <section class="report-block"><h2>${result ? '고른 답으로 짜 본 주말' : '이 코드에 어울리는 주말'}</h2>
-        <p class="muted" data-weekend-source>${week} 측정 주 · ${rx.some((o) => o.fromChoice)
-          ? '고른 답과 같은 질문에서 새 후보를 찾았어요. '
-          : rx.some((o) => o.anchor) ? '같은 캐릭터가 나오는 선택을 바탕으로 골랐어요. ' : ''}저장한 후보는 내 기록에서 다시 볼 수 있어요.</p>
-        <div class="rx-grid">${rx.map((o) => rxCard(o, reaction, week)).join('')}</div></section>
+      <section class="report-block" id="weekend-picks" tabindex="-1">
+        <div class="between"><h2>${result ? '고른 답에서 찾은 주말 후보' : '이 고양이에게 어울리는 주말'}</h2>
+          <a class="saved-link" href="/explore#shortlist">${icon('bookmark', 17)} 저장한 후보 ${icon('right', 15)}</a></div>
+        <p class="muted" data-weekend-source>${rx.some((o) => o.fromChoice)
+          ? '고른 답과 같은 질문에서 다른 후보를 찾았어요. '
+          : rx.some((o) => o.anchor) ? '이 고양이가 나오는 선택을 바탕으로 골랐어요. ' : ''}마음에 들면 저장하거나 친구에게 약속을 제안하세요.</p>
+        <div class="rx-grid">${rx.map((o) => rxCard(o, reaction, week)).join('')}</div>
+        <a href="/explore" class="secondary full">다른 주말 후보 찾기 ${icon('right', 16)}</a>
+        <details class="explanation"><summary>어떻게 고른 후보인가요? ${icon('down', 17)}</summary>
+          <p>${week} 측정 주에 ${result ? '고른 답' : '이 캐릭터'}의 분야별 평균 추천 비율에 가까운 후보부터 찾았어요. ${result ? '같은 질문에서 새 후보가 부족하면 이 캐릭터의 대표 후보로 채워요.' : '보기와 같은 질문에 등장한 다른 답을 우선해요.'}</p>
+        </details>
+      </section>
       <section class="report-block">
-        ${related.length ? `<h2>어떤 코드와 답이 겹칠까?</h2>
-          <p class="muted">${result ? '이 결과의 12개 답' : '이 코드가 나오는 답 조합'}과 다른 코드의 답 조합을 비교했어요.</p>
+        ${related.length ? `<h2>어떤 고양이와 답이 겹칠까요?</h2>
+          <p class="muted">${result ? '이 결과의 12개 답' : '이 캐릭터가 나오는 답 조합'}과 다른 캐릭터의 답 조합을 비교했어요.</p>
           <div class="grid2">${related.map(({ type: other, matches }, i) =>
-            `<a href="/type/${other.slug}" class="panel duo"><small>${i ? '가장 적게 겹쳐요' : '가장 많이 겹쳐요'}</small>
-              ${portrait(other.code, 65)}<strong>${h(other.name)}</strong>
+            `<a href="/type/${other.slug}" class="panel duo tier-${other.tier}"><small>${i ? '가장 적게 겹쳐요' : '가장 많이 겹쳐요'}</small>
+              ${portrait(other.code, 76)}<strong>${h(other.name)}</strong>
               <b class="mono">평균 ${matches.toFixed(1)} / 12</b></a>`).join('')}</div>
-          <details class="explanation"><summary>어떻게 비교했나요?</summary>
-            <p>이번 주 12문항에서 가능한 4,096가지 조합을 코드별로 나눴어요. ${result ? '이 결과와 다른 코드의 모든 조합을' : '두 코드의 가능한 모든 조합을'} 대조해 같은 답의 개수를 평균 냈어요. 실제 참여자 통계나 친구와의 궁합 점수와는 달라요.</p>
-            <p>주말 후보는 ${result ? '고른 답' : '이 코드'}의 분야별 평균 언급률과 가까운 답부터 찾았어요. ${result ? '같은 질문에 맞는 새 후보가 부족하면 이 코드의 대표 후보로 채워요.' : '보기와 같은 질문의 다른 답을 우선해요.'}</p>
+          <details class="explanation"><summary>어떻게 비교했나요? ${icon('down', 17)}</summary>
+            <p>이번 주 12문항에서 가능한 4,096가지 조합을 캐릭터별로 나눴어요. ${result ? '이 결과와 다른 캐릭터의 모든 조합을' : '두 캐릭터의 가능한 모든 조합을'} 대조해 같은 답의 개수를 평균 냈어요. 실제 친구와의 비교는 결과 링크를 보내면 확인할 수 있어요.</p>
           </details>` : ''}
-        <div class="grid2"><a class="secondary" href="/quiz">다시 테스트하기</a><a class="secondary" href="/types">캐릭터 도감</a></div></section>
+        <div class="grid2"><a class="secondary" href="/quiz">${icon('reset', 16)} 다시 테스트하기</a><a class="secondary" href="/types">캐릭터 도감</a></div>
+        <a class="play-next" href="/arcade/sniper">${sprite('sniper', 54)}<span><small>다음 게임 · 1인 · 45초 · 무료</small><b>드문 답 찾기</b>AI가 가장 드물게 추천한 답을 찾아보세요.</span>${icon('right')}</a>
+      </section>
     </div>`,
   }
 }
@@ -524,45 +695,64 @@ export function explorePage(catalog, params, getReactions) {
   const items = data.items.slice((page - 1) * 24)
   const reactions = getReactions(items)
   const url = (params) => '/explore?' + new URLSearchParams({ topic: data.topic, model, tier: data.tier, ...params })
-  const names = { alert: '20회 이상', shelter: '추천 1~4회', diff: '겹친 답 빼기', deep: '한 번만 등장', obsess: '한 AI만 반복 추천', mainstream: 'AI 5곳 이상 추천' }
+  const cutoff = Math.min(5, data.models.length)
+  const filters = {
+    alert: ['추천 20회 이상', '같은 질문에서 20번 이상 나온 답이에요. 드물게 나온 후보도 곁에 모았어요.'],
+    shelter: ['추천 1~4회', '20번 이상 추천된 답이 있는 질문에서 1~4번만 나온 후보예요.'],
+    deep: ['딱 한 번', '이 질문에서 AI가 딱 한 번 추천한 답이에요.'],
+    mainstream: ['AI ' + cutoff + '곳 이상', '서로 다른 AI ' + cutoff + '곳 이상이 같은 질문에서 추천한 답이에요.'],
+    obsess: ['한 AI의 단골', '한 AI만 이 답을 추천했고, 그 AI가 3번 이상 언급했어요.'],
+    diff: ['겹친 답 빼기', '주말 나들이에서 핫플을, 한국 명작에서 천만 영화를, 협동 게임에서 PC방 인기작을 뺐어요.'],
+  }
   const options = (rows, current, label) => `<option value="all">${label}</option>` +
     rows.map(([k, v]) => `<option value="${h(k)}" ${k === current ? 'selected' : ''}>${h(v)}</option>`).join('')
   return {
-    path: '/explore', arcade: true, script: 'quiz', private: params.size > 0,
+    path: '/explore', arcade: true, script: 'quiz', zoneStyle: 'taste', private: params.size > 0,
     gameCover: gameCover(games[23], '주말에 어디 갈까?'),
     title: '주말 약속 찾기 · ' + data.week + ' 측정 주',
     desc: '같은 질문에서 20번 이상 나온 대세와 1~4번 나온 덜 알려진 답을 비교하고, 마음에 드는 장소와 작품을 약속으로 제안해요.',
     body: `<div class="arcade-wrap sub-page" id="explore-page" data-week="${data.week}">
       <div class="between"><div><h1>주말에 뭐 할까요?</h1>
-        <p class="muted">갈 곳이나 볼 작품을 찾아 저장하거나 친구와 투표해 보세요.</p></div>
+        <p class="muted">같이 볼 영화나 갈 곳을 골라 친구에게 제안하세요.</p></div>
         <div class="row">${guideButton(games[23])}<a href="/new" class="primary">약속 만들기 ${icon('arrow', 18)}</a>
-        <a href="/weekend" class="secondary">두 주로 나누기</a></div></div>
+        <a href="/weekend" class="secondary">두 주 상영표</a></div></div>
       <div class="candidate-tools">
-        <details id="shortlist" class="explanation">
-          <summary>${icon('bookmark', 17)} 저장한 후보 <b data-pick-count>0</b></summary>
-          <div id="shortlist-items"></div>
-        </details>
         <div class="game-search">
           ${icon('search', 17)}
-          <input type="search" id="find-candidate" class="du-input" autocomplete="off" maxlength="60" placeholder="이름·초성 찾기"
+          <input type="search" id="find-candidate" class="du-input" autocomplete="off" maxlength="60" placeholder="이름, 초성 검색 · ㄱㅅㅊ"
             aria-label="전체 후보에서 이름이나 초성 찾기" aria-controls="found-candidates" aria-describedby="found-count">
         </div>
+        <details id="shortlist" class="explanation">
+          <summary>${icon('bookmark', 17)} <span>저장<span>한 후보</span></span> <b data-pick-count>0</b> ${icon('down', 16)}</summary>
+          <div id="shortlist-items"></div>
+        </details>
       </div>
       <p id="found-count" class="muted tiny" role="status"></p>
       <div id="found-candidates" class="rx-grid" hidden></div>
+      <button type="button" class="secondary" data-more-candidates aria-controls="found-candidates" hidden>더 보기</button>
       <div id="candidate-list">
-      <nav class="zone-tabs" aria-label="통계 필터">${Object.entries(names).map(([k, v]) =>
-        `<a href="${h(url({ tier: k }))}" ${data.tier === k ? 'aria-current="true"' : ''}>${v} ${data.counts[k]}</a>`).join('')}</nav>
+      <nav class="outing-topics" aria-label="주제 고르기">
+        ${Object.entries({ all: '전체', ...topics }).map(([key, title]) =>
+          `<a href="${h(url({ topic: key }))}" ${data.topic === key ? 'aria-current="page"' : ''}>${title}</a>`).join('')}
+      </nav>
+      <details id="candidate-filters">
+      <summary>${icon('filter', 17)} <b>추천 조건</b>
+        <span>${filters[data.tier][0]} · ${data.model === 'all' ? '모든 AI' : h(aiName(data.model))}</span>
+        ${icon('down', 17)}</summary>
+      <nav class="zone-tabs" aria-label="AI 추천 방식별로 보기">${Object.entries(filters).map(([k, [label]]) =>
+        `<a href="${h(url({ tier: k }))}" ${data.tier === k ? 'aria-current="true"' : ''}>${label} <span>${count(data.counts[k])}</span></a>`).join('')}</nav>
+      <p class="tier-note">${filters[data.tier][1]}</p>
       <form method="get" action="/explore" class="filter-form">
         <input type="hidden" name="tier" value="${data.tier}">
         <select name="topic" aria-label="주제">${options(Object.entries(topics), data.topic, '모든 주제')}</select>
-        <select name="model" aria-label="AI">${options(data.models.map((m) => [m, m]), data.model, '모든 AI')}</select>
+        <select name="model" aria-label="AI">${options(data.models.map((m) => [m, aiName(m)]), data.model, '모든 AI')}</select>
         <button class="secondary">필터 적용</button>
+        ${data.topic !== 'all' || data.model !== 'all' ? `<a class="filter-reset" href="/explore?tier=${data.tier}">${icon('reset', 14)} 필터 지우기</a>` : ''}
       </form>
-      <p class="tiny muted">${data.week} 측정 주 · ${count(data.total)}건${data.total > 24 ? ' 중 ' + page + '/' + Math.ceil(data.total / 24) + '쪽' : ''} · ${data.tier === 'diff' ?
-        '주말 나들이에서 핫플을, 한국 명작에서 천만 영화를, 협동 게임에서 PC방 인기작을 뺐어요.' :
-        '숫자는 AI 답변에 등장한 횟수예요. 실제 혼잡도와는 달라요.'}</p>
-      <div class="rx-grid">${items.map((o) => {
+      </details>
+      <div class="between candidate-count"><strong>${count(data.total)}건${data.total > 24 ? ' · ' + page + '/' + Math.ceil(data.total / 24) + '쪽' : ''}</strong>
+        <p class="tiny muted">${data.week} 측정 주 · 추천 횟수 / AI 답변 수</p></div>
+      <div class="rx-grid" id="browse-candidates">${items.map((o) => {
         const t = catalog[o.topic]
         const alternatives = t.byQuestion.get(o.q).filter((e) => e.id !== o.id)
           .map((e) => ({ ...e.signals.get(o.q), id: e.id, topic: o.topic, q: o.q, name: e.name, slug: e.slug }))
@@ -572,9 +762,11 @@ export function explorePage(catalog, params, getReactions) {
         return rxCard(o, reactions, data.week, other)
       }).join('')}</div>
       ${items.length ? '' : '<p class="nothing">조건을 만족하는 후보가 없어요. <a href="/explore">전체로 돌아가기</a></p>'}
+      <button class="secondary" type="button" data-more-browse aria-controls="browse-candidates" hidden></button>
       <div class="row pager">
         ${page > 1 ? `<a class="secondary" href="${h(url({ page: page - 1 }))}">이전 24개</a>` : ''}
-        ${page * 24 < data.total ? `<a class="secondary" href="${h(url({ page: page + 1 }))}">다음 24개</a>` : ''}
+        ${page * 24 < data.total ? `<a class="secondary" rel="next" href="${h(url({ page: page + 1 }))}">다음 24개</a>` : ''}
+        ${items.length > 6 ? `<a href="#find-candidate" class="ghost">다시 찾기 ${icon('search', 16)}</a>` : ''}
         <button class="secondary" data-list-share>${icon('share', 16)} 목록 공유</button>
       </div></div>
     </div>`,
@@ -583,10 +775,10 @@ export function explorePage(catalog, params, getReactions) {
 
 export function crewPage(catalog, code) {
   return {
-    path: '/crew/' + code, private: true, arcade: true, script: 'quiz',
-    title: '단톡방 취향 보드', desc: '친구와 답이 몇 개나 같을까요? 각자 고른 답을 비교하고 같이 할 일을 정해요.',
+    path: '/crew/' + code, private: true, arcade: true, script: 'quiz', zoneStyle: 'taste',
+    title: '친구들과 취향 비교방', desc: '친구와 답이 몇 개나 같을까요? 각자 고른 답을 비교하고 같이 할 일을 정해요.',
     body: `<div class="play-shell" id="crew-page" data-code="${code}" data-week="${catalog.movie.week}">
       <a href="/" class="back-lobby">${icon('back', 17)} 오락실</a>
-      <div id="crew-body" class="stack"><p>취향 보드를 불러오는 중…</p></div></div>`,
+      <div id="crew-body" class="stack"><p role="status">취향 비교방을 불러오고 있어요.</p></div></div>`,
   }
 }
