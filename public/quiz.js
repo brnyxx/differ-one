@@ -112,7 +112,8 @@ function initQuiz(root) {
     const step = shortNumber(q.round)
     root.innerHTML = `<div class="quiz-top between">
         <a class="back-lobby" href="${invite ? '/crew/' + invite : '/#games'}">${icon('back', 16)} ${invite ? '취향 보드' : '오락실'}</a>
-        <span>${other ? '친구와 비교 중' : 'CODE 24 판독기'}</span>
+        <span>${other ? '친구와 비교 중' : '내 취향 코드'}</span>
+        <button type="button" class="guide-trigger" data-guide="quiz" aria-haspopup="dialog">게임 방법</button>
       </div>
       <div class="question-panel">
         <div class="between"><span>${h(q.topicName)}</span>
@@ -133,8 +134,8 @@ function initQuiz(root) {
   async function submit() {
     if (submitting) return
     submitting = true
-    root.innerHTML = `<div class="scanner" role="status">${mascot(6, 114)}<h1>내 코드 판독 중</h1>
-      <p>${totalRounds}개 선택을 AI 추천과 비교하고 있어요.</p><progress aria-label="판독 중"></progress></div>`
+    root.innerHTML = `<div class="scanner" role="status">${mascot(6, 114)}<h1>내 취향 코드 찾는 중</h1>
+      <p>${totalRounds}개 선택을 AI 추천과 비교하고 있어요.</p><progress aria-label="결과 확인 중"></progress></div>`
     try {
       const [res] = await Promise.all([
         act('quiz', 'score', { choices: answers }),
@@ -145,7 +146,7 @@ function initQuiz(root) {
       location.replace(url)
     } catch (error) {
       submitting = false
-      root.innerHTML = `<div class="panel stack" role="alert"><h1>판독을 마치지 못했어요</h1>
+      root.innerHTML = `<div class="panel stack" role="alert"><h1>결과를 불러오지 못했어요</h1>
         <p>${h(error.message)}</p>${error.status === 409 ? '' : '<button class="primary" data-retry>다시 제출</button>'}
         <a class="secondary" href="/quiz${invite ? '?crew=' + invite : ''}">이번 주 다시 시작</a></div>`
     }
@@ -340,7 +341,7 @@ function joinForm(code, saved) {
   return `<form class="panel stack" id="crew-add-self">
     <label>${joined ? '내 결과 갱신' : '내 취향을 보드에 올리기'} · ${h(saved.name)}
       <input required name="nickname" maxlength="12" placeholder="방에서 쓸 이름"></label>
-    <p class="tiny muted">링크를 가진 사람이 이름과 코드, 판독 결과를 볼 수 있어요.</p>
+    <p class="tiny muted">링크를 가진 사람이 이름과 코드, 테스트 결과를 볼 수 있어요.</p>
     <button class="primary">${joined ? '보드에 새 결과 올리기' : '이름과 결과 올리기'}</button>
   </form>`
 }
@@ -433,7 +434,7 @@ async function initReport(root) {
       '저장하면 이 링크의 결과가 이미지로 남아요. QR은 코드 소개만 열어요.'
   }
   if (archived) {
-    slot.innerHTML = '<a class="primary full" href="/quiz">이번 주 다시 판독하기</a>'
+    slot.innerHTML = '<a class="primary full" href="/quiz">이번 주 다시 테스트하기</a>'
   } else if (invite && own && same) {
     slot.innerHTML = joinForm(invite, saved)
     bindJoin(slot, invite, saved)
@@ -490,7 +491,7 @@ async function initCrew(root) {
         <strong class="big bright">${report.avgScore}%</strong>
         <p>${h(report.verdict)}</p>
         <button type="button" class="primary" data-crew-share>${icon('share', 17)} 친구 초대하기</button>
-        <p class="tiny muted">보드 주소를 받은 사람은 이름과 판독 결과를 볼 수 있어요.</p>
+        <p class="tiny muted">보드 주소를 받은 사람은 이름과 테스트 결과를 볼 수 있어요.</p>
       </div>
       ${!joined && !saved ? `<a class="primary" href="${invitation}">취향 고르고 함께하기 ${icon('arrow', 16)}</a>` : ''}
       <div class="between"><h2>우리의 취향 코드</h2>
@@ -502,7 +503,7 @@ async function initCrew(root) {
           <strong>${m.score}%</strong>${icon('right', 16)}</a>`).join('')}</div>
       ${pairSummary(report)}
       ${saved ? `<details class="explanation" ${joined ? '' : 'open'}><summary>${joined ? '내 이름이나 결과 바꾸기' : '내 코드로 바로 참여하기'}</summary>${joinForm(code, saved)}</details>` : ''}
-      ${saved || joined ? `<a class="secondary" href="${invitation}">다시 판독해서 참여하기</a>` : ''}
+      ${saved || joined ? `<a class="secondary" href="${invitation}">테스트 다시 하고 참여하기</a>` : ''}
       <section class="stack report-block"><h2>우리끼리 주말 약속</h2>
         <p class="muted">주제를 고르면 우리 코드에 어울리는 후보로 모임이 열려요. 한 번에 의견이 안 맞으면 두 주로 나눠요.</p>
         <div class="grid2">${Object.entries(topics).map(([topic, label]) =>

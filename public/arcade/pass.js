@@ -54,14 +54,14 @@ const rescueButton = '<button type="button" class="primary" data-rescue>오늘�
 function syncUI() {
   if (!player) return
   const { code, nc, cards, stamps } = player
-  const identity = code ? 'CODE ' + shortNumber(code.number) + ' ' + code.name : '미판독'
+  const identity = code ? 'CODE ' + shortNumber(code.number) + ' ' + code.name : '테스트 전'
   $('.pass-summary')?.setAttribute('aria-label',
     `내 패스와 보상 보기 · ${identity} · 스탬프 ${stamps.length}/24 · ${display(nc)} NC · 도감 ${display(cards.length)}장`)
   for (const tag of document.querySelectorAll('[data-balance]')) tag.textContent = display(nc)
   for (const tag of document.querySelectorAll('[data-stamps]')) tag.textContent = stamps.length
   for (const tag of document.querySelectorAll('[data-dex]')) tag.textContent = display(cards.length)
   for (const tag of document.querySelectorAll('[data-pass-code]')) {
-    tag.textContent = code ? 'CODE ' + shortNumber(code.number) : '미판독'
+    tag.textContent = code ? 'CODE ' + shortNumber(code.number) : '테스트 전'
     if (code) tag.title = code.name
   }
   for (const tag of document.querySelectorAll('[data-cleared]')) {
@@ -87,7 +87,7 @@ function syncUI() {
     relief.hidden = nc >= 50
     relief.innerHTML = eligible(player)
       ? 'NC가 50보다 적어요. ' + rescueButton
-      : '오늘의 구제 보상을 이미 받았어요. <a href="/quiz">무료 판독으로 80 NC 얻기</a>'
+      : '오늘의 300 NC를 이미 받았어요. <a href="/quiz">취향 테스트로 NC 받기</a>'
   }
   document.body.classList.toggle('master', stamps.length === 24)
   document.dispatchEvent(new CustomEvent('theone:pass', { detail: player }))

@@ -304,8 +304,8 @@
 .foot-data { color: var(--dim); font-size: 13px; margin-top: 16px; gap: 4px 14px }
 .one-footer a { min-height: 32px }
 .foot-data a { color: #d9d3ef }
-body:has(#player-pass[open]) { overflow: hidden }
-#player-pass {
+body:has(:is(#player-pass, #game-guide)[open]) { overflow: hidden }
+#player-pass, #game-guide {
   color: var(--text);
   width: min(94%, 480px);
   max-height: min(90dvh, 820px);
@@ -318,7 +318,7 @@ body:has(#player-pass[open]) { overflow: hidden }
   overflow: auto;
   overscroll-behavior: contain;
 }
-#player-pass::backdrop { background: #070516c7 }
+#player-pass::backdrop, #game-guide::backdrop { background: #070516c7 }
 #player-pass > div { padding: 20px; gap: 19px }
 #player-pass h2, #player-pass h3 { margin: 0 }
 #player-pass [data-close-pass] { padding: 8px }
@@ -684,18 +684,55 @@ body:has(#player-pass[open]) { overflow: hidden }
 .tile-cover :is(.cover-1,.cover-3,.cover-5) { --x: -75% }
 .tile-cover :is(.cover-0,.cover-1) { --y: -16.66667% }
 .tile-cover :is(.cover-4,.cover-5) { --y: -83.33333% }
-.tile-id {
+.guide-trigger { display: none }
+.guide-ready .guide-trigger {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--mint);
+}
+.tile .guide-trigger {
   position: absolute;
-  inset: 11px auto auto 12px;
+  inset: 2px auto auto 2px;
+  padding-inline: 9px;
+  border-radius: 12px;
+}
+.tile-id {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   background: #100f20d9;
   color: white;
-  padding: 3px 7px;
-  border-radius: 7px;
+  padding: 4px 8px;
+  border-radius: 9px;
   font: 700 13px/1.5 var(--mono);
 }
+.tile-id b {
+  font: 700 12px/1.4 One, system-ui, sans-serif;
+  padding-left: 5px;
+  border-left: 1px solid #9996b8;
+}
+@media (hover: hover) {
+  .tile .guide-trigger:hover .tile-id { box-shadow: 0 0 0 2px var(--mint) }
+  :is(.quiz-top, .game-trail, #explore-page) .guide-trigger:hover { text-decoration: underline }
+}
+#game-guide form { padding: clamp(16px, 4vw, 24px); gap: 15px }
+.guide-heading { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px }
+.guide-heading small, .guide-example h3 { color: var(--mint); font-size: 14px; font-weight: 750 }
+.guide-heading h2 { font-size: clamp(19px, 5vw, 23px); margin-top: 3px }
+.guide-close { display: grid; width: 44px; height: 44px; place-items: center; margin-right: -8px }
+.guide-meta { color: var(--dim); font-size: 14px; font-weight: 650 }
+.guide-example {
+  padding: 15px;
+  background: #272442;
+  border-radius: 14px;
+  border: 1px solid #464067;
+}
+.guide-example p:first-of-type { margin-block: 6px 11px; font-weight: 750 }
+.guide-example p + p { padding-top: 11px; border-top: 1px dashed #655e88; color: #e3dffa }
 .tile-check { display: none }
 .cleared .tile-id { color: var(--bg); background: var(--mint) }
 .cleared .tile-check { display: flex }
@@ -1318,7 +1355,12 @@ body:has(#player-pass[open]) { overflow: hidden }
   .cartridges, #games-list.filtered { gap: 13px 10px }
   .tile > a { border-radius: 14px }
   .tile-cover { border-radius: 14px 14px 0 0; aspect-ratio: 1.61 }
-  .tile-id { font-size: 12px; top: 8px; left: 8px; padding: 2px 6px }
+  .tile .guide-trigger { inset: 0 auto auto 0; padding-inline: 7px }
+  .tile-id { font-size: 12px; padding: 3px 6px }
+  .guide-heading .cartridge-art { width: 46px; height: 46px }
+  .guide-heading { gap: 7px }
+  #game-guide form { font-size: 15px; gap: 12px }
+  .game-trail .row, .quiz-top { gap: 8px }
   .tile [data-save-game] { inset: 0 0 auto auto; width: 44px; height: 44px }
   .tile [data-save-game] svg { width: 16px }
   .tile-info { padding: 13px 12px 14px }

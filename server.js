@@ -35,7 +35,7 @@ const assets = new Set([
   'arcade.css',
   ...['common', 'pass', 'hub', 'play', 'share', 'data', 'games', 'search', 'market', 'party',
     'puzzles', 'puzzle-ui', 'games-identity', 'games-deduction', 'games-puzzle', 'games-market',
-    'games-tcg', 'games-party', 'art'].map((name) => 'arcade/' + name + '.js'),
+    'games-tcg', 'games-party', 'guide', 'art'].map((name) => 'arcade/' + name + '.js'),
   'arcade/puzzles.css',
   'arcade/party.css',
   'arcade/market.css',

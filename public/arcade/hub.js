@@ -3,6 +3,7 @@ import { games, byGame, stampBonuses, zones } from './games.js'
 import { kstDay, shortNumber } from './data.js'
 import { readPartyCode } from './party.js'
 import { h } from './common.js'
+import { normalize, initial } from './search.js'
 import { icon } from '../art.js'
 
 const $ = (selector) => document.querySelector(selector)
@@ -17,22 +18,45 @@ const tiles = [...document.querySelectorAll('[data-tile]')]
 const filters = [...document.querySelectorAll('a[data-filter]')]
 const tabs = [...document.querySelectorAll('[data-tab]')]
 const notes = [
-  '', '정답 없이 고르면 내 취향이 드러나요.', '첫 판이라면 스나이퍼의 조준 보조를 켜 보세요.',
+  '', '정답 없이 고르면 내 취향이 드러나요.', '스나이퍼에서 힌트를 쓰면 오답 두 장을 표시해 줘요.',
   '지뢰밭은 무료 연습부터 시작할 수 있어요.',
   'NC는 구매·환전할 수 없는 게임 포인트예요. 50 NC 미만이면 하루 한 번 300 NC를 받아요.',
   '하루 세 팩은 무료예요. 카드가 없어도 대여 덱으로 배틀할 수 있어요.',
   '각자 휴대폰으로 방 링크를 열어요. 라이어와 텔레파시는 혼자 연습할 수도 있어요.',
   '혼자서 약 1분 안에 한 판을 마칠 수 있어요.',
 ]
+// Keep former game titles searchable for returning players.
 const aliases = {
-  quiz: '심테 성격 진단 유형 심리테스트 밸런스게임', universe: '나들이 여행', fingerprint: '최애 심테 친구 비교',
-  liar: '마피아 단톡방 투표 추리', gacha: '가챠 도감', battle: 'TCG', mines: '지뢰찾기', sniper: '데일리 사격 친구 도전',
-  chosung: '초성퀴즈 한글', telepathy: '커플 둘이서 궁합', escape: '친구 주말 모임 데이트 두 주',
-  roulette: '랜덤 돌림판 뽑기', pitch: '방어전 변호사 단톡방', bingo: '영화 추억', fandom: '덕질',
+  quiz: 'CODE 24 판독기 심테 성격 진단 유형 심리테스트 밸런스게임',
+  universe: '6개의 평행우주 나들이 여행',
+  fingerprint: '최애 심테 친구 비교',
+  bingo: '내 인생 경험 빙고 영화 추억',
+  sniper: '데일리 사격 친구 도전',
+  updown: '업 앤 다운 하이 로우 크다 작다 연승',
+  profiler: '범인 AI 프로파일러 탐정 형사',
+  chosung: '심해 초성 타임어택 초성퀴즈 한글',
+  mines: '클론 지뢰밭 지뢰찾기',
+  bridge: '취향의 징검다리 공통점',
+  alchemy: '차집합 연금술 빼기',
+  roulette: '랜덤 데이 룰렛 랜덤 돌림판 뽑기',
+  toto: '역배당 토토 가짜 거짓',
+  auction: '블라인드 경매 입찰',
+  futures: '다음 주 예측 거래소 상승 하락',
+  arbitrage: '취향 차익 스캐너 보관함 찜',
+  gacha: '역전 UR 카드 뽑기 가챠 도감',
+  battle: 'TCG 전투',
+  poker: '통계 포커 족보',
+  fandom: '덕질 팬',
+  liar: '역 튜링 라이어 마피아 단톡방 투표 추리',
+  telepathy: '커플 둘이서 궁합',
+  pitch: '친구 영업 방어전 변호사 단톡방',
+  escape: '클론 대피 내비 친구 주말 모임 데이트 두 주',
 }
-const normalize = (value) => value.toLowerCase().replace(/\s+/g, '')
-const text = games.map((g) =>
-  normalize([g.name, shortNumber(g.id), g.tip, g.people, g.price, zones[g.zone], aliases[g.slug], g.slug].join(' ')))
+const text = games.map((g) => {
+  const names = [g.name, aliases[g.slug]].join(' ')
+  return [names, initial(names), shortNumber(g.id), g.tip, g.people, g.price, zones[g.zone], g.slug]
+    .map(normalize).join(' ')
+})
 const isOn = (button) => button.getAttribute('aria-pressed') === 'true'
 const set = (button, on) => button.setAttribute('aria-pressed', String(on))
 let zone = 0
@@ -91,7 +115,7 @@ function filter() {
   $('#undo-quick').hidden = !!count || !longer || !undoSaved.hidden
   $('#empty-games').textContent = !bookmarks.size && isOn(saved)
     ? '저장한 게임이 없어요. 표지의 책갈피를 누르면 여기에 모여요.'
-    : longer ? `1분 컷을 해제하면 게임 ${longer}개가 더 보여요.`
+    : longer ? `1분 이내을 해제하면 게임 ${longer}개가 더 보여요.`
     : isOn(toggle) && stamped.length === games.length ? '24개 게임의 도장을 모두 모았어요!' : '조건에 맞는 게임이 없어요.'
   $('#game-count').textContent = count
   $('#zone-note').textContent = notes[zone || (isOn(quick) ? 7 : 0)]
