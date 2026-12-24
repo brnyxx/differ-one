@@ -1,6 +1,6 @@
 import { inviteCode } from '../invite.js'
 import { action, h, sourceLinks, sprite } from './common.js'
-import { indexPack, randomFor, ratio, searchCards, shuffle, shortNumber, topics } from './data.js'
+import { indexPack, packUrl, randomFor, ratio, searchCards, shuffle, shortNumber, topics } from './data.js'
 import { alternatives, linkPoints, pairTitle, partyCode, pitchCards, readPartyCode } from './party.js'
 
 const urlFor = (game, code = '') => '/arcade/' + game + (code ? '/' + code : '')
@@ -106,12 +106,16 @@ function resultLiar(ctx, room, data) {
 
 // The game may be using a previous week's deck. The appointment picker takes
 // a current raw entity ID and a question that actually contains that answer.
-function propose(current, candidates, label) {
+function propose(current, candidates, label, size) {
   const s = candidates.find((row) => current.signal(row.id, row.q))
   if (!s) return `<p class="pt-tip">이번 주에는 같은 질문에 이 후보가 없어요.</p>
-    <a class="secondary full pt-link" href="/new/${candidates[0].topic}">다른 후보로 약속 잡기</a>`
-  const { topic, raw } = current.byId.get(s.id)
-  const url = `/new/${topic}?id=${encodeURIComponent(raw)}&q=${encodeURIComponent(s.q)}`
+    <a class="secondary full pt-link" href="/new/${candidates[0].topic}?size=${size}">다른 후보로 약속 잡기</a>`
+  const { topic, raw, maxPlayers } = current.byId.get(s.id)
+  const condition = `q=${encodeURIComponent(s.q)}&size=${size}`
+  if (topic === 'game' && !(maxPlayers >= size)) return `
+    <p class="pt-tip">이 게임은 ${size}명이 함께할 수 있는지 확인되지 않았어요.</p>
+    <a class="secondary full pt-link" href="/new/game?${h(condition)}">같은 조건에서 ${size}인 게임 찾기</a>`
+  const url = `/new/${topic}?id=${encodeURIComponent(raw)}&${condition}`
   return `<a class="primary full pt-link" data-proposal href="${h(url)}">${label}</a>`
 }
 
@@ -137,7 +141,7 @@ function sharedPick(ctx, room, data) {
     <p data-measurement>두 사람 모두 이 카드를 골랐어요. ‘${h(question.label)}’에 대한
       AI 답변 <strong>${card.d}회 중 ${card.n}회</strong> 등장했어요.</p>
     ${sourceLinks(card)}
-    ${propose(ctx.data, [card], '이 카드로 주말 약속 잡기')}
+    ${propose(ctx.data, [card], '이 카드로 주말 약속 잡기', room.joined)}
   </section>`
 }
 
@@ -230,7 +234,7 @@ function resultPitch(ctx, room, data) {
     <h2>${headline}</h2><p>${score} · 내 보상 +${room.reward} NC</p></div></div>
     <section class="pt-file"><h3>${h(a.name)}</h3><blockquote>“${h(text)}”</blockquote>
       ${evidence(data, a)}${evidence(data, b)}</section>
-    ${room.accept ? propose(ctx.data, [a, b], '이 카드로 주말 약속 제안하기') : ''}
+    ${room.accept ? propose(ctx.data, [a, b], '이 카드로 주말 약속 제안하기', room.joined) : ''}
     <p class="muted tiny">솔깃하면 100점에서 두 조건의 평균 언급률 × 90을 뺀 점수를 받아요.</p>`
 }
 
@@ -441,7 +445,7 @@ export function mount(ctx) {
 
   async function update(next) {
     if (next.week !== data.week) {
-      const response = await fetch('/api/arcade/pack?week=' + encodeURIComponent(next.week))
+      const response = await fetch(packUrl(next.week))
       if (!response.ok) throw new Error('이 방의 주차 자료를 열 수 없어요.')
       data = indexPack(await response.json())
       if (data.week !== next.week) throw new Error('초대된 방의 데이터와 측정 주가 달라요.')

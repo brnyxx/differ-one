@@ -28,7 +28,9 @@ export function arcadePack(catalog) {
         signals.push([ids.get(slug), n, d, ...counts])
       }
       const slug = e.slug === e.name.replaceAll(' ', '-') ? null : e.slug
-      entities.push([e.id, e.name, slug, initial(e.name), signals])
+      const item = [e.id, e.name, slug, initial(e.name), signals]
+      if (e.game?.max) item.push(e.game.max)
+      entities.push(item)
     }
   }
   const wire = { week: Object.values(catalog)[0].week, models, questions, entities }

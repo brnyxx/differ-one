@@ -212,8 +212,10 @@ export async function act(game, action, payload = {}) {
   const body = { ...payload, game, action, week: currentWeek, requestId: requestId() }
   const result = await request(game === 'quiz' ? '/api/quiz/score' : '/api/arcade/play', body)
   if (result.pass) install(result.pass)
-  if (result.award && game === 'escape' && !result.replayed)
-    notify('첫 약속 개설 · ' + rewardText(result.award) + ' · +50 NC')
+  if (result.award && game === 'escape' && !result.replayed) {
+    const { bonus, nc } = result.award
+    notify('첫 약속 개설 · ' + rewardText(result.award) + (bonus ? '' : ` · +${display(nc)} NC`))
+  }
   return result
 }
 

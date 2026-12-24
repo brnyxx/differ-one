@@ -9,12 +9,15 @@ export function readPartyCode(raw) {
   return partyCode.test(id) ? id : ''
 }
 
-export function telepathyRounds(data, code) {
+export function telepathyRounds(data, code, size = 2) {
   const rng = randomFor(code + ':' + data.week)
   const topics = shuffle([...new Set(data.questions.map((q) => q.topic))], rng)
   const rounds = []
   for (const topic of topics) {
-    const cards = data.rows.filter((row) => row.topic === topic)
+    // A matched card should be playable by everyone in the room. Skip a
+    // topic entirely if it can't supply twelve distinct eligible choices.
+    const cards = data.rows.filter((row) => row.topic === topic &&
+      (topic !== 'game' || data.byId.get(row.id).maxPlayers >= size))
     const deck = groupedDraw([
       [cards.filter((s) => s.n >= 14), 3],
       [cards.filter((s) => s.n >= 4 && s.n < 14), 4],

@@ -1,6 +1,6 @@
 import { ready, openInvite, getPass, currentWeek, act, request, notify, rewardText } from './pass.js'
 import { byGame, games, modules, parties } from './games.js'
-import { indexPack } from './data.js'
+import { indexPack, packUrl } from './data.js'
 import { h, sprite } from './common.js'
 import { icon } from '../art.js'
 import { png, share } from './share.js'
@@ -59,7 +59,7 @@ async function busy(fn) {
 
 async function launch() {
   const [wire, mod] = await Promise.all([
-    request('/api/arcade/pack?week=' + encodeURIComponent(currentWeek), undefined, ''),
+    request(packUrl(currentWeek), undefined, ''),
     import('./games-' + modules[config.zone] + '.js'),
     ready(),
   ])

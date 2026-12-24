@@ -6,6 +6,7 @@ import { createCatalog } from '../match.js'
 import { arcadePack } from '../arcade-pack.js'
 import { grades, indexPack, initialsOf, matchesAnswer, searchCards } from '../public/arcade/data.js'
 import { byGame, games, zones } from '../public/arcade/games.js'
+import { telepathyRounds } from '../public/arcade/party.js'
 
 test('the weekly pack round trips every named answer, source, AI and denominator under 150 KB', async () => {
   const snapshot = JSON.parse(await readFile(new URL('../data/index.json', import.meta.url)))
@@ -23,6 +24,7 @@ test('the weekly pack round trips every named answer, source, AI and denominator
       const card = data.byId.get(topic.key + ':' + item.id)
       assert.equal(card.slug, item.slug)
       assert.equal(card.name, item.name)
+      assert.equal(card.maxPlayers, item.game?.max)
       for (const [q, s] of item.signals) {
         const { n, d, by } = data.signal(card.id, q)
         assert.deepEqual([n, d, by], [s.n, s.d, s.by])
@@ -41,6 +43,29 @@ test('the weekly pack round trips every named answer, source, AI and denominator
   assert.ok(searchCards(data.cards, initialsOf(card), Infinity).some((c) => c.id === card.id))
   assert.ok(matchesAnswer(data, card, card.name))
   assert.ok(!matchesAnswer(data, card, initialsOf(card)))
+})
+
+test('telepathy only deals games the whole group can play and skips undersized pools', async () => {
+  const snapshot = JSON.parse(await readFile(new URL('../data/index.json', import.meta.url)))
+  const { data } = arcadePack(createCatalog(snapshot))
+  const seen = new Set()
+  for (let size = 2; size <= 6; size++) {
+    for (let i = 0; i < 40; i++) {
+      const rounds = telepathyRounds(data, 'room' + i, size)
+      assert.equal(rounds.length, 3)
+      assert.equal(new Set(rounds.map((r) => r.topic)).size, 3)
+      for (const { topic, cards } of rounds) {
+        assert.equal(new Set(cards.map((c) => c.id)).size, 12)
+        if (topic !== 'game') continue
+        seen.add(size)
+        assert.ok(cards.every((c) => data.byId.get(c.id).maxPlayers >= size))
+      }
+    }
+  }
+  if (snapshot.week === '2026-12-20') {
+    assert.ok(seen.has(2))
+    assert.ok(!seen.has(6))
+  }
 })
 
 test('each game has a unique URL and a playable follow-up', () => {

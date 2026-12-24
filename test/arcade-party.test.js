@@ -16,7 +16,8 @@ for (const topic of ['outing', 'movie', 'game']) {
     const items = [24, 20, 18, 12, 11, 8, 4, 3, 2, 1, 1, 1].map((n, j) => {
       const id = topic + (i === 2 || (i === 1 && j < 2) ? '-extra-' : '-') + j
       const by = Array.from({ length: Math.ceil(n / 4) }, (_, k) => ['model' + k, Math.min(4, n - k * 4), 4])
-      return { id, name: id, slug: id, n, d: 24, by }
+      const slug = topic === 'game' ? (i === 2 ? '포털-2' : '팰월드') : id
+      return { id, name: id, slug, n, d: 24, by }
     })
     questions[slug] = { slug, text: slug, from: week, items }
   }
@@ -146,7 +147,9 @@ test('telepathy seeds a 3/4/5 board and scores every pair independently on simul
   assert.throws(() => run(alice, 'start'), { status: 409 })
   run(bob, 'join')
   const started = run(charlie, 'join').room
-  const rounds = telepathyRounds(data, created.code)
+  const rounds = telepathyRounds(data, created.code, 3)
+  const games = rounds.find((r) => r.topic === 'game').cards
+  assert.ok(games.every(({ id }) => data.byId.get(id).maxPlayers >= 3))
   assert.equal(started.phase, 'choose')
   assert.deepEqual(started.board, rounds[0])
   assert.equal(linkPoints({ n: 24, d: 24 }), 5)

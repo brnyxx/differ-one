@@ -66,7 +66,7 @@ function createParty(ctx) {
     }
     room.phase = 'submit'
   } else if (game === 'telepathy') {
-    room.rounds = telepathyRounds(data, code)
+    room.rounds = telepathyRounds(data, code, size)
     check(room.rounds.length === 3, '이번 주에 세 판을 만들 수 없어요. 다른 게임을 즐겨 주세요.', 409)
     room.round = 0
     room.results = []

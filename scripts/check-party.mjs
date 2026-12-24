@@ -67,10 +67,11 @@ export async function checkParty({ page, site, capture, newPage }) {
   const proposal = async (card) => {
     const { raw } = data.byId.get(card.id)
     const path = '/new/' + card.topic
-    const href = path + '?id=' + encodeURIComponent(raw) + '&q=' + encodeURIComponent(card.q)
+    const href = path + '?id=' + encodeURIComponent(raw) + '&q=' + encodeURIComponent(card.q) + '&size=2'
     for (const p of [page, guest]) assert.equal(await root(p).locator('[data-proposal]').getAttribute('href'), href)
     await root(page).locator('[data-proposal]').click()
     await page.waitForURL((url) => url.pathname === path)
+    assert.equal(await page.locator('#flow .counter b').textContent(), '2명')
     await page.locator('#flow [data-action="next"]').click()
     assert.equal(await page.locator('#pick-list .selected-item strong').textContent(), card.name)
     assert.equal(await page.locator('#pick-list [aria-pressed=true]').getAttribute('data-q'), card.q)

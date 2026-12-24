@@ -9,6 +9,8 @@ export const cleanName = (name) => name.replace(/\s*[(（][^()（）]+[)）]/g, 
 export const shortAI = (name) => name?.replace(/ Haiku.*|[- ]\d.*| AI Overviews/, '').replace(' AI ', ' ') || '기타'
 export const shortNumber = (n) => String(n).padStart(2, '0')
 export const kstDay = (now = Date.now()) => new Date(now + 9 * 3600000).toISOString().slice(0, 10)
+// Keep the hourly HTTP cache separate from the older pack without player limits.
+export const packUrl = (week) => '/api/arcade/pack?week=' + encodeURIComponent(week) + '&v=2'
 export const sum = (rows, value = (x) => x) => rows.reduce((t, row) => t + value(row), 0)
 export const unique = (rows, key = (s) => s.id) => {
   const seen = new Set()
@@ -29,7 +31,7 @@ export function indexPack({ week, models, questions, entities }) {
   const byQuestion = new Map(questions.map((q) => [q.slug, []]))
   const bySlug = new Map(questions.map((q) => [q.slug, q]))
   const rows = []
-  const cards = entities.map(([raw, name, slug, initials, values]) => {
+  const cards = entities.map(([raw, name, slug, initials, values, maxPlayers]) => {
     // An entity can be recommended in two topics. Keep both cards across seasons.
     const topic = questions[values[0][0]].topic
     const id = topic + ':' + raw
@@ -50,7 +52,7 @@ export function indexPack({ week, models, questions, entities }) {
       for (const [ai, n] of s.by) totals.set(ai, (totals.get(ai) || 0) + n)
     const ai = [...totals].sort((a, b) => b[1] - a[1])[0]?.[0]
     return {
-      ...first, raw, initials, ai, signals, grade: rarity(signals),
+      ...first, raw, initials, ai, signals, maxPlayers, grade: rarity(signals),
       search: searchForms(name, slug), low: signals.at(-1), total: sum(signals, (s) => s.n),
       max: Math.max(...signals.map((s) => s.n)), min: Math.min(...signals.map((s) => s.n)),
     }
