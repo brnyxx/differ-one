@@ -39,6 +39,16 @@ export async function checkPuzzles({ page, site, capture }) {
     await click(name, i)
     return read(pending)
   }
+  const shortcut = async (name, action, i) => {
+    const control = button(name, i)
+    await control.scrollIntoViewIfNeeded()
+    const key = await control.getAttribute('aria-keyshortcuts')
+    assert.ok(key)
+    const pending = response(action)
+    await control.press(key)
+    await ready()
+    return read(pending)
+  }
   const photo = async (name) => {
     await root.evaluate((el) => el.scrollIntoView({ block: 'start' }))
     await capture(page, name)
@@ -125,7 +135,7 @@ export async function checkPuzzles({ page, site, capture }) {
       await click('scan')
       assert.match(await button('shoot', correct).innerText(), /AI [12]곳/)
     }
-    shot = await move('shoot', 'shoot', correct)
+    shot = await (i === 1 ? shortcut : move)('shoot', 'shoot', correct)
     assert.ok(shot.history[i].points >= 90)
     if (!i) await photo('sniper-hit')
     await click('next')
@@ -153,7 +163,7 @@ export async function checkPuzzles({ page, site, capture }) {
   for (let i = 0; i < 2; i++) {
     const right = data.byQuestion.get(duel.right.q).find((s) => s.name === duel.right.name)
     const direction = (duel.left.n < right.n) !== Boolean(i) ? 'up' : 'down'
-    duel = await move(direction, 'guess')
+    duel = await (i ? move : shortcut)(direction, 'guess')
   }
   assert.equal(duel.wins, 1)
   assert.equal(duel.done, true)
@@ -174,7 +184,7 @@ export async function checkPuzzles({ page, site, capture }) {
   const first = await move('easy', 'start')
   const index = first.options.findIndex((name) => initialsOf({ name }) === first.hint)
   assert.ok(index >= 0)
-  const decoded = await move('answer', 'answer', index)
+  const decoded = await shortcut('answer', 'answer', index)
   assert.ok(decoded.points >= 100)
   const skipped = await move('skip', 'answer')
   assert.ok(skipped.remaining <= decoded.remaining - 3000)
@@ -184,6 +194,7 @@ export async function checkPuzzles({ page, site, capture }) {
   const hard = await move('hard', 'start')
   const solution = chosungPool(data).find((s) => s.q === hard.q && initialsOf(s) === hard.hint)
   const input = root.locator('.pz-answer input')
+  const keyboard = await input.elementHandle()
   await input.fill(solution.name)
   await input.dispatchEvent('compositionstart')
   assert.equal(await input.evaluate((el) => {
@@ -195,6 +206,8 @@ export async function checkPuzzles({ page, site, capture }) {
   await input.press('Enter')
   await ready()
   assert.ok((await read(typed)).points >= 200)
+  assert.ok(await keyboard.evaluate((field) => field.isConnected && field === document.activeElement))
+  assert.equal(await input.inputValue(), '')
   assert.equal((await move('stop')).hits, 1)
 
   await go('mines', 'paid')
