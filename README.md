@@ -4,9 +4,9 @@
 
 [오락실 열기](https://differ.brian-dev.cloud/) · [전체 24개](https://differ.brian-dev.cloud/#games) · [캐릭터 도감](https://differ.brian-dev.cloud/types) · [친구와 함께](https://differ.brian-dev.cloud/?zone=6#games) · [주말 상영표](https://differ.brian-dev.cloud/weekend)
 
-**한국어 홍보 영상** · [너도 이걸 골랐어? 60초](https://differ.brian-dev.cloud/demo) · [과학관이 공격을 해? 세로 15초](https://differ.brian-dev.cloud/demo/short) · [셋이서 뭐 볼까? 36초](https://differ.brian-dev.cloud/demo/night)
+**GenRank API 활용 시연** · [너도 이걸 골랐어? 60초](https://differ.brian-dev.cloud/demo) · [과학관이 공격을 해? 세로 15초](https://differ.brian-dev.cloud/demo/short) · [셋이서 뭐 볼까? 36초](https://differ.brian-dev.cloud/demo/night)
 
-세 편 모두 ElevenLabs의 한국어 대화와 해설, OpenAI Sound의 효과음과 음악을 사용합니다. ‘자막 켜기’로 대사를 확인하고, 대본에서 장면을 골라 재생할 수 있습니다. [MP4·WebM·한국어 자막 내려받기](https://differ.brian-dev.cloud/demo#downloads)
+본편 7초부터 GenRank.com API로 AI 6곳의 4주 추천 횟수를 세는 과정을 보여 줍니다. 38초에는 답변 24개 중 한 번 나온 게임을 친구 둘이 골라 100점을 얻고, 44초부터 그 게임으로 주말 약속을 잡습니다. 세 편 모두 ElevenLabs의 한국어 대화와 해설, OpenAI Sound의 효과음과 음악을 사용합니다. ‘자막 켜기’로 대사를 확인하고, 대본에서 장면을 골라 재생할 수 있습니다. [MP4·WebM·한국어 자막 내려받기](https://differ.brian-dev.cloud/demo#downloads)
 
 [![데스크톱에서 바로 고르는 첫 문제와 24개 게임 입구](docs/screens/arcade.png)](https://differ.brian-dev.cloud/)
 
@@ -63,9 +63,18 @@
 | 23 | [한 줄 설득 대결](https://differ.brian-dev.cloud/arcade/pitch) | 친구가 건 두 조건에 맞춰 한 줄로 설득해요 | 링크 대결 · 변론 30초 · 2인 이상 | 무료 |
 | 24 | [주말 약속 찾기](https://differ.brian-dev.cloud/explore) | 갈 곳이나 볼 영화를 골라 친구에게 제안해요 | 1분 · 1~6인 | 무료 |
 
-## 측정값이 게임에 쓰이는 방식
+## GenRank API에서 게임까지
 
-[GenRank.com](https://www.genrank.com/data/api)의 질문별 AI 답변에서 한 후보가 몇 번 등장했는지를 셉니다. 질문당 6곳 × 4주로 24번입니다. `1/24`는 해당 질문에서 한 번 나왔다는 뜻입니다. `0/24` 함정은 다른 질문에 등장한 실재 후보를 활용합니다. [주제와 원질문](https://differ.brian-dev.cloud/topics)에서 표본과 출처를 확인할 수 있습니다.
+[GenRank.com API v2](https://www.genrank.com/data/api)에서 받은 질문별 기록으로 한 후보가 몇 번 등장했는지 셉니다. 질문당 6곳 × 4주로 24번입니다. `1/24`는 해당 질문에서 한 번 나왔다는 뜻입니다. `0/24` 함정은 다른 질문에 등장한 실재 후보를 활용합니다. [주제와 원질문](https://differ.brian-dev.cloud/topics)에서 표본과 출처를 확인할 수 있습니다.
+
+[서버의 동기화 코드](sync.js)가 `https://www.genrank.com`에서 두 경로를 호출합니다.
+
+| 요청 | 게임에 쓰이는 값 |
+|---|---|
+| `GET /api/v2/runs?language=ko` | 한국어 전국 측정 중 완료된 가장 최근 `week_start`를 찾습니다. 같은 주의 자료가 이미 갖춰져 있으면 재사용합니다. |
+| `GET /api/v2/questions/results?slugs=…&language=ko` | [질문 목록](topics.js)에서 12개씩 요청합니다. 질문과 후보별로 `cells_4w.cells`의 AI별 `mentions`와 `trials`를 각각 합산해 추천 횟수와 전체 답변 수를 구합니다. |
+
+예를 들어 [물가가 낮은 여행지](https://www.genrank.com/ko-kr/q/travel-countries-best-general-4)에서 베트남은 6곳 모두 4회씩, 알바니아는 한 곳에서 4회 나왔습니다. 별이가 알바니아를 고른 첫 선택은 4/24로 기록됩니다. [저사양 노트북용 게임](https://www.genrank.com/ko-kr/q/gaming-pc-best-general-5)에서 1/24인 카드를 둘이 맞히면 [게임 규칙](public/arcade/party.js)에 따라 100점을 얻습니다. 100점은 THE ONE에서 매긴 점수입니다. 서버에서만 인증하고, 사용자의 선택은 GenRank로 보내지 않습니다.
 
 2026-12-20 측정 주의 예시는 다음과 같습니다. 자료가 바뀌면 게임과 화면에 표시하는 수도 바뀝니다.
 
@@ -78,7 +87,7 @@
 | 취향 테스트 | 12개 양자택일의 4,096가지 조합에서 24개 코드에 모두 도달 |
 | 두 주 상영표 | 영화 조건 816개 조합 중 둘씩은 겹치지만 셋이 겹치지 않는 조합 55개. 첫 사례에서 두 주로 나누는 방법은 62쌍 |
 
-- **취향 테스트**는 선택한 답의 언급률을 각 문항 양 끝값과 비교해 이탈률을 구합니다. 선택의 분산, AI별 일치, 분야별 편향도 함께 봅니다. 결과의 코드 비교는 가능한 답 조합을 같은 비중으로 계산합니다. 친구 보드는 같은 측정 주에 두 사람이 실제로 고른 답으로 비교합니다. [계산 근거와 해석](docs/product-review.md)을 참고하세요.
+- **취향 테스트**는 두 보기의 추천 비율 차이를 반영해 내 선택이 AI 추천과 얼마나 다른지 보여 줍니다. 선택의 분산, AI별 일치, 분야별 편향도 함께 봅니다. 결과의 코드 비교는 가능한 답 조합을 같은 비중으로 계산합니다. 친구 보드는 같은 측정 주에 두 사람이 실제로 고른 답으로 비교합니다. [계산 근거와 해석](docs/product-review.md)을 참고하세요.
 - **도장과 NC**는 서버에서 판정합니다. 시작할 때 500 NC를 받고 6개 달성 시 150 NC, 12개에 부스터 한 팩, 18개에 400 NC, 24개에 1,000 NC와 금색 테두리를 얻습니다. 잔액이 50 NC보다 적으면 하루 한 번 300 NC를 받을 수 있습니다.
 - **도감**은 한 AI만 3회 이상 고집한 질문이 하나라도 있으면 SSR입니다. 그 밖의 카드는 질문별 최대 등장 횟수에 따라 1회 UR, 2~3회 SR, 4~11회 R, 12회 이상 N이 됩니다. 한 장당 확률은 [팩 개봉 화면](https://differ.brian-dev.cloud/arcade/gacha)에서 확인합니다. 중복은 파편으로 바뀌고 100개로 미보유 UR을 받을 수 있습니다.
 - **다음 주 예측**은 새 측정 자료가 도착하면 한 번만 정산합니다. 전체 질문이 빠졌거나 분모가 달라 비교할 수 없으면 예치분을 반환합니다. 해당 질문이 정상 집계되고 후보만 빠졌다면 0회로 셉니다. 두 주의 4주 집계에는 공통 3주가 있습니다.
