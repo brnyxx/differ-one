@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createCatalog } from '../match.js'
+import { TYPES } from '../diagnosis.js'
 import { dataDir, readIndex } from '../sync.js'
 import { topicFrame } from '../public/art.js'
 import { portraitFrame, sceneFrame, wordmark, spriteFrame } from '../public/arcade/art.js'
@@ -30,9 +31,14 @@ for (const url of routes) {
       ? [...topic.people.values()].find((item) => item.slug === decodeURIComponent(parts[3]))?.name
       : null
   const game = page.gameCover
-  const heading = page.path === '/' ? '연차 5일, 어디로 떠날까요?' :
+  const character = parts[1] === 'type' && TYPES.find((t) => t.slug === parts[2])
+  const heading = character ? character.name :
+    page.path === '/weekend' ? '취향은 셋,\n영화는 두 편' :
+    page.path === '/' ? '연차 5일, 어디로 떠날까요?' :
     game ? game.title : name || page.title.replace(' · ' + snapshot.week + ' 측정 주', '')
-  const subtitle = page.path === '/' ? '내 선택과 AI의 추천을 비교해 보세요' :
+  const subtitle = character ? '12번 고르면 나를 닮은 고양이가 나와요' :
+    page.path === '/weekend' ? '이번 주와 다음 주, 어떤 영화부터 볼까요?' :
+    page.path === '/' ? '내 선택과 AI의 추천을 비교해 보세요' :
     game ? game.subtitle : ({
       e: '이 이름이 나온 질문에서 취향을 골라요.',
       q: 'AI 6곳은 어떤 답을 골랐을까요?',
@@ -40,10 +46,12 @@ for (const url of routes) {
       types: '나를 닮은 코드는 몇 번일까요?',
       discover: '최근 4주간의 답변을 직접 비교해 보세요.',
     }[parts[1]] || '친구와 함께 다음 약속을 정해요.')
-  const code = parts[1] === 'type' && /^code-\d{2}$/.test(parts[2]) ? Number(parts[2].slice(-2)) : null
-  const tag = page.path === '/' ? '미니게임 24개' : game ? game.topic : code ? '내 취향 코드' : topic?.name || 'AI 통계 오락실'
+  const tag = character ? '취향 고양이  ' + String(character.code).padStart(2, '0') + ' / 24' :
+    page.path === '/weekend' ? '주말 상영표' :
+    page.path === '/' ? '미니게임 24개' : game ? game.topic : topic?.name || 'AI 통계 오락실'
   cards.push({ title: heading, subtitle, hash, art, topic: tag,
-    pet: code && portraitFrame(code), scene: game && sceneFrame(game.slug), path: url.pathname })
+    pet: character && { ...portraitFrame(character.code), tier: character.tier },
+    scene: game && sceneFrame(game.slug), path: url.pathname })
 
 }
 
@@ -97,6 +105,7 @@ try {
         ctx.letterSpacing = -size * 0.03 + 'px'
       }
       const lines = (text, size) => {
+        if (text.includes('\n')) return text.split('\n').flatMap((row) => lines(row, size))
         setFont(size, 870)
         const out = ['']
         for (const word of text.split(/(\s+)/)) {
@@ -115,7 +124,7 @@ try {
         ctx.fillStyle = { movie: '#322039', trip: '#332445', game: '#1a2740', outing: '#16333b' }[art] || '#181431'
         ctx.fillRect(0, 0, 1200, 630)
         ctx.imageSmoothingEnabled = false
-        const light = path === '/' || !!scene
+        const light = path === '/' || !!scene || !!pet || path === '/weekend'
         if (path === '/') {
           ctx.fillStyle = '#c6efff'
           ctx.fillRect(0, 0, 1200, 630)
@@ -127,11 +136,23 @@ try {
           ctx.drawImage(images.sprites, frame.x, frame.y, 230, 230, 763, 111, 370, 370)
           ctx.restore()
         } else if (pet) {
+          ctx.fillStyle = ['#eaf2ff', '#d8f8ef', '#fff0d7', '#eee8ff'][pet.tier]
+          ctx.fillRect(0, 0, 1200, 630)
           ctx.save()
+          ctx.translate(945, 315)
+          ctx.rotate(.07)
+          ctx.fillStyle = '#16234a18'
           ctx.beginPath()
-          ctx.roundRect(747, 106, 402, 402, 45)
+          ctx.roundRect(-210, -192, 420, 420, 50)
+          ctx.fill()
+          ctx.fillStyle = 'white'
+          ctx.beginPath()
+          ctx.roundRect(-210, -210, 420, 420, 50)
+          ctx.fill()
+          ctx.beginPath()
+          ctx.roundRect(-195, -195, 390, 390, 38)
           ctx.clip()
-          ctx.drawImage(images['codes' + pet.sheet], pet.x, pet.y, 362, 362, 747, 106, 402, 402)
+          ctx.drawImage(images['codes' + pet.sheet], pet.x, pet.y, 362, 362, -195, -195, 390, 390)
           ctx.restore()
         } else if (scene) {
           ctx.fillStyle = '#f5f8ff'
@@ -145,6 +166,8 @@ try {
           ctx.drawImage(images[scene.file], left, scene.y, scene.height, scene.height, 721, 91, 448, 448)
           ctx.restore()
         } else if (path === '/weekend') {
+          ctx.fillStyle = '#ffedb3'
+          ctx.fillRect(0, 0, 1200, 630)
           ctx.drawImage(images.cinema, 715, 138, 464, 309)
         } else if (art === 'home') {
           ctx.drawImage(images.home, 248, 0, 1120, 630)
