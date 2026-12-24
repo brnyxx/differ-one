@@ -4,12 +4,12 @@
 
 | 사용자가 하려는 일 | 참고한 패턴 | 이번 제품에서 확인할 수 있는 결과 |
 |---|---|---|
-| 링크를 열자마자 놀기 | 푸망의 선택형 테스트, LinkedIn의 짧은 목표, Squaredle의 조작 튜토리얼 | [첫 화면](https://differ.brian-dev.cloud/)의 두 보기 중 하나를 누르면 그 선택이 저장되고 두 번째 문제로 넘어간다. 직전 선택으로 돌아갈 수 있다. |
-| 얼마나 걸릴지 알고 고르기 | 캐해랩의 소요 시간, itch.io의 필터, Poki의 표지 | 카드마다 그림, 이름, 할 일, 인원, 시간, 비용이 보인다. [카드·수집에서 1분 이내](https://differ.brian-dev.cloud/?quick=1&zone=5#games)를 고르면 세 개가 남는다. |
+| 링크를 열자마자 놀기 | 푸망의 선택형 테스트, LinkedIn의 짧은 목표, Squaredle의 조작 튜토리얼 | [첫 화면](https://differ.brian-dev.cloud/)의 두 보기 중 하나를 누르면 AI 추천 횟수를 바로 비교한다. ‘다시 고르기’로 답을 바꾸거나 두 번째 문제로 간다. |
+| 얼마나 걸릴지 알고 고르기 | 캐해랩의 소요 시간, itch.io의 필터, Poki의 표지 | 카드마다 그림, 이름, 할 일, 인원, 시간, 비용이 보인다. [카드 게임에서 1분 이내](https://differ.brian-dev.cloud/?quick=1&zone=5#games)를 고르면 세 개가 남는다. |
 | 친구가 보낸 링크로 들어가기 | CrazyGames의 기기별 구분, Jackbox의 코드 입력, 게모임의 인원 안내 | [친구와 함께](https://differ.brian-dev.cloud/?zone=6#games)에서 플레이할 방과 약속 초대를 구분한다. 대기 중엔 패스에서 같은 방으로 돌아간다. |
 | 결과를 납득하고 공유하기 | 16Personalities의 유형 설명, 노리야의 취향 비교, 푸망의 도전장 | [코드 소개](https://differ.brian-dev.cloud/type/code-01)는 공용이다. 12개 선택을 포함한 링크와 코드 설명만 여는 저장 카드의 QR을 구분한다. |
-| 한 판 더 할 이유 찾기 | Puzzmo의 오늘과 미완료 목록, Kongregate의 누적 보상, 꼬맨틀의 회차 | 같은 날의 스나이퍼는 친구와 비교할 수 있다. 완료 후 별도 연습이 열리고 도장, 최근 방, 예측 정산과 무료 팩 수는 개인 상태를 따른다. |
-| 둘이 맞힌 장소에 가기 | 푸망의 결과 연계, PlayingCards.io의 방 개설과 입장 분리 | [텔레파시](https://differ.brian-dev.cloud/arcade/telepathy)에서 겹친 카드를 약속 후보로 넘긴다. 엇갈렸다면 친구에게 한 줄로 영업할 수 있다. |
+| 한 판 더 할 이유 찾기 | Puzzmo의 오늘과 미완료 목록, Kongregate의 누적 보상, 꼬맨틀의 회차 | ‘드문 답 찾기’에서 같은 날의 기록을 친구와 비교할 수 있다. 완료 후 별도 연습이 열리고 도장, 최근 방, 예측 정산과 무료 팩 수는 개인 상태를 따른다. |
+| 둘이 맞힌 장소에 가기 | 푸망의 결과 연계, PlayingCards.io의 방 개설과 입장 분리 | [친구와 같은 카드 고르기](https://differ.brian-dev.cloud/arcade/telepathy)에서 겹친 카드를 약속 후보로 넘긴다. 엇갈렸다면 친구에게 한 줄로 영업할 수 있다. |
 
 ## 관찰의 범위
 
@@ -37,7 +37,7 @@
 
 | 서비스와 출처 | 관찰 | THE ONE의 판단 |
 |---|---|---|
-| [Poki](https://poki.com/kr) | 모바일. 그림 위주 목록에서 장르와 인기 경로로 다시 찾을 수 있다. | 휴대폰에서 두 열을 유지한다. 비용·인원·시간은 가리지 않는다. |
+| [Poki](https://poki.com/kr) | 모바일. 그림 위주 목록에서 장르와 인기 경로로 다시 찾을 수 있다. | 휴대폰에서 취향 테스트 표지는 두 열, 긴 설명이 붙는 퀴즈는 한 열로 배치한다. 비용·인원·시간은 가리지 않는다. |
 | [CrazyGames](https://www.crazygames.com/multiplayer) · [플레이 품질](https://docs.crazygames.com/requirements/quality/) · [표지](https://docs.crazygames.com/requirements/game-covers/) | 모바일. 모르는 상대, 각자 기기를 쓰는 친구, 한 기기를 나눠 쓰는 친구의 경로가 다르다. | 링크 초대와 한 기기로 돌려 고르기를 나눈다. 모르는 사람과의 자동 매칭은 열지 않는다. |
 | [Y8](https://www.y8.com/) | 최근 플레이와 선호 게임에 다시 접근할 수 있다. | ‘최근’은 이용 이력, 책갈피는 명시적 의사로 구분한다. |
 | [GameSnacks](https://gamesnacks.com/) | 장르 분류와 멀티플레이 진입점이 공존한다. | 친구 탭에서 해당 분류와 초대 입력창이 함께 열린다. |
