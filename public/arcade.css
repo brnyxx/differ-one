@@ -571,7 +571,7 @@ body:has(#player-pass[open]) { overflow: hidden }
   border-radius: 12px;
   color: var(--dim);
 }
-#find-game {
+#find-game, #find-candidate {
   padding: 8px 0;
   width: 138px;
   border: none;
@@ -1088,7 +1088,14 @@ body:has(#player-pass[open]) { overflow: hidden }
 .candidate-actions button[aria-pressed=true] svg { fill: currentColor }
 .propose { color: var(--mint); text-decoration: none }
 .propose:hover { text-decoration: underline }
-#shortlist { margin: 19px 0; scroll-margin-top: 16px }
+.candidate-tools { position: relative; margin: 19px 0 }
+.candidate-tools .game-search { position: absolute; right: 0; top: 8px; max-width: 50% }
+#find-candidate { min-width: 0 }
+#shortlist { scroll-margin-top: 16px }
+#shortlist summary { width: fit-content; max-width: 50%; min-height: 49px }
+#found-candidates .candidate-actions { margin-top: auto }
+#found-count:empty { display: none }
+#found-count button { min-height: 44px; color: var(--mint); font-weight: 750 }
 #shortlist b[data-pick-count] { padding-left: 3px; color: var(--yellow) }
 .saved-candidate { border-top: 1px solid var(--edge-line); padding: 10px 0 }
 .saved-candidate div { flex: 1; margin-right: 10px }
@@ -1347,6 +1354,7 @@ body:has(#player-pass[open]) { overflow: hidden }
   .game-search { padding-inline: 8px }
   .game-search svg { display: none }
   #find-game { width: 71px }
+  #shortlist summary { font-size: 14px }
   .arcade-bar .pass-summary { font-size: 12px; padding-inline: 9px }
   .pass-summary svg { width: 14px; height: 14px }
   .first-move { margin-top: 21px }

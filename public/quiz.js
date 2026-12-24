@@ -1,7 +1,9 @@
 import { icon } from './art.js'
-import { escapeHtml as h } from './ui.js'
+import { escapeHtml as h, entityUrl } from './ui.js'
 import { mascot, portrait } from './arcade/art.js'
-import { shortNumber, topics } from './arcade/data.js'
+import { sourceLinks, candidateActions } from './arcade/common.js'
+import { normalize } from './arcade/search.js'
+import { indexPack, packUrl, searchCards, shortNumber, topics } from './arcade/data.js'
 import { act, currentWeek, getPass, notify, passUrl, ready, request } from './arcade/pass.js'
 import { png, share } from './arcade/share.js'
 
@@ -126,6 +128,77 @@ function initQuiz(root) {
   if (week === currentWeek) show()
 }
 
+// Keep input on the device. Fetch the shared pack only once the user searches.
+// Each suggestion opens all its source questions. The quick action retains
+// the specific question shown alongside the candidate.
+function candidateFinder(root, week, syncSaved) {
+  const input = $('#find-candidate', root)
+  const results = $('#found-candidates', root)
+  const notice = $('#found-count', root)
+  const browse = $('#candidate-list', root)
+  let pack, waiting
+  const button = '<button type="button" data-clear>목록으로</button>'
+  function update() {
+    const query = input.value.trim()
+    results.replaceChildren()
+    results.hidden = true
+    notice.textContent = ''
+    browse.hidden = !!query
+    if (!query) return
+    if (!normalize(query)) {
+      notice.innerHTML = '한글, 영문, 숫자로 검색해 주세요. ' + button
+      return
+    }
+    if (!pack) {
+      notice.textContent = '이번 주 후보를 불러오고 있어요.'
+      if (!waiting) waiting = request(packUrl(week), undefined, '').then((wire) => {
+        pack = indexPack(wire)
+        update()
+      }).catch(() => {
+        if (input.value.trim()) notice.innerHTML =
+          '목록을 불러오지 못했어요. <button type="button" data-retry>다시 시도</button> ' + button
+      }).finally(() => { waiting = null })
+      return
+    }
+    const matches = searchCards(pack.cards, query, Infinity)
+    const lead = matches.slice(0, 6)
+    notice.innerHTML = (matches.length
+      ? `전체 주제에서 ${matches.length}개${matches.length > 6 ? ' 중 6개 표시' : ''} · 이름을 누르면 모든 질문이 보여요.`
+      : '맞는 이름이 없어요. 이름의 일부나 초성으로 찾아보세요.') + ' ' + button
+    if (!lead.length) return
+    results.innerHTML = lead.map((card) => {
+      const { topic, raw, name, q, n, d } = card
+      const url = entityUrl({ key: topic }, card) + '?week=' + week
+      return `<article class="panel escape-item">
+        <small>${h(topics[topic])} · ${h(pack.bySlug.get(q).label)}</small>
+        <div class="between"><h3><a href="${h(url)}">${h(name)} ${icon('right', 16)}</a></h3>
+          <strong class="bright mono">${n}/${d}</strong></div>
+        <div class="between"><span class="tiny muted">질문 ${card.signals.length}개</span>${sourceLinks(card)}</div>
+        ${candidateActions({ topic, id: raw, name, q })}
+      </article>`
+    }).join('')
+    results.hidden = false
+    syncSaved()
+  }
+  function clear() {
+    input.value = ''
+    update()
+    input.focus({ preventScroll: true })
+  }
+  notice.addEventListener('click', (e) => {
+    if (e.target.closest('[data-clear]')) clear()
+    if (e.target.closest('[data-retry]')) update()
+  })
+  input.addEventListener('input', update)
+  input.addEventListener('keydown', (e) => {
+    if (e.isComposing) return
+    if (e.key === 'Escape') clear()
+    if (e.key === 'Enter' && results.childElementCount === 1) $('h3 a', results).click()
+  })
+  window.addEventListener('pageshow', update)
+  update()
+}
+
 function savedCandidates(root, week) {
   const box = $('#shortlist', root)
   let openOnReady = location.hash === '#shortlist'
@@ -157,6 +230,7 @@ function savedCandidates(root, week) {
     }
   }
   if (box) {
+    candidateFinder(root, week, render)
     window.addEventListener('hashchange', () => {
       openOnReady = location.hash === '#shortlist'
       render()

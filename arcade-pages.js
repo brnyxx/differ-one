@@ -1,7 +1,7 @@
 import { games, byGame, parties, zones } from './public/arcade/games.js'
 import { shortNumber, topics } from './public/arcade/data.js'
 import { mascot, portrait, sprite, tokenIcon, wordmark } from './public/arcade/art.js'
-import { h, sourceLinks } from './public/arcade/common.js'
+import { h, sourceLinks, candidateActions } from './public/arcade/common.js'
 import { ext, source, entityUrl } from './public/ui.js'
 import { icon, illustration } from './public/art.js'
 import {
@@ -298,14 +298,6 @@ export function typesPage(catalog, stats) {
   }
 }
 
-function candidateActions(item) {
-  const params = new URLSearchParams({ id: item.id, q: item.q })
-  return `<div class="candidate-actions">
-    <button type="button" data-collect="${h(item.topic + ':' + item.id)}" data-q="${h(item.q)}"
-      aria-pressed="false" aria-label="${h(item.name)} 약속 후보에 저장">${icon('bookmark', 16)} <span>저장</span></button>
-    <a class="propose" aria-label="${h(item.name)} 약속에 제안" href="/new/${item.topic}?${h(params)}">약속에 제안 ${icon('right', 14)}</a>
-  </div>`
-}
 const rxCard = (item, reactions, week, paired) => {
   const rc = reactions[item.topic + ':' + item.slug] || { keep: 0, pass: 0 }
   const other = paired && `<div class="other-route">
@@ -447,8 +439,9 @@ export function explorePage(catalog, params, getReactions) {
   const tier = params.get('tier') || 'alert'
   const selected = params.get('model')
   const model = catalogReport(catalog).models.some((m) => m.name === selected) ? selected : 'all'
-  const page = Math.min(100, Math.max(1, Number.parseInt(params.get('page'), 10) || 1))
-  const data = exploreItems(catalog, { tier, topic: Object.hasOwn(topics, topic) ? topic : 'all', model, limit: page * 24 })
+  const requested = Math.max(1, Number.parseInt(params.get('page'), 10) || 1)
+  const data = exploreItems(catalog, { tier, topic: Object.hasOwn(topics, topic) ? topic : 'all', model, limit: requested * 24 })
+  const page = Math.min(requested, Math.ceil(data.total / 24) || 1)
   const items = data.items.slice((page - 1) * 24)
   const reactions = getReactions(items)
   const url = (params) => '/explore?' + new URLSearchParams({ topic: data.topic, model, tier: data.tier, ...params })
@@ -464,10 +457,20 @@ export function explorePage(catalog, params, getReactions) {
         <p class="muted">AI가 자주 추천한 답 옆에 같은 질문의 숨은 후보를 붙였어요.</p></div>
         <div class="row"><a href="/new" class="primary">약속 만들기 ${icon('arrow', 18)}</a>
         <a href="/weekend" class="secondary">두 주로 나누기</a></div></div>
-      <details id="shortlist" class="explanation">
-        <summary>${icon('bookmark', 17)} 저장한 약속 후보 <b data-pick-count>0</b></summary>
-        <div id="shortlist-items"></div>
-      </details>
+      <div class="candidate-tools">
+        <details id="shortlist" class="explanation">
+          <summary>${icon('bookmark', 17)} 저장한 후보 <b data-pick-count>0</b></summary>
+          <div id="shortlist-items"></div>
+        </details>
+        <div class="game-search">
+          ${icon('search', 17)}
+          <input type="search" id="find-candidate" autocomplete="off" maxlength="60" placeholder="이름·초성 찾기"
+            aria-label="전체 후보에서 이름이나 초성 찾기" aria-controls="found-candidates" aria-describedby="found-count">
+        </div>
+      </div>
+      <p id="found-count" class="muted tiny" role="status"></p>
+      <div id="found-candidates" class="rx-grid" hidden></div>
+      <div id="candidate-list">
       <nav class="zone-tabs" aria-label="통계 필터">${Object.entries(names).map(([k, v]) =>
         `<a href="${h(url({ tier: k }))}" ${data.tier === k ? 'aria-current="true"' : ''}>${v} ${data.counts[k]}</a>`).join('')}</nav>
       <form method="get" action="/explore" class="filter-form">
@@ -476,7 +479,7 @@ export function explorePage(catalog, params, getReactions) {
         <select name="model" aria-label="AI">${options(data.models.map((m) => [m, m]), data.model, '모든 AI')}</select>
         <button class="secondary">필터 적용</button>
       </form>
-      <p class="tiny muted">${data.week} 측정 주 · ${count(data.total)}건 · ${data.tier === 'diff' ?
+      <p class="tiny muted">${data.week} 측정 주 · ${count(data.total)}건${data.total > 24 ? ' 중 ' + page + '/' + Math.ceil(data.total / 24) + '쪽' : ''} · ${data.tier === 'diff' ?
         '주말 나들이에서 핫플을, 한국 명작에서 천만 영화를, 협동 게임에서 PC방 인기작을 뺐어요.' :
         '숫자는 AI 답변에 등장한 횟수예요. 실제 혼잡도와는 달라요.'}</p>
       <div class="rx-grid">${items.map((o) => {
@@ -493,7 +496,7 @@ export function explorePage(catalog, params, getReactions) {
         ${page > 1 ? `<a class="secondary" href="${h(url({ page: page - 1 }))}">이전 24개</a>` : ''}
         ${page * 24 < data.total ? `<a class="secondary" href="${h(url({ page: page + 1 }))}">다음 24개</a>` : ''}
         <button class="secondary" data-list-share>${icon('share', 16)} 목록 공유</button>
-      </div>
+      </div></div>
     </div>`,
   }
 }

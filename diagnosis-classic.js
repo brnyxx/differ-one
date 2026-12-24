@@ -340,8 +340,11 @@ export const getType = (slug) => TYPE_MAP.get(slug) || null
 const reportCache = new WeakMap()
 const quizCache = new WeakMap()
 const rxCache = new WeakMap()
+const signalCache = new WeakMap()
+const byName = new Intl.Collator('ko').compare
 
 function allSignals(catalog) {
+  if (signalCache.has(catalog)) return signalCache.get(catalog)
   const out = []
   for (const key of TOPIC_ORDER) {
     const t = catalog[key]
@@ -354,6 +357,7 @@ function allSignals(catalog) {
       }
     }
   }
+  signalCache.set(catalog, out)
   return out
 }
 
@@ -1045,12 +1049,13 @@ export function exploreItems(catalog, { tier = 'obsess', topic = 'all', model = 
     }
   }
 
+  const popular = new Set(all.filter((x) => x.s.n >= 20).map((x) => x.q))
   const byTier = {
     obsess: (x) => x.s.by.length === 1 && x.s.by[0][1] >= 3,
     diff: (x) => diffKeys.has(`${x.topic}:${x.q.slug}:${x.e.id}`),
     deep: (x) => x.s.n === 1,
     alert: (x) => x.s.n >= 20,
-    shelter: (x) => x.s.n >= 1 && x.s.n <= 4 && x.topic && catalog[x.topic].byQuestion.get(x.q.slug).some((e) => e.signals.get(x.q.slug).n >= 20),
+    shelter: (x) => x.s.n >= 1 && x.s.n <= 4 && popular.has(x.q),
     mainstream: (x) => x.s.by.length >= (report.totalModels >= 5 ? 5 : report.totalModels),
   }
   const activeTier = Object.hasOwn(byTier, tier) ? tier : 'obsess'
@@ -1065,10 +1070,22 @@ export function exploreItems(catalog, { tier = 'obsess', topic = 'all', model = 
   const filtered = scope.filter(pred)
 
   filtered.sort((a, b) => {
-    if (activeTier === 'shelter') return a.s.n - b.s.n || a.e.name.localeCompare(b.e.name, 'ko')
-    if (activeTier === 'deep') return b.e.signals.size - a.e.signals.size || a.e.name.localeCompare(b.e.name, 'ko')
-    return b.s.n - a.s.n || a.s.by.length - b.s.by.length || a.e.name.localeCompare(b.e.name, 'ko')
+    if (activeTier === 'shelter') return a.s.n - b.s.n || byName(a.e.name, b.e.name)
+    if (activeTier === 'deep') return b.e.signals.size - a.e.signals.size || byName(a.e.name, b.e.name)
+    return b.s.n - a.s.n || a.s.by.length - b.s.by.length || byName(a.e.name, b.e.name)
   })
+
+  // Preserve every question and its original count. Within a tie, show a
+  // candidate once before repeating it under another question.
+  const seen = new Map()
+  const occurrence = new Map()
+  for (const item of filtered) {
+    const rank = seen.get(item.e) || 0
+    occurrence.set(item, rank)
+    seen.set(item.e, rank + 1)
+  }
+  filtered.sort((a, b) => (activeTier === 'shelter' ? a.s.n - b.s.n : b.s.n - a.s.n) ||
+    occurrence.get(a) - occurrence.get(b))
 
   return {
     week: report.week,

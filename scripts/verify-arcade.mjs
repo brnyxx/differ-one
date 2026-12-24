@@ -26,7 +26,7 @@ const catalog = createCatalog(snapshot)
 const rooms = openRooms(':memory:')
 const server = makeServer({ catalog: () => catalog, snapshot }, rooms, site)
 const errors = []
-const screenshots = []
+const checkedViews = []
 let browser
 await mkdir(dir, { recursive: true })
 server.listen(port, '127.0.0.1')
@@ -74,8 +74,10 @@ async function capture(page, name, fullPage = false) {
     errors.push([name, issues])
     console.warn('Layout', name, JSON.stringify(issues).slice(0, 700))
   }
-  await page.screenshot({ path: join(dir, name + '.png'), caret: 'initial', fullPage })
-  screenshots.push(name)
+  // Playwright's WebKit screenshotter injects an inline stylesheet to sync
+  // animations. Check the live layout and CSP unchanged, save PNGs in Chromium.
+  if (engine === 'chromium') await page.screenshot({ path: join(dir, name + '.png'), caret: 'initial', fullPage })
+  checkedViews.push(name)
 }
 
 async function covers({ page }) {
@@ -145,6 +147,18 @@ async function library({ page }) {
   await page.locator('[data-hint="마피아"]').tap()
   await page.locator('#game-hints').waitFor({ state: 'hidden' })
   assert.equal(await page.locator('.tile:visible').getAttribute('data-tile'), 'liar')
+  assert.equal(await page.locator('#find-game').inputValue(), '마피아')
+  assert.ok(!decodeURIComponent(page.url()).includes('마피아'))
+  await page.locator('#find-game').fill('')
+  await page.locator('[data-hint="심테"]').press('Enter')
+  await page.locator('#game-hints').waitFor({ state: 'hidden' })
+  assert.deepEqual(await page.locator('.tile:visible').evaluateAll((els) => els.map((e) => e.dataset.tile)),
+    ['quiz', 'fingerprint'])
+  await page.locator('#find-game').fill('')
+  await page.locator('#game-count').tap()
+  await page.locator('#game-hints').waitFor({ state: 'hidden' })
+  await page.locator('#find-game').tap()
+  await page.locator('#game-hints').waitFor()
   await page.locator('#find-game').fill('')
   await page.locator('#find-game').press('Escape')
   await page.locator('#game-hints').waitFor({ state: 'hidden' })
@@ -209,6 +223,15 @@ async function onboarding({ page }) {
   assert.equal(await page.locator('.tile:visible').count(), 24)
   await page.locator('.opening-pick').first().click()
   await page.locator('.question-panel progress[value="2"]').waitFor()
+  assert.equal(new URL(page.url()).search, '')
+  await page.locator('[data-pick="1"]').click()
+  await page.locator('.question-panel progress[value="3"]').waitFor()
+  await page.reload()
+  await page.locator('.question-panel progress[value="3"]').waitFor()
+  assert.equal(await page.locator('.quiz-cat').getAttribute('viewBox'), '724 0 362 362')
+  await capture(page, 'quiz-resumed')
+  await page.locator('[data-back]').click()
+  await page.locator('.question-panel progress[value="2"]').waitFor()
   await page.locator('[data-back]').click()
   await pickAll(page, 1, 1)
   const player = await pass(page)
@@ -254,6 +277,28 @@ async function onboarding({ page }) {
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('theone:pass:1')).stamps.includes('escape'))
   assert.equal((await pass(page)).nc, 750)
   await page.goto(site + '/explore')
+  const finder = page.locator('#find-candidate')
+  const found = page.locator('#found-candidates')
+  await finder.fill('ㄱㅅㅊ')
+  await found.locator('h3 a').filter({ hasText: '기생충' }).waitFor()
+  assert.equal(new URL(page.url()).search, '')
+  await finder.fill('기생충')
+  await found.locator('h3 a').first().waitFor()
+  const title = found.locator('article').filter({ hasText: '기생충' }).first()
+  const pick = title.locator('[data-collect]')
+  await pick.click()
+  await title.locator('[data-collect][aria-pressed=true]').waitFor()
+  assert.equal((await pass(page)).shortlist[0].q, await pick.getAttribute('data-q'))
+  assert.equal(await pick.getAttribute('data-q'),
+    new URL(await title.locator('.propose').getAttribute('href'), site).searchParams.get('q'))
+  await capture(page, 'find-candidate')
+  await pick.click()
+  await page.locator('#shortlist [data-pick-count]').filter({ hasText: '0' }).waitFor()
+  await finder.fill('검색 결과 없음 999')
+  await page.locator('#found-count').filter({ hasText: '맞는 이름이 없어요' }).waitFor()
+  await page.locator('[data-clear]').click()
+  assert.equal(await finder.inputValue(), '')
+  assert.ok(await page.locator('#candidate-list').isVisible())
   await page.locator('select[name="topic"]').selectOption('movie')
   await page.locator('.filter-form button').click()
   await page.waitForURL(/topic=movie/)
@@ -317,7 +362,7 @@ try {
       for (const context of browser.contexts()) await context.close()
     }
   }
-  console.log(screenshots.length + ' captures.')
+  console.log(engine, checkedViews.length, 'views checked.')
   assert.ok(!errors.length, JSON.stringify(errors, null, 2))
 } finally {
   await browser?.close()
