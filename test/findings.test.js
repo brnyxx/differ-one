@@ -128,7 +128,7 @@ test('home launches all 24 games and weekend preserves the two-week movie bill i
   assert.ok(homeHtml.includes('href="/arcade/telepathy"'))
   assert.ok(homeHtml.includes('href="/quiz"'))
   assert.ok(homeHtml.includes('출처: GenRank.com'))
-  assert.ok(homeHtml.includes(week + ' 측정 주'))
+  assert.ok(homeHtml.includes(week + ' 기준'))
   assert.ok(homeHtml.includes('href="/weekend"'))
   assert.ok(homeHtml.includes('href="/discover"'))
   assert.ok(homeHtml.includes('href="/new"') && homeHtml.includes('href="/join"'))
@@ -139,7 +139,7 @@ test('home launches all 24 games and weekend preserves the two-week movie bill i
   assert.ok(html.includes('셋이선'))
   assert.ok(html.includes('두 번 다 지킬 조건'))
   assert.ok(html.includes('출처: GenRank.com'))
-  assert.ok(html.includes(week + ' 측정 주'))
+  assert.ok(html.includes(week + ' 기준'))
   assert.ok(html.includes('data-bill-act="save"'))
   for (const slug of [a, b, c])
     assert.ok(html.includes('href="https://www.genrank.com/ko-kr/q/' + slug + '"'))
@@ -200,7 +200,7 @@ test('shared pair keeps the intended order, discloses no invitation and rejects 
   assert.ok(page.body.indexOf('/e/movie/bc') < page.body.indexOf('/e/movie/ab'))
   assert.ok(frame(page, site).includes('noindex'))
   link.searchParams.set('week', '2026-12-13')
-  assert.ok(pageFor(catalog, link).body.includes('측정 주가 바뀌었어요'))
+  assert.ok(pageFor(catalog, link).body.includes('AI 추천 기록이 바뀌었어요'))
   for (const [key, value] of [
     ['size', 2],
     ['q', 'bad'],

@@ -163,7 +163,7 @@ export async function png({ title, subtitle, lines = [], draw, filename, game = 
     }
   }
   c.fillStyle = '#b5aecf'
-  fit(c, (week || currentWeek) + ' 측정 주  ·  출처: GenRank.com', 30, 620, 70, 1242, 785)
+  fit(c, (week || currentWeek) + ' 기준  ·  출처: GenRank.com', 30, 620, 70, 1242, 785)
   c.fillStyle = '#fcfaf6'
   fit(c, location.host, 32, 780, 70, 1294, 785)
   barcode(c, new URL(url || byGame.get(game)?.href || '/', location.origin).href, game)

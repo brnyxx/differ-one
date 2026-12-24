@@ -187,7 +187,7 @@ export async function decisionCard(topic, room) {
   }
   line(70, 1242, 1010, 1242)
   text(
-    '최근 4주 언급 수 · ' + topic.week + ' 측정 주 · 출처: GenRank.com',
+    '최근 4주 언급 수 · ' + topic.week + ' 기준 · 출처: GenRank.com',
     70,
     1293,
     25,

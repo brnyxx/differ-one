@@ -469,7 +469,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           return json({ crew: { ...crew, members }, report: crewReport(members, catalog) })
         }
         if (route === 'crews' && parts.length === 4 && post && sub === 'join') {
-          check(!input.week || input.week === store.snapshot.week, '새 측정 주가 시작됐어요. 이번 주 취향 테스트를 마치고 다시 참여해 주세요.', 409)
+          check(!input.week || input.week === store.snapshot.week, '이번 주 질문으로 바뀌었어요. 취향 테스트를 다시 풀고 참여해 주세요.', 409)
           const scored = (legacy ? classic.scoreBitmask : scoreBitmask)(catalog, input.mask)
           check(scored, '취향 테스트 결과를 다시 확인해 주세요.')
           const joined = rooms.joinCrew(
@@ -593,7 +593,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       }
       if (saved && requested !== store.snapshot.week) {
         page.body =
-          `<aside class="delayed">공유할 때의 ${requested} 측정 주 자료예요. 현재 측정 결과와 다를 수 있어요.</aside>` +
+          `<aside class="delayed">${requested} 기준으로 저장한 결과예요. 링크를 공유한 뒤 AI의 추천이 달라졌을 수 있어요.</aside>` +
           page.body
       }
       return send(

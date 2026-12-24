@@ -27,12 +27,12 @@ function initialPass() {
 // for several different reasons, and the appointment should use the chosen one.
 function shortlist({ check, pass, input, data, week }) {
   const { id, q, saved } = input
-  check(typeof id === 'string' && typeof q === 'string' && typeof saved === 'boolean', '후보와 질문을 다시 확인해 주세요.')
+  check(typeof id === 'string' && typeof q === 'string' && typeof saved === 'boolean', '고른 항목과 질문을 다시 확인해 주세요.')
   const list = (pass.shortlist || []).filter((item) => item.id !== id || item.q !== q)
   if (saved) {
     const item = data.byId.get(id)
-    check(item && item.signals.some((s) => s.q === q), '이번 주 질문에서 이 후보를 찾지 못했어요.', 404)
-    check(list.length < 24, '약속 후보 24개를 모았어요. 목록에서 하나를 뺀 뒤 저장해 주세요.', 409)
+    check(item && item.signals.some((s) => s.q === q), '이번 주 AI 추천 목록에 없는 항목이에요.', 404)
+    check(list.length < 24, '24개까지 저장할 수 있어요. 목록에서 하나를 뺀 뒤 다시 저장해 주세요.', 409)
     list.unshift({ id, raw: item.raw, topic: item.topic, name: item.name, q, label: data.bySlug.get(q).label, week })
   }
   pass.shortlist = list
@@ -108,13 +108,13 @@ export function openArcade(db, check) {
   function savePass(player, pass) {
     check(validAmount(pass.nc) && validAmount(pass.shards) && validAmount(pass.boosters), '포인트 정산이 올바르지 않아요.')
     pass.version++
-    check(update.run(JSON.stringify(pass), player).changes === 1, '패스를 찾을 수 없어요.', 401)
+    check(update.run(JSON.stringify(pass), player).changes === 1, '게임 기록을 찾을 수 없어요.', 401)
   }
   function authenticate(key) {
-    check(typeof key === 'string' && /^[\w-]{32}$/.test(key), '이 브라우저에서 패스를 먼저 발급해 주세요.', 401)
+    check(typeof key === 'string' && /^[\w-]{32}$/.test(key), '게임 기록을 불러오려면 페이지를 새로 열어 주세요.', 401)
     const player = hash(key)
     const pass = getPass(player)
-    check(pass, '이 브라우저에 저장된 패스를 찾을 수 없어요.', 401)
+    check(pass, '이 브라우저에 저장된 게임 기록을 찾을 수 없어요.', 401)
     return { player, pass }
   }
   function issue() {
@@ -195,7 +195,7 @@ export function openArcade(db, check) {
       } else if (game === 'escape') {
         check(action === 'create' && typeof input.room === 'string', '개설한 모임을 확인해 주세요.')
         const room = rooms.find(input.room)
-        check(room.members[0]?.key === input.owner, '모임을 만든 패스에서만 받을 수 있어요.', 403)
+        check(room.members[0]?.key === input.owner, '약속을 만든 브라우저에서만 보상을 받을 수 있어요.', 403)
         if (!pass.stamps.includes(game)) ctx.award(50)
         result = { created: true }
       } else if (item.id <= 12) result = handleSolo(ctx)

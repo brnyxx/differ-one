@@ -35,15 +35,15 @@ for (const url of routes) {
   const heading = character ? character.name :
     page.path === '/weekend' ? '취향은 셋,\n영화는 두 편' :
     page.path === '/' ? '연차 5일, 어디로 떠날까요?' :
-    game ? game.title : name || page.title.replace(' · ' + snapshot.week + ' 측정 주', '')
+    game ? game.title : name || page.title.replace(' · ' + snapshot.week + ' 기준', '')
   const subtitle = character ? '12번 고르면 나를 닮은 고양이가 나와요' :
     page.path === '/weekend' ? '이번 주와 다음 주, 어떤 영화부터 볼까요?' :
     page.path === '/' ? '내 선택과 AI의 추천을 비교해 보세요' :
     game ? game.subtitle : ({
       e: '이 이름이 나온 질문에서 취향을 골라요.',
       q: 'AI 6곳은 어떤 답을 골랐을까요?',
-      type: '12번 고르고 내 취향 코드 받기',
-      types: '나를 닮은 코드는 몇 번일까요?',
+      type: '이전 취향 테스트 10문항 결과예요',
+      types: '고양이 24마리 중에 나를 닮은 고양이는?',
       discover: '최근 4주간의 답변을 직접 비교해 보세요.',
     }[parts[1]] || '친구와 함께 다음 약속을 정해요.')
   const tag = character ? '취향 고양이  ' + String(character.code).padStart(2, '0') + ' / 24' :
@@ -247,7 +247,7 @@ try {
         {
           title: '',
           art,
-          subtitle: art === 'home' ? 'AI 추천 24번으로 만든 24가지 게임' : '한 번에 안 겹치면, 두 주로 나눠요.',
+          subtitle: art === 'home' ? 'AI 답변으로 즐기는 미니게임 24개' : '두 주에 걸쳐 모두가 원하는 걸 해 봐요.',
           topic: catalog[art]?.name || 'AI 통계 오락실',
         }
       )

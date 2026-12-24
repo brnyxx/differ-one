@@ -39,25 +39,25 @@
 | 번호 | 게임 | 한 판에서 할 일 | 시간 · 인원 | 비용 |
 |---|---|---|---|---|
 | | **취향 테스트** | | | |
-| 01 | [내 취향 테스트](https://differ.brian-dev.cloud/quiz) | 12번 고르면 나를 닮은 캐릭터가 나와요 | 35초 · 1인 | 무료 |
-| 02 | [내 취향을 맞힌 AI](https://differ.brian-dev.cloud/arcade/universe) | 마음에 드는 나들이 코스를 골라 보세요 | 25초 · 1인 | 무료 |
+| 01 | [내 취향 테스트](https://differ.brian-dev.cloud/quiz) | 12번 고르면 나를 닮은 고양이가 나와요 | 35초 · 1인 | 무료 |
+| 02 | [내 취향을 맞힌 AI](https://differ.brian-dev.cloud/arcade/universe) | 하루 코스를 고르면 어느 AI의 추천인지 알려 줘요 | 25초 · 1인 | 무료 |
 | 03 | [친구와 취향 비교](https://differ.brian-dev.cloud/arcade/fingerprint) | 각자 고른 세 장이 얼마나 겹칠까요? | 40초 · 1인 | 무료 |
 | 04 | [해 봤어? 빙고](https://differ.brian-dev.cloud/arcade/bingo) | 해 본 일에 표시해서 한 줄을 채워요 | 1분 · 1인 | 무료 |
 | | **퀴즈·추리** | | | |
 | 05 | [드문 답 찾기](https://differ.brian-dev.cloud/arcade/sniper) | AI가 딱 한두 번 추천한 답을 찾아요 | 45초 · 1인 | 무료 |
 | 06 | [추천 횟수 업다운](https://differ.brian-dev.cloud/arcade/updown) | 다음 카드가 더 자주 나왔을까요? | 무제한 · 1인 | 무료 |
-| 07 | [어떤 AI가 추천했을까?](https://differ.brian-dev.cloud/arcade/profiler) | 힌트를 보고 AI 여섯 중 하나를 맞혀요 | 1분 · 1인 | 무료 |
+| 07 | [어떤 AI가 추천했을까?](https://differ.brian-dev.cloud/arcade/profiler) | 힌트를 보고 어떤 AI가 추천했는지 맞혀요 | 1분 · 1인 | 무료 |
 | 08 | [60초 초성 퀴즈](https://differ.brian-dev.cloud/arcade/chosung) | 초성만 보고 영화나 장소 이름을 맞혀요 | 1분 · 1인 | 무료 |
 | | **퍼즐** | | | |
 | 09 | [지뢰 피하기](https://differ.brian-dev.cloud/arcade/mines) | 아홉 칸에 숨은 지뢰 세 개를 피해요 | 30초 · 1인 | 연습 무료 · 실전 20 NC |
 | 10 | [공통 답 찾기](https://differ.brian-dev.cloud/arcade/bridge) | 두 질문에 모두 나온 답을 고르세요 | 90초 · 1인 | 무료 |
 | 11 | [추천 순위 뒤집기](https://differ.brian-dev.cloud/arcade/alchemy) | 겹친 답을 빼서 내 카드를 3위 안에 올려요 | 90초 · 1인 | 무료 |
-| 12 | [하루 코스 뽑기](https://differ.brian-dev.cloud/arcade/roulette) | 룰렛으로 갈 곳과 볼 영화, 할 게임을 정해요 | 20초 · 1인 | 첫 회 무료 |
+| 12 | [하루 코스 뽑기](https://differ.brian-dev.cloud/arcade/roulette) | 룰렛을 돌려 갈 곳과 영화, 게임을 뽑아요 | 20초 · 1인 | 첫 회 무료 |
 | | **예측·경매** | | | |
-| 13 | [가짜 추천 피하기](https://differ.brian-dev.cloud/arcade/toto) | AI가 추천한 적 없는 한 장을 피하세요 | 30초 · 1인 | 하루 1판 · 10~200 NC |
-| 14 | [희귀 카드 경매](https://differ.brian-dev.cloud/arcade/auction) | 세 명의 봇과 겨뤄 값진 카드를 낙찰받아요 | 1분 · 1인 | 30 NC |
+| 13 | [가짜 추천 피하기](https://differ.brian-dev.cloud/arcade/toto) | AI 답변에 없던 카드 한 장을 피하세요 | 30초 · 1인 | 하루 1판 · 10~200 NC |
+| 14 | [희귀 카드 경매](https://differ.brian-dev.cloud/arcade/auction) | 봇 셋과 겨뤄 좋은 카드를 싸게 사세요 | 1분 · 1인 | 30 NC |
 | 15 | [다음 주 추천 예측](https://differ.brian-dev.cloud/arcade/futures) | 다음 주엔 추천이 늘까요, 줄까요? | 45초 · 1인 | 연습 무료 · 예치 20~300 NC |
-| 16 | [나만의 추천 목록](https://differ.brian-dev.cloud/arcade/arbitrage) | AI마다 의견이 갈린 추천 중 다섯 개를 담아요 | 1분 · 1인 | 무료 |
+| 16 | [나만의 추천 목록](https://differ.brian-dev.cloud/arcade/arbitrage) | AI 추천 목록에서 마음에 드는 다섯 개를 담아요 | 1분 · 1인 | 무료 |
 | | **카드 게임** | | | |
 | 17 | [희귀 카드 뽑기](https://differ.brian-dev.cloud/arcade/gacha) | 한 팩에 다섯 장씩 뽑아 도감을 채워요 | 10초 · 1인 | 하루 3팩 무료 |
 | 18 | [AI와 카드 대결](https://differ.brian-dev.cloud/arcade/battle) | 한 장씩 내서 먼저 두 번 이기세요 | 1분 · 1인 | 무료 |
@@ -66,7 +66,7 @@
 | | **친구와 함께** | | | |
 | 21 | [AI가 낸 카드 찾기](https://differ.brian-dev.cloud/arcade/liar) | 친구들이 낸 카드에 섞인 AI의 답을 찾아요 | 3분 · 2~6인 | 무료 |
 | 22 | [친구와 같은 카드 고르기](https://differ.brian-dev.cloud/arcade/telepathy) | 말없이 같은 카드를 고르면 둘 다 득점! | 2분 · 2~6인 | 무료 |
-| 23 | [한 줄 설득 대결](https://differ.brian-dev.cloud/arcade/pitch) | 친구가 건 두 조건에 맞춰 한 줄로 설득해요 | 링크 대결 · 변론 30초 · 2인 이상 | 무료 |
+| 23 | [한 줄 설득 대결](https://differ.brian-dev.cloud/arcade/pitch) | 친구가 고른 두 조건에 맞춰 한 줄로 설득해요 | 초대 링크 · 말로 할 땐 30초 · 2인 이상 | 무료 |
 | 24 | [주말 약속 찾기](https://differ.brian-dev.cloud/explore) | 갈 곳이나 볼 영화를 골라 친구에게 제안해요 | 1분 · 1~6인 | 무료 |
 
 ## GenRank API에서 게임까지

@@ -785,7 +785,7 @@ try {
     assert.match(new URL(after.url).searchParams.get('at'), /^0\.\d+\.60$/)
     await p.goto(after.url)
     await capture(p, 'remaining-date')
-    assert.match(await p.locator('.slots').innerText(), /날짜 기록 없음/)
+    assert.match(await p.locator('.slots').innerText(), /저장한 날짜가 없어요/)
     const recovered = await getFile(p, () => click(p, 'download'))
     assert.equal((recovered.match(/BEGIN:VEVENT/g) || []).length, 1)
     assert.ok(recovered.replaceAll(/\r\n /g, '').includes('SUMMARY:' + initial[1] + ' · THE ONE'))
@@ -1001,12 +1001,12 @@ try {
       const s = await p.evaluate(() => window.lastShare)
       assert.equal(new URL(s.url).searchParams.get('week'), older.week)
       assert.equal(new URL(s.url).searchParams.get('receipt'), choice.receipt)
-      assert.ok(s.text.includes(snapshot.week + ' 측정 주') && !s.text.includes(older.week))
+      assert.ok(s.text.includes(snapshot.week + ' 기준') && !s.text.includes(older.week))
       assert.ok(s.text.includes('전원 동의'))
     }
     await compare()
     const ics = (await getFile(p, () => click(p, 'download'))).replaceAll(/\r\n /g, '')
-    assert.ok(ics.includes(snapshot.week + ' 측정 주') && !ics.includes(older.week))
+    assert.ok(ics.includes(snapshot.week + ' 기준') && !ics.includes(older.week))
     for (const q of qs) assert.ok(ics.includes('/ko-kr/q/' + q))
     await click(p, 'save')
     await p.goto(site + '/mine')
@@ -1020,7 +1020,7 @@ try {
     await (await pending).saveAs(join(dir, 'recovered-card.png'))
     const labels = await p.evaluate(() => window.renderedLabels)
     assert.ok(
-      labels.some((s) => s.includes(snapshot.week + ' 측정 주')) &&
+      labels.some((s) => s.includes(snapshot.week + ' 기준')) &&
         !labels.some((s) => s.includes(older.week))
     )
     assert.ok(labels.some((s) => s.includes(source.n + '/' + source.d)))

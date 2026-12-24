@@ -122,7 +122,7 @@ function write(list) {
     localStorage.setItem(storeKey, JSON.stringify(list))
     showPrograms()
   } catch {
-    throw new Error('기기에 저장하지 못했어요. 브라우저 저장 공간을 확인하거나 공유해 주세요.')
+    throw new Error('기기에 저장하지 못했어요. 브라우저에 여유 공간이 있는지 확인하거나 약속 링크를 공유해 주세요.')
   }
 }
 
@@ -140,13 +140,13 @@ export function textFor(p) {
   const finding =
     p.total > 0 && !p.step
       ? [
-          (p.skipped ? '본 영화 ' + p.skipped + '편을 빼고 ' : '') +
-            '세 취향에 맞는 두 주 상영표 ' +
+          (p.skipped ? '본 영화 ' + p.skipped + '편을 빼면 ' : '') +
+            '세 가지 질문의 답변에서 찾은 영화 조합은 ' +
             p.total +
-            '쌍 중, ' +
-            (p.keptReason ? '‘' + p.keptReason + '’ 조건을 두 번 지키는 ' : '선택한 조건에 해당하는 ') +
+            '쌍이에요. 그중 ' +
+            (p.keptReason ? '‘' + p.keptReason + '’ 조건에 두 편 다 맞는 ' : '고른 조건에 맞는 ') +
             p.remaining +
-            '쌍에서 골랐어요.',
+            '쌍에서 하나를 골랐어요.',
         ]
       : []
   const miss = p.discovery
@@ -172,11 +172,11 @@ export function textFor(p) {
     p.step === 2
       ? '두 번 다 함께했어요.'
       : p.step
-        ? '다음 약속을 확인해요.'
+        ? '다음 약속을 확인해 주세요.'
         : p.decided
           ? '이 순서로 정했어요.'
           : 'THE ONE에서 이 순서로 정할까요?',
-    '출처: GenRank.com · ' + measuredWeek(p) + ' 측정 주',
+    '출처: GenRank.com · ' + measuredWeek(p) + ' 기준',
     ...urls.map((slug) => source('e', slug)),
     ...p.questions.map((q) => source('q', q)),
   ].join('\n')
@@ -186,19 +186,19 @@ function savedLine(p) {
   const current = p.dates[p.step === 1 ? 1 : 0]
   const done = p.step === 2
   return `<article class="saved-line" data-saved="${p.id}"><div>
-    <span class="small-date">${progress[p.step]} · ${p.size}명 · ${h(measuredWeek(p))} 측정 주</span>
-    <h3>${done ? '두 번의 약속을 마쳤어요' : `<a href="${source('e', current.slug)}" ${ext}>${h(current.name)} ${icon('open', 15)}</a>`}</h3>
+    <span class="small-date">${progress[p.step]} · ${p.size}명 · ${h(measuredWeek(p))} 기준</span>
+    <h3>${done ? '두 약속을 모두 마쳤어요' : `<a href="${source('e', current.slug)}" ${ext}>${h(current.name)} ${icon('open', 15)}</a>`}</h3>
     ${p.schedule ? `<p class="slot-time">${p.dates.map((d, i) => h(d.name) + ' · ' + h(timeFor(p, i))).join('<br>')}</p>` : ''}
     <p>${p.dates.map((d, i) => `<a href="${source('e', d.slug)}" ${ext}>${i < p.step ? icon('check', 14) : ''}${h(d.name)} ${icon('open', 12)}</a>`).join(' · ')}</p>
     <p class="hint">${done ? '새로운 조건으로 다음 모임을 열어 보세요.' : h(current.reasons.join(' · '))}</p></div>
     <div class="saved-actions">
       ${!done ? `<button class="btn solid" data-saved-act="next">${icon('check', 16)} ${p.key === 'movie' ? '봤어요' : p.key === 'game' ? '플레이했어요' : '다녀왔어요'}</button>` : ''}
       ${p.step ? `<button class="text-link" data-saved-act="undo">되돌리기</button>` : ''}
-      ${!done && p.schedule && !p.receipt ? `<button class="text-link" data-saved-act="edit-calendar">날짜 변경</button>` : ''}
+      ${!done && p.schedule && !p.receipt ? `<button class="text-link" data-saved-act="edit-calendar">날짜 바꾸기</button>` : ''}
       ${!done ? `<button class="text-link" data-saved-act="calendar">${icon('calendar', 16)} ${p.schedule ? (p.step || p.schedule.start ? '일정 파일 받기' : '둘째 일정 받기') : p.receipt ? '내 달력에 담기' : '날짜 정하고 일정 받기'}</button>` : ''}
-      <button class="text-link" data-saved-act="share">${p.schedule ? '시간 포함 공유' : '공유'}</button>
-      ${p.decided ? '<button class="text-link" data-saved-act="card">결정 카드</button>' : ''}
-      <button class="quiet" data-saved-act="remove">삭제</button></div></article>`
+      <button class="text-link" data-saved-act="share">${p.schedule ? '시간도 공유하기' : '약속 공유하기'}</button>
+      ${p.decided ? '<button class="text-link" data-saved-act="card">약속 카드 받기</button>' : ''}
+      <button class="quiet" data-saved-act="remove">지우기</button></div></article>`
 }
 
 function filmPreview(demo, { bill, dates }) {
@@ -213,12 +213,12 @@ function filmPreview(demo, { bill, dates }) {
   const original = filmOrder.every((slug, i) => dates[i]?.slug === slug)
   demo.querySelector('[data-restore-film]').hidden = original
   if (!dates.length) {
-    intro.textContent = '이 조건으로 남은 두 편이 없어요. 조건을 바꾸거나 영상 순서로 되돌려 보세요.'
+    intro.textContent = '이 조건으로 묶을 수 있는 두 편이 없어요. 조건을 바꾸거나 영상 속 순서로 되돌려 보세요.'
     return
   }
   const hint = week === bill.topic.week
     ? '순서를 바꾸거나 이미 본 영화를 빼 보세요.'
-    : `추천 횟수는 ${h(bill.topic.week)} 측정 자료로 갱신했어요.`
+    : `추천 횟수는 ${h(bill.topic.week)} 자료를 기준으로 표시해요.`
   intro.innerHTML = `${original ? '영상 속 순서' : '내가 고른 순서'} · <strong>${dates.map((d) => h(d.name)).join(' → ')}</strong><br>${hint}`
 }
 
@@ -305,10 +305,10 @@ export function calendar(p, dialog, toast, shared = null, { downloadOnly = false
   const hint = shared
     ? shared.local
       ? '이 탭에서만 두 약속의 날짜와 시간을 확인할 수 있어요.'
-      : '모두에게 각자의 현지 시간으로 보여요. 모임은 합의 후 21일간 유지돼요. 둘째 약속이 더 늦으면 그 약속이 끝난 다음 날까지 연장돼요.'
+      : '약속 시간은 각자의 현지 시간으로 보여요. 약속을 정한 날부터 21일간 모임을 볼 수 있어요. 둘째 약속이 더 늦으면 그 약속이 끝난 다음 날까지 연장돼요.'
     : personalOnly
-      ? '받은 파일을 열어 내 달력에 추가하세요. 모임과 저장한 약속은 바뀌지 않아요.'
-      : '날짜를 이 기기에 저장해요. 받은 파일을 열어 달력에 추가하거나 저장한 약속을 링크로 공유하세요.'
+      ? '받은 파일을 열어 내 달력에 추가해 주세요. 모임과 저장한 약속은 바뀌지 않아요.'
+      : '이 기기에 날짜와 시간을 저장해요. 받은 파일을 열어 달력에 추가하거나 약속 링크를 공유할 수 있어요.'
   const earliest = localValue(Date.now() + 60000)
   const labels = items.map((item, i) => {
     const d = new Date(first)
@@ -320,8 +320,8 @@ export function calendar(p, dialog, toast, shared = null, { downloadOnly = false
   dialog(
     downloadOnly ? '두 편을 볼 날짜 정하기' : '날짜 잡기',
     `<form class="plan-dates"><p class="hint">이 기기의 시간대를 사용해요. ${hint}</p>
-    ${fixedDuration ? '<p class="hint">첫 약속의 소요 시간을 유지해요. 둘째 약속의 시작 날짜와 시간만 바꿀 수 있어요.</p>' : ''}
-    ${labels.join('')}<label>약속 한 번당 소요 시간<select name="minutes" ${fixedDuration ? 'disabled' : ''}>${[
+    ${fixedDuration ? '<p class="hint">둘째 약속의 날짜와 시작 시간만 바꿀 수 있어요. 두 약속에 걸리는 시간은 그대로예요.</p>' : ''}
+    ${labels.join('')}<label>약속 한 번에 걸리는 시간<select name="minutes" ${fixedDuration ? 'disabled' : ''}>${[
       ...durations,
     ]
       .map(
@@ -329,7 +329,7 @@ export function calendar(p, dialog, toast, shared = null, { downloadOnly = false
           `<option value="${n}" ${n === (previous?.minutes || 120) ? 'selected' : ''}>${title}</option>`
       )
       .join('')}</select></label>
-    <button class="btn solid" type="submit">${shared ? icon('calendar', 17) + (shared.local ? ' 두 약속 날짜 저장' : ' 두 약속 날짜 공유') : icon('download', 17) + (personalOnly ? ' 일정 ' : ' 저장하고 일정 ') + items.length + '개 받기'}</button>
+    <button class="btn solid" type="submit">${shared ? icon('calendar', 17) + (shared.local ? ' 두 날짜 저장하기' : ' 두 날짜 공유하기') : icon('download', 17) + (personalOnly ? ' 일정 ' : ' 저장하고 일정 ') + items.length + '개 받기'}</button>
       ${shared?.saved ? '<button type="button" class="quiet" data-action="unschedule">두 약속 시간 지우기</button>' : ''}</form>`
   )
   const form = document.querySelector('dialog .plan-dates')
@@ -344,9 +344,9 @@ export function calendar(p, dialog, toast, shared = null, { downloadOnly = false
         (start, i) => !Number.isFinite(start) || (!(freezeFirst && i === 0) && start <= Date.now())
       )
     )
-      return toast('앞으로 만날 시간을 골라 주세요.')
+      return toast('지금보다 늦은 시간을 골라 주세요.')
     if (times.length > 1 && times[1] < times[0] + minutes * 60000)
-      return toast('첫 약속이 끝난 뒤로 다음 시간을 골라 주세요.')
+      return toast('둘째 약속은 첫 약속이 끝난 뒤로 정해 주세요.')
     if (shared) {
       const submit = form.querySelector('button[type=submit]')
       if (submit.disabled) return
@@ -354,7 +354,7 @@ export function calendar(p, dialog, toast, shared = null, { downloadOnly = false
       try {
         await shared.save({ start: times[0], nextStart: times[1], minutes })
         form.closest('dialog').close()
-        toast(shared.local ? '두 약속 시간을 저장했어요.' : '두 약속 시간을 모임에 공유했어요.')
+        toast(shared.local ? '두 약속의 날짜와 시간을 저장했어요.' : '모임에 두 약속의 일정을 공유했어요.')
       } catch (error) {
         toast(error.message)
       } finally {
@@ -367,7 +367,7 @@ export function calendar(p, dialog, toast, shared = null, { downloadOnly = false
         const all = read()
         const saved = all.find((v) => v.id === p.id)
         if (!saved || JSON.stringify(saved) !== JSON.stringify(p)) {
-          return toast('저장된 약속이 바뀌었어요. 창을 닫고 내 모임에서 확인해 주세요.')
+          return toast('저장한 약속이 바뀌었어요. 창을 닫고 ‘내 모임’에서 확인해 주세요.')
         }
         saved.schedule = {
           start: p.step ? (previous?.start ?? null) : times[0],
@@ -375,7 +375,7 @@ export function calendar(p, dialog, toast, shared = null, { downloadOnly = false
           minutes,
         }
         if (saved.schedule.start && saved.schedule.nextStart < saved.schedule.start + minutes * 60000)
-          return toast('첫 약속이 끝난 뒤로 남은 시간을 골라 주세요.')
+          return toast('둘째 약속은 첫 약속이 끝난 뒤로 정해 주세요.')
         write(all)
       } catch (error) {
         let exportOnly = form.querySelector('[data-export-only]')
@@ -406,7 +406,7 @@ export function downloadPlan(p, times, minutes, version = Math.floor(Date.now() 
       item.reasons.join(' · ') +
       '\n출처: GenRank.com · ' +
       measuredWeek(p) +
-      ' 측정 주\n' +
+      ' 기준\n' +
       [
         source('e', item.slug),
         ...(item.evidence?.map((e) => e.q) || p.questions || []).map((q) => source('q', q)),
@@ -427,7 +427,7 @@ async function saveCard(p, toast) {
     { size: p.size, local: !p.receipt, program: p }
   )
   download(file, 'THE ONE-두약속.png')
-  toast('결정 카드를 만들었어요.')
+  toast('약속 카드를 만들었어요.')
 }
 function downloadSaved(p) {
   const { start, nextStart, minutes } = p.schedule
@@ -465,7 +465,7 @@ export function prepareSave(incoming, prior) {
   if (reverse) changes.push('두 약속의 순서가 바뀌어요.')
   if (entry.step < prior.step)
     changes.push(
-      entry.step ? '완료 기록이 한 번으로 바뀌어요.' : '완료 기록을 지우고 첫 약속부터 시작해요.'
+      entry.step ? '첫 약속의 완료 기록만 남아요.' : '완료 기록을 지우고 첫 약속부터 시작해요.'
     )
   if (prior.schedule && JSON.stringify(prior.schedule) !== JSON.stringify(entry.schedule)) {
     changes.push(
@@ -473,7 +473,7 @@ export function prepareSave(incoming, prior) {
     )
   }
   if (replacingReceipt)
-    changes.push(entry.receipt ? '새 전원 동의 기록으로 바뀌어요.' : '기존의 전원 동의 기록이 사라져요.')
+    changes.push(entry.receipt ? '이전 전원 동의 기록을 새 기록으로 바꿔요.' : '기존의 전원 동의 기록이 사라져요.')
   else if (losingConfirmation) changes.push('정해 둔 순서가 새 제안으로 바뀌어요.')
   return { entry, reason: changes.join(' ') }
 }
@@ -520,8 +520,8 @@ export function enablePrograms({ share, toast, dialog, confirmAction, announce }
           if (
             await confirmAction(
               '저장한 약속을 지울까요?',
-              '이 기기에서만 삭제돼요. 모임에는 영향을 주지 않아요.',
-              '삭제',
+              '이 기기에서만 지워요. 다른 사람의 약속은 그대로 남아요.',
+              '지우기',
               true
             )
           )
@@ -534,8 +534,8 @@ export function enablePrograms({ share, toast, dialog, confirmAction, announce }
         next?.focus({ preventScroll: true })
         toast(
           entry.step === 2
-            ? '두 번의 약속을 마쳤어요. 내 모임에서 되돌릴 수 있어요.'
-            : '남은 약속을 기억해 뒀어요.'
+            ? '두 약속을 모두 마쳤어요. ‘내 모임’에서 되돌릴 수 있어요.'
+            : '약속 기록을 바꿨어요.'
         )
         return
       }
@@ -552,10 +552,10 @@ export function enablePrograms({ share, toast, dialog, confirmAction, announce }
         if (reason && !(await confirmAction('저장한 약속을 바꿀까요?', reason, '바꾸기'))) return
         const latest = read()
         if (JSON.stringify(prior) !== JSON.stringify(savedMatch(latest, saved)))
-          return toast('다른 탭에서 약속을 바꿨어요. 내 모임에서 확인해 주세요.')
+          return toast('다른 탭에서 약속을 바꿨어요. ‘내 모임’에서 확인해 주세요.')
         write([entry, ...latest.filter((p) => p.id !== entry.id)])
         root.querySelector('.bill-hint').innerHTML =
-          '이 기기에 저장했어요. <a href="/mine">내 모임에서 확인</a>'
+          '이 기기에 저장했어요. <a href="/mine">내 모임에서 확인하기</a>'
         if (root.closest('[hidden]')) document.querySelector('#programs .saved-line h3 a')?.focus()
         toast('내 모임에 저장했어요.')
         return
@@ -583,7 +583,7 @@ export function enablePrograms({ share, toast, dialog, confirmAction, announce }
       if (act === 'seen') {
         dialog(
           '이미 본 영화가 있나요?',
-          `<p>한 편을 빼면 같은 조건으로 다시 찾아요. 다른 사람의 투표에는 영향을 주지 않아요.</p>
+          `<p>뺄 영화를 골라 주세요. 같은 조건으로 다른 조합을 찾아요. 다른 사람의 표는 그대로예요.</p>
           <div class="seen-list">${state.dates.map((d, i) => `<button class="btn line" type="button" data-skip="${i}">${h(d.name)} 빼기</button>`).join('')}</div>`
         )
         document.querySelectorAll('[data-skip]').forEach((b) =>
@@ -599,7 +599,7 @@ export function enablePrograms({ share, toast, dialog, confirmAction, announce }
         )
       }
     } catch (err) {
-      toast(err.message || '약속을 처리하지 못했어요. 다시 시도해 주세요.')
+      toast(err.message || '오류가 생겼어요. 잠시 후 다시 시도해 주세요.')
     }
   })
 }

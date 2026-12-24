@@ -301,7 +301,7 @@ test('HTTP pass, compact pack, quiz, archived result, request replay and crew me
   assert.equal((await call('/api/arcade/play', { game: 'pass', action: 'name', name: '<i>', requestId: randomUUID() }, key)).status, 400)
   const archived = await (await call('/type/code-24?r=4095&w=' + previous.movie.week)).text()
   assert.match(archived, /noindex/)
-  assert.match(archived, /공유할 때의 2026-10-25/)
+  assert.match(archived, /2026-10-25 기준으로 저장한 결과예요.*링크를 공유한 뒤/)
   assert.ok(archived.includes(`data-week="2026-10-25" data-live-week="${week}"`))
   const board = await (await call('/api/crews', { nickname: '하늘', week, mask: 4095 })).json()
   const preview = (code) => call(joinPath, { code, any: true }, otherKey)

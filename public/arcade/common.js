@@ -13,14 +13,14 @@ export const aiBadge = (name, size = 16, label = aiName(name)) =>
 export const modelBadges = (s) => s.by.map(([name]) => aiBadge(name)).join(' · ')
 
 export const sourceLinks = (s) => `<span class="source-links">${s.q ? `<a href="${source('q', s.q)}" ${ext}>질문 원문</a>` : ''}
-  ${s.slug ? `<a href="${source('e', s.slug)}" ${ext}>후보 원문</a>` : ''}</span>`
+  ${s.slug ? `<a href="${source('e', s.slug)}" ${ext}>추천 기록</a>` : ''}</span>`
 
 export function candidateActions(item) {
   const params = new URLSearchParams({ id: item.id, q: item.q })
   return `<div class="candidate-actions">
     <button type="button" data-collect="${h(item.topic + ':' + item.id)}" data-q="${h(item.q)}"
-      aria-pressed="false" aria-label="${h(item.name)} 약속 후보에 저장">${icon('bookmark', 16)} <span>저장</span></button>
-    <a class="propose" aria-label="${h(item.name)} 약속에 제안" href="/new/${item.topic}?${h(params)}">약속에 제안 ${icon('right', 14)}</a>
+      aria-pressed="false" aria-label="${h(item.name)} 저장">${icon('bookmark', 16)} <span>저장</span></button>
+    <a class="propose" aria-label="${h(item.name)} 친구에게 제안" href="/new/${item.topic}?${h(params)}">친구에게 제안 ${icon('right', 14)}</a>
   </div>`
 }
 

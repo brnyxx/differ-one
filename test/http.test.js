@@ -178,7 +178,7 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
   assert.match(html, /<source src="\/demo\.mp4\?v=\d+" type="video\/mp4">/)
   assert.match(html, /<source src="\/demo\.webm\?v=\d+" type="video\/webm">/)
   assert.match(html, /60초 · 한국어 음성·자막/)
-  assert.match(html, /출처: GenRank\.com · 2026-12-20 측정 주/)
+  assert.match(html, /출처: GenRank\.com · 2026-12-20 기준/)
   assert.match(html, /href="\/demo\/short"/)
   assert.match(html, /href="\/demo-short\.mp4\?v=\d+" download=/)
   for (const file of [

@@ -30,7 +30,7 @@ function film({ file, title, desc, duration, vertical = false, scenes }) {
     return `<section><h2><button data-action="play-scene" data-start="${start}" type="button" aria-controls="demo-video" aria-label="${clock(start)} ${h(title)} 장면부터 재생">
       ${icon('play', 18)} ${clock(start)} · ${h(title)}</button></h2>
       <p>${h(text)}</p>
-      ${evidence ? `<div class="source-links">출처: GenRank.com · ${filmWeek} 측정 주 ${evidence}</div>` : ''}
+      ${evidence ? `<div class="source-links">출처: GenRank.com · ${filmWeek} 기준 ${evidence}</div>` : ''}
       <dl>${lines}</dl></section>`
   }).join('')
   return {

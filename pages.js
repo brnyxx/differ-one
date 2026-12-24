@@ -96,7 +96,7 @@ ${page.script === 'quiz' || (!page.arcade && page.path.startsWith('/type/')) ?
 </head><body class="${page.arcade || video ? 'arcade' : 'legacy'}" data-week="${h(page.week || '')}" data-live-week="${h(page.liveWeek || page.week || '')}">
 <a class="skip" href="#main">본문으로</a>
 ${arcadeHeader(page)}
-${page.delayed ? `<aside class="delayed" role="status">최신 자료를 확인하지 못해 ${h(page.week)} 측정 주의 저장된 자료를 사용해요. 진행 중인 모임은 시작할 때의 자료를 유지해요.</aside>` : ''}
+${page.delayed ? `<aside class="delayed" role="status">새 답변을 불러오지 못해 저장된 자료를 보여 드려요. (${h(page.week)} 기준) 이미 시작한 모임은 처음에 봤던 자료로 계속 진행할 수 있어요.</aside>` : ''}
 <main id="main" class="${page.home ? 'home' : video ? 'screening' : 'inside'}">${page.body}</main>
 ${arcadeFooter(page.week)}
 <dialog id="modal" aria-labelledby="dialog-title"></dialog>
@@ -112,10 +112,10 @@ function weekendHome(catalog) {
     path: '/weekend',
     art: 'movie',
     title: night
-      ? '주말 상영표 · 세 사람의 취향을 담은 영화 두 편 · ' + t.week + ' 측정 주'
-      : '주말 두 편 상영표 · ' + t.week + ' 측정 주',
+      ? '주말 상영표 · 세 사람의 취향을 담은 영화 두 편 · ' + t.week + ' 기준'
+      : '주말 두 편 상영표 · ' + t.week + ' 기준',
     desc: night
-      ? `친구나 가족과 볼 영화를 정할 때 세 조건이 한 번에 겹치지 않으면 두 주로 나눠요. ${t.week} 측정 주에 찾은 ${night.total}편과 상영표를 확인하세요.`
+      ? `세 사람의 취향에 꼭 맞는 영화가 없다면 두 편을 골라 보세요. ${t.week} 기준으로 AI가 추천한 영화 ${night.total}편에서 이번 주와 다음 주에 볼 영화를 찾아요.`
       : '친구나 가족과 영화 취향이 한 번에 겹치지 않을 때 두 주의 상영표로 나누어 합의하는 페이지입니다.',
     body: `
     <div class="shell">
@@ -137,7 +137,7 @@ function weekendHome(catalog) {
       </section>`
       }
       <section class="examples" aria-labelledby="try-label">
-        <div class="examples-heading"><h2 id="try-label">혼자 먼저 해보기${spark}</h2>
+        <div class="examples-heading"><h2 id="try-label">혼자 먼저 해 보기${spark}</h2>
           <span>세 사람의 의견을 바꾸면 후보도 달라져요.</span></div>
         ${topicCards(topics)}
       </section>
@@ -162,12 +162,12 @@ function rxCardsHtml(items, reactionsMap, week) {
           </div>
           <div class="rx-links">
             <a href="${source('q', item.q)}" ${ext}>질문 원문 ${icon('open', 11)}</a>
-            <a href="${source('e', item.slug)}" ${ext}>후보 원문 ${icon('open', 11)}</a>
-            <span>${h(item.n)}/${h(item.d)}회 · ${h(week)} 측정 주</span>
+            <a href="${source('e', item.slug)}" ${ext}>추천 기록 ${icon('open', 11)}</a>
+            <span>${h(item.n)}/${h(item.d)}회 · ${h(week)} 기준</span>
           </div>
           <div class="rx-react">
-            <button type="button" class="react-btn" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="keep" aria-pressed="false">내 취향 <b data-count="keep">${rc.keep}</b></button>
-            <button type="button" class="react-btn" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="pass" aria-pressed="false">패스 <b data-count="pass">${rc.pass}</b></button>
+            <button type="button" class="react-btn" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="keep" aria-pressed="false">끌려요 <b data-count="keep">${rc.keep}</b></button>
+            <button type="button" class="react-btn" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="pass" aria-pressed="false">안 끌려요 <b data-count="pass">${rc.pass}</b></button>
           </div>
         </article>`
       })
@@ -216,7 +216,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
     private: isPersonal,
     art: type.art,
     title: `${type.name} — 홍대병 ${type.range} 진단서`,
-    desc: `${type.headline} 이전 10문항 테스트의 결과와 ${week} 측정 주 추천 기록에서 찾은 주말 후보 네 가지를 확인하세요.`,
+    desc: `${type.headline} 이전 테스트 10문항의 결과예요. ${week} 기준으로 이 유형에 어울리는 주말 계획 네 가지를 골랐어요.`,
     body: `<div class="diag-shell" id="diagnosis-page">
       ${stateFor('cert-data', certData)}
       <div id="crew-invite-slot"></div>
@@ -229,7 +229,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
         <div class="cert-top">
           <div>
             <span class="cert-kicker">AI 6곳의 추천으로 본 내 취향</span>
-            <span class="cert-week">${h(week)} 측정 주 · <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 10)}</a></span>
+            <span class="cert-week">${h(week)} 기준 · <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 10)}</a></span>
           </div>
           <span class="cert-stamp-pill ${type.stage}">${h(type.stageLabel)}</span>
         </div>
@@ -241,7 +241,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
           ${
             flagship
               ? `<div class="cert-flagship">
-                <div><span>이 유형에 어울리는 주말 후보</span><br><strong>${h(flagship.name)}</strong> <small>(${h(flagship.badge)})</small></div>
+                <div><span>이 유형에 어울리는 주말 계획</span><br><strong>${h(flagship.name)}</strong> <small>(${h(flagship.badge)})</small></div>
                 <a href="${source('e', flagship.slug)}" ${ext}>원문 ${icon('open', 11)}</a>
               </div>`
               : ''
@@ -295,7 +295,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
                     <div class="scorecard-meta">
                       <span>${row.n}/${row.d}회 (반대편: ${h(row.otherName)} ${row.otherN}/${row.otherD})</span>
                       <a href="${source('q', row.q)}" ${ext}>질문 원문 ${icon('open', 10)}</a>
-                      <a href="${source('e', row.slug)}" ${ext}>후보 원문 ${icon('open', 10)}</a>
+                      <a href="${source('e', row.slug)}" ${ext}>추천 기록 ${icon('open', 10)}</a>
                     </div>
                   </article>`
                   )
@@ -306,8 +306,8 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
       }
 
       <section class="diag-block">
-        <h2>이 유형과 어울리는 주말 후보</h2>
-        <p class="block-sub">${h(week)} 측정 주에 AI가 추천한 답에서 주제별로 하나씩 골랐어요.</p>
+        <h2>이 유형에 어울리는 주말 계획</h2>
+        <p class="block-sub">AI가 추천한 답에서 주제별로 하나씩 골랐어요. (${h(week)} 기준)</p>
         ${rxCardsHtml(prescriptions, reactionsMap, week)}
       </section>
 
@@ -456,7 +456,7 @@ function demonstration(video) {
           </div>
           <p class="demo-error" role="status" hidden>영상을 재생할 수 없어요. 아래에서 영상 파일을 내려받거나 대본을 펼쳐 보세요.</p>
           <div class="demo-meta">
-            <a href="https://www.genrank.com/data/api" ${ext}>출처: GenRank.com · ${filmWeek} 측정 주 ${icon('open', 13)}</a>
+            <a href="https://www.genrank.com/data/api" ${ext}>출처: GenRank.com · ${filmWeek} 기준 ${icon('open', 13)}</a>
             <a href="#downloads">내려받기 ${icon('download', 15)}</a>
           </div>
         </div>
@@ -474,18 +474,18 @@ function demonstration(video) {
             `<a class="${i ? 'secondary' : 'primary'}" href="${url}">${label}${i ? '' : ' ' + icon('arrow', 17)}</a>`
           ).join('')}</div>
         </div>
-        ${scenes ? `<nav class="demo-chapters" aria-label="장면 바로가기"><h2>장면 바로가기</h2>${scenes}</nav>` : ''}
+        ${scenes ? `<nav class="demo-chapters" aria-label="장면 바로 가기"><h2>장면 바로 가기</h2>${scenes}</nav>` : ''}
       </div>
       <details id="script">
         <summary>대본과 장면 설명 ${icon('down', 17)}</summary>
         <p>장면 제목을 누르면 그 장면부터 재생돼요. 대괄호는 말하는 사람, 괄호는 효과음과 음악을 나타내요.</p>
-        <p>GenRank API로 받은 ${filmWeek} 측정 주의 자료예요. 원문 링크의 최신 결과와 다를 수 있어요.${video === weekend ? '' : ' 촬영할 때는 이전 판에 나온 카드를 다시 불러왔어요. 직접 플레이하면 다른 카드가 나올 수 있어요.'}</p>
+        <p>촬영에는 GenRank API로 받은 ${filmWeek} 기준 자료를 썼어요. 원문을 열면 지금은 다른 결과가 보일 수 있어요.${video === weekend ? '' : ' 촬영할 때는 이전 판에 나온 카드를 다시 불러왔어요. 직접 플레이하면 다른 카드가 나올 수 있어요.'}</p>
         ${transcript}
       </details>
       <section class="demo-downloads" id="downloads">
         <h2>영상과 한국어 자막 내려받기</h2>
         <ul>${downloads}</ul>
-        <p>촬영용 브라우저에서 실제로 플레이한 화면이에요. 측정 주가 바뀌면 결과도 달라질 수 있어요. <a href="/about#credits">제작 정보</a></p>
+        <p>촬영용 브라우저에서 실제로 플레이한 화면이에요. AI의 추천이 달라지면 게임 결과도 달라질 수 있어요. <a href="/about#credits">제작 정보</a></p>
       </section>
     </div>`,
   }
@@ -500,7 +500,7 @@ function about(catalog) {
   return {
     path: '/about', arcade: true, zoneStyle: 'help',
     title: '오락실과 주말 약속 이용 방법',
-    desc: '내 캐릭터를 찾고 친구와 주말 약속을 잡는 방법을 알려드려요. GenRank API로 모은 AI 답변에서 공통 후보를 찾는 원리와 모임 정보 보관 기간도 확인하세요.',
+    desc: '나를 닮은 고양이를 찾고 친구와 주말 약속을 잡는 방법을 알려 드려요. GenRank API로 모은 AI 답변을 어떻게 쓰는지, 모임 정보는 언제 지우는지도 확인할 수 있어요.',
     body: `<div class="help-page arcade-wrap">
       <aside>
         <a href="/" class="back-lobby">${icon('back', 16)} 오락실</a>
@@ -525,7 +525,7 @@ function about(catalog) {
           </details>
           <details><summary>친구를 초대하려면요?</summary>
             <p><a href="/arcade/telepathy">친구와 같은 카드 고르기</a>에서 나를 포함한 인원과 별명을 정하고 ‘초대방 만들기’를 누르세요. 링크를 보내거나 옆에 있는 친구에게 QR을 보여 주세요. 다 모이면 게임이 시작돼요.</p>
-            <p>진행 중인 방은 상단의 ‘내 기록’에서 다시 열 수 있어요. 게임판에서 모바일은 사람 모양 아이콘을 누르세요.</p>
+            <p>방을 나와도 화면 위쪽의 ‘내 기록’에서 다시 들어갈 수 있어요. 휴대폰에서 게임을 하다가 ‘내 기록’을 찾을 때는 사람 모양 아이콘을 누르세요.</p>
           </details>
           <details><summary>풀던 테스트나 저장한 게임은 어디 있나요?</summary>
             <p>혼자 풀던 테스트는 같은 탭에서 <a href="/">홈</a>을 열고 ‘이어서 풀기’를 누르면 돼요. 다 풀었다면 이번 주 결과와 내 고양이가 보여요.</p>
@@ -534,9 +534,9 @@ function about(catalog) {
         </section>
         <section id="method">
           <h2>AI 추천 1/24는 무슨 뜻인가요?</h2>
-          <p>GenRank.com은 AI 6곳에 매주 같은 질문을 해요. THE ONE은 GenRank API로 최근 4주간의 답변을 모아요. 질문 하나당 답변이 24개예요.</p>
+          <p>GenRank.com은 매주 AI 6개에 같은 질문을 해요. THE ONE은 GenRank API로 최근 4주간의 답변을 모아요. 그래서 질문 하나에 답변이 24개씩 있어요.</p>
           ${aiList(catalogReport(catalog).models.map((m) => m.name))}
-          <p>영화 한 편이 답변 24개 중 한 번만 나왔다면 <strong>1/24</strong>예요. 한 답변에 여러 영화가 나올 수 있고, 같은 영화도 질문에 따라 횟수가 달라져요. 실제 관객 수나 평점과는 달라요.</p>
+          <p>영화 한 편이 답변 24개 중 한 번만 나왔다면 <strong>1/24</strong>예요. 한 답변에 여러 영화가 나올 수 있고, 같은 영화도 질문에 따라 횟수가 달라져요. 영화의 관객 수나 평점과는 관계가 없어요.</p><p>화면에 적힌 기준일은 답변을 모은 4주 중 마지막 주가 시작된 날이에요.</p>
           <a class="text-link" href="/#evidence">실제 질문과 답변 비교하기 ${icon('right', 16)}</a>
           <details><summary>취향 테스트 점수는 어떻게 정하나요?</summary>
             <p>두 보기 중 AI가 덜 추천한 쪽을 고르면 점수가 올라가요. 두 보기의 추천 비율 차이가 클수록 점수에 더 크게 반영돼요. 이 점수와 어떤 주제에서 무엇을 골랐는지에 따라 24종 중 한 마리가 나와요. 결과에서 내가 고른 답과 AI별 추천 횟수를 다시 볼 수 있어요.</p>
@@ -544,8 +544,8 @@ function about(catalog) {
           </details>
         </section>
         <section id="points"><h2>도장과 포인트</h2>
-          <p>처음 방문하면 500 NC를 받아요. NC는 게임에서만 쓰는 포인트로, 구매·양도·환전할 수 없어요. 잔액이 50 NC보다 적으면 하루 한 번 300 NC를 받을 수 있어요. 날짜는 한국 시간 기준이에요.</p>
-          <p>게임마다 처음 완료할 때 도장을 하나씩 받아요. 모은 도장과 다음 보상은 ‘내 기록’에서 확인하세요.</p>
+          <p>처음 오면 게임에서 쓸 수 있는 포인트 500 NC를 받아요. 돈으로 사거나 팔 수 없고 다른 사람에게 줄 수도 없어요. 잔액이 50 NC보다 적으면 하루 한 번 300 NC를 받을 수 있어요. 날짜는 한국 시간 기준이에요.</p>
+          <p>게임마다 첫판을 끝내면 도장을 하나씩 받아요. 지금까지 모은 도장과 다음에 받을 선물은 ‘내 기록’에서 볼 수 있어요.</p>
           <dl class="help-rewards">${stampBonuses.map(([n, badge, nc]) => `<div><dt>도장 ${n}개</dt><dd>${badge}</dd><dd>${nc ? nc.toLocaleString('ko-KR') + ' NC' : '희귀 팩 1개'}</dd></div>`).join('')}</dl>
           <button class="secondary" type="button" data-open-pass aria-haspopup="dialog">${icon('pass',17)} 내 기록 보기</button>
         </section>
@@ -556,11 +556,11 @@ function about(catalog) {
         </ol>
         <div class="row"><a href="/new" class="primary">약속 만들기 ${icon('arrow',17)}</a><a href="/explore" class="secondary">후보 둘러보기</a></div>
         <details><summary>어떤 후보가 먼저 나오나요?</summary>
-        <p>GenRank.com은 여러 AI 서비스에 같은 질문을 매주 묻습니다. THE ONE은 API에서 한국어 전국 측정이 끝난 최신 주를 확인하고, 그 주에 참여한 AI의 최근 4주 답변을 모아요. 제안 이름을 검색하면 그 후보가 실제로 언급된 질문만 이유로 연결해요.</p>
-        <p>같은 질문은 한 번만 세요. 세 사람이 영화를 볼 때 두 사람이 같은 취향이어도 나머지 한 사람의 이유는 그대로 남아요. 각 질문의 언급 비율을 낮은 순서부터 비교해요. 가령 두 이유에서 각각 90%와 10%인 후보보다 40%와 40%인 후보가 앞서요. 동률이면 모든 질문에서 이 후보를 언급한 AI의 수, 다음은 이름순이에요.</p>
+        <p>GenRank API에서 한국어로 수집한 전국 자료 중 가장 최근에 집계가 끝난 주를 찾아요. 그 주에 답한 AI의 최근 4주간 답변을 모아요. 예를 들어 ‘수족관’을 검색하면 AI가 수족관을 추천했던 질문만 고를 수 있어요.</p>
+        <p>두 사람이 같은 조건을 골라도 그 조건은 한 번만 세요. 누구의 조건도 묻히지 않도록 추천 비율이 가장 낮은 조건부터 비교해요.</p><p>예를 들어 두 조건에서 각각 40%씩 추천받은 영화가 90%와 10%를 받은 영화보다 앞에 나와요. 비율이 모두 같으면 모든 조건에서 그 영화를 추천한 AI가 많은 순으로, 그마저 같으면 이름순으로 보여 드려요.</p>
         </details>
         <details><summary>조건이 다르면 어떻게 두 번으로 나누나요?</summary>
-        <p>원래 조건을 그대로 두고 두 후보를 묶어요. 어느 한쪽에도 나오지 않은 조건이 있으면 그 조합은 보여주지 않아요. 두 번 다 나오는 조건이 많은 조합부터 고르고, 같다면 가장 낮은 언급 비율부터 비교해요. 각자 뺀 후보와 게임 인원 제한은 두 번 모두 지켜요.</p>
+        <p>각자 고른 조건이 두 번 중 적어도 한 번은 맞도록 짝을 지어요. 두 번 다 맞는 조건이 많은 조합부터 보여 드려요. 개수가 같으면 추천 비율이 낮은 조건부터 비교해요. 누군가 뺀 후보나 인원 제한 때문에 함께 할 수 없는 게임은 두 번 다 제외해요.</p>
         <p>‘두 번 다 지킬 조건’을 바꿔 보면 이번에 빠진 이유가 다음번에 어떻게 들어가는지 알 수 있어요. 모임에서 두 후보와 순서까지 모두 동의하면 두 약속이 함께 확정돼요. 관람 등급이나 접근성처럼 꼭 지켜야 하는 조건은 직접 확인해 주세요.</p>
         <a class="text-link" href="/discover">이번 주 조건별 결과와 계산 근거 보기 ${icon('right', 16)}</a>
         </details>
@@ -571,24 +571,24 @@ function about(catalog) {
         <a class="text-link" href="https://www.genrank.com/methodology?hl=ko" ${ext}>GenRank.com 측정 방법 ${icon('open', 15)}</a></details></section>
         <section id="privacy"><h2>저장과 공유 범위</h2>
         <details><summary>이름과 게임 기록은 어디에 남나요?</summary>
-        <p>닉네임, 취향 테스트 결과, 도장, NC와 수집 기록은 익명 패스에 연결해 서버에 저장해요. 이 브라우저의 사이트 데이터를 지우면 패스에 다시 접근할 수 없어요. 이름과 점수는 주간 순위표에 공개될 수 있어요. 실명이나 연락처는 쓰지 마세요.</p>
-        <p>게임 책갈피는 이 브라우저에만 저장해요. 약속 후보는 고른 질문과 함께 서버의 내 패스에 저장해요. <a href="/explore#shortlist">저장한 후보</a>에서 뺄 수 있어요. 주말 약속 찾기에서 이름이나 초성을 입력하면 이 브라우저에서만 검색해요.</p>
+        <p>가입하지 않아도 기록을 다시 볼 수 있도록 이 브라우저에 무작위로 만든 번호를 남겨요. 서버에는 이 번호와 함께 별명, 취향 테스트 결과, 도장, 포인트와 모은 카드를 저장해요. 사이트 데이터를 지우면 기록을 다시 찾을 수 없어요.</p><p>별명과 점수는 주간 순위표에 공개될 수 있어요. 실명이나 연락처는 쓰지 마세요.</p>
+        <p>게임 책갈피는 이 브라우저에만 남아요. 약속을 잡으려고 저장한 장소나 작품은 고른 질문과 함께 서버에 남아요. <a href="/explore#shortlist">저장 목록</a>에서 뺄 수 있어요. 주말 약속 찾기에서 이름이나 초성을 입력하면 이 브라우저에서만 검색해요.</p>
         </details>
-        <details><summary>취향 테스트를 공유하면 무엇이 보이나요?</summary><p>취향 테스트를 새로고침해도 계속 풀 수 있도록 답을 이 탭의 방문 기록에 남겨요. 혼자 풀던 답은 이 탭에서 홈으로 돌아가도 이어서 풀 수 있어요. 결과 주소에는 12개 선택이 포함돼요. 저장 카드의 QR은 캐릭터 소개로 연결돼요.</p>
-        <p>친구가 보낸 결과와 내 답은 같은 측정 주일 때 이 탭에서 비교해요. 비교만으로 내 답이 친구에게 전달되지는 않아요. 내 결과를 보내려면 ‘친구에게 내 답 보내기’를 누르세요. 21일간 유지되는 취향 비교방에 올린 닉네임과 취향 테스트 결과는 링크가 있는 사람이 볼 수 있어요.</p>
+        <details><summary>취향 테스트를 공유하면 무엇이 보이나요?</summary><p>풀던 답은 이 탭에 남아요. 페이지를 새로 열거나 홈으로 돌아가도 같은 탭에서 이어서 풀 수 있어요. 결과 링크를 보내면 받은 사람이 내가 고른 답 12개를 모두 볼 수 있어요. 이미지로 저장한 카드의 QR 코드를 찍으면 캐릭터 소개만 나와요.</p>
+        <p>같은 주에 푼 결과끼리만 비교할 수 있어요. 친구가 보낸 결과를 열어 비교해도 친구에게 내 답이 전송되지는 않아요. 공유하려면 ‘친구에게 내 답 보내기’를 누르세요.</p><p>취향 비교방은 21일 동안 열려요. 링크를 아는 사람은 방에 올린 별명과 테스트 결과를 볼 수 있어요.</p>
         </details>
         <details><summary>초대 링크로 들어오면 무엇을 볼 수 있나요?</summary><p>게임 초대방은 7일간 열려요. 친구와 쓸 이름은 서로 알아볼 수 있는 별명으로 정해 주세요.</p><p>회원 가입과 실명 입력은 없어요. 초대 링크를 아는 사람은 모임 이름과 주제, 인원, 참여 현황을 보고 빈자리에 참여할 수 있어요. 링크는 함께 정할 사람에게만 보내세요. 모두 모이면 참여자에게 이유 목록과 후보별 동의 수를 보여 줘요. 소수의 모임에서는 선택을 추측할 수 있어요.</p>
         <p>모임 이름은 선택 사항이에요. 연락처나 민감한 정보는 적지 마세요. 모임 안에서는 참여자만 정한 약속 시간을 볼 수 있어요.</p>
         </details>
-        <details><summary>다른 기기에서도 모임에 들어갈 수 있나요?</summary><p>브라우저에 모임 코드와 참여 권한을 저장해요. 시크릿 모드 종료, 저장소 삭제, 다른 브라우저로 이동 시 기존 권한을 되찾을 수 없어요. 한자리에 있다면 ‘한 기기로 돌아가며 고르기’를 사용해 보세요. 이때는 별도의 모임을 만들지 않아요. 함께 고른 의견은 주소에, 결정과 약속 시간은 이 탭의 방문 기록에 남습니다.</p>
+        <details><summary>다른 기기에서도 모임에 들어갈 수 있나요?</summary><p>브라우저에 모임 코드와 참여 권한을 저장해요. 시크릿 모드 종료, 저장소 삭제, 다른 브라우저로 이동 시 기존 권한을 되찾을 수 없어요. 한자리에 있다면 ‘한 기기로 돌아가며 고르기’를 사용해 보세요. 이때는 모임을 따로 만들지 않아요. 각자 고른 조건은 주소에, 정한 장소와 시간은 이 탭의 방문 기록에 남아요.</p>
         </details>
-        <details><summary>저장한 약속과 날짜도 공유되나요?</summary><p>두 번의 약속을 저장하면 당시 두 후보와 조건, 인원, 측정 주, 합의 여부, 약속 시간과 완료 여부가 이 브라우저에 남아요. 약속 시간을 바꾸면 다시 저장해 주세요. 모임 만료와 별개로 유지되고 <a href="/mine">내 모임</a>에서 삭제할 수 있어요. 공유 링크를 받으면 두 후보의 순서, 인원, 조건, 측정 주, 결정과 완료 상태를 볼 수 있어요. ‘시간 포함 공유’를 누르면 정해 둔 약속 시간도 볼 수 있어요. 링크는 모임이 끝나도 열릴 수 있으니 함께할 사람에게만 보내세요.</p>
+        <details><summary>저장한 약속과 날짜도 공유되나요?</summary><p>두 번의 약속을 저장하면 당시 두 후보와 조건, 인원, 기준일, 모두 동의했는지와 약속 시간, 실제로 만났는지가 이 브라우저에 남아요. 약속 시간을 바꾸면 다시 저장해 주세요. 모임 만료와 별개로 유지되고 <a href="/mine">내 모임</a>에서 삭제할 수 있어요. 공유 링크를 받으면 두 후보의 순서, 인원, 조건, 기준일, 약속을 정했는지와 만났는지를 볼 수 있어요. ‘시간 포함 공유’를 누르면 정해 둔 약속 시간도 볼 수 있어요. 링크는 모임이 끝나도 열릴 수 있으니 함께할 사람에게만 보내세요.</p>
         </details>
         <details><summary>약속 투표방은 언제 사라지나요?</summary><p>모임은 기본 7일간 유지돼요. 두 약속을 확정한 새 모임은 합의한 날부터 21일간 유지돼요. 둘째 약속이 더 늦으면 끝난 다음 날까지 연장해요. 연장된 날짜를 당기거나 지워도 최소 하루 동안은 확인할 수 있어요. 모임 이름, 의견, 제외, 동의, 약속 시간과 참여 권한은 서버에서 만료 후 한 시간 안에 정리해요. 만든 사람은 언제든 모임을 삭제할 수 있어요. 개인 의견과 검색어를 GenRank에 보내지 않아요. 공개 예시 링크에 담은 의견은 링크를 가진 사람이 볼 수 있어요.</p></details></section>
         <section id="credits"><h2>데이터와 제작 도구</h2>
         <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
         <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 첫 화면의 비행기와 고양이, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
-        <p>홍보 영상 <a href="/demo">우리 언제 한번 놀자</a>, <a href="/demo/short">과학관으로 어떻게 이겨?</a>, <a href="/demo/night">한 편만 골라야 해?</a>는 실제 게임과 약속 잡기 화면을 녹화하고, 영상에 맞춰 만든 3D 고양이와 소품을 더해 편집했습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다.</p>
+        <p>홍보 영상 <a href="/demo">우리 언제 한번 놀자</a>, <a href="/demo/short">과학관으로 어떻게 이겨?</a>, <a href="/demo/night">한 편만 골라야 해?</a>는 실제 게임과 약속 잡기 화면을 녹화하고, 영상에 맞춰 만든 3D 고양이와 소품을 더해 편집했습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 기준 자료입니다.</p>
         <p>화면 구성에는 daisyUI, 아이콘에는 Lucide와 Lobe Icons를 사용했어요. AI 로고는 답변의 출처를 구별하기 위한 표시예요. 각 상표의 권리는 해당 회사에 있어요. <a href="/vendor/licenses.txt">오픈소스 라이선스</a></p>
         <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 별이는 Yooni, 하늘은 Taek, 엄마는 Silver, 해설은 Eunji의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
         <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
@@ -655,7 +655,7 @@ function topicPage(t, suffix = '') {
       .map((q) => q.label)
       .join(', ')} 등 원하는 이유를 골라 공통 ${t.unit} 후보를 찾아보세요.`,
     body: `<div class="narrow">${secondaryHeader(t, t.title, `조건을 고르면 실제로 어떤 질문에 연결되는지 볼 수 있어요.`, '/topics')}
-    <div class="actions"><a href="/new/${t.key}" class="btn solid">${icon('plus', 18)} 모임 만들기</a><a class="btn line" href="/try/${t.key}">혼자 먼저 해보기</a></div>
+    <div class="actions"><a href="/new/${t.key}" class="btn solid">${icon('plus', 18)} 모임 만들기</a><a class="btn line" href="/try/${t.key}">혼자 먼저 해 보기</a></div>
     <nav aria-label="세부 카테고리" class="category-list">${[...new Set(qs.map((q) => q.category).filter(Boolean))].map((c) => `<div>${categoryLink(c, suffix)}${sourceLine(t, 'c', c)}</div>`).join('')}</nav>
     <div class="list">${qs
       .map(
@@ -861,7 +861,7 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
       new: (t?.name || '') + ' 모임 인원 고르기',
       mine: '내 모임',
       join: '초대 코드로 참여하기',
-      r: '우리 모임에 초대합니다',
+      r: '함께할 모임에 초대받았어요',
     }[route]
     const desc = {
       new: (t?.title || '') + ' 2~6명이 초대 링크나 한 기기로 의견을 모아 보세요.',
@@ -1045,7 +1045,7 @@ function routesFor(catalog) {
 }
 
 function studySources(subjects) {
-  return `<div class="study-sources"><div>출처: GenRank.com · ${h(subjects[0].week)} 측정 주</div>
+  return `<div class="study-sources"><div>출처: GenRank.com · ${h(subjects[0].week)} 기준</div>
     ${subjects
       .map((t) => {
         const groups = [...new Set(t.questions.map((q) => q.category).filter(Boolean))]
@@ -1061,8 +1061,8 @@ function discoveries(catalog) {
   const study = movieStudy(film)
   const two = pairStudy(catalog)
   const title =
-    '둘씩은 맞는데 셋이서는 어긋난 영화 취향 ' + study.triples.length + '가지 · ' + film.week + ' 측정 주'
-  const desc = `${film.week} 측정 주 · 영화 질문 ${film.questions.length}개를 세 개씩 묶어 ${study.total}가지를 계산했어요. 둘씩 짝지어 보면 세 쌍 모두 영화가 겹친 조합은 ${study.pairwise}가지. 그중 ${study.triples.length}가지는 세 질문에 동시에 나온 영화가 없었어요.`
+    '둘씩은 맞는데 셋이서는 어긋난 영화 취향 ' + study.triples.length + '가지 · ' + film.week + ' 기준'
+  const desc = `${film.week} 기준 · 영화 질문 ${film.questions.length}개를 세 개씩 묶어 ${study.total}가지를 계산했어요. 둘씩 짝지어 보면 세 쌍 모두 영화가 겹친 조합은 ${study.pairwise}가지. 그중 ${study.triples.length}가지는 세 질문에 동시에 나온 영화가 없었어요.`
   return {
     path: '/discover',
     title,
@@ -1101,9 +1101,9 @@ function discoveries(catalog) {
               ? `<p>${originalQuestion(
                   t,
                   changed.find((q) => !qs.includes(q))
-                )} 적용 → ${entitySource({ name: first, slug })}${count > 1 ? ' 외 ' + (count - 1) + '개' : ''} · ${h(t.week)} 측정 주</p>
+                )} 적용 → ${entitySource({ name: first, slug })}${count > 1 ? ' 외 ' + (count - 1) + '개' : ''} · ${h(t.week)} 기준</p>
                 <a href="${tryReasons(t, changed)}">바뀐 결과 보기 ${icon('right', 14)}</a>`
-              : `<span>한 조건만 바꾸는 대안 없음 · ${h(t.week)} 측정 주</span>`
+              : `<span>한 조건만 바꾸는 대안 없음 · ${h(t.week)} 기준</span>`
           }</article>`
           )
           .join('')}
@@ -1190,7 +1190,7 @@ function sharedProgram(t, params, latest = t.week, verifyReceipt) {
       : undefined
   const desc = decided
     ? '공유 당시 정한 순서예요. 나중에 변경한 시간이나 완료 상태는 이 링크에 반영되지 않아요.'
-    : '공유한 순서대로 후보와 질문별 근거를 확인해 보세요. 개인의 선택과 투표 내역은 공개되지 않아요.'
+    : '공유한 순서대로 두 가지 제안과 AI의 추천 기록을 볼 수 있어요. 누가 어떤 답에 투표했는지는 공개하지 않아요.'
   const imageParams = new URLSearchParams({ week: t.week })
   slugs.forEach((s) => imageParams.append('pick', s))
   const path = planPath({ key: t.key, week, size, step, questions: qs, dates, decided, receipt, schedule })
@@ -1201,9 +1201,9 @@ function sharedProgram(t, params, latest = t.week, verifyReceipt) {
     title,
     desc,
     body: `<div class="narrow">${secondaryHeader(t, heading, desc)}
-    ${week !== t.week ? `<p class="notice">공유 후 측정 주가 바뀌었어요. 두 후보의 순서는 그대로 두고 ${h(t.week)} 측정 결과를 보여드려요.</p>` : ''}
+    ${week !== t.week ? `<p class="notice">링크를 공유한 뒤 AI 추천 기록이 바뀌었어요. 두 후보의 순서는 그대로예요. 추천 횟수는 ${h(t.week)} 기준이에요.</p>` : ''}
     ${twoDatePanel(t, qs, [pair], false, size, { mode: 'shared', step, restart, decided, receipt, schedule, originalWeek: week, discovery })}
-    ${restart && !decided && !step ? `<p class="notice">투표하려면 최신 측정 주의 조건을 다시 확인해 주세요.</p>` : ''}
+    ${restart && !decided && !step ? `<p class="notice">투표하기 전에 이번 주에도 같은 조건으로 고를 수 있는지 확인해 주세요.</p>` : ''}
     <a class="bottom-link" href="/new/${t.key}?size=${size}">새 조건으로 ${size}명 모임 만들기 ${icon('right', 16)}</a>
     ${size === qs.length ? `<a class="bottom-link" href="${tryReasons(t, qs)}">다른 조건으로 비교하기 ${icon('right', 16)}</a>` : ''}
     </div>`,

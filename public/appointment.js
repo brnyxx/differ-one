@@ -33,7 +33,7 @@ export function timeLabel(event) {
 export function slotTime(schedule, index) {
   if (!schedule) return ''
   const start = index ? schedule.nextStart : schedule.start
-  return start ? timeLabel({ ...schedule, start }) : '날짜 기록 없음'
+  return start ? timeLabel({ ...schedule, start }) : '저장한 날짜가 없어요'
 }
 // iCalendar folds physical lines at 75 octets, including the continuation space.
 function fold(line) {

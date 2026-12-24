@@ -57,7 +57,7 @@ function compareAnswers(cert, otherMask, mine) {
   const both = rows.filter((r) => r.same)
   const best = both.filter((r) => r.propose).sort((a, b) => a.n / a.d - b.n / b.d)[0]
   const link = best
-    ? `<div class="friend-pick"><small>둘이 함께 고른 주말 후보</small>
+    ? `<div class="friend-pick"><small>둘 다 고른 답</small>
         <b>${h(best.choice)}</b><span>AI 추천 ${best.n}/${best.d}회</span></div>
       <a class="primary" data-pair-proposal href="${h(best.propose)}">둘이 약속 잡기 ${icon('arrow', 17)}</a>`
     : `<p>${both.length ? '같은 답이 있었어요. 이번엔 말없이 같은 카드를 고를 수 있을까요?' : '12번 모두 다른 답을 골랐어요. 이번엔 서로의 선택을 맞혀 볼까요?'}</p>
@@ -157,7 +157,7 @@ function initQuiz(root) {
     if (submitting) return
     submitting = true
     root.innerHTML = `<div class="scanner" role="status">${mascot(6, 114)}<h1>나와 닮은 캐릭터를 찾고 있어요</h1>
-      <p>${totalRounds}개 선택을 AI 추천과 비교하고 있어요.</p><progress class="du-progress du-progress-primary" aria-label="결과 확인 중"></progress></div>`
+      <p>내가 고른 답 ${totalRounds}개를 AI 추천과 비교하고 있어요.</p><progress class="du-progress du-progress-primary" aria-label="결과 확인 중"></progress></div>`
     try {
       const [res] = await Promise.all([
         act('quiz', 'score', { choices: answers }),
@@ -249,7 +249,7 @@ function candidateFinder(root, week, syncSaved) {
       return
     }
     if (!pack) {
-      notice.textContent = '이번 주 후보를 불러오고 있어요.'
+      notice.textContent = '이번 주 AI 추천 목록을 불러오고 있어요.'
       if (!waiting) waiting = request(packUrl(week), undefined, '').then((wire) => {
         pack = indexPack(wire)
         update()
@@ -322,7 +322,7 @@ function browseCandidates(root) {
     const left = cards.length - visible
     more.hidden = left <= 0
     if (next) next.hidden = left > 0
-    if (left > 0) more.innerHTML = `후보 ${Math.min(batch, left)}개 더 보기 ${icon('down', 16)}`
+    if (left > 0) more.innerHTML = `${Math.min(batch, left)}개 더 보기 ${icon('down', 16)}`
   }
   more.addEventListener('click', () => {
     const first = cards[visible]
@@ -356,10 +356,10 @@ function savedCandidates(root, week) {
       return `<div class="saved-candidate">
         <div><b>${h(item.name)}</b>
           <small>${h(topics[item.topic])} · ${h(item.label)}${week === item.week ? '' : ' · ' + h(item.week) + ' 기록'}</small></div>
-        <a class="propose" aria-label="${h(item.name)} 약속에 제안" href="/new/${h(item.topic)}?${h(params)}">제안 ${icon('right', 14)}</a>
+        <a class="propose" aria-label="${h(item.name)} 친구에게 제안" href="/new/${h(item.topic)}?${h(params)}">제안 ${icon('right', 14)}</a>
         <button data-remove="${h(item.id)}" data-q="${h(item.q)}" aria-label="${h(item.name)} 저장 취소">${icon('close', 18)}</button>
       </div>`
-    }).join('') : '<p class="muted">아직 저장한 후보가 없어요. 마음에 드는 곳이나 작품에서 ‘저장’을 누르면 최대 24개까지 모아 볼 수 있어요.</p>'
+    }).join('') : '<p class="muted">저장한 곳이나 작품이 없어요. 마음에 들면 ‘저장’을 눌러 보세요. 여기서 24개까지 모아 볼 수 있어요.</p>'
     if (openOnReady) {
       box.open = true
       openOnReady = false
@@ -385,10 +385,10 @@ function savedCandidates(root, week) {
     void run(button, async () => {
       const { collect, remove, q } = button.dataset
       const saved = !!collect && button.getAttribute('aria-pressed') !== 'true'
-      if (saved && week !== currentWeek) throw new Error('이번 주 질문에서 같은 후보를 다시 찾아 주세요.')
+      if (saved && week !== currentWeek) throw new Error('이전 결과는 저장할 수 없어요. 이번 주 목록에서 다시 찾아 주세요.')
       await act('pass', 'shortlist', { id: collect || remove, q, saved })
       if (remove) $('summary', box).focus({ preventScroll: true })
-      notify(saved ? '내 기록의 약속 후보에 저장했어요.' : '약속 후보에서 뺐어요.')
+      notify(saved ? '내 기록에 저장했어요.' : '저장 목록에서 뺐어요.')
     })
   })
 }
@@ -421,7 +421,7 @@ function reactions(root, week) {
       const counts = await request('/api/react', { week, topic, slug, vote })
       store(REACT_KEY, key, counts.selected)
       for (const b of related) $('[data-count]', b).textContent = counts[b.dataset.vote]
-      notify(counts.selected === vote ? '이번 주 투표에 한 표를 보탰어요.' : '이미 이번 주에 투표한 후보예요.')
+      notify(counts.selected === vote ? '투표했어요.' : '이번 주에 이미 투표했어요.')
     } catch (error) { notify(error.message) }
     finally { apply() }
   })
@@ -460,7 +460,7 @@ async function initReport(root) {
     for (const button of root.querySelectorAll('[data-collect]')) button.hidden = true
     const source = $('[data-weekend-source]', root)
     if (source) source.textContent =
-      cert.week + ' 측정 주의 후보예요. 이 주의 투표와 저장은 닫혔어요. 약속을 제안하면 이번 주 목록에서 다시 확인해요.'
+      cert.week + ' 기준 결과예요. 투표와 저장은 이번 주 결과에서만 할 수 있어요. 약속을 제안하면 이번 주 목록에서 다시 찾아요.'
   }
   const classic = !cert.number
   const number = classic ? '' : 'CODE ' + shortNumber(cert.number) + ' · '
@@ -496,12 +496,12 @@ async function initReport(root) {
   if (save) save.onclick = () => run(save, () => png({
     title: number + cert.name, subtitle: score + cert.score + '%',
     lines: [cert.headline, cert.highlight, cert.topAi && '가장 많이 겹친 AI · ' + cert.topAi,
-      '내 주말 후보', ...(cert.picks || cert.prescriptions.map((p) => p.name))].filter(Boolean),
+      '내 주말 계획', ...(cert.picks || cert.prescriptions.map((p) => p.name))].filter(Boolean),
     cert, code: cert.number, url: url.pathname, week: cert.week, filename: 'the-one-' + cert.slug,
   }))
   const shareButton = $('[data-cert-share]', root)
   if (shareButton) shareButton.onclick = () =>
-    run(shareButton, () => share(`${number}${cert.name} · ${score}${cert.score}%\n${classic ? '이 유형에 어울리는 주말 후보를 같이 볼까?' : '12개 중 우리 둘이 같은 답을 고른 건 몇 개일까?'}`, url.href))
+    run(shareButton, () => share(`${number}${cert.name} · ${score}${cert.score}%\n${classic ? '이번 주말에 같이 해 볼까?' : '우린 12개 중에 몇 개나 같은 답을 골랐을까?'}`, url.href))
   if (classic) return
   // A section link must not overwrite #compare or put any answers in a new URL.
   for (const jump of root.querySelectorAll('[data-jump]')) {
@@ -619,12 +619,12 @@ async function initCrew(root) {
         `<a class="crew-member" href="/type/${h(m.typeSlug)}">
           ${portrait(Number(m.typeSlug.split('-')[1]), 50)}
           <div><b>${h(m.nickname)}</b><span>${h(m.typeName)}${m.topAi ? ' · ' + aiBadge(m.topAi) : ''}</span>
-            ${comparable(m) ? '' : `<small>${m.typeSlug.startsWith('code-') ? h(m.week) + ' 측정 주' : '이전 테스트 · 10문항'}</small>`}</div>
+            ${comparable(m) ? '' : `<small>${m.typeSlug.startsWith('code-') ? h(m.week) + ' 기준' : '이전 테스트 · 10문항'}</small>`}</div>
           <strong>${m.score}%</strong>${icon('right', 16)}</a>`).join('')}</div>
       ${pairSummary(report)}
       ${saved || joined ? `<a class="secondary" href="${invitation}">테스트 다시 하고 참여하기</a>` : ''}
       <section class="report-block"><h2>우리끼리 주말 약속</h2>
-        <p class="muted">주제를 고르면 우리 취향에 맞춘 후보로 투표를 시작해요. 이미 열린 투표는 이어서 볼 수 있어요.</p>
+        <p class="muted">같이 할 일을 정하고 투표해 보세요. 이미 시작한 투표가 있으면 이어서 볼 수 있어요.</p>
         <div class="grid2 promise-topics">${Object.entries(topics).map(([topic, label]) =>
           `<button class="secondary" data-promise-topic="${topic}">${illustration(topic)}<span>${label}<small>${crew.rooms?.[topic] ? '투표 이어가기' : '투표 시작하기'}</small></span>${icon('right', 16)}</button>`).join('')}</div>
       </section>`

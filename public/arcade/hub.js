@@ -109,7 +109,7 @@ if (picker && typeof picker.showModal === 'function') {
     seen.add(game.slug)
     lastGame = game.slug
     const forTwo = mode === 'duo' && game.slug === 'fingerprint'
-    const tip = forTwo ? '‘친구와 비교하기’를 눌러 같은 12장에서 세 장씩 골라요.' : game.tip
+    const tip = forTwo ? '‘친구와 비교하기’를 누르면 친구도 같은 카드 12장 중 3장을 골라요.' : game.tip
     const price = game.slug === 'gacha' ? '무료 팩 남음' : game.price
     const details = forTwo ? '2인 · 링크로 비교' : game.people + ' · ' + game.time
     recommendation.innerHTML = `<div class="picker-match">
@@ -119,7 +119,7 @@ if (picker && typeof picker.showModal === 'function') {
       <div class="picker-example"><b>예를 들면</b><p>${h(question)}</p><p>${h(answer)}</p></div>`
     start.href = game.href
     start.setAttribute('aria-label', game.name + ' 시작하기')
-    start.innerHTML = (game.slug === 'escape' ? '후보 둘러보기' : '시작하기') + icon('arrow', 18)
+    start.innerHTML = (game.slug === 'escape' ? '주말에 할 일 찾기' : '시작하기') + icon('arrow', 18)
     for (const option of modes) option.setAttribute('aria-pressed', String(option.dataset.mode === mode))
   }
   trigger.hidden = false
@@ -163,17 +163,17 @@ if (opening) {
     if (picks) {
       resume.querySelector('[data-progress]').textContent = picks.length + ' / ' + total
       resume.querySelector('progress').value = picks.length
-      resume.querySelector('p').textContent = `${picks.length + 1}번째 질문부터 시작해요. 이제 ${total - picks.length}개 남았어요.`
+      resume.querySelector('p').textContent = `${picks.length}개 골랐어요. ${total - picks.length}개만 더 고르면 끝이에요.`
     }
     if (showResult && completed.dataset.report !== passUrl(code)) {
       completed.dataset.report = passUrl(code)
       completed.innerHTML = `<div class="return-copy">
         <span class="quiz-start">이번 주 내 취향 캐릭터 <b>${shortNumber(code.number)} / 24</b></span>
         <h2>${h(code.name)}</h2>
-        <p>친구와 같은 답을 몇 개나 골랐을까요?</p>
+        <p>친구와 몇 개나 똑같이 골랐을까요?</p>
         </div>${portrait(code.number, 220)}
         <div class="first-actions"><a class="du-btn du-btn-primary" href="${h(passUrl(code))}">내 결과 보기 ${icon('arrow', 17)}</a>
-        <button type="button" data-replay-quiz>다시 해보기</button></div>`
+        <button type="button" data-replay-quiz>다시 해 보기</button></div>`
     }
   }
   function startOver() {
@@ -220,12 +220,12 @@ if (opening) {
 }
 
 const notes = [
-  '', '정답은 없어요. 마음에 드는 쪽을 고르세요.', 'AI의 답을 맞히거나, 초성만 보고 이름을 맞혀 보세요.',
+  '', '정답은 없어요. 마음에 드는 쪽을 고르세요.', 'AI가 추천한 답을 찾아보세요. 초성만 보고 맞히는 퀴즈도 있어요.',
   '‘지뢰 피하기’는 무료로 연습할 수 있어요.',
-  'NC는 구매·환전할 수 없는 게임 포인트예요. 50 NC 미만이면 하루 한 번 300 NC를 받아요.',
-  '하루 세 팩은 무료예요. 카드가 없어도 대여 덱으로 배틀할 수 있어요.',
-  '방을 만들어 친구에게 링크를 보내세요. 카드 게임은 혼자 연습해 볼 수도 있어요.',
-  '혼자서 약 1분 안에 한 판을 마칠 수 있어요.',
+  'NC는 게임에서만 쓰는 포인트예요. 50 NC보다 적게 남으면 하루에 한 번 300 NC를 받을 수 있어요.',
+  '하루에 세 팩까지 무료로 열 수 있어요. 모은 카드가 없어도 카드를 빌려 대결할 수 있어요.',
+  '친구에게 방 링크를 보내세요. ‘친구와 같은 카드 고르기’는 혼자서도 연습할 수 있어요.',
+  '혼자서 1분 안에 할 수 있는 게임이에요.',
 ]
 // Keep former game titles searchable for returning players.
 const aliases = {
@@ -343,9 +343,9 @@ function filter() {
   undoSaved.hidden = !!count || !isOn(saved) || !undoSaved.dataset.restore || bookmarks.has(undoSaved.dataset.restore)
   $('#undo-quick').hidden = !!count || !longer || !undoSaved.hidden
   $('#empty-games').textContent = !bookmarks.size && isOn(saved)
-    ? '저장한 게임이 없어요. 게임 옆의 책갈피를 누르면 여기에 모여요.'
-    : longer ? `‘1분 이내’ 필터를 끄면 게임 ${longer}개를 볼 수 있어요.`
-    : isOn(toggle) && stamped.length === games.length ? '24개 게임의 도장을 모두 모았어요!' : '조건에 맞는 게임이 없어요.'
+    ? '아직 저장한 게임이 없어요. 게임 옆의 책갈피를 눌러 보세요.'
+    : longer ? `‘1분 이내’를 해제하면 게임 ${longer}개를 볼 수 있어요.`
+    : isOn(toggle) && stamped.length === games.length ? '도장 24개를 다 모았어요!' : '조건에 맞는 게임이 없어요.'
   $('#game-count').textContent = count
   $('#zone-note').textContent = notes[zone || (isOn(quick) ? 7 : 0)]
   $('#zone-note').hidden = zone === 6 || (!zone && !isOn(quick))
@@ -478,7 +478,7 @@ function resume(pass) {
   const today = kstDay()
   const daily = pass.market?.daily
   const remaining = 3 - (daily?.day === today ? daily.opened : 0)
-  $('[data-today-packs]').textContent = remaining ? `오늘 ${remaining}팩 무료` : '내일 다시 3팩'
+  $('[data-today-packs]').textContent = remaining ? `오늘 ${remaining}팩 무료` : '내일 3팩 무료'
   $('[data-special="sniper"]').textContent =
     pass.today?.day === today && pass.today.games.includes('sniper') ? '다시 풀기' : '45초'
   const settlement = pass.market?.settlement
