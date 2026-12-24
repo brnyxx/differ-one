@@ -418,7 +418,7 @@ export function gamePage(catalog, slug, code) {
         <div><h1>${game.name}</h1><p>${game.tip}</p><small>${meta.info}</small></div>
       </div>
       ${(game.id === 9 || (game.id >= 12 && game.id <= 19)) ? `<aside class="point-info">${tokenIcon('coin', 15)} NC는 게임 포인트예요. 50 NC보다 적게 남으면 하루 한 번 300 NC를 받을 수 있어요.</aside>` : ''}
-      ${teaser ? `<section class="panel stack"><p>${slug === 'quiz' ? '12번 고르면 나를 닮은 캐릭터가 나와요.' : '같이 볼 영화나 놀러 갈 곳을 골라 친구에게 제안해 보세요.'}</p>${link(game, slug === 'quiz' ? '첫 질문 보기' : '주말에 할 일 찾기')}</section>` :
+      ${teaser ? `<section class="panel stack"><p>${slug === 'quiz' ? '12번 고르면 나를 닮은 고양이가 나와요.' : '같이 볼 영화나 놀러 갈 곳을 골라 친구에게 제안해 보세요.'}</p>${link(game, slug === 'quiz' ? '첫 질문 보기' : '주말에 할 일 찾기')}</section>` :
         `<div id="game-play" data-game="${slug}" data-code="${code || ''}">
           <div class="boot" role="status">${mascot(1, 52)} 게임을 여는 중…</div>
           <noscript>이 게임에는 자바스크립트가 필요해요.</noscript>
@@ -588,7 +588,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
   return {
     path: '/type/' + slug + saved, private: own || params.has('crew'), arcade: true, script: 'quiz', zoneStyle: 'taste',
     preview: own ? { path: '/type/' + slug, title: fullTitle + ' · ' + type.stageLabel } : null,
-    title: fullTitle + (result ? ' · AI와 다른 정도 ' + result.deviation + '%' : ' · ' + type.stageLabel),
+    title: fullTitle + (result ? ' · AI와 다르게 고른 정도 ' + result.deviation + '%' : ' · ' + type.stageLabel),
     desc: type.headline + ' 이 고양이와 어울리는 주말 계획 네 가지를 확인해 보세요. (' + week + ' 기준)',
     body: `<div id="diagnosis-page" class="play-shell report-shell tier-${type.tier}">
       ${state('cert-data', cert)}
@@ -613,9 +613,9 @@ export function codePage(catalog, slug, params, stats, reactions) {
         </article>
         <div class="report-actions stack">
           ${result ? `${result.doctorAi ? `<a href="#ai-detail" data-jump class="best-match">
-              <span>나와 가장 잘 맞는 AI</span>
+              <span>내가 고른 답을 가장 자주 추천한 AI</span>
               <b>${aiBadge(result.doctorAi.name, 25)}</b>
-              <strong>${result.doctorAi.syncPct}% ${icon('right', 16)}</strong>
+              <strong>${Math.round(result.doctorAi.trials)}번 중 ${result.doctorAi.mentions}번 ${icon('right', 16)}</strong>
             </a>` : ''}
             <button type="button" class="primary" data-cert-share aria-describedby="link-note" disabled>${icon('share', 19)} 친구에게 내 답 보내기</button>
             <p class="tiny muted" id="link-note" data-link-note>이 링크로 내 답 12개를 공유해요. 친구도 테스트를 마치면 몇 개나 같았는지 볼 수 있어요.</p>
@@ -638,7 +638,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
       </div>
       ${result ? `<section class="report-block" id="ai-detail" tabindex="-1">
         <h2>내가 고른 답을 가장 자주 추천한 AI는?</h2>
-        <p class="muted">내가 고른 답이 AI별로 몇 번 나왔는지 세었어요. GenRank API로 모은 최근 4주간의 답변을 썼어요.</p>
+        <p class="muted">내가 고른 답 ${result.totalRounds}개가 각 AI의 답변에 몇 번 나왔는지 세었어요. GenRank API로 최근 4주간 받은 답변을 비교했어요.</p>
         <div class="result-evidence">
           ${shared ? pickHighlight(shared) : ''}
           <div class="affinity">${result.aiAffinity.map((m) => `<div>
@@ -700,9 +700,9 @@ export function explorePage(catalog, params, getReactions) {
     alert: ['추천 20회 이상', 'AI가 20번 이상 추천한 답과 가끔 추천한 답을 함께 볼 수 있어요.'],
     shelter: ['추천 1~4회', '20번 이상 추천한 답이 있는 질문에서 1~4번만 나온 답을 골랐어요.'],
     deep: ['딱 한 번', '이 질문에서 AI가 딱 한 번 추천한 답이에요.'],
-    mainstream: ['AI ' + cutoff + '곳 이상', '서로 다른 AI ' + cutoff + '곳 이상이 같은 질문에서 추천한 답이에요.'],
+    mainstream: ['AI ' + cutoff + '종 이상', '같은 질문에서 AI ' + cutoff + '종 이상이 공통으로 추천한 답이에요.'],
     obsess: ['한 AI만 3회 이상', '다른 AI는 한 번도 추천하지 않았는데, 한 AI만 3번 이상 추천했어요.'],
-    diff: ['겹친 답 빼기', '주말 나들이에서 핫플을, 한국 명작에서 천만 영화를, 협동 게임에서 PC방 인기작을 뺐어요.'],
+    diff: ['겹친 답 빼기', '두 질문에 모두 나온 답을 뺐어요. 예를 들어 한국 명작 중에서 천만 관객을 넘긴 영화로도 추천받은 작품은 빠져요.'],
   }
   const options = (rows, current, label) => `<option value="all">${label}</option>` +
     rows.map(([k, v]) => `<option value="${h(k)}" ${k === current ? 'selected' : ''}>${h(v)}</option>`).join('')

@@ -1,12 +1,12 @@
-// 100% GenRank-driven Hongdae-syndrome clinical diagnosis engine.
+// Previous 10-question test. Keep the original slugs and scoring for saved links.
 // Zero hardcoded entity names: questions, scoring, AI affinity, prescriptions,
 // and crew recommendations are all computed live from the active catalog snapshot.
 
 const TOPIC_ORDER = ['outing', 'movie', 'game', 'trip']
 const STAGE_LABELS = {
-  mainstream: '음성 · 성수병 구역',
-  mid: '초기 · 중기 홍대병',
-  terminal: '말기 · 중증 홍대병',
+  mainstream: 'AI가 자주 추천한 쪽',
+  mid: '두 쪽을 골고루',
+  terminal: 'AI가 드물게 추천한 쪽',
 }
 const STAGE_RANGES = {
   mainstream: '0~37%',
@@ -22,8 +22,8 @@ const isNaverBriefing = (model) => model === 'Naver AI Briefing'
 export const TYPES = [
   {
     slug: 'seongsu-syndrome',
-    name: '성수병 1기',
-    shortName: '성수병 1기',
+    name: '소문난 곳 단골',
+    shortName: '소문난 곳 단골',
     stage: 'mainstream',
     stageLabel: STAGE_LABELS.mainstream,
     range: STAGE_RANGES.mainstream,
@@ -31,13 +31,13 @@ export const TYPES = [
     art: 'outing',
     ally: 'peace-treasurer',
     rival: 'global-hongdae',
-    tags: ['#성수동교과서', '#만장일치', '#GPT영혼'],
-    headline: '실패 확률 0%, AI 6곳이 만장일치로 보장한 길만 걷는 안전주의자.',
+    tags: ['#익숙한이름', '#첫방문', '#친구추천'],
+    headline: '“다들 한 번씩은 가 보는 데는 이유가 있지.”',
     findings: [
-      '약속 잡을 때 일단 검증된 핫플·국민템부터 열어봐야 마음이 편해집니다.',
-      'AI 6곳이 다 같이 추천한 상위 6.8% 구역에서 가장 높은 만족도를 보입니다.',
-      '“굳이 모험할 필요 있나? 다들 가는 데는 이유가 있지”가 좌우명입니다.',
-      '단톡방 총무 맡기면 욕은 절대 안 먹지만, 가끔 뻔하다는 말을 들을 수 있습니다.',
+      '약속을 잡을 땐 한 번쯤 들어 본 곳이 먼저 떠올라요.',
+      '친구가 부모님을 모시고 갈 곳을 물으면 전에 가 본 곳부터 알려 줘요.',
+      '새로 생긴 전시가 궁금하면 다녀온 사람들의 사진부터 찾아봐요.',
+      '이번엔 좋아하는 동네에서 처음 가 보는 골목으로 한 번 꺾어 볼까요?',
     ],
     defaultQuestion: {
       outing: 'places-best-general-2',
@@ -48,8 +48,8 @@ export const TYPES = [
   },
   {
     slug: 'classic-stamp',
-    name: '명작 도장깨기 대장',
-    shortName: '명작 도장깨기',
+    name: '명작 수집가',
+    shortName: '명작 수집가',
     stage: 'mainstream',
     stageLabel: STAGE_LABELS.mainstream,
     range: STAGE_RANGES.mainstream,
@@ -57,13 +57,13 @@ export const TYPES = [
     art: 'movie',
     ally: 'non-10m-cinephile',
     rival: 'deep-diver',
-    tags: ['#검증된근본', '#시간아까움', '#평점신봉'],
-    headline: '내 소중한 2시간을 이름 모를 취향에 베팅하지 않는 근본 수집가.',
+    tags: ['#명작목록', '#한편씩', '#다시보기'],
+    headline: '“그거 아직 못 봤어. 이번 주말에 보자!”',
     findings: [
-      '영화·박물관·게임 모두 ‘역대 명작’ 딱지가 붙어 있어야 일단 안심합니다.',
-      '유행이 잠깐 스치고 간 것보다 오랜 시간 검증된 클래식에 손이 갑니다.',
-      '남들이 다 봤다던 인생작 리스트에 빈칸이 있는 걸 은근히 신경 씁니다.',
-      '실패하지 않는 눈썰미는 최강이지만, 가끔은 엉뚱한 모험도 처방이 필요합니다.',
+      '보고 싶은 영화 목록에 오래된 명작이 한두 편쯤 있어요.',
+      '새로 나올 때마다 화제가 되는 게임도 첫 편부터 해 보고 싶어요.',
+      '친구가 인생 영화로 꼽은 작품이라면 두 시간도 아깝지 않아요.',
+      '이번 주엔 서로 아직 못 본 명작을 한 편씩 골라 볼까요?',
     ],
     defaultQuestion: {
       outing: 'cultural-best-general-8',
@@ -74,8 +74,8 @@ export const TYPES = [
   },
   {
     slug: 'peace-treasurer',
-    name: '만능 총무 인간',
-    shortName: '만능 총무',
+    name: '약속 잡는 총무',
+    shortName: '모임 총무',
     stage: 'mainstream',
     stageLabel: STAGE_LABELS.mainstream,
     range: STAGE_RANGES.mainstream,
@@ -83,13 +83,13 @@ export const TYPES = [
     art: 'home',
     ally: 'seongsu-syndrome',
     rival: 'monochrome-monk',
-    tags: ['#욕안먹는선택', '#교집합장인', '#가끔지루'],
-    headline: '누구랑 붙여도 교집합을 뽑아내는 단톡방 최고의 평화 유지군.',
+    tags: ['#단톡방', '#일정정리', '#모두좋은곳'],
+    headline: '“아무 데나 좋아”라는 말에 갈 만한 곳 세 군데를 바로 찾아와요.',
     findings: [
-      '성수병 친구와 홍대병 친구 사이에서 양쪽 모두 설득하는 재주가 있습니다.',
-      '한 가지 조건보다 여러 질문에 동시에 걸치는 안정적인 카드를 본능적으로 찾습니다.',
-      '“아무거나 괜찮아”라는 말에 제일 먼저 구체적인 후보 3개를 정리해 올립니다.',
-      '단, 너무 모두에게 맞추려다 정작 내 진짜 구석 취향은 가려질 때가 있습니다.',
+      '친구들과 영화를 보려면 누가 어떤 장르를 좋아하는지부터 떠올려요.',
+      '전시를 보자는 친구와 산책하자는 친구가 있다면 공원 옆 미술관을 찾아요.',
+      '갈 곳이 정해지면 문 닫는 날과 만날 시간까지 챙겨요.',
+      '이번 모임에선 내가 제일 가 보고 싶은 곳부터 말해 볼까요?',
     ],
     defaultQuestion: {
       outing: 'places-best-general',
@@ -100,8 +100,8 @@ export const TYPES = [
   },
   {
     slug: 'anti-hotplace',
-    name: '핫플 혐오 산책가',
-    shortName: '핫플 혐오가',
+    name: '느긋한 산책가',
+    shortName: '산책가',
     stage: 'mid',
     stageLabel: STAGE_LABELS.mid,
     range: STAGE_RANGES.mid,
@@ -109,13 +109,13 @@ export const TYPES = [
     art: 'outing',
     ally: 'local-alley',
     rival: 'seongsu-syndrome',
-    tags: ['#성수동극혐', '#차집합인간', '#조용한구석'],
-    headline: '웨이팅 40분 줄 서는 순간 기력 방전. 핫플만 쏙 빼고 걷는 차집합 체질.',
+    tags: ['#한적한길', '#산책', '#골목구경'],
+    headline: '“여기서 줄 서는 동안 저 길 끝까지 걸어 볼까?”',
     findings: [
-      '“주말에 갈 곳”은 좋지만 “요즘 뜨는 핫플”은 정중하게 제외합니다.',
-      'SNS에 백 번 올라온 포토존보다 한적하게 걸을 수 있는 대안 코스에 끌립니다.',
-      '다들 같은 동네로 몰릴 때 반대로 조용한 외곽이나 전시관을 고릅니다.',
-      '초기 홍대병 양성이지만, 동행자들에게 의외로 만족도가 가장 높은 유형입니다.',
+      '오래 기다려야 하는 곳에선 다른 데로 눈이 가요.',
+      '사진 한 장 찍고 나오기 아쉬워서 좀 더 걸을 수 있는 곳을 찾아요.',
+      '친구와 나란히 걸으며 밀린 이야기를 나누는 시간이 좋아요.',
+      '이번 주말엔 집에서 가까운 산책로의 반대쪽 끝에서 출발해 보세요.',
     ],
     defaultQuestion: {
       outing: 'travel-attractions-best-general-2',
@@ -126,8 +126,8 @@ export const TYPES = [
   },
   {
     slug: 'non-10m-cinephile',
-    name: '천만 비껴간 시네필',
-    shortName: '천만 비껴간',
+    name: '숨은 영화 찾는 사람',
+    shortName: '숨은 영화 팬',
     stage: 'mid',
     stageLabel: STAGE_LABELS.mid,
     range: STAGE_RANGES.mid,
@@ -135,13 +135,13 @@ export const TYPES = [
     art: 'movie',
     ally: 'monochrome-monk',
     rival: 'seongsu-syndrome',
-    tags: ['#천만패스', '#아는사람만', '#숨은명작'],
-    headline: '포스터에 ‘천만 관객 돌파’ 적혀 있으면 오히려 반 발짝 물러서는 감식안.',
+    tags: ['#작은극장', '#영화추천', '#숨은명작'],
+    headline: '“그 감독이 전에 찍은 영화도 봤어?”',
     findings: [
-      '다들 아는 대표작보다 2~3개 AI만 슬쩍 언급하는 수록곡 같은 작품을 선호합니다.',
-      '“이건 안 봤어?” 소리를 들으면 묘하게 뿌듯해지는 초기~중기 홍대병 증세가 있습니다.',
-      '대중성과 작가주의 사이의 황금 비율을 귀신같이 골라냅니다.',
-      '친구에게 영화 추천할 때 “취향 좀 탈 수 있는데...”를 꼭 먼저 붙입니다.',
+      '좋아하는 감독이 생기면 처음 만든 작품까지 찾아봐요.',
+      '상영 시간이 하루에 한 번뿐인 영화도 궁금하면 시간을 맞춰요.',
+      '친구에게 영화를 권할 땐 결말을 들키지 않게 한 장면만 살짝 얘기해요.',
+      '이번엔 각자 제목도 처음 들어 보는 영화 한 편씩 골라 볼까요?',
     ],
     defaultQuestion: {
       outing: 'cultural-best-general-6',
@@ -152,8 +152,8 @@ export const TYPES = [
   },
   {
     slug: 'steam-corner',
-    name: '스팀 구석 인디 디거',
-    shortName: '인디 디거',
+    name: '인디 게임 탐험가',
+    shortName: '인디 게임 팬',
     stage: 'mid',
     stageLabel: STAGE_LABELS.mid,
     range: STAGE_RANGES.mid,
@@ -161,13 +161,13 @@ export const TYPES = [
     art: 'game',
     ally: 'global-hongdae',
     rival: 'peace-treasurer',
-    tags: ['#롤배그패스', '#인디보석', '#소파협동'],
-    headline: 'PC방 점유율 상위권 대신 구석에 묻힌 참신한 명작을 캐내는 디거.',
+    tags: ['#인디게임', '#찜목록', '#같이한판'],
+    headline: '“이건 둘이 해야 더 재밌겠다.”',
     findings: [
-      '남들 다 하는 대작보다 “이건 아이디어가 미쳤다” 싶은 소규모 작품에 눈이 갑니다.',
-      '친구랑 같이 놀 때도 PC방 인기작만 빼면 훨씬 재밌는 세계가 열린다고 믿습니다.',
-      '주말에 찜 목록만 40개 쌓아두고 결국 1개에 밤새 빠지는 타입입니다.',
-      '홍대병 농도 중기 진입: 본인 취향이 워낙 확고해 영업 성공률이 높습니다.',
+      '게임을 고를 땐 어떻게 해야 이기는지부터 살펴봐요.',
+      '처음 보는 조작법이나 뜻밖의 규칙에 마음이 가요.',
+      '친구가 놀러 오면 같이 해 보고 싶어서 찜해 둔 게임이 있어요.',
+      '오늘은 친구가 고른 게임과 내가 고른 게임을 한 판씩 해 보세요.',
     ],
     defaultQuestion: {
       outing: 'cultural-best-general-9',
@@ -178,8 +178,8 @@ export const TYPES = [
   },
   {
     slug: 'local-alley',
-    name: '로컬 골목 낭만가',
-    shortName: '골목 낭만가',
+    name: '골목길 안내자',
+    shortName: '골목길 안내자',
     stage: 'mid',
     stageLabel: STAGE_LABELS.mid,
     range: STAGE_RANGES.mid,
@@ -187,13 +187,13 @@ export const TYPES = [
     art: 'outing',
     ally: 'anti-hotplace',
     rival: 'global-hongdae',
-    tags: ['#탈서울감성', '#국밥디깅', '#네이버픽'],
-    headline: '번쩍이는 글로벌 트렌드보다 구수한 로컬 골목과 숨은 동네에 약한 낭만파.',
+    tags: ['#동네산책', '#골목길', '#단골집'],
+    headline: '“우리 동네에도 여기랑 비슷한 데가 있어.”',
     findings: [
-      '해외 AI가 모르는 우리 동네·지방 로컬 명소에서 진짜 취향을 찾습니다.',
-      '너무 과한 광기는 부담스럽지만, 뻔한 서울 중심 코스만 도는 건 더 싫습니다.',
-      'Naver 계열 AI와 궁합이 좋아서 발품 판 듯한 실전 코스를 잘 건져 올립니다.',
-      '가자고 하면 “거기가 어디야?” 소리 듣다가 다녀오면 제일 기억에 남는 타입입니다.',
+      '처음 가는 동네에선 시장이나 오래된 가게부터 눈에 들어와요.',
+      '목적지까지 걸어가는 길에 우연히 찾은 곳이 더 기억에 남기도 해요.',
+      '아끼는 동네를 친구에게 소개할 때는 어느 길로 걷는지도 중요해요.',
+      '이번엔 서로 사는 동네를 번갈아 구경해 볼까요?',
     ],
     defaultQuestion: {
       outing: 'travel-attractions-best-general',
@@ -204,8 +204,8 @@ export const TYPES = [
   },
   {
     slug: 'global-hongdae',
-    name: '단독집착 홍대병 말기',
-    shortName: '홍대병 말기',
+    name: '남다른 여행가',
+    shortName: '여행가',
     stage: 'terminal',
     stageLabel: STAGE_LABELS.terminal,
     range: STAGE_RANGES.terminal,
@@ -213,13 +213,13 @@ export const TYPES = [
     art: 'trip',
     ally: 'steam-corner',
     rival: 'seongsu-syndrome',
-    tags: ['#뜨면탈덕', '#클로드영혼', '#단독집착'],
-    headline: '남들이 아는 순간 정 떨어지는 진성 반골. 딱 1개 AI만 미는 픽에 꽂힙니다.',
+    tags: ['#낯선이름', '#여행지도', '#새길찾기'],
+    headline: '“여긴 처음 듣는데, 어디쯤이야?”',
     findings: [
-      '6개 AI 중 5곳이 침묵하고 Claude 혼자 집요하게 민 후보에 본능적으로 반응합니다.',
-      '“거기 이제 사람 많아졌대” 소식을 들으면 곧바로 다음 목적지를 물색합니다.',
-      '대세 여행지·국민템 목록을 보면 이상하게 맨 아랫줄부터 눈이 갑니다.',
-      '성수병 1기와 같이 여행을 짜면 첫날 오전부터 일정표가 찢어질 위험이 높습니다.',
+      '여행지 목록을 넘기다 낯선 지명이 나오면 지도부터 열어요.',
+      '다들 지나치는 작은 도시에도 하루쯤 묵어 보고 싶어요.',
+      '가 보고 싶은 곳을 저장하다 보면 처음 생각했던 경로가 바뀌곤 해요.',
+      '어느 나라로 갈지 함께 정한 다음 하루씩 번갈아 여행 계획을 짜 보세요.',
     ],
     defaultQuestion: {
       outing: 'cultural-landmarks-must-see-destinations-ko',
@@ -230,8 +230,8 @@ export const TYPES = [
   },
   {
     slug: 'nostalgia-rebel',
-    name: '로컬 추억 반골',
-    shortName: '추억 반골',
+    name: '추억을 꺼내는 친구',
+    shortName: '추억 수집가',
     stage: 'terminal',
     stageLabel: STAGE_LABELS.terminal,
     range: STAGE_RANGES.terminal,
@@ -239,13 +239,13 @@ export const TYPES = [
     art: 'game',
     ally: 'quirky-date-artisan',
     rival: 'classic-stamp',
-    tags: ['#유행무시', '#구수한낭만', '#네이버탭영혼'],
-    headline: '최신 트렌드? 그런 건 모르고, 한 시절 심장을 뛰게 한 구수한 반골 취향.',
+    tags: ['#그때그게임', '#추억여행', '#다시만나기'],
+    headline: '“우리 예전에 이거 밤새워 했잖아.”',
     findings: [
-      '요즘 다들 하는 신작보다 Naver AI Tab이 혼자 집착하는 추억의 이름에 설렙니다.',
-      '남들 눈치 안 보고 자기만의 고집으로 판을 끌고 가는 뚝심이 있습니다.',
-      '단톡방에 후보 하나 던지면 갑자기 2000년대 감성 토론이 시작됩니다.',
-      '중증 홍대병이지만 특유의 구수함 덕분에 싫어하는 사람이 거의 없는 유형입니다.',
+      '잊고 지내던 게임 이름 하나에 같이 놀던 친구 얼굴까지 떠올라요.',
+      '추억이 담긴 동네를 다시 찾아가 지금은 어떻게 달라졌는지 보고 싶어요.',
+      '오래된 영화 한 편에서 그때 입었던 옷과 유행하던 말이 눈에 띄어요.',
+      '이번 주엔 옛날에 같이 했던 게임이 아직 있는지 친구와 찾아보세요.',
     ],
     defaultQuestion: {
       outing: 'attractions-families-ko',
@@ -256,8 +256,8 @@ export const TYPES = [
   },
   {
     slug: 'quirky-date-artisan',
-    name: '엉뚱한 데이트 낭만장인',
-    shortName: '엉뚱 낭만장인',
+    name: '색다른 데이트 기획자',
+    shortName: '데이트 기획자',
     stage: 'terminal',
     stageLabel: STAGE_LABELS.terminal,
     range: STAGE_RANGES.terminal,
@@ -265,13 +265,13 @@ export const TYPES = [
     art: 'outing',
     ally: 'nostalgia-rebel',
     rival: 'seongsu-syndrome',
-    tags: ['#거길왜가', '#심야감성', '#브리핑영혼'],
-    headline: '“거길 왜 가?”라는 반응이 나올수록 눈빛이 반짝이는 예측불가 로맨티스트.',
+    tags: ['#이색체험', '#깜짝제안', '#같이도전'],
+    headline: '“둘 다 안 해 본 걸로 하나 골라 보자.”',
     findings: [
-      '예쁜 카페 데이트 대신 기상천외한 체험관이나 찝찝한 심야 스릴러를 골라옵니다.',
-      'Naver AI Briefing이 혼자 3주 연속 꽂힌 의외의 픽과 주파수가 정확히 맞습니다.',
-      '평범한 데이트 코스는 10분 만에 잊혀지지만, 당신의 코스는 10년 뒤에도 안줏거립니다.',
-      '상대가 취향을 타긴 하지만, 통하는 공범을 만나면 미친 듯이 재밌어지는 타입입니다.',
+      '처음 보는 체험 전시를 발견하면 같이 가고 싶은 사람이 떠올라요.',
+      '영화를 고를 때도 다 보고 나서 한참 이야기할 거리가 있는 작품이 좋아요.',
+      '예상과 조금 달랐던 날도 두고두고 꺼낼 이야기가 생겨서 좋아요.',
+      '각자 궁금했던 일을 하나씩 적은 뒤, 이번 주와 다음 주에 나눠 해 볼까요?',
     ],
     defaultQuestion: {
       outing: 'travel-attractions-best-general-4',
@@ -282,8 +282,8 @@ export const TYPES = [
   },
   {
     slug: 'monochrome-monk',
-    name: '고인물 흑백 수도승',
-    shortName: '흑백 수도승',
+    name: '흑백 영화 애호가',
+    shortName: '고전 영화 팬',
     stage: 'terminal',
     stageLabel: STAGE_LABELS.terminal,
     range: STAGE_RANGES.terminal,
@@ -291,13 +291,13 @@ export const TYPES = [
     art: 'movie',
     ally: 'non-10m-cinephile',
     rival: 'peace-treasurer',
-    tags: ['#고전외길', '#혼자서도잘놈', '#진입장벽'],
-    headline: '수십 년 전 흑백 명작과 특수 박물관에서 홀로 득도한 극한의 취향 수도승.',
+    tags: ['#고전영화', '#작은박물관', '#천천히보기'],
+    headline: '“이 영화, 큰 화면으로 다시 볼 수 있대.”',
     findings: [
-      '멜로 영화를 고르라고 해도 뻔한 최신작 대신 묵직한 고전을 꺼내 옵니다.',
-      '여행 가도 남들 다 가는 전망대 대신 주제가 뾰족한 소수 박물관부터 찍습니다.',
-      '당신의 추천은 진입장벽이 높지만, 따라가 본 사람은 깊은 내공에 감탄합니다.',
-      '다수결 모임에서는 혼자 남을 확률이 높으니 두 주 분할 약속 처방이 필수입니다.',
+      '오래전에 나온 영화도 극장에서 볼 기회가 생기면 반가워요.',
+      '박물관에선 한 가지 주제를 깊이 다룬 전시 앞에 오래 머물러요.',
+      '좋아하는 작품은 만든 사람의 이야기까지 찾아보는 재미가 있어요.',
+      '친구와 고전 영화 한 편을 보고 기억에 남는 장면을 나눠 보세요.',
     ],
     defaultQuestion: {
       outing: 'cultural-best-general-8',
@@ -308,8 +308,8 @@ export const TYPES = [
   },
   {
     slug: 'deep-diver',
-    name: '심해 1/24 유물 발굴단장',
-    shortName: '1/24 발굴단장',
+    name: '숨은 보물 탐험가',
+    shortName: '보물 탐험가',
     stage: 'terminal',
     stageLabel: STAGE_LABELS.terminal,
     range: STAGE_RANGES.terminal,
@@ -317,13 +317,13 @@ export const TYPES = [
     art: 'trip',
     ally: 'quirky-date-artisan',
     rival: 'classic-stamp',
-    tags: ['#1대24확률', '#인간레이더', '#심해디거'],
-    headline: 'AI 24번 답변 중 딱 1번 스친 심해 유물만 골라 줍는 최중증 홍대병.',
+    tags: ['#처음듣는곳', '#드문추천', '#보물찾기'],
+    headline: '“딱 한 번 나왔다고? 그게 더 궁금한데.”',
     findings: [
-      '당신의 레이더는 전체 추천의 55.5%가 잠든 1/24 심해 구역에만 맞춰져 있습니다.',
-      '대세(6.8%)가 보이면 반사적으로 반대쪽 버튼을 누르는 고도의 면역 반응이 있습니다.',
-      '검색창에 쳐도 후기가 3개밖에 없는 곳에서 가장 큰 도파민을 얻습니다.',
-      '단톡방에 이런 사람이 한 명 있으면 모임이 매번 예상 못 한 대모험이 됩니다.',
+      '추천 목록을 보다 낯선 이름을 발견하면 일단 검색해 봐요.',
+      '후기가 적은 곳이라도 궁금하면 직접 가 보고 싶어요.',
+      '아무도 말하지 않았던 장소를 찾아서 친구들에게 처음 알려 주는 순간이 좋아요.',
+      'AI 답변 24개 중 한 번만 나온 곳을 골라 친구와 함께 갈 수 있는지 살펴보세요.',
     ],
     defaultQuestion: {
       outing: 'places-best-general',
@@ -465,18 +465,18 @@ export function catalogReport(catalog) {
 
 export function signalBadge(s, qLabel) {
   if (s.by.length === 1 && s.by[0][1] >= 3) {
-    return `${s.by[0][0]} 혼자 ${s.by[0][1]}/${s.by[0][2]}`
+    return `${s.by[0][0]}만 추천 · ${s.by[0][2]}번 중 ${s.by[0][1]}번`
   }
   if (s.n === 1 && s.by.length === 1) {
-    return `심해 ${s.n}/${s.d} · ${s.by[0][0]}`
+    return `${s.d}번 중 딱 1번 · ${s.by[0][0]}`
   }
   if (s.by.length === 1) {
-    return `${s.by[0][0]} 단독 ${s.n}/${s.d}`
+    return `${s.by[0][0]}만 추천 · ${s.d}번 중 ${s.n}번`
   }
   if (s.by.length >= 5) {
-    return `AI ${s.by.length}곳 합의 ${s.n}/${s.d}`
+    return `AI ${s.by.length}종이 추천 · ${s.d}번 중 ${s.n}번`
   }
-  return `${qLabel} · ${s.by.length}개 AI ${s.n}/${s.d}`
+  return `${qLabel} · ${s.d}번 중 ${s.n}번 추천`
 }
 
 function pickFromQuestion(t, qSlug, preds, used, sortFn) {
@@ -1156,11 +1156,11 @@ export function crewReport(members = [], types = TYPE_MAP) {
   } else if (stageCounts.mainstream > 0 && stageCounts.terminal > 0) {
     verdict = 'AI가 자주 추천한 답을 고른 친구도, 드문 답을 고른 친구도 있어요. 이번 주와 다음 주에 번갈아 골라 볼까요?'
   } else if (avgScore >= 72) {
-    verdict = 'AI가 드물게 추천한 답을 많이 골랐어요. 딱 한 번 나온 후보부터 볼까요?'
+    verdict = 'AI가 드물게 추천한 답을 많이 골랐어요. 딱 한 번 나온 답부터 볼까요?'
   } else if (avgScore >= 40) {
     verdict = 'AI가 자주 추천한 답과 드물게 추천한 답을 두루 골랐어요. 둘 중 어떤 쪽이 끌리는지 투표해 보세요.'
   } else {
-    verdict = 'AI가 자주 추천한 답을 많이 골랐어요. 여러 AI가 함께 추천한 후보부터 볼까요?'
+    verdict = 'AI가 자주 추천한 답을 많이 골랐어요. 여러 AI가 공통으로 추천한 것부터 볼까요?'
   }
 
   return {
@@ -1192,8 +1192,7 @@ export function crewPromiseSpec(catalog, members, topicKey, types = TYPE_MAP) {
   while (chosen.length < size) {
     chosen.push(t.questions.find((x) => !chosen.includes(x.slug))?.slug || t.questions[0].slug)
   }
-  const rep = crewReport(members, types)
-  const title = `이탈률 ${rep.avgScore}% 단톡방 ${t.name}`
+  const title = `우리 ${size}명의 ${t.name} 약속`
   return {
     topic: topicKey,
     size,

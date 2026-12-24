@@ -31,7 +31,7 @@ function shortlist({ check, pass, input, data, week }) {
   const list = (pass.shortlist || []).filter((item) => item.id !== id || item.q !== q)
   if (saved) {
     const item = data.byId.get(id)
-    check(item && item.signals.some((s) => s.q === q), '이번 주 AI 추천 목록에 없는 항목이에요.', 404)
+    check(item && item.signals.some((s) => s.q === q), '이 질문에 대한 이번 주 AI 답변에서 찾지 못했어요.', 404)
     check(list.length < 24, '24개까지 저장할 수 있어요. 목록에서 하나를 뺀 뒤 다시 저장해 주세요.', 409)
     list.unshift({ id, raw: item.raw, topic: item.topic, name: item.name, q, label: data.bySlug.get(q).label, week })
   }

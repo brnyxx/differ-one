@@ -464,7 +464,7 @@ async function initReport(root) {
   }
   const classic = !cert.number
   const number = classic ? '' : 'CODE ' + shortNumber(cert.number) + ' · '
-  const score = classic ? '이전 테스트 · ' : 'AI와 다른 정도 '
+  const score = classic ? '이전 테스트 · ' : 'AI와 다르게 고른 정도 '
   const own = Number.isSafeInteger(cert.mask)
   const received = location.hash === '#compare'
   const other = !classic && own && !invite ? readOther(cert.week) : null
@@ -495,7 +495,7 @@ async function initReport(root) {
   const save = $('[data-cert-save]', root)
   if (save) save.onclick = () => run(save, () => png({
     title: number + cert.name, subtitle: score + cert.score + '%',
-    lines: [cert.headline, cert.highlight, cert.topAi && '가장 많이 겹친 AI · ' + cert.topAi,
+    lines: [cert.headline, cert.highlight, cert.topAi && '내가 고른 답을 가장 자주 추천한 AI · ' + cert.topAi,
       '내 주말 계획', ...(cert.picks || cert.prescriptions.map((p) => p.name))].filter(Boolean),
     cert, code: cert.number, url: url.pathname, week: cert.week, filename: 'the-one-' + cert.slug,
   }))

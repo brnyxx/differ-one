@@ -33,7 +33,7 @@ import {
   sizeForm,
 } from './public/ui.js'
 
-const homeDesc = 'GenRank API로 모은 AI 6곳의 4주 추천 기록을 게임으로 즐겨 보세요. 취향 테스트부터 친구와 주말 약속 정하기까지 24가지가 있어요.'
+const homeDesc = 'GenRank API로 모은 AI 답변으로 미니게임 24개를 즐겨 보세요. 나를 닮은 고양이를 찾고 친구와 이번 주말에 할 일을 골라 보세요.'
 export const assetVersion = '33'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
@@ -192,7 +192,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
   const total = TYPES.reduce((n, t) => n + (stats.byType?.[t.slug] || 0), 0)
   const shareText = total
     ? `이전 테스트 결과 ${total}건 중 ${typeCount}건이 이 유형이에요.`
-    : `이 유형의 점수 범위는 ${type.range}예요.`
+    : `이 유형의 점수는 ${type.range} 사이예요.`
   const reactionsMap = getReactions(prescriptions.map((p) => ({ topic: p.topic, slug: p.slug })))
   const certData = {
     slug: type.slug,
@@ -215,7 +215,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
     path: isPersonal ? `/type/${type.slug}?r=${personal.mask}&w=${week}` : `/type/${type.slug}`,
     private: isPersonal,
     art: type.art,
-    title: `${type.name} — 홍대병 ${type.range} 진단서`,
+    title: `${type.name} · 이전 취향 테스트 10문항`,
     desc: `${type.headline} 이전 테스트 10문항의 결과예요. ${week} 기준으로 이 유형에 어울리는 주말 계획 네 가지를 골랐어요.`,
     body: `<div class="diag-shell" id="diagnosis-page">
       ${stateFor('cert-data', certData)}
@@ -228,7 +228,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
       <article class="cert-card">
         <div class="cert-top">
           <div>
-            <span class="cert-kicker">AI 6곳의 추천으로 본 내 취향</span>
+            <span class="cert-kicker">AI 추천과 비교한 내 취향</span>
             <span class="cert-week">${h(week)} 기준 · <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 10)}</a></span>
           </div>
           <span class="cert-stamp-pill ${type.stage}">${h(type.stageLabel)}</span>
@@ -249,7 +249,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
         </div>
         <div class="cert-gauge">
           <div class="cert-gauge-head">
-            <span>${isPersonal ? 'AI와 다르게 고른 정도' : '유형 대표 점수'}</span>
+            <span>${isPersonal ? 'AI와 다르게 고른 정도' : '이 유형의 예시 점수'}</span>
             <strong class="${type.stage}">${score}%</strong>
           </div>
           <meter class="diag-meter ${type.stage === 'mainstream' ? 'blue' : type.stage === 'mid' ? 'gold' : ''}" min="0" max="100" value="${score}" aria-label="이전 테스트 점수 ${score}%"></meter>
@@ -259,7 +259,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
 
       <section class="diag-block">
         <h2>이 유형의 특징</h2>
-        <p class="block-sub">어떤 답을 골랐는지에 따라 재미로 나눈 유형이에요.</p>
+        <p class="block-sub">내가 고른 답을 바탕으로 상상해 본 주말이에요. 나와 닮은 점이 있는지 찾아보세요.</p>
         <ul class="findings-list">
           ${type.findings.map((f) => `<li>${h(f)}</li>`).join('')}
         </ul>
@@ -268,7 +268,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
       ${
         personal
           ? `<section class="diag-block">
-              <h2>내 선택과 가장 많이 겹친 AI</h2>
+              <h2>내가 고른 답을 가장 자주 추천한 AI는?</h2>
               <p class="block-sub">각 AI가 4주 동안 내가 고른 답을 몇 번 추천했는지 세었어요. 가장 많이 추천한 AI의 막대가 가장 길어요.</p>
               <div class="ai-board">
                 ${personal.aiAffinity
@@ -282,7 +282,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
               </div>
             </section>
             <section class="diag-block">
-              <h2>검사 기록지 (${personal.totalRounds}개 선택 비교)</h2>
+              <h2>내가 고른 답 ${personal.totalRounds}개 다시 보기</h2>
               <p class="block-sub">각 문제에서 고른 답과 다른 보기를 AI가 몇 번 추천했는지 비교해 보세요.</p>
               <div class="scorecard-list">
                 ${personal.report
@@ -338,20 +338,20 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
       <div class="cert-actions">
         <button type="button" class="btn solid" data-cert-save>${icon('download', 18)} 결과 카드 저장</button>
         <button type="button" class="btn line" data-cert-share>${icon('share', 18)} 결과 링크 공유</button>
-        <button type="button" class="diag-cta orange" data-crew-toggle aria-controls="crew-create-form" aria-expanded="false" ${isPersonal ? '' : 'hidden'}>${icon('users', 20)} 친구와 주말 후보 고르기</button>
+        <button type="button" class="diag-cta orange" data-crew-toggle aria-controls="crew-create-form" aria-expanded="false" ${isPersonal ? '' : 'hidden'}>${icon('users', 20)} 친구와 주말 계획 세우기</button>
         <form id="crew-create-form" class="crew-inline-form" hidden>
           <label>비교방에서 쓸 이름
             <input name="nickname" maxlength="12" placeholder="예: 철수" required>
           </label>
           <label>비교방 이름 (선택)
-            <input name="title" maxlength="30" placeholder="예: 토요일 주말팟">
+            <input name="title" maxlength="30" placeholder="예: 토요일 영화 모임">
           </label>
           <p>링크를 받은 사람이 이름과 결과를 볼 수 있어요. 답을 하나씩 비교하려면 모두 이번 주 12문항을 풀어야 해요.</p>
           <button type="submit" class="btn solid">비교방 만들기</button>
         </form>
         <div class="bridge-links">
           <a class="btn soft" href="/quiz">새 취향 테스트</a>
-          <a class="btn soft" href="/types">새 캐릭터 도감</a>
+          <a class="btn soft" href="/types">취향 고양이 24마리 보기</a>
         </div>
       </div>
     </div>`,
@@ -534,7 +534,7 @@ function about(catalog) {
         </section>
         <section id="method">
           <h2>AI 추천 1/24는 무슨 뜻인가요?</h2>
-          <p>GenRank.com은 매주 AI 6개에 같은 질문을 해요. THE ONE은 GenRank API로 최근 4주간의 답변을 모아요. 그래서 질문 하나에 답변이 24개씩 있어요.</p>
+          <p>GenRank.com은 매주 AI 서비스 6개에 같은 질문을 해요. THE ONE은 GenRank API로 최근 4주간의 답변을 모아요. 그래서 질문 하나에 답변이 24개씩 있어요.</p>
           ${aiList(catalogReport(catalog).models.map((m) => m.name))}
           <p>영화 한 편이 답변 24개 중 한 번만 나왔다면 <strong>1/24</strong>예요. 한 답변에 여러 영화가 나올 수 있고, 같은 영화도 질문에 따라 횟수가 달라져요. 영화의 관객 수나 평점과는 관계가 없어요.</p><p>화면에 적힌 기준일은 답변을 모은 4주 중 마지막 주가 시작된 날이에요.</p>
           <a class="text-link" href="/#evidence">실제 질문과 답변 비교하기 ${icon('right', 16)}</a>
@@ -976,7 +976,7 @@ function storyProof(t, night, study) {
       ${
         unanimous
           ? `<details class="model-proof">
-        <summary>‘${h(reasonName(t, unanimous.q))}’에 답한 AI ${unanimous.by.length}곳 모두 언급 ${icon('down', 15)}</summary>
+        <summary>‘${h(reasonName(t, unanimous.q))}’에 답한 AI ${unanimous.by.length}종이 모두 추천 ${icon('down', 15)}</summary>
         <p>${originalQuestion(t, unanimous.q, h(t.questions.find((q) => q.slug === unanimous.q).text))}</p>
         <ul>${unanimous.by.map(([name, n, d]) => `<li>${aiBadge(name, 18, name)}<b>${n}/${d}회</b></li>`).join('')}</ul>
         ${sourceLine(t, 'q', unanimous.q)}</details>`

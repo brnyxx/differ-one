@@ -432,7 +432,7 @@
   .best-match { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0 1px 3px }
   .best-match > span { flex-basis: 100%; font-size: 14px }
   .best-match > b, .best-match > strong { font-size: 19px }
-  .best-match > strong { margin-left: auto }
+  .best-match > strong { margin-left: auto; font-size: 17px; white-space: nowrap }
   .best-match .ai-mark { width: 21px; height: 21px }
   .report-actions { gap: 10px }
   .report-actions > .primary { min-height: 50px; font-size: 16px }

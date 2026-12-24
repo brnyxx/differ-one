@@ -33,6 +33,7 @@ for (const url of routes) {
   const game = page.gameCover
   const character = parts[1] === 'type' && TYPES.find((t) => t.slug === parts[2])
   const heading = character ? character.name :
+    parts[1] === 'type' ? page.title.split(' · ')[0] :
     page.path === '/weekend' ? '취향은 셋,\n영화는 두 편' :
     page.path === '/' ? '연차 5일, 어디로 떠날까요?' :
     game ? game.title : name || page.title.replace(' · ' + snapshot.week + ' 기준', '')
@@ -41,7 +42,7 @@ for (const url of routes) {
     page.path === '/' ? '내 선택과 AI의 추천을 비교해 보세요' :
     game ? game.subtitle : ({
       e: '이 이름이 나온 질문에서 취향을 골라요.',
-      q: 'AI 6곳은 어떤 답을 골랐을까요?',
+      q: '어떤 답을 AI가 가장 많이 추천했을까요?',
       type: '이전 취향 테스트 10문항 결과예요',
       types: '고양이 24마리 중에 나를 닮은 고양이는?',
       discover: '최근 4주간의 답변을 직접 비교해 보세요.',

@@ -155,7 +155,8 @@ test('HTTP diagnosis, reactions, and crew-to-room promise lifecycle work end-to-
   // Personal result page is noindex and includes 10-round scorecard
   const personalHtml = await (await get(`/type/${scored.type.slug}?r=1023&w=${quiz.week}`)).text()
   assert.ok(personalHtml.includes('noindex'))
-  assert.ok(personalHtml.includes('검사 기록지'))
+  assert.ok(personalHtml.includes('내가 고른 답 10개 다시 보기'))
+  assert.doesNotMatch(personalHtml, /진단서|홍대병|실패 확률/)
   assert.match(personalHtml, /이전 취향 테스트 · 10문항/)
   assert.match(personalHtml, /이번 주의 12문항/)
   assert.match(personalHtml, /이전 테스트 결과 1건 중 1건/)
