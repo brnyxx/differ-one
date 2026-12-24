@@ -216,7 +216,7 @@ for (const url of urls) {
     ).catch((error) => {
       if (!rollover || !hash || error.code !== 'ENOENT') throw error
       onDemand++
-      return newCover(dir, art, page.title || '이견일치')
+      return newCover(dir, art, page.title || 'THE ONE')
     })
     const digest = createHash('sha256').update(bytes).digest('hex')
     assert.ok(!raster.has(digest), 'Duplicate PNG for ' + url.href)

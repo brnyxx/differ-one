@@ -46,11 +46,15 @@ export function mascot(code = 1, size = 36) {
 }
 
 // Stable 6 × 4 atlas. Leave enough margin for each pixel highlight.
-export function sprite(slug, size = 56) {
+export function spriteFrame(slug) {
   const index = (byGame.get(slug)?.id || 1) - 1
   const x = [143, 396, 640, 895, 1148, 1398][index % 6]
   const y = [144, 394, 642, 881][Math.floor(index / 6)]
-  return `<svg aria-hidden="true" class="cartridge-art" width="${size}" height="${size}" viewBox="${x - 115} ${y - 115} 230 230">
+  return { x: x - 115, y: y - 115 }
+}
+export function sprite(slug, size = 56) {
+  const { x, y } = spriteFrame(slug)
+  return `<svg aria-hidden="true" class="cartridge-art" width="${size}" height="${size}" viewBox="${x} ${y} 230 230">
     <image href="/arcade/cartridges.webp" width="1536" height="1024"/></svg>`
 }
 

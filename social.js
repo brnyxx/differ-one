@@ -73,7 +73,8 @@ export async function newCover(dir, art, title) {
     g.row = y
     x += g.advance
   }
-  const ink = [32, 33, 39]
+  // Archived installations can retain their earlier light templates.
+  const ink = pixels[0] < 130 ? [250, 249, 255] : [32, 33, 39]
   for (const g of glyphs) {
     if (g.row >= 4) break
     const top = 265 - Math.min(y, 3) * 35 + g.row * 70

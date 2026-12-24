@@ -4,7 +4,9 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createCatalog } from '../match.js'
 import { dataDir, readIndex } from '../sync.js'
-import { logo, illustration } from '../public/art.js'
+import { illustration } from '../public/art.js'
+import { byGame, games } from '../public/arcade/games.js'
+import { mascot, wordmark, spriteFrame } from '../public/arcade/art.js'
 import { pageFor, pageMeta, sitemap } from '../pages.js'
 
 const snapshot = await readIndex()
@@ -28,21 +30,23 @@ for (const url of routes) {
     parts[1] === 'e'
       ? [...topic.people.values()].find((item) => item.slug === decodeURIComponent(parts[3]))?.name
       : null
-  const dated =
-    (page.home || parts[1] === 'discover') && page.title?.endsWith(' · ' + snapshot.week + ' 측정 주')
-  const title = name || (dated ? page.title.split(' · ')[0] : page.title) || '의견은 달라도, 결정은 같이'
-  const subtitle = dated
-    ? snapshot.week + ' 측정 주 · 최근 4주간의 AI 답변'
-    : page.home
-      ? '한 번에 안 겹치면, 두 번에 나눠요.'
-      : parts[1] === 'e'
-        ? '이 이름이 나온 질문에서 취향을 골라요.'
-        : parts[1] === 'q'
-          ? '이 질문의 답을 친구의 조건과 합쳐 보세요.'
-          : parts[1] === 'discover'
-            ? '최근 4주간의 답변을 직접 비교해 보세요.'
-            : '각자의 이유를 모아 함께 정해요.'
-  cards.push({ title, subtitle, hash, art, topic: topic?.name || '함께 결정하기' })
+  const game = parts[1] === 'arcade' ? byGame.get(parts[2]) :
+    parts[1] === 'quiz' ? games[0] : parts[1] === 'explore' ? games.at(-1) : null
+  const heading = page.path === '/' ? '내 취향은 AI와 얼마나 다를까?' :
+    game ? game.name : name || page.title.replace(' · ' + snapshot.week + ' 측정 주', '')
+  const subtitle = page.path === '/' ? 'AI 추천 24번으로 만든 24가지 게임' :
+    game ? game.tip : ({
+      e: '이 이름이 나온 질문에서 취향을 골라요.',
+      q: 'AI 6곳은 어떤 답을 골랐을까요?',
+      type: '12번 고르고 내 취향 코드 받기',
+      types: '나를 닮은 코드는 몇 번일까요?',
+      discover: '최근 4주간의 답변을 직접 비교해 보세요.',
+    }[parts[1]] || '친구와 함께 다음 약속을 정해요.')
+  const code = parts[1] === 'type' && /^code-\d{2}$/.test(parts[2]) ? Number(parts[2].slice(-2)) : null
+  const tag = game ? `${game.people} · ${game.time}` : code ? '내 취향 코드' : topic?.name || 'AI 통계 오락실'
+  cards.push({ title: heading, subtitle, hash, art, topic: tag,
+    code, frame: game && spriteFrame(game.slug), path: url.pathname })
+
 }
 
 const require = createRequire(import.meta.url)
@@ -66,7 +70,13 @@ try {
         .replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `)
         .replace(/ width="48" height="38"/, '')
     ).toString('base64')
-  const pictures = { logo: svg(logo, 90, 74), home: await embedded('friends.webp', 'image/webp') }
+  const asSvg = (str) => 'data:image/svg+xml;base64,' + Buffer.from(str).toString('base64')
+  const pictures = {
+    logo: asSvg(wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#8dffd0')),
+    home: await embedded('arcade/moon.webp', 'image/webp'),
+    sprites: await embedded('arcade/cartridges.webp', 'image/webp'),
+  }
+  for (let n = 1; n <= 24; n++) pictures['pet' + n] = asSvg(mascot(n, 398))
   for (const key of Object.keys(catalog)) pictures[key] = svg(illustration(key), 480, 430)
   await tab.setContent('<canvas width="1200" height="630"></canvas>')
   await tab.evaluate(
@@ -82,7 +92,7 @@ try {
       }
       const canvas = document.querySelector('canvas')
       const ctx = canvas.getContext('2d')
-      const ink = '#202127'
+      const ink = '#faf9ff'
       const setFont = (size, weight = 820) => {
         ctx.font = weight + ' ' + size + 'px Differ, sans-serif'
         ctx.letterSpacing = -size * 0.03 + 'px'
@@ -102,17 +112,34 @@ try {
         }
         return out.map((v) => v.trim()).filter(Boolean)
       }
-      window.drawCard = ({ title, art, subtitle, topic }) => {
-        ctx.fillStyle =
-          { movie: '#ffeedf', trip: '#fff2c6', game: '#e9f0ff', outing: '#edf5df' }[art] || '#fffbf3'
+      window.drawCard = ({ title, art, subtitle, topic, code, frame }) => {
+        ctx.fillStyle = { movie: '#322039', trip: '#332445', game: '#1a2740', outing: '#16333b' }[art] || '#181431'
         ctx.fillRect(0, 0, 1200, 630)
-        ctx.drawImage(images.logo, 65, 56, 72, 59)
-        setFont(45, 920)
-        ctx.fillStyle = ink
-        ctx.fillText('이견일치', 148, 101)
-        ctx.fillStyle = '#645a52'
-        setFont(29, 640)
-        ctx.fillText(topic, 335, 98)
+        ctx.imageSmoothingEnabled = false
+        if (frame) {
+          ctx.save()
+          ctx.globalCompositeOperation = 'screen'
+          ctx.filter = 'contrast(1.43)'
+          ctx.drawImage(images.sprites, frame.x, frame.y, 230, 230, 763, 111, 370, 370)
+          ctx.restore()
+        } else if (code) {
+          ctx.drawImage(images['pet' + code], 754, 142, 378, 321)
+        } else if (art === 'home') {
+          ctx.drawImage(images.home, 248, 0, 1120, 630)
+          const mask = ctx.createLinearGradient(250, 0, 862, 0)
+          mask.addColorStop(0, '#181431')
+          mask.addColorStop(.58, '#181431ee')
+          mask.addColorStop(1, '#18143100')
+          ctx.fillStyle = mask
+          ctx.fillRect(245, 0, 620, 630)
+        } else {
+          ctx.imageSmoothingEnabled = true
+          ctx.drawImage(images[art], 760, 145, 375, 336)
+        }
+        ctx.drawImage(images.logo, 70, 66, 265, 43)
+        ctx.fillStyle = '#ddd7f6'
+        setFont(30, 640)
+        ctx.fillText(topic, 370, 99, 320)
         ctx.fillStyle = ink
         let size = 82,
           rows = lines(title, size)
@@ -126,18 +153,31 @@ try {
         }
         const top = 310 - (rows.length - 1) * size * 0.57 + size * 0.26
         rows.forEach((row, i) => ctx.fillText(row, 68, top + i * size * 1.14))
-        if (art === 'home') ctx.drawImage(images[art], 742, 167, 433, 289)
-        else ctx.drawImage(images[art], 760, 145, 375, 336)
-        ctx.fillStyle = '#4d473f'
-        setFont(32, 620)
-        ctx.fillText(subtitle, 70, 486)
-        setFont(24, 530)
+        ctx.fillStyle = '#8dffd0'
+        setFont(33, 675)
+        ctx.fillText(subtitle, 70, 490, 690)
+        ctx.fillStyle = '#d4ceec'
+        setFont(25, 550)
         ctx.fillText('differ.brian-dev.cloud     ·     출처: GenRank.com', 70, 574)
         return canvas.toDataURL().split(',')[1]
       }
     },
     { pictures, font: await embedded('pretendard.woff2', 'font/woff2') }
   )
+  if (process.argv.includes('--fallbacks')) {
+    for (const key of ['home', 'room', ...Object.keys(catalog)]) {
+      const spec = key === 'home' ? cards.find((card) => card.path === '/') :
+        key === 'room' ? {
+          title: '같이 주말 약속을 정해요', subtitle: '링크를 열고 한 가지씩 골라 주세요.',
+          art: 'home', topic: '우리 모임 초대장', frame: spriteFrame('escape'),
+        } : {
+          title: catalog[key].name, subtitle: '우리의 취향과 AI의 추천을 비교해 봐요.',
+          art: key, topic: '주말 약속',
+        }
+      const bytes = await tab.evaluate((card) => window.drawCard(card), spec)
+      await writeFile(new URL('../public/share/' + key + '.png', import.meta.url), Buffer.from(bytes, 'base64'))
+    }
+  }
   if (process.argv.includes('--lettering')) {
     const folder = join(destination, 'lettering')
     await mkdir(folder, { recursive: true })
@@ -162,8 +202,8 @@ try {
         {
           title: '',
           art,
-          subtitle: '한 번에 안 겹치면, 두 번에 나눠요.',
-          topic: catalog[art]?.name || '함께 결정하기',
+          subtitle: art === 'home' ? 'AI 추천 24번으로 만든 24가지 게임' : '한 번에 안 겹치면, 두 주로 나눠요.',
+          topic: catalog[art]?.name || 'AI 통계 오락실',
         }
       )
       await writeFile(join(folder, art + '.rgba.z'), Buffer.from(bytes, 'base64'))
