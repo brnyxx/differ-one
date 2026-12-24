@@ -64,7 +64,7 @@ export function arcadeFooter(week) {
   return `<footer class="one-footer"><div class="arcade-wrap">
     <div class="foot-index"><a href="/#games">모든 게임</a><a href="/types">코드 도감</a>
     <a href="/explore">대피 내비</a><a href="/weekend">주말 약속</a><a href="/mine">내 모임</a>
-    <a href="/discover">이번 주 발견</a><a href="/topics">질문과 후보</a><a href="/about">이용 방법</a></div>
+    <a href="/discover">이번 주 발견</a><a href="/topics">질문과 후보</a><a href="/demo">시연 영상</a><a href="/about">이용 방법</a></div>
     <div class="foot-data"><a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 12)}</a> <span data-measured-week>${week ? h(week) + ' 측정 주' : ''}</span> · NC는 구매·환전할 수 없는 게임 포인트예요.</div>
   </div></footer>`
 }
@@ -144,7 +144,8 @@ export function lobby(catalog) {
             ${question ? `<div class="first-move"><p><b>01</b> / 12　${h(question.prompt)}</p>
               <div class="grid2">${question.options.map((o, i) =>
                 `<a class="opening-pick" href="/quiz?first=${i}&amp;week=${report.week}"><b>${i ? 'B' : 'A'}</b>${h(o.name)}</a>`).join('')}</div></div>` : link(games[0], '내 취향 코드 받기')}
-            <div class="hero-meta">${tag('/quiz', 'CODE 24 판독기')}<span>약 35초 · 무료</span></div>
+            <div class="hero-meta">${tag('/quiz', 'CODE 24 판독기')}<span>35초 · 무료</span>
+              <a class="watch-demo" href="/demo" aria-label="취향 판독부터 주말 약속까지 1분 영상 보기">${icon('play', 16)} 1분 영상 보기</a></div>
           </div>
         </div>
         <div class="quick-games">

@@ -1,4 +1,4 @@
-import { feature, short, weekend } from './demo.js'
+import { feature, filmWeek, short, weekend } from './demo.js'
 import { createHash } from 'node:crypto'
 import { topics } from './topics.js'
 import { rank, validatePick, topicView, measuredPair } from './match.js'
@@ -32,7 +32,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = '6개 AI의 4주 추천 기록으로 즐기는 THE ONE 오락실. 취향 판독부터 친구와 주말 약속까지, 24가지 게임을 만나 보세요.'
-export const assetVersion = '24'
+export const assetVersion = '25'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -78,8 +78,8 @@ ${video ? `<meta property="og:type" content="video.other"><meta property="og:vid
 <link rel="preload" href="/differ-ui.woff2?v=24" as="font" type="font/woff2" crossorigin>
 ${page.arcade ? '' : `
 <link rel="stylesheet" href="/style.css?v=${assetVersion}">
-<link rel="stylesheet" href="/weekend.css?v=${assetVersion}">
-<link rel="stylesheet" href="/quiz.css?v=${assetVersion}">
+${video ? '' : `<link rel="stylesheet" href="/weekend.css?v=${assetVersion}">
+<link rel="stylesheet" href="/quiz.css?v=${assetVersion}">`}
 <script type="module" src="/client.js?v=${assetVersion}"></script>`}
 <link rel="stylesheet" href="/arcade.css?v=${assetVersion}">
 ${page.zoneStyle ? `<link rel="stylesheet" href="/arcade/${page.zoneStyle}.css?v=${assetVersion}">` : ''}
@@ -87,11 +87,11 @@ ${page.zoneStyle ? `<link rel="stylesheet" href="/arcade/${page.zoneStyle}.css?v
 ${page.script === 'quiz' || (!page.arcade && page.path.startsWith('/type/')) ?
   `<script type="module" src="/quiz.js?v=${assetVersion}"></script>` : page.script ?
   `<script type="module" src="/arcade/${page.script}.js"></script>` : ''}
-</head><body class="${page.arcade ? 'arcade' : 'legacy'}" data-week="${h(page.week || '')}" data-live-week="${h(page.liveWeek || page.week || '')}">
+</head><body class="${page.arcade || video ? 'arcade' : 'legacy'}" data-week="${h(page.week || '')}" data-live-week="${h(page.liveWeek || page.week || '')}">
 <a class="skip" href="#main">본문으로</a>
 ${arcadeHeader(page)}
 ${page.delayed ? `<aside class="delayed" role="status">최신 자료를 확인하지 못해 ${h(page.week)} 측정 주의 저장된 자료를 사용해요. 진행 중인 모임은 시작할 때의 자료를 유지해요.</aside>` : ''}
-<main id="main" class="${page.home ? 'home' : 'inside'}">${page.body}</main>
+<main id="main" class="${page.home ? 'home' : video ? 'screening' : 'inside'}">${page.body}</main>
 ${arcadeFooter(page.week)}
 <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 <div id="connection-status" role="status" hidden></div>
@@ -381,67 +381,82 @@ function nightStory(t) {
     </div>
   </section>`
 }
+const films = [
+  {
+    video: feature, path: '/demo', label: '취향과 약속',
+    actions: [['/quiz', '내 취향 판독하기'], ['/arcade/telepathy', '친구와 텔레파시']],
+  },
+  {
+    video: short, path: '/demo/short', label: '카드 배틀',
+    actions: [['/arcade/gacha', '카드 팩 열기'], ['/arcade/battle', '덱으로 배틀하기']],
+  },
+  {
+    video: weekend, path: '/demo/night', label: '두 토요일',
+    actions: [['/weekend#movie-night', '두 주 상영표 짜기'], ['/new/movie?size=3', '셋이 모임 만들기']],
+  },
+]
+
 function demonstration(video) {
-  const family = video === weekend
-  const portrait = video === short
-  const { file, duration, width, height, transcript } = video
-  const title = family
-    ? '우리, 다음 주에도 같이 보자'
-    : portrait
-      ? '게임을 바꾸면 되지!'
-      : '셋이서 2인용 게임을?'
-  const version = portrait ? '세로 광고' : '시연 영상'
-  const other = family
-    ? ['/demo', `게임 시연 ${feature.duration}초 보기`]
-    : portrait
-      ? ['/demo', `본편 ${feature.duration}초 보기`]
-      : ['/demo/short', `세로 ${short.duration}초 보기`]
-  const poster = `/share/${file}.png?v=${assetVersion}`
+  const selected = films.find((film) => film.video === video)
+  const { path, actions } = selected
+  const { file, duration, width, height, transcript, title, desc, audio, chapters } = video
+  const tabs = films.map((film) => `<a href="${film.path}"${film === selected ? ' aria-current="page"' : ''}>
+    ${film.label}<span>${film.video === short ? '세로 · ' : ''}${film.video.duration}초</span></a>`).join('')
+  const scenes = chapters.map(({ start, title }, i) => {
+    const time = Math.floor(start / 60) + ':' + String(Math.floor(start % 60)).padStart(2, '0')
+    return `<button type="button" data-action="play-chapter" data-start="${start}" aria-controls="demo-video"${i ? '' : ' aria-current="step"'}>
+      <span>${time}</span>${h(title)}<span class="sr-only">부터 재생</span></button>`
+  }).join('')
+  const downloads = [selected, ...films.filter((film) => film !== selected)].map(({ video, label }) =>
+    `<li><b>${label} <span>${video.duration}초</span></b>
+      <div>${[['mp4', 'MP4'], ['webm', 'WebM'], ['ko.vtt', '자막 VTT']].map(([type, name]) =>
+        `<a href="/${video.file}.${type}?v=${assetVersion}" download="THE-ONE-${label}.${type}" aria-label="${label} ${name} 내려받기">${name}</a>`
+      ).join('')}</div></li>`
+  ).join('')
   return {
-    path: family ? '/demo/night' : portrait ? '/demo/short' : '/demo',
-    title: title + ' · ' + version,
+    path,
+    title: title + ' · 시연 영상',
     video,
     art: file,
-    desc: family
-      ? `셋이서 함께 볼 영화가 한 편도 없을 때. 서로 다른 세 가지 취향을 두 토요일에 나눠 보고 62쌍 중 하나를 고르는 ${duration}초 시연입니다.`
-      : `“그럼… 나 빠질게.” 첫 제안은 2인용 게임, 모인 친구는 셋. 모두 함께할 게임을 찾는 이견일치의 ${duration}초 ${version}입니다.`,
-    body: `<div class="demo-wrap${portrait ? ' portrait' : ''}">
-      <div class="demo-title"><h1>${title}</h1>
-        <p>${duration}초 · 한국어 음성 및 자막</p>
-        <a class="watch-link" href="${other[0]}">${icon('play', 16)} ${other[1]}</a>
+    desc,
+    body: `<div class="arcade-wrap demo-wrap${height > width ? ' demo-vertical' : ''}">
+      <nav class="demo-films" aria-label="시연 영상 선택">${tabs}</nav>
+      <div class="demo-stage">
+        <header class="demo-title"><h1>${h(title)}</h1><p>${duration}초 · ${h(audio)}</p></header>
+        <div class="demo-media">
+          <div class="demo-player">
+            <video controls playsinline preload="metadata" poster="/share/${file}.png?v=${assetVersion}" width="${width}" height="${height}" id="demo-video" aria-label="${h(title)} 시연 영상" aria-describedby="demo-description">
+              <source src="/${file}.mp4?v=${assetVersion}" type="video/mp4">
+              <source src="/${file}.webm?v=${assetVersion}" type="video/webm">
+              <track kind="captions" label="한국어" srclang="ko" src="/${file}.ko.vtt?v=${assetVersion}">
+              <a href="/${file}.mp4?v=${assetVersion}">MP4 영상 열기</a>
+            </video>
+            <button type="button" class="play-cover" data-action="play-film" aria-label="${duration}초 시연 영상 재생" hidden><span>재생</span></button>
+          </div>
+          <p class="demo-error" role="status" hidden>영상을 재생할 수 없어요. 아래에서 영상 파일을 내려받거나 대본을 펼쳐 보세요.</p>
+          <div class="demo-meta">
+            <a href="${source()}" ${ext}>출처: GenRank.com · ${filmWeek} 측정 주 ${icon('open', 13)}</a>
+            <a href="#downloads">내려받기 ${icon('download', 15)}</a>
+          </div>
+        </div>
+        <div class="demo-copy">
+          <p id="demo-description">${h(desc)}</p>
+          <div class="demo-actions">${actions.map(([url, label], i) =>
+            `<a class="${i ? 'secondary' : 'primary'}" href="${url}">${label}${i ? '' : ' ' + icon('arrow', 17)}</a>`
+          ).join('')}</div>
+        </div>
+        ${scenes ? `<nav class="demo-chapters" aria-label="장면 바로가기"><h2>장면 바로가기</h2>${scenes}</nav>` : ''}
       </div>
-      <div class="demo-player">
-        <video controls playsinline preload="metadata" poster="${poster}" width="${width}" height="${height}" aria-label="${family ? '가족 셋이 두 주에 볼 영화를 정하는' : '세 친구가 함께할 PC 게임을 정하는'} 이견일치 ${version}" aria-describedby="demo-description">
-          <source src="/${file}.mp4?v=${assetVersion}" type="video/mp4">
-          <source src="/${file}.webm?v=${assetVersion}" type="video/webm">
-          <track kind="captions" label="한국어" srclang="ko" src="/${file}.ko.vtt?v=${assetVersion}">
-          <a href="/${file}.mp4">${version} 열기</a>
-        </video>
-        <button type="button" class="play-cover" data-action="play-film" aria-label="${duration}초 ${version} 재생" hidden><span></span></button>
-      </div>
-      <div class="demo-meta"><a href="${source('q', family ? 'film-korean-best-general-6' : 'gaming-pc-best-general-2')}" ${ext}>출처: GenRank.com · 2026-12-20 측정 주 ${icon('open', 13)}</a>
-        <span class="demo-downloads">MP4 내려받기
-          ${
-            family
-              ? `<a href="/demo-night.mp4?v=${assetVersion}" download="이견일치-두토요일.mp4">영화 편 ${duration}초</a>`
-              : `<a href="/demo.mp4?v=${assetVersion}" download="이견일치-시연.mp4">가로 ${feature.duration}초</a>
-          <a href="/demo-short.mp4?v=${assetVersion}" download="이견일치-세로.mp4">세로 ${short.duration}초</a>`
-          }
-        </span>
-      </div>
-      <div class="actions"><a class="btn solid" href="${family ? '/try/movie?p=film-korean-best-general-6&amp;p=korean-films-all-time-ko&amp;p=korean-movies-internationally-acclaimed-ko&amp;keep=korean-films-all-time-ko&amp;reverse=1' : '/try/game'}">직접 해보기 ${icon('arrow', 17)}</a><a class="btn line" href="/new">모임 만들기</a></div>
-      ${
-        family
-          ? `<p class="hint center film-note">영상의 62쌍은 2026-12-20 측정 주의 결과예요. 매주 달라질 수 있어요.</p>
-      <p class="hint center film-note">기생충 · <a href="${source('q', 'film-korean-best-general-6')}" ${ext}>가족 질문 0회</a> · <a href="${source('q', 'korean-films-all-time-ko')}" ${ext}>명작 23/24회</a> · <a href="${source('q', 'korean-movies-internationally-acclaimed-ko')}" ${ext}>해외 인정 24/24회</a> · <a href="${source('e', '기생충')}" ${ext}>후보 원문 ${icon('open', 12)}</a></p>`
-          : `<p class="hint center film-note">촬영 후 플레이 인원을 확인한 게임이 늘었어요. 지금 찾으면 후보 수가 달라질 수 있어요.</p><p class="hint center film-note"><a href="/demo/night">가족과 두 주에 볼 영화 고르기 · ${weekend.duration}초 시연 ${icon('play', 14)}</a></p>`
-      }
-      <details class="extra" id="script"><summary>영상 대본과 장면 설명 ${icon('down', 17)}</summary>
-        <p id="demo-description">${family ? '가족 셋이 이번 주와 다음 주에 볼 영화를 정합니다.' : '세 친구가 함께할 게임을 정합니다.'} 각 장면의 시간을 누르면 그 부분부터 재생돼요.</p>
+      <details id="script">
+        <summary>대본과 장면 설명 ${icon('down', 17)}</summary>
+        <p>장면 제목을 누르면 해당 시간부터 재생돼요.</p>
         ${transcript}
-        <p>실제 서비스에서 서로 다른 브라우저로 참여한 화면에 대화와 그림, 터치 표시를 더했습니다. 촬영용 모임은 종료됐어요. 측정 주에 따라 실제 결과는 달라질 수 있어요.</p>
-        <p><a href="/${file}.ko.vtt?v=${assetVersion}" download="이견일치-${family ? '두토요일' : portrait ? '세로' : '본편'}.ko.vtt">한국어 자막 내려받기</a> · <a href="/about#credits">제작 도구와 데이터</a></p>
       </details>
+      <section class="demo-downloads" id="downloads">
+        <h2>영상과 한국어 자막 내려받기</h2>
+        <ul>${downloads}</ul>
+        <p>촬영용 브라우저에서 실제로 플레이한 화면이에요. 측정 주가 바뀌면 결과도 달라질 수 있어요. <a href="/about#credits">제작 정보</a></p>
+      </section>
     </div>`,
   }
 }
@@ -488,7 +503,7 @@ function about() {
     <section id="credits"><h2>만든 도구와 데이터</h2>
     <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
     <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 오락실의 밤하늘, 게임 표지 24장, 취향 코드 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
-    <p><a href="/demo/night#script">가족 영화 편</a>과 <a href="/demo#script">친구들과 게임 편</a>은 이전 버전 ‘이견일치’를 촬영한 영상입니다. ChatGPT와 Codex로 대본을 쓰고 캐릭터 애니메이션과 자막을 제작해 화면과 소리를 편집했습니다. ElevenLabs에서 영화 편의 한국어 음성(Eunji), 게임 편의 내레이션(Eunji)과 세 친구의 대사(주황 Yongkwang, 노랑 Yeonmi, 파랑 Jay), 두 영상의 음악과 효과음을 만들었습니다.</p>
+    <p>THE ONE 시연 영상 <a href="/demo">취향과 약속</a>, <a href="/demo/short">카드 배틀</a>, <a href="/demo/night">두 토요일</a>은 촬영용 브라우저에서 플레이한 화면을 녹화해 반복과 대기를 줄였습니다. 참여자 이름과 선택은 시연용이며, AI 언급 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다. 세 편의 배경 음악은 OpenAI Sound로 만들었습니다. 소리 없이도 볼 수 있도록 화면에 한글 설명을 넣고 한국어 자막과 대본을 함께 제공합니다.</p>
     <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
   </div>`,
   }

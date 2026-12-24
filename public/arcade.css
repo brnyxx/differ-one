@@ -456,6 +456,8 @@ body:has(#player-pass[open]) { overflow: hidden }
   text-shadow: 0 1px 5px #170930;
 }
 .hero-meta a { color: white; font-weight: 740; gap: 1px; min-height: 36px; margin-block: -7px }
+.hero-meta .watch-demo { color: var(--mint); gap: 5px; flex-wrap: nowrap; white-space: nowrap }
+.hero-meta .watch-demo:hover { text-decoration: underline; text-underline-offset: 4px }
 .quick-games { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr }
 .quick {
   --quick-accent: #ff9eb8;

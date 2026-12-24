@@ -44,7 +44,7 @@ async function capture(p, name) {
   })
   const issues = await p.evaluate(() => {
     const selection =
-      'header nav,.programme,.show-slot,.programme-actions,.seen-tools,.slots,.keep,.saved-line,.order-times,.decision-content,button.btn,dialog[open],main h1, .category-list'
+      'header nav,.programme,.show-slot,.programme-actions,.seen-tools,.slots,.keep,.saved-line,.order-times,.decision-content,button.btn,dialog[open],main h1,.category-list,.demo-films,.demo-meta,.demo-actions,.demo-chapters button,.demo-downloads li,#script dd'
     return [...document.querySelectorAll(selection), document.documentElement]
       .filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2)
       .map((el) => [
@@ -555,14 +555,37 @@ try {
     console.log('PATHS 11 public routes, vote comparison, condition change and 125% scale')
   }
   if ((!part && !process.env.QA_SKIP_VIDEO) || part === 'movie') {
-    for (const path of ['/demo/night', '/demo', '/demo/short']) {
-      await a.goto(site + path)
+    await a.goto(site + '/')
+    assert.equal(await a.locator('video').count(), 0)
+    await a.locator('.watch-demo').click()
+    for (const [path, name, expected] of [
+      ['/demo', 'feature', [1920, 1080, 60, 23]],
+      ['/demo/short', 'short', [1080, 1920, 15, 8]],
+      ['/demo/night', 'night', [1920, 1080, 36, 14]],
+    ]) {
+      if (path !== '/demo') await a.locator(`.demo-films [href="${path}"]`).click()
+      await a.waitForURL(site + path)
       const v = a.locator('.demo-player video')
       await a.waitForFunction(() => document.querySelector('video')?.readyState >= 1)
-      if (path === '/demo/night') await capture(a, 'film')
+      assert.equal(await v.evaluate((video) => video.paused), true)
+      await a.locator('.play-cover').waitFor()
+      assert.equal(await a.locator('.demo-films [aria-current]').getAttribute('href'), path)
+      for (const [width, height] of [[320, 568], [1366, 850], [390, 844]]) {
+        await a.setViewportSize({ width, height })
+        await capture(a, `film-${name}-${width}`)
+      }
       await act(a, 'play-film')
       await a.waitForFunction(() => document.querySelector('video').currentTime > 0)
+      assert.equal(await a.locator('.play-cover').isVisible(), false)
+      assert.equal(await v.evaluate((video) => video.controls), true)
+      const chapter = a.locator('[data-action=play-chapter]').nth(1)
+      await chapter.click()
+      const start = await chapter.getAttribute('data-start')
+      await a.locator(`[data-action=play-chapter][data-start="${start}"][aria-current=step]`).waitFor()
+      await v.evaluate((video) => video.pause())
+      assert.ok(Math.abs(await v.evaluate((video) => video.currentTime) - Number(start)) < 2)
       await a.locator('#script summary').click()
+      await capture(a, `film-${name}-script`)
       const last = a.locator('[data-action=play-scene]').last()
       const seconds = Number(await last.getAttribute('data-start'))
       await last.click()
@@ -578,13 +601,11 @@ try {
           })
         return [video.videoWidth, video.videoHeight, Math.round(video.duration), captions.cues.length]
       })
-      const expected =
-        path === '/demo/night'
-          ? [1920, 1080, 48, 18]
-          : path === '/demo'
-            ? [1920, 1080, 56, 26]
-            : [1080, 1920, 22, 11]
       assert.deepEqual(details, expected)
+      assert.equal(await a.locator('.demo-error').isVisible(), false)
+      const href = await a.locator('#downloads a[download$=".vtt"]').first().getAttribute('href')
+      assert.equal(href, await v.locator('track').getAttribute('src'))
+      await v.evaluate((video) => video.pause())
       console.log('FILM', path, 'play, seek, captions', details)
     }
   }

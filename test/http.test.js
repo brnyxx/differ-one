@@ -128,7 +128,7 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
   const html = await page.text()
   assert.match(html, /<source src="\/demo\.mp4\?v=\d+" type="video\/mp4">/)
   assert.match(html, /<source src="\/demo\.webm\?v=\d+" type="video\/webm">/)
-  assert.match(html, /56초 · 한국어 음성 및 자막/)
+  assert.match(html, /60초 · 배경 음악 · 한국어 자막/)
   assert.match(html, /출처: GenRank\.com · 2026-12-20 측정 주/)
   assert.match(html, /href="\/demo\/short"/)
   assert.match(html, /href="\/demo-short\.mp4\?v=\d+" download=/)
@@ -156,9 +156,9 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
 })
 
 for (const [path, file, width, height, duration, lines, chapters] of [
-  ['/demo', 'demo', 1920, 1080, 56, 26, 5],
-  ['/demo/night', 'demo-night', 1920, 1080, 48, 18, 6],
-  ['/demo/short', 'demo-short', 1080, 1920, 22, 11, 4],
+  ['/demo', 'demo', 1920, 1080, 60, 23, 6],
+  ['/demo/night', 'demo-night', 1920, 1080, 36, 14, 5],
+  ['/demo/short', 'demo-short', 1080, 1920, 15, 8, 4],
 ]) {
   test(`${path} plays the right film and matches Korean captions to the script`, async (test) => {
     const { get } = await setup(test)
@@ -170,6 +170,11 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     assert.ok(html.includes(`width="${width}" height="${height}"`))
     assert.ok(html.includes(`<source src="/${file}.mp4?v=`))
     assert.ok(html.includes(`<source src="/${file}.webm?v=`))
+    assert.equal((html.match(/<video /g) || []).length, 1)
+    assert.ok(html.includes(`href="${path}" aria-current="page"`))
+    assert.ok(html.includes(`${duration}초 · 배경 음악 · 한국어 자막`))
+    assert.ok(html.includes(`href="/${file}.ko.vtt?v=`))
+    assert.equal((html.match(/download="THE-ONE-/g) || []).length, 9)
     const poster = html.match(/<video [^>]*poster="([^"]+)"/)?.[1]
     assert.ok(poster?.startsWith(`/share/${file}.png?`))
     assert.equal((await get(poster, { method: 'HEAD' })).status, 200)
@@ -187,13 +192,16 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     for (const cue of cues) {
       const [range, line] = cue.split('\n')
       const [start, end] = range.split(' --> ').map(seconds)
-      assert.ok(start >= previous && end > start && end <= duration)
+      assert.ok(start === previous && end > start && end <= duration)
       assert.ok(html.includes(line.replace(/^(?:\([^)]+\) )?(?:\[[^\]]+\] )?/, '')))
       starts.push(start)
       previous = end
     }
     const scenes = [...html.matchAll(/data-action="play-scene" data-start="([\d.]+)"/g)]
+    const skips = [...html.matchAll(/data-action="play-chapter" data-start="([\d.]+)"/g)]
+    assert.equal(previous, duration)
     assert.equal(scenes.length, chapters)
+    assert.deepEqual(skips.map((m) => m[1]), scenes.map((m) => m[1]))
     assert.ok(scenes.every(([, time]) => starts.includes(Number(time))))
   })
 }
@@ -397,17 +405,17 @@ test('a cold start carries the upstream retry window into HTTP', async (t) => {
   assert.ok(+r.headers.get('retry-after') >= 599)
 })
 
-test('both game transcripts point to all three source questions and the game itself', async (t) => {
+test('every film credits the questions and cards in its recording', async (t) => {
   const { get } = await setup(t)
-  for (const url of ['/demo', '/demo/short']) {
+  for (const [url, sources] of [
+    ['/demo', ['q/travel-countries-best-general-4', 'q/gaming-pc-best-general-5', 'e/알바니아', 'e/베트남', 'e/마인크래프트']],
+    ['/demo/short', ['q/travel-attractions-best-general-2', 'e/서울하수도과학관']],
+    ['/demo/night', ['q/film-korean-best-general-6', 'q/korean-films-all-time-ko',
+      'q/korean-movies-internationally-acclaimed-ko', 'e/극한직업', 'e/기생충']],
+  ]) {
     const body = (await (await get(url)).text()).split('id="script"')[1]
-    for (const suffix of [
-      'q/gaming-pc-best-general-2',
-      'q/gaming-pc-best-general-5',
-      'q/pc-games-newcomers-ko',
-      'e/stardew-valley-2',
-    ]) {
-      assert.ok(body.includes('https://www.genrank.com/ko-kr/' + suffix), url + ' ' + suffix)
+    for (const suffix of sources) {
+      assert.ok(body.includes('https://www.genrank.com/ko-kr/' + encodeURI(suffix)), url + ' ' + suffix)
     }
   }
 })

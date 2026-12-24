@@ -1220,19 +1220,61 @@ async function vote(id) {
   if (!room.final)
     announce(room.vote ? '동의했어요. 모두 같은 후보에 동의하면 결정돼요.' : '동의를 취소했어요.')
 }
-function playFilm(start) {
+function setupFilm(script) {
+  if (location.hash === '#script') script.open = true
+  const video = $('.demo-player video')
+  const cover = $('.play-cover')
+  const chapters = [...document.querySelectorAll('[data-action=play-chapter]')].reverse()
+  let active = chapters.at(-1)
+  const updateChapter = () => {
+    const current = chapters.find((b) => Number(b.dataset.start) <= video.currentTime) || chapters.at(-1)
+    if (current === active) return
+    active.removeAttribute('aria-current')
+    current.setAttribute('aria-current', 'step')
+    active = current
+  }
+  const showControls = () => {
+    cover.hidden = true
+    video.controls = true
+  }
+  const showFailure = () => {
+    showControls()
+    $('.demo-error').hidden = false
+  }
+  video.addEventListener('timeupdate', updateChapter)
+  video.addEventListener('seeked', updateChapter)
+  video.addEventListener('error', showFailure)
+  video.querySelector('source:last-of-type').addEventListener('error', showFailure)
+  video.addEventListener('play', showControls)
+  video.addEventListener('playing', () => { $('.demo-error').hidden = true })
+  if (video.error || video.networkState === video.NETWORK_NO_SOURCE) showFailure()
+  else if (video.paused && !video.currentTime) {
+    video.controls = false
+    cover.hidden = false
+  }
+  updateChapter()
+}
+async function playFilm(start) {
   const video = $('.demo-player video')
   $('.play-cover').hidden = true
   video.controls = true
   if (start !== undefined) {
-    video.currentTime = Number(start)
-    video.scrollIntoView({ block: 'center' })
+    const seek = () => { video.currentTime = Number(start) }
+    if (video.readyState) seek()
+    else video.addEventListener('loadedmetadata', seek, { once: true })
+    const { top, bottom } = video.getBoundingClientRect()
+    if (top < 0 || bottom > innerHeight) video.scrollIntoView({ block: 'center' })
   }
   video.focus({ preventScroll: true })
-  return video.play()
+  try {
+    await video.play()
+  } catch (error) {
+    if (error.name !== 'AbortError') $('.demo-error').hidden = false
+  }
 }
 const actions = {
   'play-film': () => playFilm(),
+  'play-chapter': (b) => playFilm(b.dataset.start),
   'play-scene': (b) => playFilm(b.dataset.start),
   cancel: () => modal.close(),
   reload: () => location.reload(),
@@ -1458,23 +1500,7 @@ async function initialize() {
   badge()
   enablePrograms({ share, toast, dialog, confirmAction, announce })
   const script = $('#script')
-  if (script) {
-    if (location.hash === '#script') script.open = true
-    const video = $('.demo-player video')
-    const cover = $('.play-cover')
-    if (video.paused && !video.currentTime && !video.error) {
-      video.controls = false
-      cover.hidden = false
-      video.addEventListener(
-        'error',
-        () => {
-          video.controls = true
-          cover.hidden = true
-        },
-        { once: true }
-      )
-    }
-  }
+  if (script) setupFilm(script)
   if (!host) return
   if (page === 'join') return inputCode()
   if (page === 'mine') return mine()
