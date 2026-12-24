@@ -1,4 +1,5 @@
 import { h, sourceLinks, action, sprite } from './common.js'
+import { illustration, topicFrame } from '../art.js'
 import { grades, kstDay, obsessed, searchCards, shortAI, shuffle, topics, unique } from './data.js'
 import {
   attackToWin, attributes, chipTargets, drawRates, drawWeight, fandomReport, fight, floors, hands,
@@ -27,7 +28,7 @@ const withPick = (game, id) => `/arcade/${game}?pick=${encodeURIComponent(id)}`
 function collectorCard(c, attr, footer, selected = false) {
   return `<button type="button" class="tcg-card tcg-${c.grade}" ${attr} aria-pressed="${selected}">
     <span class="tcg-head"><b>${c.grade}</b><small>${h(topics[c.topic])}</small></span>
-    <span class="tcg-mark" aria-hidden="true">${topicSign[c.topic]}</span>
+    <span class="tcg-mark" aria-hidden="true">${illustration(c.topic)}</span>
     <strong>${h(c.name)}</strong>
     <span class="tcg-foot">${footer}</span></button>`
 }
@@ -43,7 +44,10 @@ const overview = (data, card) => `<div class="stack">
   ${card.signals.map((s) => recorded(data, s)).join('')}</div>`
 
 function cardArt(card) {
-  return (pen) => {
+  return async (pen) => {
+    const image = new Image()
+    image.src = '/arcade/topics.webp'
+    const decoded = await image.decode().then(() => true, () => false)
     const foil = pen.createLinearGradient(250, 500, 800, 1140)
     const colors = card.grade === 'UR' ? ['#9efcee', '#f5bcff', '#ffe796', '#a7e8ff'] :
       ['#ab91ff', '#cdceff', '#86ffd9']
@@ -61,8 +65,12 @@ function cardArt(card) {
     pen.fillRect(214, 496, 652, 640)
     pen.fillStyle = foil
     pen.fillRect(228, 510, 624, 452)
-    line(card.grade, 650, 110)
-    line(topicSign[card.topic], 818, 154)
+    line(card.grade, 616, 100)
+    if (decoded) {
+      const { x, y } = topicFrame(card.topic)
+      pen.imageSmoothingEnabled = false
+      pen.drawImage(image, x, y, 627, 627, 431, 630, 218, 218)
+    } else line(topicSign[card.topic], 810, 154)
     line(card.name, 921, 54)
     line(`${topics[card.topic]}   /   ${shortAI(card.ai)}   /   ${fraction(card)}회`, 1030, 36, '#f0ebff')
     line(`ATK ${power(card).attack}     HP ${power(card).hp}`, 1100, 37, '#99ffd6')
@@ -73,7 +81,7 @@ function cardArt(card) {
 function gacha(ctx) {
   const { data, root } = ctx
   let tab = new URLSearchParams(location.search).has('dex') || location.hash === '#dex' ? 'dex' : 'pack'
-  let filter = '', page = 0, latest = null, focus
+  let filter = '', topic = '', query = '', page = 0, latest = null, focus
   const packRates = [drawRates(data.cards, false), drawRates(data.cards, true)]
   let openings
   const owned = () => ctx.pass.cards.map((id) => data.byId.get(id)).filter(Boolean)
@@ -133,10 +141,23 @@ function gacha(ctx) {
       }).join('')}</div>
     </section>`
   }
+  function matches(have) {
+    const pool = have.filter((c) => (!filter || c.grade === filter) && (!topic || c.topic === topic))
+    const rows = searchCards(pool.reverse(), query, pool.length)
+    const pages = Math.max(1, Math.ceil(rows.length / 15))
+    page = Math.min(page, pages - 1)
+    return `<div class="between tcg-count" tabindex="-1">
+      <strong role="status">${rows.length ? `${filter || '보유 카드'} ${count(rows.length)}장` : '조건에 맞는 카드가 없어요.'}</strong>
+      ${filter || query || topic ? button('조건 지우기', 'clear', '', 'ghost') : ''}
+    </div>
+    ${rows.length ? `<div class="tcg-grid">${rows.slice(page * 15, page * 15 + 15)
+      .map((c) => collectorCard(c, `data-tcg="card" data-value="${h(c.id)}"`, fraction(c), c.id === focus)).join('')}</div>` :
+      sub('다른 이름을 찾거나 주제와 등급을 바꿔 보세요.')}
+    ${pages > 1 ? `<div class="between">${button('이전', 'page', -1, 'ghost', page > 0)}
+      ${page + 1} / ${pages}${button('다음', 'page', 1, 'ghost', page + 1 < pages)}</div>` : ''}`
+  }
   function collection() {
     const have = owned()
-    const rows = filter ? have.filter((c) => c.grade === filter) : have
-    const pages = Math.max(1, Math.ceil(rows.length / 15))
     return `<section class="panel stack">
       <div class="between"><h2>내 도감</h2><strong class="mono bright">${count(have.length)} / ${count(data.cards.length)}</strong></div>
       <div class="tcg-progress">
@@ -148,14 +169,32 @@ function gacha(ctx) {
             <small>${current}/${total}</small></button>`
         }).join('')}
       </div>
-      ${sub('등급을 눌러 모아 보고 한 번 더 누르면 전체로 돌아가요. 이번 주에 사라진 카드는 보유 기록에 남아요.')}
-      ${rows.length ? `<div class="tcg-grid">${rows.slice().reverse().slice(page * 15, page * 15 + 15)
-        .map((c) => collectorCard(c, `data-tcg="card" data-value="${h(c.id)}"`, fraction(c), c.id === focus)).join('')}</div>` :
-        '<p class="center">아직 이곳은 비어 있어요. 팩을 열어 볼까요?</p>'}
-      ${pages > 1 ? `<div class="between">${button('이전', 'page', -1, 'ghost', page > 0)}
-        ${page + 1} / ${pages}${button('다음', 'page', 1, 'ghost', page + 1 < pages)}</div>` : ''}
+      ${have.length ? `
+      ${sub('등급을 눌러 모아 보세요. 이번 주에 빠진 카드도 보유 기록에는 남아요.')}
+      <div class="tcg-find" role="search" aria-label="내 도감">
+        <input id="dex-name" type="search" autocomplete="off" value="${h(query)}" maxlength="80"
+          placeholder="이름·초성 찾기" aria-label="보유 카드 이름 또는 초성" aria-controls="dex-results">
+        <select id="dex-topic" aria-label="보유 카드 주제" aria-controls="dex-results">
+          <option value="">모든 주제</option>
+          ${Object.entries(topics).map(([k, name]) => `<option value="${k}"${k === topic ? ' selected' : ''}>${name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="stack" id="dex-results">${matches(have)}</div>` : `<p>이번 주 도감에 카드가 없어요. 처음 한 팩을 열면 다섯 장을 받아요.</p>
+        ${button('팩 보러 가기', 'tab', 'pack', 'primary')}`}
     </section>`
   }
+  // Replacing the search input during composition breaks Hangul input.
+  function findCards(event) {
+    if (event.target.id === 'dex-name') query = event.target.value
+    else if (event.target.id === 'dex-topic') topic = event.target.value
+    else return
+    focus = null
+    page = 0
+    root.querySelector('#dex-results').innerHTML = matches(owned())
+    root.querySelector('[data-tcg-focus]')?.remove()
+    ctx.finish(null)
+  }
+  root.addEventListener('input', findCards)
   function reveal() {
     const { pulls, kind, cost, free, voucher } = latest
     const all = pulls.map(({ id }) => data.byId.get(id))
@@ -179,7 +218,10 @@ function gacha(ctx) {
     const card = data.byId.get(focus)
     root.innerHTML = `<div class="stack">${tabs()}${latest ? reveal() :
       tab === 'pack' ? packPanel() : tab === 'dex' ? collection() : exchange()}
-      ${card ? `<section class="panel stack" data-tcg-focus>${overview(data, card)}</section>` : ''}
+      ${card ? `<section class="panel stack" data-tcg-focus tabindex="-1">
+        ${!latest ? `<div class="between">${button('← 도감으로', 'return', '', 'ghost')}
+          <a class="primary" href="${withPick('battle', card.id)}">이 카드로 배틀 →</a></div>` : ''}
+        ${overview(data, card)}</section>` : ''}
     </div>`
     if (flip) root.querySelector('[data-flips]')?.classList.add('tcg-flip')
     if (!card) return ctx.finish(null)
@@ -194,11 +236,17 @@ function gacha(ctx) {
   }
   watchWallet(ctx, () => { if (!latest) draw() })
   activate(ctx, async (move, value, btn) => {
-    if (move === 'tab') {
-      tab = value
+    if (move === 'return') {
+      const selected = root.querySelector('.tcg-card[aria-pressed=true]')
+      selected?.focus({ preventScroll: true })
+      selected?.scrollIntoView({ block: 'center' })
+      return
+    }
+    if (move === 'tab' || move === 'clear') {
+      if (move === 'tab') tab = value
       latest = null
       page = 0
-      filter = ''
+      filter = topic = query = ''
       focus = null
     }
     if (move === 'open' || move === 'redeem' || move === 'latest') {
@@ -234,7 +282,18 @@ function gacha(ctx) {
       focus = null
     }
     draw()
-    if (move === 'card') root.querySelector('[data-tcg-focus]')?.scrollIntoView({ block: 'nearest' })
+    if (move === 'card') {
+      const info = root.querySelector('[data-tcg-focus]')
+      info?.focus({ preventScroll: true })
+      info?.scrollIntoView({ block: 'nearest' })
+    }
+    if (move === 'clear') root.querySelector('#dex-name')?.focus()
+    if (move === 'filter') root.querySelector(`[data-tcg="filter"][data-value="${value}"]`)?.focus({ preventScroll: true })
+    if (move === 'page') {
+      const heading = root.querySelector('.tcg-count')
+      heading?.focus({ preventScroll: true })
+      heading?.scrollIntoView({ block: 'start' })
+    }
   })
   draw()
 }
@@ -265,6 +324,7 @@ async function battle(ctx) {
   const auto = (home.length >= 5 ? home : team).slice().sort((a, b) => strength(b) - strength(a)).slice(0, 5).map((c) => c.id)
   const pick = new URLSearchParams(location.search).get('pick')
   const invited = home.find((c) => c.id === pick)
+  if (invited) team.unshift(...team.splice(team.indexOf(invited), 1))
   const best = invited ? [invited.id, ...auto.filter((id) => id !== invited.id).slice(0, 4)] : auto
   let draft = best.slice(), page = 0
   function buildTeam() {

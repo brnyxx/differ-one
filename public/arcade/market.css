@@ -389,6 +389,22 @@
 .tcg-progress button small {
   font-family: var(--mono);
 }
+.tcg-find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(108px, 32%);
+  gap: 8px;
+}
+.tcg-count {
+  min-height: 36px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+#game-play .tcg-count .ghost {
+  min-height: 36px;
+  padding: 4px 0;
+  font-size: 14px;
+  color: var(--mint);
+}
 #game-play :is(.tcg-progress, .tcg-clash, .tcg-boss, .tcg-ais, .mx-budget) meter {
   width: 100%;
   min-width: 0;
@@ -449,9 +465,11 @@
   font-family: var(--mono);
   font-weight: 900;
 }
-.tcg-card .tcg-mark {
-  font-size: 31px;
-  color: var(--card);
+.tcg-mark .illustration {
+  width: 52px;
+  height: 52px;
+  margin: auto;
+  display: block;
 }
 .tcg-card > strong {
   overflow-wrap: anywhere;
@@ -663,6 +681,7 @@
   #game-play .mx-targets button { padding: 12px; }
 }
 @media (max-width: 359px) {
+  .tcg-find { grid-template-columns: minmax(0, 1fr); }
   #game-play .mx-tabs button { font-size: 13px; }
   .tcg-grid { gap: 5px; }
   .tcg-card .tcg-head { flex-wrap: wrap; }

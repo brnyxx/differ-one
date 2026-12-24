@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chipTargets, scoreHand } from '../public/arcade/market.js'
+import { initial } from '../public/arcade/search.js'
 
 function bestSubmission(hand) {
   let best = { score: -1, indices: [] }
@@ -58,10 +59,10 @@ export async function checkMarket({ page, site, capture }) {
 
   await go('toto', '[data-move=pick]')
   assert.equal(await root.locator('[data-move=pick]').count(), 4)
-  const initial = (await pass()).nc
+  const initialBalance = (await pass()).nc
   await click('[data-move=pick]')
   const bet = await move('bet')
-  assert.equal(bet.pass.nc, initial - 10 + bet.payout + bet.award.bonus)
+  assert.equal(bet.pass.nc, initialBalance - 10 + bet.payout + bet.award.bonus)
   assert.equal(bet.rows.filter((r) => !r.n).length, 1)
   assert.match(await root.innerText(), /함정은/)
   await photo('toto-reveal')
@@ -122,10 +123,14 @@ export async function checkMarket({ page, site, capture }) {
 
   await go('gacha', '[data-tcg=open]')
   await photo('gacha-packs')
+  await click('[data-tcg=tab][data-value=dex]')
+  assert.equal(await root.locator('.tcg-card').count(), 0)
+  await click('.panel [data-tcg=tab][data-value=pack]')
   const pack = await tcg('open', 'normal')
   assert.equal(pack.free, true)
   assert.equal(pack.pass.nc, portfolio.pass.nc + pack.award.bonus)
   assert.equal(await root.locator('.tcg-card').count(), 5)
+  assert.equal(await root.locator('.tcg-mark image[href="/arcade/topics.webp"]').count(), 5)
   await click('[data-tcg=card]')
   await photo('gacha-opened')
   await verifyPng('gacha')
@@ -139,8 +144,50 @@ export async function checkMarket({ page, site, capture }) {
   await go('gacha?dex=1', '.tcg-progress')
   assert.equal(await root.locator('.tcg-card').count(), booster.pass.cards.length)
   await photo('gacha-dex')
-
-  await go('battle?pick=' + encodeURIComponent(selectedCard), '[data-tcg=start]')
+  const ownCard = root.locator(`.tcg-card[data-value="${selectedCard}"]`)
+  const cardName = await ownCard.locator('strong').innerText()
+  const grade = await ownCard.locator('.tcg-head b').innerText()
+  const search = root.locator('#dex-name')
+  await search.fill('zz-no-result-924')
+  await root.locator('#dex-results').filter({ hasText: '조건에 맞는 카드가 없어요' }).waitFor()
+  assert.equal(await root.locator('.tcg-card').count(), 0)
+  assert.equal(page.url(), site + '/arcade/gacha?dex=1')
+  await click('[data-tcg=clear]')
+  await search.fill(initial(cardName))
+  await ownCard.waitFor()
+  assert.equal(await search.evaluate((e) => document.activeElement === e), true)
+  await search.fill(cardName)
+  await root.locator('#dex-topic').selectOption(selectedCard.split(':')[0])
+  await click(`[data-tcg=filter][data-value="${grade}"]`)
+  await ownCard.waitFor()
+  await photo('gacha-found')
+  await page.setViewportSize({ width: 320, height: 640 })
+  await ownCard.click()
+  await root.locator('[data-tcg-focus]').waitFor()
+  await capture(page, 'gacha-detailed-320')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click('[data-tcg=return]')
+  await root.locator('#dex-results .tcg-card:focus').waitFor()
+  await click('[data-tcg=clear]')
+  assert.equal(await root.locator('.tcg-card').count(), booster.pass.cards.length)
+  assert.equal(await root.locator('[data-tcg-focus]').count(), 0)
+  // Check a second page with the other free packs when there are enough
+  // distinct pulls. Duplicates grant shards, never artificial extra slots.
+  for (let i = 0; i < 2; i++) {
+    await click('[data-tcg=tab][data-value=pack]')
+    assert.equal((await tcg('open', 'normal')).free, true)
+  }
+  await click('[data-tcg=tab][data-value=dex]')
+  const owned = (await pass()).cards.length
+  if (owned > 15) {
+    await click('[data-tcg=page][data-value="1"]')
+    assert.equal(await root.locator('.tcg-card').count(), owned - 15)
+  }
+  await search.fill(cardName)
+  await ownCard.click()
+  await root.locator('[data-tcg-focus] a[href^="/arcade/battle?pick="]').click()
+  await root.locator('[data-tcg=start]').waitFor()
+  assert.equal(await root.locator('.tcg-draft .tcg-card').first().getAttribute('data-value'), selectedCard)
   let battle = await tcg('start')
   assert.equal(battle.cards.length, 5)
   assert.equal(battle.cards[0], selectedCard)
