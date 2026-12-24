@@ -10,8 +10,11 @@ const library = $('#games')
 const search = $('#find-game')
 const toggle = $('#unplayed')
 const saved = $('#saved-filter')
+const quick = $('[data-filter="7"]')
+const undoSaved = $('#undo-saved')
+const hints = $('#game-hints')
 const tiles = [...document.querySelectorAll('[data-tile]')]
-const filters = [...document.querySelectorAll('[data-filter]')]
+const filters = [...document.querySelectorAll('a[data-filter]')]
 const tabs = [...document.querySelectorAll('[data-tab]')]
 const notes = [
   '', '정답 없이 고르면 내 취향이 드러나요.', '첫 판이라면 스나이퍼의 조준 보조를 켜 보세요.',
@@ -19,7 +22,7 @@ const notes = [
   'NC는 구매·환전할 수 없는 게임 포인트예요. 50 NC 미만이면 하루 한 번 300 NC를 받아요.',
   '하루 세 팩은 무료예요. 카드가 없어도 대여 덱으로 배틀할 수 있어요.',
   '각자 휴대폰으로 방 링크를 열어요. 라이어와 텔레파시는 혼자 연습할 수도 있어요.',
-  '혼자 한 판에 약 1분이면 충분해요. 시간 제한이 없거나 다음 주 정산을 기다리는 게임은 뺐어요.',
+  '혼자서 약 1분 안에 한 판을 마칠 수 있어요.',
 ]
 const aliases = {
   quiz: '심테 성격 진단 유형 심리테스트 밸런스게임', universe: '나들이 여행', fingerprint: '최애 심테 친구 비교',
@@ -36,15 +39,16 @@ let zone = 0
 function readFilters() {
   const params = new URL(location.href).searchParams
   const id = params.get('zone')
-  zone = params.get('quick') === '1' ? 7 : /^[1-6]$/.test(id) ? Number(id) : 0
+  zone = /^[1-6]$/.test(id) ? Number(id) : 0
+  set(quick, params.get('quick') === '1')
   set(saved, params.get('saved') === '1')
   set(toggle, history.state?.unplayed === true)
   search.value = history.state?.search || ''
 }
 function saveFilters(push = false) {
   const url = new URL('/', location.href)
-  if (zone === 7) url.searchParams.set('quick', '1')
-  else if (zone) url.searchParams.set('zone', String(zone))
+  if (isOn(quick)) url.searchParams.set('quick', '1')
+  if (zone) url.searchParams.set('zone', String(zone))
   if (isOn(saved)) url.searchParams.set('saved', '1')
   // Keep search text and unfinished filters out of copied URLs.
   url.hash = 'games'
@@ -64,38 +68,45 @@ function filter() {
   const query = normalize(search.value)
   const stamped = getPass()?.stamps || []
   const bookmarks = savedGames()
-  let count = 0
+  let count = 0, longer = 0
   for (const tile of tiles) {
     const game = byGame.get(tile.dataset.tile)
-    const quick = game.people === '1인' && game.seconds <= 60 && !['updown', 'futures'].includes(game.slug)
-    tile.hidden = (zone === 7 ? !quick : zone && zone !== game.zone + 1) ||
+    const short = game.people === '1인' && game.seconds <= 60 && !['updown', 'futures'].includes(game.slug)
+    const excluded = (zone && zone !== game.zone + 1) ||
       (isOn(toggle) && stamped.includes(game.slug)) || (isOn(saved) && !bookmarks.has(game.slug)) ||
       !text[game.id - 1].includes(query)
+    if (!excluded && isOn(quick) && !short) longer++
+    tile.hidden = excluded || (isOn(quick) && !short)
     if (!tile.hidden) count++
   }
   // A narrowed list flows as a single grid, with no gaps where games were hidden.
-  const narrowed = !!(query || zone || isOn(toggle) || isOn(saved))
+  const narrowed = !!(query || zone || isOn(quick) || isOn(toggle) || isOn(saved))
   $('#games-list').classList.toggle('filtered', narrowed)
   for (const shelf of document.querySelectorAll('[data-shelf]')) {
     shelf.hidden = !shelf.querySelector('[data-tile]:not([hidden])')
     shelf.querySelector('.shelf-title').hidden = narrowed
   }
   $('#no-games').hidden = count > 0
+  undoSaved.hidden = !!count || !isOn(saved) || !undoSaved.dataset.restore || bookmarks.has(undoSaved.dataset.restore)
+  $('#undo-quick').hidden = !!count || !longer || !undoSaved.hidden
   $('#empty-games').textContent = !bookmarks.size && isOn(saved)
     ? '저장한 게임이 없어요. 표지의 책갈피를 누르면 여기에 모여요.'
+    : longer ? `1분 컷을 해제하면 게임 ${longer}개가 더 보여요.`
     : isOn(toggle) && stamped.length === games.length ? '24개 게임의 도장을 모두 모았어요!' : '조건에 맞는 게임이 없어요.'
   $('#game-count').textContent = count
-  $('#zone-note').textContent = notes[zone]
-  $('#zone-note').hidden = !zone
+  $('#zone-note').textContent = notes[zone || (isOn(quick) ? 7 : 0)]
+  $('#zone-note').hidden = !zone && !isOn(quick)
   $('#friend-guide').hidden = zone !== 6
   for (const link of filters) {
-    if (Number(link.dataset.filter) === zone) link.setAttribute('aria-current', 'true')
+    if (Number(link.dataset.filter) === zone && (zone || !isOn(quick))) link.setAttribute('aria-current', 'true')
     else link.removeAttribute('aria-current')
   }
   navState()
 }
 function clearFilters() {
   search.value = ''
+  hints.hidden = true
+  set(quick, false)
   set(toggle, false)
   set(saved, false)
   zone = 0
@@ -105,8 +116,9 @@ for (const link of filters) {
     if (event.metaKey || event.shiftKey || event.ctrlKey || event.altKey) return
     event.preventDefault()
     const next = Number(link.dataset.filter)
-    const changed = zone !== next
+    const changed = zone !== next || (!next && isOn(quick))
     zone = next
+    if (!zone) set(quick, false)
     saveFilters(changed)
   })
 }
@@ -128,19 +140,54 @@ for (const link of tabs) {
   })
 }
 window.addEventListener('popstate', () => { readFilters(); filter() })
-document.addEventListener('theone:saved', filter)
+document.addEventListener('theone:saved', ({ detail }) => {
+  undoSaved.dataset.restore = isOn(saved) ? detail.removed : ''
+  filter()
+  if (undoSaved.hidden) delete undoSaved.dataset.restore
+})
 new IntersectionObserver(navState, { rootMargin: '0px 0px -63% 0px' }).observe(library)
-search.addEventListener('input', () => saveFilters())
+search.addEventListener('focus', () => { hints.hidden = !!search.value })
+search.addEventListener('input', () => {
+  hints.hidden = !!search.value
+  saveFilters()
+})
+const searchBox = search.closest('.game-search')
+searchBox.addEventListener('focusout', (event) => {
+  if (!searchBox.contains(event.relatedTarget)) hints.hidden = true
+})
+searchBox.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !hints.hidden) {
+    search.focus()
+    hints.hidden = true
+  }
+})
+// Keep focus until the suggestion click on browsers that blur inputs before tapping a button.
+hints.addEventListener('pointerdown', (event) => event.preventDefault())
+hints.addEventListener('click', (event) => {
+  const word = event.target.closest('[data-hint]')?.dataset.hint
+  if (!word) return
+  search.value = word
+  hints.hidden = true
+  saveFilters()
+  search.blur()
+  const first = $('[data-tile]:not([hidden]) > a') || $('#show-all')
+  first.focus({ preventScroll: true })
+})
 search.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing && $('#game-count').textContent === '1')
     $('[data-tile]:not([hidden]) > a').click()
 })
-for (const control of [toggle, saved]) {
+for (const control of [toggle, saved, quick]) {
   control.addEventListener('click', () => {
     set(control, !isOn(control))
-    saveFilters()
+    saveFilters(control === quick)
   })
 }
+$('#undo-quick').addEventListener('click', () => {
+  set(quick, false)
+  saveFilters()
+  quick.focus()
+})
 $('#show-all').addEventListener('click', () => {
   clearFilters()
   saveFilters()

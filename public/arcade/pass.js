@@ -131,7 +131,7 @@ export function savedGames() {
     return new Set(Array.isArray(values) ? values.filter((k) => byGame.has(k)) : [])
   } catch { return new Set() }
 }
-function paintSaved() {
+function paintSaved(removed = '') {
   const list = savedGames()
   for (const button of document.querySelectorAll('[data-save-game]')) {
     const on = list.has(button.dataset.saveGame)
@@ -140,19 +140,24 @@ function paintSaved() {
     if (label) label.textContent = on ? '저장됨' : '저장'
   }
   for (const count of document.querySelectorAll('[data-saved-total]')) count.textContent = list.size
-  document.dispatchEvent(new Event('theone:saved'))
+  document.dispatchEvent(new CustomEvent('theone:saved', { detail: { removed } }))
 }
 if ($('[data-save-game]')) {
   paintSaved()
   document.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-save-game]')
+    const button = event.target.closest('[data-save-game], #undo-saved')
     if (!button) return
     const list = savedGames()
-    const slug = button.dataset.saveGame
-    if (!list.delete(slug)) list.add(slug)
+    const slug = button.dataset.saveGame || button.dataset.restore
+    if (!byGame.has(slug)) return
+    if (button.dataset.restore || !list.delete(slug)) list.add(slug)
     try { localStorage.setItem(savedKey, JSON.stringify([...list])) }
     catch { return notify('브라우저 저장 공간을 확인해 주세요.') }
-    paintSaved()
+    paintSaved(list.has(slug) ? '' : slug)
+    if ($('#undo-saved')?.hidden === false) {
+      $('#undo-saved').focus()
+      return
+    }
     notify(list.has(slug) ? '내 패스에 게임을 저장했어요.' : '저장 목록에서 뺐어요.')
     if (button.closest('[hidden]')) $('#saved-filter')?.focus()
   })

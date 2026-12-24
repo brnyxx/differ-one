@@ -563,6 +563,7 @@ body:has(#player-pass[open]) { overflow: hidden }
 .unplayed[aria-pressed="true"] { color: var(--mint) }
 .unplayed[aria-pressed="true"] svg { color: var(--bg); background: var(--mint); border-color: var(--mint) }
 .game-search {
+  position: relative;
   background: #201e34;
   padding: 0 14px;
   border: 1px solid #443f5e;
@@ -578,6 +579,31 @@ body:has(#player-pass[open]) { overflow: hidden }
   font-weight: 540;
 }
 .game-search:focus-within { border-color: var(--mint) }
+#game-hints {
+  position: absolute;
+  inset: calc(100% + 5px) -1px auto auto;
+  z-index: 4;
+  display: flex;
+  width: max-content;
+  gap: 6px;
+  padding: 7px;
+  background: var(--panel);
+  border: 1px solid #555074;
+  border-radius: 14px;
+  box-shadow: 0 8px 22px #08061490;
+}
+#game-hints button {
+  background: #363252;
+  color: var(--text);
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 15px;
+  min-height: 42px;
+  font-weight: 675;
+}
+#game-hints button:is(:hover,:focus-visible) { color: var(--mint) }
+.empty-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap }
+.zone-tabs button[aria-pressed="true"] { background: var(--yellow); color: #20223b; font-weight: 800 }
 #find-game:focus { outline: none }
 .zone-tabs {
   margin: 18px 0 6px;
@@ -585,7 +611,7 @@ body:has(#player-pass[open]) { overflow: hidden }
   gap: 8px;
   flex-wrap: wrap;
 }
-.zone-tabs a {
+.zone-tabs :is(a,button) {
   gap: 5px;
   display: inline-flex;
   align-items: center;
@@ -710,7 +736,7 @@ body:has(#player-pass[open]) { overflow: hidden }
   .quick:hover .cartridge-art { transform: scale(1.065) rotate(-4deg) }
   .quick:hover { border-color: var(--quick-accent) }
   .tile > a:hover { transform: translateY(-4px); outline: 2px solid var(--mint); outline-offset: 1px }
-  .zone-tabs a:not([aria-current]):hover { background: #39345e; color: white }
+  .zone-tabs :is(a,button):not([aria-current],[aria-pressed="true"]):hover { background: #39345e; color: white }
 }
 .go-out, .go-out > div:first-child, .go-out nav, .go-out nav a {
   display: flex;
@@ -1114,7 +1140,7 @@ body:has(#player-pass[open]) { overflow: hidden }
   .quick-time { margin-top: 8px }
   .quick p { font-size: 14px }
   .zone-tabs { gap: 6px }
-  .zone-tabs a { padding-inline: 14px; font-size: 14px }
+  .zone-tabs :is(a,button) { padding-inline: 14px; font-size: 14px }
   .cartridges, #games-list.filtered { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .tile-info h3 { font-size: 19px }
   .tile-info p { margin-bottom: 13px }
@@ -1235,13 +1261,13 @@ body:has(#player-pass[open]) { overflow: hidden }
   .unplayed svg { width: 16px; height: 16px }
   .library h2 { font-size: 22px }
   .zone-tabs { margin-top: 13px; gap: 6px }
-  .zone-tabs a { font-size: 14px; padding: 10px 13px; min-height: 40px }
+  .zone-tabs :is(a,button) { font-size: 14px; padding: 10px 13px; min-height: 40px }
   .library .zone-tabs {
     display: grid;
     grid-template-columns: repeat(4,minmax(0,1fr));
     margin-top: 5px;
   }
-  .library .zone-tabs a { border-radius: 10px; padding: 9px 2px; letter-spacing: -.033em; min-height: 43px }
+  .library .zone-tabs :is(a,button) { border-radius: 10px; padding: 9px 2px; letter-spacing: -.033em; min-height: 43px }
   #friend-guide { padding: 13px 13px 5px; gap: 2px }
   #friend-guide nav { width: 100%; justify-content: space-between }
   #friend-guide a { font-size: 13.5px }
@@ -1322,7 +1348,7 @@ body:has(#player-pass[open]) { overflow: hidden }
   .first-move p { font-size: 14px }
   .opening-pick { font-size: 16px; gap: 7px; padding-inline: 9px }
   .library .zone-tabs { gap: 5px }
-  .library .zone-tabs a { font-size: 12.5px; letter-spacing: -.045em }
+  .library .zone-tabs :is(a,button) { font-size: 12.5px; letter-spacing: -.045em }
   #join-game input { padding-inline: 7px }
   #join-game input::placeholder { font-size: 13px }
   .quick { padding: 12px }

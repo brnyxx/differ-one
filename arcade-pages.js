@@ -165,12 +165,18 @@ export function lobby(catalog) {
           <div class="library-tools">
             <button type="button" class="saved-filter" aria-pressed="false" id="saved-filter">${icon('bookmark', 16)} 저장 <span data-saved-total>0</span></button>
             <button type="button" class="unplayed" aria-pressed="false" id="unplayed">${icon('check', 15)} 도장 없는 게임</button>
-            <label class="game-search">${icon('search', 17)}<input type="search" id="find-game" aria-label="게임 검색" placeholder="게임 검색" maxlength="40"></label>
+            <div class="game-search">
+              <label for="find-game">${icon('search', 17)}</label>
+              <input type="search" id="find-game" aria-label="게임 검색" placeholder="게임 검색" maxlength="40" autocomplete="off" aria-controls="game-hints games-list">
+              <div id="game-hints" role="group" aria-label="추천 검색어" hidden>
+                ${['심테', '마피아', '초성'].map((word) => `<button type="button" data-hint="${word}">${word}</button>`).join('')}
+              </div>
+            </div>
           </div>
         </div>
         <nav class="zone-tabs" aria-label="게임 종류">
           <a href="/#games" data-filter="0" aria-current="true">전체</a>
-          <a href="/?quick=1#games" data-filter="7">${icon('clock', 15)} 1분 컷</a>
+          <button type="button" data-filter="7" aria-pressed="false">${icon('clock', 15)} 1분 컷</button>
           ${zones.map((zone, i) => `<a href="/?zone=${i + 1}#games" data-filter="${i + 1}">${zone}</a>`).join('')}
         </nav>
         <p id="zone-note" hidden></p>
@@ -194,7 +200,12 @@ export function lobby(catalog) {
             <ul class="cartridges">${games.filter((g) => g.zone === i).map(tile).join('')}</ul>
           </section>`).join('')}</div>
         <div class="nothing" id="no-games" hidden>${mascot(5, 70)}
-          <p id="empty-games">조건에 맞는 게임이 없어요.</p><button type="button" class="secondary" id="show-all">전체 24개 보기</button>
+          <p id="empty-games" role="status">조건에 맞는 게임이 없어요.</p>
+          <div class="empty-actions">
+            <button type="button" class="primary" id="undo-saved" hidden>방금 뺀 게임 다시 저장</button>
+            <button type="button" class="primary" id="undo-quick" hidden>1분 컷 해제</button>
+            <button type="button" class="secondary" id="show-all">전체 24개 보기</button>
+          </div>
         </div>
       </section>
       <section class="go-out">
