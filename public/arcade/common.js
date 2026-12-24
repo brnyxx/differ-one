@@ -1,6 +1,6 @@
 import { icon } from '../art.js'
 import { aiMark, aiName } from '../ai.js'
-import { escapeHtml as h, source, ext } from '../ui.js'
+import { escapeHtml as h, source, ext } from '../text.js'
 export { h }
 export { sprite } from './art.js'
 

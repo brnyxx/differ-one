@@ -2,23 +2,15 @@ import { slotTime } from './appointment.js'
 import { icon, illustration, face, logo } from './art.js'
 import { selectBill, countPairs, orderId } from './bill.js'
 
-export const escapeHtml = (v) =>
-  String(v ?? '').replace(
-    /[&<>"']/g,
-    (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x]
-  )
+import { escapeHtml, encoded, ext, source, entityUrl } from './text.js'
+export { escapeHtml, encoded, ext, source, entityUrl }
 const h = escapeHtml
-export const encoded = encodeURIComponent
 export const qFor = (t, slug) => t.questions.find((q) => q.slug === slug)
 export const label = (t, slug) => qFor(t, slug)?.label || '선택 이유'
-export const ext = 'target="_blank" rel="noopener noreferrer"'
-export const source = (type = 'q', slug = '') =>
-  'https://www.genrank.com/ko-kr/' + (slug ? type + '/' + encoded(slug) : '')
 export const sourceLine = (t, kind, slug) =>
   `<p class="source"><a href="${source(kind, slug)}" ${ext}>출처: GenRank.com ${icon('open', 13)}</a><span>${h(t.week)} 측정 주</span></p>`
 export const entitySource = ({ name, slug }) =>
   `<a href="${source('e', slug)}" ${ext}>${h(name)} ${icon('open', 12)}</a>`
-export const entityUrl = (t, e) => '/e/' + t.key + '/' + encoded(e.slug)
 export const questionLink = (t, q) =>
   `<a class="note-link" href="/q/${encoded(q.slug)}?week=${t.week}">${h(q.label)} ${icon('right', 14)}</a>`
 export function actionLink(t, e) {

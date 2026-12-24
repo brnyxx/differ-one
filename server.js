@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, writeFile, unlink, rename, stat } from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
 import { join } from 'node:path'
@@ -20,6 +21,7 @@ import { arcadePack } from './arcade-pack.js'
 import * as classic from './diagnosis-classic.js'
 import { coverCache } from './social.js'
 import { aiIcon, aiServices } from './public/ai.js'
+import { games } from './public/arcade/games.js'
 
 const port = Number(process.env.PORT || 8932)
 const origin = new URL(process.env.SITE_ORIGIN || 'http://localhost:' + port).origin
@@ -33,6 +35,7 @@ const types = {
   txt: 'text/plain; charset=utf-8',
 }
 const assets = new Set([
+  'text.js',
   'ai.js',
   ...aiServices.map((name) => aiIcon(name).slice(1)),
   'arcade.css',
@@ -43,6 +46,8 @@ const assets = new Set([
     'games-tcg', 'games-party', 'guide', 'art'].map((name) => 'arcade/' + name + '.js'),
   'arcade/puzzles.css',
   'arcade/party.css',
+  'arcade/taste.css',
+  'arcade/home.css',
   'arcade/market.css',
   'arcade/cartridges.webp',
   'arcade/codes-1.webp',
@@ -50,6 +55,9 @@ const assets = new Set([
   ...[1, 2, 3, 4].map((n) => 'arcade/scenes-' + n + '.webp'),
   'arcade/moon.webp',
   'arcade/travel.webp',
+  'arcade/travel-sm.webp',
+  ...['aIdea', 'aGame', 'bGame', 'heart'].map((art) => 'arcade/' + art + '.webp'),
+  ...games.flatMap(({ slug }) => ['arcade/covers/' + slug + '.webp', 'arcade/covers/' + slug + '-sm.webp']),
   'arcade/interests.webp',
   'arcade/questions.webp',
   'arcade/movie-night.webp',
@@ -279,12 +287,14 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       if (assets.has(file)) {
         const suffix = file.split('.').pop()
         const data = await readFile(new URL('./public/' + file, import.meta.url))
-        return send(
-          200,
-          data,
-          types[suffix],
-          ['js', 'css'].includes(suffix) ? 'no-cache' : 'public, max-age=86400'
-        )
+        const cache = ['js', 'css'].includes(suffix) ? 'no-cache' : 'public, max-age=86400'
+        const tag = '"' + createHash('sha256').update(data).digest('base64url') + '"'
+        res.setHeader('ETag', 'W/' + tag)
+        const known = req.headers['if-none-match']?.split(',').some((value) =>
+          value.trim() === '*' || value.trim().replace(/^W\//, '') === tag)
+        if (known) return send(304, undefined, types[suffix], cache)
+        res.setHeader('Content-Length', data.length)
+        return send(200, data, types[suffix], cache)
       }
       if (path === '/robots.txt')
         return send(

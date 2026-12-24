@@ -6,6 +6,7 @@ import { topics } from '../topics.js'
 import { createCatalog } from '../match.js'
 import { openRooms } from '../rooms.js'
 import { aiIcon, aiMark, aiName, aiServices } from '../public/ai.js'
+import { games } from '../public/arcade/games.js'
 
 const week = '2026-12-20'
 const site = 'https://example.org'
@@ -99,6 +100,31 @@ test('model aliases and versioned names use distinct local marks with text label
   }
   assert.equal((await get('/ai/other.svg')).status, 404)
 })
+test('game covers have two bounded sizes and static assets can revalidate by content', async (test) => {
+  const { get } = await setup(test)
+  for (const { slug } of games) {
+    for (const suffix of ['-sm', '']) {
+      const res = await get('/arcade/covers/' + slug + suffix + '.webp', { method: 'HEAD' })
+      assert.equal(res.status, 200)
+      assert.equal(res.headers.get('content-type'), 'image/webp')
+      assert.ok(Number(res.headers.get('content-length')) > 0)
+    }
+  }
+  assert.equal((await get('/arcade/covers/unknown.webp')).status, 404)
+  const path = '/arcade/hub.js'
+  const js = await get(path)
+  assert.equal(js.headers.get('cache-control'), 'no-cache')
+  const tag = js.headers.get('etag')
+  assert.ok(tag)
+  const headers = { 'If-None-Match': '"previous", ' + tag }
+  const cached = await get(path, { headers })
+  assert.equal(cached.status, 304)
+  assert.equal(await cached.text(), '')
+  assert.equal(cached.headers.get('etag'), tag)
+  assert.equal((await get('/text.js', { headers })).status, 200)
+  assert.equal((await get('/', { headers: { 'If-None-Match': '*' } })).status, 200)
+})
+
 test('only whitelisted assets and bounded same-origin mutations are served', async (test) => {
   const { get, post } = await setup(test)
   for (const path of [
