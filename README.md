@@ -4,9 +4,9 @@
 
 [오락실 열기](https://differ.brian-dev.cloud/) · [전체 24개](https://differ.brian-dev.cloud/#games) · [코드 도감](https://differ.brian-dev.cloud/types) · [친구와 함께](https://differ.brian-dev.cloud/?zone=6#games) · [주말 상영표](https://differ.brian-dev.cloud/weekend)
 
-**플레이 영상** · [너도 이걸 골랐어? 60초](https://differ.brian-dev.cloud/demo) · [과학관으로 보스를 이겨? 세로 15초](https://differ.brian-dev.cloud/demo/short) · [셋이서 뭐 볼까? 36초](https://differ.brian-dev.cloud/demo/night)
+**한국어 홍보 영상** · [너도 이걸 골랐어? 60초](https://differ.brian-dev.cloud/demo) · [과학관이 공격을 해? 세로 15초](https://differ.brian-dev.cloud/demo/short) · [셋이서 뭐 볼까? 36초](https://differ.brian-dev.cloud/demo/night)
 
-세 편 모두 장면을 골라 재생하고 대본에서 원문을 확인할 수 있습니다. [MP4·WebM·한국어 자막 내려받기](https://differ.brian-dev.cloud/demo#downloads)
+세 편에 한국어 대화와 해설, 효과음과 음악을 넣었습니다. ‘자막 켜기’로 대사를 확인하고, 대본에서 장면을 골라 재생할 수 있습니다. [MP4·WebM·한국어 자막 내려받기](https://differ.brian-dev.cloud/demo#downloads)
 
 [![데스크톱에서 바로 고르는 첫 문제와 24개 게임 입구](docs/screens/arcade.png)](https://differ.brian-dev.cloud/)
 
@@ -24,7 +24,7 @@
 - **찾는 후보가 있다면** · [대피 내비](https://differ.brian-dev.cloud/explore)의 이름·초성 찾기에 ‘기생충’이나 ‘ㄱㅅㅊ’을 입력합니다. 질문을 바꿔 보고 싶을 때는 후보 이름을 누릅니다. 이름과 질문을 함께 저장하거나 약속을 제안할 수 있습니다.
 - **주말 합의** · [대피 내비](https://differ.brian-dev.cloud/explore)에서 같은 질문의 대세와 대안을 비교합니다. 한 번에 다 맞지 않으면 [두 주 상영표](https://differ.brian-dev.cloud/weekend)에서 순서를 정합니다. 전원 동의 후 달력 파일과 [결정 카드 예시](docs/screens/weekend-card.png)를 받을 수 있습니다.
 
-[기획·콘텐츠 총괄 검토](docs/product-review.md) · [107곳 벤치마크와 출처](docs/benchmark.md) · [시연 영상과 촬영 기록](docs/shooting-guide.md)
+[기획·콘텐츠 총괄 검토](docs/product-review.md) · [107곳 벤치마크와 출처](docs/benchmark.md) · [대본과 촬영·음향 기록](docs/shooting-guide.md)
 
 ## 6개 구역, 24개 게임
 
@@ -131,7 +131,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 - 판독 링크에는 12개의 선택이 포함됩니다. 저장한 이미지의 QR은 코드 소개로 연결됩니다. 판독 도중 새로고침을 대비해 답을 이 탭의 방문 기록에 보관합니다. 친구 비교는 이 탭에서만 진행하며 상대의 답을 내 공유 주소에 붙이지 않습니다. 게임 초대 링크와 약속 초대 코드는 함께할 사람에게만 보냅니다. 결과 카드에는 방 코드, 개인별 투표와 참여 권한을 넣지 않습니다.
 - 온라인 모임은 기본 7일입니다. 두 약속을 확정한 모임은 합의한 날부터 21일간 유지하며 둘째 약속이 더 늦으면 끝난 다음 날까지 연장합니다. 저장해 둔 두 약속은 [내 모임](https://differ.brian-dev.cloud/mine)에서 개별 삭제할 수 있습니다. 시간 포함 공유는 받은 사람이 일정도 볼 수 있습니다.
 - 단일 서버 프로세스에서 SQLite 트랜잭션과 요청 ID를 사용해 중복 보상과 표의 중복 반영을 막습니다. 배포 시 데이터 디렉터리, API 키와 기존 DB를 코드에서 분리합니다. 운영 DB 백업에는 SQLite 온라인 백업을 사용합니다.
-- 구 진단 결과와 `/weekend`, `/new`, `/join`, `/r/:code`, `/try/*`, `/discover`, `/q/*`, `/e/*` 주소를 유지합니다. `/demo`, `/demo/short`, `/demo/night`에서 THE ONE의 세 시연 영상을 제공합니다.
+- 구 진단 결과와 `/weekend`, `/new`, `/join`, `/r/:code`, `/try/*`, `/discover`, `/q/*`, `/e/*` 주소를 유지합니다. `/demo`, `/demo/short`, `/demo/night`에서 THE ONE의 세 홍보 영상을 제공합니다.
 - 내가 제안한 후보가 첫 번째가 아니고 아직 표를 받지 않았다면 약속 투표 화면에서 바로 열 수 있습니다. 누군가 투표한 후보는 모든 참여자가 동의 수를 눌러 볼 수 있습니다. 투표 전에는 다른 사람의 제안 때문에 내 목록이 바뀌지 않습니다.
 
 ## 구현 위치
