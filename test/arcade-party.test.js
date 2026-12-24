@@ -214,7 +214,7 @@ test('telepathy seeds a 3/4/5 board and scores every pair independently on simul
   assert.deepEqual(started.board, rounds[0])
   assert.equal(linkPoints({ n: 24, d: 24 }), 5)
   assert.equal(linkPoints({ n: 1, d: 24 }), 100)
-  assert.equal(pairTitle(0), '평행우주 남남')
+  assert.equal(pairTitle(0), '세 판 모두 다른 카드를 골랐어요')
   let next = started
   for (const [round, { cards }] of rounds.entries()) {
     assert.deepEqual(next.board.cards, cards)

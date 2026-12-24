@@ -7,7 +7,7 @@ import {
 
 const random = () => randomInt(2 ** 32) / 2 ** 32
 const hide = ({ q, id, name }) => ({ q, id, name })
-const unavailable = '이번 측정 주에는 조건을 채우는 후보가 부족해요.'
+const unavailable = '이번 주에는 게임에 쓸 카드가 부족해요.'
 const validAmount = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max
 const hasFive = (ids) => Array.isArray(ids) && ids.length === 5 && new Set(ids).size === 5
 

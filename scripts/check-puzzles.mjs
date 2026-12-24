@@ -87,7 +87,7 @@ export async function checkPuzzles({ page, site, capture }) {
   for (let i = 0; i < 3; i++) await click('add')
   const print = await move('imprint')
   assert.ok(print.count > 0)
-  assert.match(await root.innerText(), /내 패스가 처음|같은 조합 .+개 패스/)
+  assert.match(await root.innerText(), /이 조합은 아직 내 기록만 있어요|같은 조합을 고른 기록 [\d,]+건/)
   await photo('fingerprint')
   await done('fingerprint', true)
 

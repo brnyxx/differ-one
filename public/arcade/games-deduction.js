@@ -56,7 +56,7 @@ function drawShots(targets, score, maxScore, daily) {
     c.fillText(score + ' / ' + maxScore + '점', 540, 982)
     c.fillStyle = '#e9e3ff'
     c.font = '700 38px One, sans-serif'
-    c.fillText(daily ? '오늘 자정까지 같은 세 문제로 내 기록에 도전해 봐!' : '연습할 때마다 새로운 세 문제가 나와요.', 540, 1092, 920)
+    c.fillText(daily ? '오늘 자정까지 같은 세 문제로 내 기록에 도전해 봐!' : '연습할 때마다 세 문제가 새로 나와요.', 540, 1092, 920)
     c.restore()
   }
 }
@@ -65,11 +65,11 @@ async function sniper(ctx) {
   const { root, data } = ctx
   const params = new URLSearchParams(location.search)
   const invite = params.get('vs')?.slice(0, 17)
-  const hintText = '감점 없이 오답 두 장을 표시해요.'
+  const hintText = '오답 두 장을 알려 줘요. 점수는 깎이지 않아요.'
   let state
   function challenge() {
     const { opponent, score, expired, round, day } = state
-    if (expired) return `<p class="tiny center gold">이 도전장은 만료됐어요. ${h(day)} 새 문제로 도전하세요.</p>`
+    if (expired) return `<p class="tiny center gold">도전장이 만료됐어요. ${h(day)} 문제로 다시 도전해 보세요.</p>`
     if (opponent === undefined) return ''
     const diff = score - opponent
     const outcome = !diff ? '무승부!' : (diff > 0 ? '승리!' : '패배') + '　' + Math.abs(diff) + '점 차'
@@ -105,7 +105,7 @@ async function sniper(ctx) {
           ${keyCap(i)}<strong>${h(s.name)}</strong><small></small>
         </button>`).join('')}</div>
       <p class="tiny muted center">정답 ${shotPoints(round.goal)}점 · 한 번도 안 나온 두 장은 0점<br>
-        ${daily ? `세 문제 총 ${maxScore}점 · ${state.eligible ? '최대 ' + Math.round(maxScore * .6) + ' NC' : '오늘 보상 완료'}` : '연습은 횟수 제한과 NC 보상이 없어요.'}</p>
+        ${daily ? `세 문제 합계 ${maxScore}점 만점 · ${state.eligible ? '최대 ' + Math.round(maxScore * .6) + ' NC' : '오늘 보상은 이미 받았어요'}` : '연습은 몇 번이든 할 수 있어요. NC는 받지 않아요.'}</p>
     </div>`
   }
   function scan(button) {
@@ -118,7 +118,7 @@ async function sniper(ctx) {
     button.textContent = !level ? '힌트 보기' : tied && level === 1 ? 'AI 수 비교하기' : '힌트 닫기'
     const clue = otherCount ? `정답은 다른 질문 ${otherCount}개에도 나왔어요.` : '정답은 이 질문에만 나왔어요.'
     root.querySelector('.pz-hint p').textContent = level === 2
-      ? `${clue} 여기서는 AI ${aiCount}곳이 추천했어요.` : level ? clue : hintText
+      ? `${clue} 이 질문에선 AI ${aiCount}곳이 추천했어요.` : level ? clue : hintText
     targets.forEach(({ voters }, i) => {
       const target = root.querySelector(`[data-play="shoot"][data-i="${i}"] small`)
       target.textContent = level ? `다른 질문 ${appearances[i]}개${level === 2 ? ' · AI ' + voters + '곳' : ''}` : ''
@@ -137,8 +137,8 @@ async function sniper(ctx) {
     const previous = chosen.original && data.signal(chosen.id, chosen.original)
     const verdict = chosen.n === 0 ? '함정이에요' : chosen === rare ? '정답!' : '부분 점수!'
     const reason = chosen.n === 0
-      ? `<p>이 질문에서는 0번, ‘${h(label(data, previous))}’에서는 ${previous.n}번 나왔어요.</p>${sourceLinks(previous)}`
-      : `<p>AI 답변 ${chosen.d}개 중 ${chosen.n}개에서 추천했어요.</p>
+      ? `<p>이 질문에선 한 번도 안 나왔어요. ‘${h(label(data, previous))}’에선 ${previous.n}번 나왔어요.</p>${sourceLinks(previous)}`
+      : `<p>AI가 ${chosen.d}번 중 ${chosen.n}번 추천했어요.</p>
          <div class="pz-by">${modelBadges(chosen)}</div>${sourceLinks(chosen)}`
     root.innerHTML = `<div class="stack pz-sniper">
       ${lead(`${history.length}/3　${label(data, { q })}`, '누적 ' + score + '점')}
@@ -153,8 +153,8 @@ async function sniper(ctx) {
         `<div class="pz-target pz-revealed ${s.n ? s.n <= 2 ? 'pz-rare' : '' : 'pz-blank'} ${i === index ? 'pz-hit' : ''}">
           <small>${i === index ? '내 선택 · ' : ''}${!s.n ? '함정' : s === rare ? '정답' : s.n >= 18 ? '자주 나온 답' : '다른 답'}</small>
           <strong>${h(s.name)}</strong><b>${count(s)} · +${shotPoints(s.n)}점</b>
-          <small>${s.by.length ? s.by.map(([ai]) => aiMark(ai, 16) + `<span class="sr-only">${h(aiName(ai))} </span>`).join('') : '다른 질문에만 등장'}</small></div>`).join('')}</div>
-      ${proof(data, options, '여섯 카드의 추천 기록')}
+          <small>${s.by.length ? s.by.map(([ai]) => aiMark(ai, 16) + `<span class="sr-only">${h(aiName(ai))} </span>`).join('') : '다른 질문에만 나옴'}</small></div>`).join('')}</div>
+      ${proof(data, options, '카드 여섯 장의 추천 기록')}
     </div>`
     scrollToBoard(root)
   }
@@ -170,7 +170,7 @@ async function sniper(ctx) {
     root.innerHTML = `<div class="stack pz-sniper">
       ${receipt(subtitle, title, `정답 ${targets.filter((s) => s.n && s.n <= 2).length}개 · ${daily ? '오늘 보상 ' + state.reward + ' NC' : '연습 기록'}`, `<div class="pz-marks">${history.map((row, i) =>
         `<span class="${targets[i].n === 0 ? 'miss' : targets[i].n <= 2 ? 'correct' : ''}"><small>${i + 1}번 · ${targets[i].n === 0 ? '함정' : targets[i].n <= 2 ? '정답' : '부분 점수'}</small><b>${row.points}점</b></span>`).join('')}</div>${challenge()}`)}
-      ${daily ? '<p class="muted tiny center">정답은 공유되지 않아요. 오늘 자정까지 친구와 같은 문제로 겨뤄 보세요.</p>' : ''}
+      ${daily ? '<p class="muted tiny center">결과를 공유해도 정답은 안 보여요. 오늘 자정까지 같은 문제로 겨뤄 보세요.</p>' : ''}
       ${action('새 문제로 연습하기', 'data-play="practice"')}
       ${daily ? '' : action('오늘의 3문제로 돌아가기', 'data-play="daily"', 'secondary')}
       <details class="pz-archive"><summary>내가 고른 카드와 정답 보기</summary>
@@ -181,7 +181,7 @@ async function sniper(ctx) {
     </div>`
     scrollToBoard(root)
     ctx.finish({ title: gameName(ctx), subtitle, url: url.href, draw: drawShots(targets, score, maxScore, daily),
-      shareLabel: daily ? `오늘 ${score}점, 이겨봐!` : '연습판 공유',
+      shareLabel: daily ? `오늘 ${score}점, 이겨 봐!` : '연습 결과 공유',
       text: `${gameName(ctx)} ${daily ? day : '무한 연습'} / ${glyphs} ${score}/${maxScore}점 ${daily ? '오늘 자정까지 같은 문제로 겨뤄 볼래?' : '새 문제로 연습해 봐!'}` })
   }
   onPlay(ctx, async (play, i, button) => {
@@ -210,7 +210,7 @@ async function sniper(ctx) {
       if (error.status !== 409 || !state.daily) throw error
       state = await ctx.act('start', { invite })
       start()
-      ctx.notify('오늘의 최신 기록으로 다시 열었어요.')
+      ctx.notify('오늘 기록을 다시 불러왔어요.')
     } finally {
       button.classList.remove('pz-fire')
     }
@@ -234,18 +234,18 @@ async function updown(ctx) {
     const { left, right, wins, done, record } = state
     const level = Math.min(4, Math.floor(wins / 5) + 1)
     const title = wins + '연승'
-    const subtitle = record ? '이번 주 내 최고 기록!' : wins ? title + '에서 끝났어요' : '아쉬워요! 다시 도전해 볼까요?'
+    const subtitle = record ? '이번 주 내 최고 기록!' : wins ? title + '에서 끝났어요' : '첫 문제에서 끝났어요. 한 판 더 할까요?'
     const higher = done && right.n > left.n
     root.innerHTML = `<div class="stack pz-versus">
       ${lead('난이도 ' + level + ' / 4', title)}
-      ${done ? '' : `<h2 class="center">다음 카드의 AI 추천 횟수는?</h2>
-        ${state.previous ? `<p class="pz-streak" role="status">${icon('check', 17)} 정답! ${state.previous.n}번 → ${left.n}번 · 새 기준은 ${left.n}번이에요.</p>` : ''}`}
+      ${done ? '' : `<h2 class="center">AI가 다음 카드를 더 자주 추천했을까요?</h2>
+        ${state.previous ? `<p class="pz-streak" role="status">${icon('check', 17)} 정답! ${state.previous.n}번 → ${left.n}번 · 이제 ${left.n}번이 기준이에요.</p>` : ''}`}
       <div class="pz-vs ${done ? 'is-done' : ''}">
         ${versus(left, false)}<span>VS</span>${versus(right, true, !done)}
       </div>
       ${done ? `<div class="pz-end-duel center stack" role="status">
         <h2>${subtitle}</h2>
-        <p>내 선택은 ‘${guess === 'up' ? '더 많다' : '더 적다'}’. 실제로는 기준보다
+        <p>‘${guess === 'up' ? '더 많다' : '더 적다'}’를 골랐어요. 다음 카드는 기준보다
           <b>${Math.abs(left.n - right.n)}번 더 ${higher ? '많이' : '적게'}</b> 나왔어요.</p>
         <small>${wins}연승 × 15 NC${record ? ' + 신기록 100 NC' : ''} · 게임 보상 ${state.reward} NC</small>
         ${action('새 카드로 한 판 더', 'data-play="retry"')}</div>
@@ -256,7 +256,7 @@ async function updown(ctx) {
           <button type="button" class="secondary" data-play="down" aria-keyshortcuts="ArrowDown">
             ${icon('arrow', 22)} ${left.n}번보다 적다</button>
         </div>
-        <p class="tiny muted center">같으면 둘 다 정답, 틀리면 끝!<br>한 번 맞힐 때마다 15 NC · 다음 카드가 새 기준이 돼요.</p>`}
+        <p class="tiny muted center">횟수가 같으면 둘 다 정답이에요. 틀리면 게임이 끝나요.<br>맞힐 때마다 15 NC · 다음 카드가 새 기준이 돼요.</p>`}
       <div data-pz-board></div>
     </div>`
     if (done || !wins) void leaderboard(ctx, '연승')
@@ -314,27 +314,27 @@ async function profiler(ctx) {
       <article class="pz-case">
         <div>${mascot(1, 39)}<p>${h(data.bySlug.get(item.q).text)}</p></div>
         <h2>${h(item.name)}</h2>
-        <small>AI 한 곳만 이 답을 추천했어요. <b>${d}번 중 ${n}번</b> 나왔어요.</small>
+        <small>한 AI가 <b>${d}번 중 ${n}번</b> 이 답을 추천했어요. 다른 AI는 한 번도 추천하지 않았어요.</small>
       </article>
       ${revealed ? `<div class="pz-verdict stack ${hit(i) ? 'hit' : 'miss'}" role="status">
           <b>${hit(i) ? '맞혔어요!' : '아쉬워요!'} 정답은 ${aiBadge(ai, 20)}</b>
           <p>${h(ai)} · ${d}번 중 ${n}번 추천　${sourceLinks(item)}</p>
-          ${wrong ? `<p>내가 고른 ${aiBadge(answers[i])}만 추천한 답도 있어요.<br>
-            ‘${h(label(data, wrong))}’에서 <b>${h(wrong.name)}</b> 추천 ${wrong.by[0][1]}회　${sourceLinks(wrong)}</p>` : ''}
+          ${wrong ? `<p>내가 고른 ${aiBadge(answers[i])}만 추천한 답은 이거예요.<br>
+            ‘${h(label(data, wrong))}’에서 <b>${h(wrong.name)}</b> · ${wrong.by[0][1]}번 추천　${sourceLinks(wrong)}</p>` : ''}
         </div>
         ${nextButton(i === deck.length - 1 ? '최종 결과 보기' : '다음 문제')}` :
         `<div class="pz-hint">
-          <h3>어느 AI의 답일까요?</h3>
+          <h3>어느 AI가 추천했을까요?</h3>
           ${action(investigate ? '모두 보기' : '후보 좁히기', 'data-play="investigate" aria-pressed="' + investigate + '"', 'secondary')}
         </div>
-        <p class="tiny muted" role="status">${investigate ? `같은 질문에서 단독으로 ${n}번 추천한 답이 있는 AI ${suspects.size}곳만 남겼어요.` :
-          '각 AI만 추천한 다른 답을 보고 한 곳을 고르세요.'}</p>`}
+        <p class="tiny muted" role="status">${investigate ? `이 질문에서 다른 AI와 겹치지 않는 답을 ${n}번 추천한 AI는 ${suspects.size}곳이에요.` :
+          'AI 이름 아래에 그 AI만 추천한 다른 답이 있어요. 참고해서 골라 보세요.'}</p>`}
       <div class="pz-suspects" role="group" aria-label="AI별 단독 추천 예시">
         ${data.models.map((name, j) => {
           const answer = revealed && ai === name
           const mine = revealed && answers[i] === name
           const out = investigate && !suspects.has(name)
-          const tag = answer ? (mine ? '내 선택 · 정답' : '정답') : mine ? '내 선택' : out ? '후보 제외' : ''
+          const tag = answer ? (mine ? '내 선택 · 정답' : '정답') : mine ? '내 선택' : out ? '보기에서 제외' : ''
           return `<button type="button" class="choice ${answer ? 'selected' : mine ? 'pz-wrong' : out ? 'pz-alibi' : ''}"
             data-play="accuse" data-i="${j}" ${revealed || out ? 'disabled' : `aria-keyshortcuts="${j + 1}"`}>
             <span class="pz-service">${aiMark(name, 26)}${h(aiName(name))}${revealed || out ? '' : keyCap(j)}</span>
@@ -349,7 +349,7 @@ async function profiler(ctx) {
             return `<li class="pz-proof"><b>${aiBadge(name)}</b>
               ${s ? `<div>${h(s.name)}<small>${h(label(data, s))} · ${s.by[0][2]}번 중 ${s.by[0][1]}번</small></div>${sourceLinks(s)}` : '다른 예시 없음'}</li>`
           }).join('')}</ul></details>
-          <p class="tiny muted center">정답마다 25 NC · 다섯 문제 모두 맞히면 50 NC 추가</p>`}
+          <p class="tiny muted center">한 문제 맞힐 때마다 25 NC · 다섯 문제 모두 맞히면 50 NC 추가</p>`}
     </div>`
   }
   onPlay(ctx, async (play, i) => {
@@ -376,7 +376,7 @@ async function profiler(ctx) {
     const prefix = (s, i) => `${hit(i) ? '○' : '×'}　${s.name} · `
     const lines = deck.map((s, i) => prefix(s, i) + aiName(s.by[0][0]))
     root.innerHTML = `<div class="stack pz-profiler">${receipt(gameName(ctx), title,
-      hits === 5 ? `모두 맞혀서 보너스 50 NC까지 총 ${reward} NC!` : `${hits}개 × 25 NC · 총 ${reward} NC`,
+      hits === 5 ? `모두 맞혔어요! 보너스 50 NC를 더해 총 ${reward} NC예요.` : `${hits}개 × 25 NC · 총 ${reward} NC`,
       `<ol>${deck.map((s, i) => `<li class="pz-proof"><div>${h(prefix(s, i))}${aiBadge(s.by[0][0])}
         ${hit(i) ? '' : `<small>내 선택 · ${aiBadge(answers[i])}</small>`}</div></li>`).join('')}</ol>`)}
       ${proof(data, deck, '문제별 추천 기록')}</div>`
@@ -400,15 +400,15 @@ function chosung(ctx) {
         <div class="pz-example" role="img" aria-label="예시. 기역, 비읍, 기역. 경복궁">
           ${[...'ㄱㅂㄱ'].map((letter, i) => `<span aria-hidden="true"><b>${letter}</b>${'경복궁'[i]}</span>`).join('')}
         </div>
-        <h2>60초 동안 몇 개나 맞힐까요?</h2>
-        <p>주제와 초성을 보고 이름을 맞혀요.<br>아래에서 방식을 고르면 시간이 흐르기 시작해요.</p>
+        <h2>60초 동안 몇 문제나 맞힐 수 있을까요?</h2>
+        <p>주제와 초성을 보고 이름을 맞혀 보세요.<br>아래에서 푸는 방법을 고르면 바로 시작해요.</p>
       </div>
       <div class="grid2 pz-mode">
-        <button class="primary" type="button" data-play="easy">${icon('grid', 22)} 보기에서 고르기 <small>정답 100점</small></button>
-        <button class="secondary" type="button" data-play="hard">${icon('edit', 22)} 직접 입력하기 <small>정답 200점</small></button>
+        <button class="primary" type="button" data-play="easy">${icon('grid', 22)} 보기에서 고르기 <small>기본 100점</small></button>
+        <button class="secondary" type="button" data-play="hard">${icon('edit', 22)} 직접 입력하기 <small>기본 200점</small></button>
       </div>
       <p class="tiny center muted">AI가 딱 한 번 추천한 답은 1.5배 · 연속 정답은 최대 2배<br>
-        건너뛰면 3초가 줄어요. 게임 방법을 펼쳐도 시간은 흘러요.</p>
+        건너뛰면 3초가 줄어요. 게임 방법을 읽는 동안에도 시간은 흘러요.</p>
       <div data-pz-board></div>
     </div>`
     void leaderboard(ctx, '점')
@@ -430,7 +430,7 @@ function chosung(ctx) {
       <div data-pz-board></div></div>`
     scrollToBoard(root)
     void leaderboard(ctx, '점')
-    ctx.finish({ title, subtitle: gameName(ctx), lines, retryLabel: '방식 바꾸기', text: `${gameName(ctx)} ${title}!` })
+    ctx.finish({ title, subtitle: gameName(ctx), lines, retryLabel: '푸는 방법 바꾸기', text: `${gameName(ctx)} ${title}!` })
   }
   function render() {
     const { previous, hard, q, grade, hint, combo, points, step } = state
@@ -496,8 +496,8 @@ function chosung(ctx) {
       const changed = error.status === 409
       pending = changed ? null : { actionName, value }
       root.innerHTML = `<div class="panel stack pz-speed" role="alert">
-        <h2>${changed ? '이 판을 이어갈 수 없어요.' : '응답을 받지 못했어요.'}</h2>
-        <p>${changed ? h(error.message) : '다시 보내는 동안에도 제한 시간은 흘러요.'}</p>
+        <h2>${changed ? '이번 판은 계속할 수 없어요.' : '결과를 확인하지 못했어요.'}</h2>
+        <p>${changed ? h(error.message) : '다시 시도하는 동안에도 시간은 흘러요.'}</p>
         ${changed ? '' : action(actionName === 'stop' ? '결과 다시 확인하기' : '같은 답 다시 보내기', 'data-play="resend"')}
         ${!changed && state.step && actionName !== 'stop' ? action('여기서 끝내기', 'data-play="stop"', 'secondary') : ''}
         <a class="${changed ? 'primary' : 'ghost'}" href="/arcade/chosung">처음으로 돌아가기</a></div>`
@@ -519,7 +519,7 @@ function chosung(ctx) {
     event.preventDefault()
     if (composing || imeEnter) return
     const value = event.target.querySelector('input').value.trim()
-    if (!value) return ctx.notify('답을 입력하거나 건너뛰기를 눌러 주세요.')
+    if (!value) return ctx.notify('답을 입력하거나 ‘건너뛰기’를 눌러 주세요.')
     void ctx.busy(() => submit('answer', value))
   })
   onPlay(ctx, async (play, i) => {

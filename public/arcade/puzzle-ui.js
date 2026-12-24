@@ -34,7 +34,7 @@ export function roundLead(index, total, score) {
 
 export function evidenceRow(data, s, prefix = '') {
   return `<li class="pz-proof"><div><strong>${h(prefix)}${h(s.name)}</strong>
-    <small>${h(label(data, s))} · AI 답변 ${h(s.d)}번 중 ${h(s.n)}번${s.n ? ' · ' + modelBadges(s) : ''}</small></div>
+    <small>${h(label(data, s))} · AI가 ${h(s.d)}번 중 ${h(s.n)}번 추천${s.n ? ' · ' + modelBadges(s) : ''}</small></div>
     <div>${sourceLinks(s)}</div></li>`
 }
 
@@ -60,7 +60,7 @@ export async function leaderboard(ctx, unit) {
       <summary>이번 주 최고 기록 <span>${rows.length ? '1위 ' + h(rows[0].score) + h(unit) : '아직 기록이 없어요'}</span></summary>
       <ol>${rows.map((s, i) => `<li class="pz-proof${s.me ? ' bright' : ''}"><b>${i + 1}　${h(s.name)}${s.me ? ' · 나' : ''}</b>
           <strong>${h(s.score)}${h(unit)}</strong></li>`).join('')}</ol>
-      ${rows.length ? '' : '<p class="muted tiny">첫 점수를 기록하면 이곳에 이름이 올라가요.</p>'}
+      ${rows.length ? '' : '<p class="muted tiny">첫 기록을 세우면 여기에 이름이 올라가요.</p>'}
     </details>`
   } catch {
     target.textContent = '이번 주 기록을 불러오지 못했어요.'

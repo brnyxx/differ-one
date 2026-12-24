@@ -12,17 +12,17 @@ const periods = { outing: '오전', movie: '오후', game: '밤', trip: '다음 
 function universe(ctx) {
   const { root, data } = ctx
   const courses = universes(data)
-  if (!courses.length) throw new Error('이번 주에 AI별 코스를 만들 수 없어요.')
+  if (!courses.length) throw new Error('이번 주에는 코스를 만들 만큼 AI 추천이 모이지 않았어요.')
   const rows = (u) => u.stops.map((s) => `<span class="${s.topic === 'trip' ? 'pz-vacation' : ''}"><small>${periods[s.topic]}</small>
     <strong>${h(s.name)}</strong></span>`).join('')
   root.innerHTML = `<div class="stack">
     <div class="pz-departure"><h2>토요일을 어떻게 보내고 싶으세요?</h2>
-      <p>코스를 하나 고르면 추천한 AI를 알려 드려요.</p></div>
+      <p>마음에 드는 코스를 골라 보세요. 어느 AI의 추천으로 짰는지 알려 드려요.</p></div>
     <div class="pz-worlds">${courses.map((u, i) => `<button type="button" class="choice pz-world" data-play="depart" data-i="${i}">
       <b>코스 ${letters[i] || i + 1}${icon('arrow', 19)}</b>${rows(u)}<em>이 코스 선택</em></button>`).join('')}</div></div>`
   onPlay(ctx, async (_, index, button) => {
     button.classList.add('pz-launch')
-    button.querySelector('em').textContent = '추천한 AI 확인 중…'
+    button.querySelector('em').textContent = '어느 AI인지 확인 중…'
     let result
     try {
       ;[result] = await Promise.all([ctx.act('choose', { index }), waitMotion(970)])
@@ -39,21 +39,21 @@ function universe(ctx) {
     const [favorite] = chosen.stops.slice().sort((a, b) => a.by.length - b.by.length || aiVote(b)[1] - aiVote(a)[1])
     root.innerHTML = `<div class="stack">
       ${receipt('내가 고른 코스 ' + (letters[index] || index + 1), title, chosen.model,
-        `<div class="pz-isolation"><small>${h(model)}의 대표 추천 · ${h(label(data, favorite))}</small>
+        `<div class="pz-isolation"><small>${h(model)}의 추천 · ${h(label(data, favorite))}</small>
           <b>${h(favorite.name)}　${aiVote(favorite)[2]}번 중 ${aiVote(favorite)[1]}번 추천</b>
-          <p>네 질문을 통틀어 이 AI만 추천한 횟수는 ${chosen.exclusive}회예요.</p></div>
+          <p>네 가지 주제에서 이 AI만 추천한 횟수를 더하면 ${chosen.exclusive}번이에요.</p></div>
         <ul>${chosen.stops.map((s) => `<li class="pz-proof"><div>
           <strong>${periods[s.topic]}　${h(s.name)}</strong>
           <small>${h(model)} ${mentions(s)}회 · ${solo(s) ? '이 AI만 추천했어요' : '다른 AI도 ' + (s.n - aiVote(s)[1]) + '회 추천'}</small>
-          <small>${h(label(data, s))} · 전체 AI 답변 ${s.d}번 중 ${s.n}번</small></div>
+          <small>${h(label(data, s))} · AI가 ${s.d}번 중 ${s.n}번 추천</small></div>
           <div>${sourceLinks(s)}</div></li>`).join('')}</ul>`, chosen.model)}
       <details class="pz-archive"><summary>이 코스는 어떻게 만들었나요?</summary>
-        <p class="tiny">각 주제에서 이 AI만 추천한 답 중 가장 자주 나온 답을 골랐어요.
-          그런 답이 없으면 함께 추천한 AI가 가장 적은 답을 골랐어요.</p>
-        <p class="tiny">다른 AI들의 답변 ${chosen.possible}개 중 같은 추천은 ${chosen.others}개였어요.
-          추천이 겹치지 않은 비율은 ${chosen.isolation}%예요. 한 곳만 추천한 답을 우선해서 100%도 자주 나와요.</p></details>
+        <p class="tiny">주제마다 이 AI만 추천한 답을 모아 그중 가장 자주 나온 걸 골랐어요.
+          그런 답이 없을 땐 다른 AI와 가장 적게 겹치는 답을 골랐어요.</p>
+        <p class="tiny">다른 AI의 답변 ${chosen.possible}개 중 ${chosen.others}개에 같은 추천이 나왔어요.
+          나머지 ${chosen.isolation}%는 추천이 겹치지 않았어요. 이 AI만 추천한 답부터 고르기 때문에 100%가 나올 수도 있어요.</p></details>
       <details class="pz-archive">
-        <summary>다른 AI가 추천한 코스 보기</summary>
+        <summary>다른 AI의 추천으로 짠 코스 보기</summary>
         <div class="pz-worlds">${courses.map((u, i) => i === index ? '' : `<article class="pz-world">
           <b><span>${letters[i] || i + 1}</span>${aiBadge(u.model)}</b>${rows(u)}
           <em>이 AI만 추천한 횟수 ${u.exclusive}회</em></article>`).join('')}</div>
@@ -126,7 +126,7 @@ async function fingerprint(ctx) {
       aria-pressed="${chosen(c)}" ${full && !chosen(c) ? 'disabled' : ''}>
       <span><small>${topics[c.topic]}</small><b>${h(c.name)}</b></span>
       ${icon(chosen(c) ? 'check' : 'plus', 18)}</button>`).join('') ||
-      '<p class="muted">이번 주 목록에서 찾지 못했어요. 짧은 이름이나 초성으로 찾아보세요.</p>'
+      '<p class="muted">일치하는 이름이 없어요. 이름의 일부나 초성으로 다시 찾아보세요.</p>'
   }
   function render() {
     slots.innerHTML = [0, 1, 2].map((i) => selected[i]
@@ -135,7 +135,7 @@ async function fingerprint(ctx) {
       : `<div><span>${i + 1}</span>빈칸</div>`).join('')
     submit.disabled = selected.length !== 3
     submit.hidden = submit.disabled
-    submit.textContent = table?.invited ? '친구와 몇 장이 같은지 보기' : table ? '친구에게 보낼 링크 만들기' : '나와 똑같이 고른 기록 보기'
+    submit.textContent = table?.invited ? '친구와 겹친 카드 보기' : table ? '친구에게 보낼 링크 만들기' : '같은 조합을 고른 기록 보기'
     root.querySelector('#pz-remaining').textContent = selected.length === 3 ? '세 장을 다 골랐어요' :
       selected.length ? `${3 - selected.length}장 더 골라 주세요` : '마음에 드는 세 장을 고르세요'
     search()
@@ -146,11 +146,11 @@ async function fingerprint(ctx) {
     if (previous && table && previous.day !== table.day) today.length = 0
     if (table && today.some((s) => !table.deck.includes(s.id))) today.length = 0
     selected = table ? today : free
-    const intro = table ? (table.invited ? '친구와 같은 12장이에요. 다 고르면 친구의 선택도 보여요.' :
-      invite ? '이 초대는 끝났어요. 오늘의 12장으로 새 초대장을 만들어 보세요.' :
-        '친구도 이 12장에서 골라요. 다 고르면 비교 링크가 생겨요.') :
+    const intro = table ? (table.invited ? '친구도 이 12장 중에서 골랐어요. 세 장을 고르면 서로 비교할 수 있어요.' :
+      invite ? '초대 링크가 만료됐어요. 오늘의 12장으로 새 링크를 만들어 보세요.' :
+        '친구도 똑같은 12장 중에서 골라요. 세 장을 고르고 친구에게 링크를 보내세요.') :
       invited ? '친구가 고른 세 장을 맞혀 보세요. 순서는 상관없어요.' :
-        preset ? '먼저 담은 카드도 눌러서 바꿀 수 있어요.' : '나와 똑같이 고른 기록이 있는지 알려 드려요.'
+        preset ? '미리 담아 둔 카드를 누르면 뺄 수 있어요.' : '같은 세 장을 고른 기록이 몇 건인지 확인해 보세요. 순서는 상관없어요.'
     root.innerHTML = `<div class="stack pz-fingerprint">
       <div class="pz-tabs">
         ${action('전체에서 고르기', 'data-play="free" aria-pressed="' + !table + '"', table ? 'secondary' : 'primary')}
@@ -163,7 +163,7 @@ async function fingerprint(ctx) {
         <input id="pz-query" type="search" maxlength="70" aria-label="이름이나 초성으로 검색" placeholder="이름이나 초성 검색 · 성수동, ㅅㅅㄷ" autocomplete="off">
       </label>
       <div id="pz-search" class="pz-cards ${table ? 'pz-twelve' : ''}"></div>
-      ${table ? '<p class="tiny muted">링크를 받은 사람이 세 장을 고르면 내 선택도 보여요. 링크는 한국 시간 자정까지 유효해요. 새 조합 보상은 하루 한 번이에요.</p>' : ''}
+      ${table ? '<p class="tiny muted">친구는 세 장을 골라야 내 선택도 볼 수 있어요. 링크는 한국 시간으로 오늘 자정까지 쓸 수 있어요. 새 조합 보상은 하루에 한 번만 받아요.</p>' : ''}
     </div>`
     query = root.querySelector('#pz-query')
     submit = root.querySelector('[data-play="imprint"]')
@@ -205,8 +205,8 @@ async function fingerprint(ctx) {
     const same = friend?.filter((s) => selected.includes(s)) || []
     const sharedTopics = friend && [...new Set(friend.map((s) => s.topic))].filter((t) => selected.some((s) => s.topic === t))
     const comparison = same.length ? '함께 고른 카드　' + same.map((s) => s.name).join(' · ') :
-      sharedTopics?.length ? '선택은 달라도 둘 다 ' + sharedTopics.map((t) => topics[t]).join('·') + ' 카드를 골랐어요.' :
-        '서로 다른 여섯 장! 친구가 고른 카드 중 하나를 함께 즐겨 보세요.'
+      sharedTopics?.length ? '고른 카드는 달라도 둘 다 ' + sharedTopics.map((t) => topics[t]).join('·') + ' 카드를 골랐어요.' :
+        '겹치는 카드가 한 장도 없어요. 이번 주말엔 친구가 고른 걸 같이 해 볼까요?'
     const art = fingerprintArt(res.hash)
     const title = '취향 코드 #' + res.hash.slice(0, 10).toUpperCase()
     const url = new URL(location.pathname, location.origin)
@@ -223,26 +223,26 @@ async function fingerprint(ctx) {
       </article>` : ''}
       ${receipt('내 선택', title, subtitle, `<div class="pz-print-result">${art.svg}
         <div><b id="pz-total" aria-live="polite"></b>
-          <p>같은 세 장을 고른 기록을 브라우저 패스마다 한 번씩 세요.</p>
-          ${res.fresh ? '' : '<small>전에 고른 적 있는 조합이에요.</small>'}</div></div>
+          <p>이 브라우저에서 같은 조합을 여러 번 골라도 한 번만 세요.</p>
+          ${res.fresh ? '' : '<small>전에 고른 적이 있는 조합이에요.</small>'}</div></div>
         <ul>${cards.map((s) => evidenceRow(data, s)).join('')}</ul>`)}
-      ${table ? '<p class="tiny center">공유한 링크에서 세 장을 제출하면 내 선택이 보여요. 한국 시간 자정에 링크가 만료돼요.</p>' : ''}
+      ${table ? '<p class="tiny center">친구가 링크를 열어 세 장을 고르면 내가 고른 카드도 볼 수 있어요. 링크는 한국 시간으로 오늘 자정까지 쓸 수 있어요.</p>' : ''}
       <details class="pz-archive"><summary>AI는 이 세 장을 얼마나 자주 추천했나요?</summary>
-        <p class="tiny">카드마다 추천 비율이 가장 낮은 질문을 골랐어요. 세 추천이 서로 영향을 주지 않는다고 가정하고 비율을 곱해 봤어요.<br>
+        <p class="tiny">카드마다 어떤 질문에서 추천 비율이 가장 낮았는지 확인했어요. 한 답이 다른 답에 영향을 주지 않는다고 가정하고 세 비율을 곱했어요.<br>
           <b>${cards.map(count).join(' × ')} ≈ ${h(chance(res.probability))}</b><br>
-          이 값으로 다음 추천이나 사람들의 선택 확률을 알 수는 없어요.</p>
+          이 숫자로 AI의 다음 추천이나 사람들의 선택을 예측할 수는 없어요.</p>
       </details>
     </div>`
     scrollToBoard(root)
     const total = root.querySelector('#pz-total')
     let countNow = res.count
     const refresh = () => {
-      const countText = countNow === 1 ? '이 조합은 내 패스가 처음이에요' : `내 패스 포함 같은 조합 ${countNow.toLocaleString('ko-KR')}개 패스`
+      const countText = countNow === 1 ? '이 조합은 아직 내 기록만 있어요' : `같은 조합을 고른 기록 ${countNow.toLocaleString('ko-KR')}건 (내 기록 포함)`
       total.textContent = countText
       ctx.finish(table ? {
         title: gameName(ctx), subtitle, url: url.href, shareLabel: '친구와 비교하기',
-        lines: ['같은 12장, 서로의 선택은?', '세 장을 고르면 내 선택이 열려요.', '오늘 밤 12시까지 · 한국 시간'],
-        text: `${table.day} 오늘의 12장. 세 장만 골라봐! 나랑 몇 장이나 같을까? 오늘 자정까지.`,
+        lines: ['같은 12장 중 몇 장이 겹칠까?', '세 장을 고르면 내가 고른 카드도 보여요.', '오늘 밤 12시까지 · 한국 시간'],
+        text: `${table.day} 오늘의 12장. 세 장만 골라 봐! 나랑 몇 장이나 같을까? 오늘 자정까지.`,
       } : {
         title, subtitle: countText, url: url.href,
         text: `${gameName(ctx)} · ${title} · ${countText}. 너도 나랑 같은 세 장을 고를까?`,
@@ -299,7 +299,7 @@ function bingo(ctx) {
   const marks = new Map(tabs.map((t) => [t, []]))
   function inspect(i) {
     const s = board[i]
-    detail.innerHTML = `<b>${h(s.name)}</b> · ${h(label(data, s))} · AI 답변 ${s.d}번 중 ${s.n}번　${sourceLinks(s)}`
+    detail.innerHTML = `<b>${h(s.name)}</b> · ${h(label(data, s))} · AI가 ${s.d}번 중 ${s.n}번 추천　${sourceLinks(s)}`
   }
   function render() {
     checks = marks.get(topic)
@@ -313,16 +313,16 @@ function bingo(ctx) {
     root.innerHTML = `<div class="stack pz-bingo">
       <div class="pz-tabs">${tabs.map((t, i) => action(topics[t] || '통합',
         `data-play="topic" data-i="${i}" aria-pressed="${t === topic}"`, t === topic ? 'primary' : 'secondary')).join('')}</div>
-      <div class="pz-bingo-goal"><h2>${goal} 눌러 보세요</h2><p>가로·세로·대각선 다섯 칸이면 빙고!</p></div>
+      <div class="pz-bingo-goal"><h2>${goal} 눌러 보세요</h2><p>가로, 세로, 대각선 중 한 줄을 채우면 빙고!</p></div>
       ${lead(checks.length + '칸 · 경험 점수 ' + xp + '점', lines + '줄 빙고')}
       <div class="pz-board">${board.map((s, i) => `<button class="${lit.includes(i) ? 'is-lit' : near.includes(i) ? 'pz-near' : ''}" data-play="mark" data-i="${i}"
           aria-label="${h(s.name)}${i === 12 ? ', AI가 ' + s.d + '번 중 ' + s.n + '번 추천' : ''}${near.includes(i) ? ', 한 칸 더 채우면 빙고' : ''}" aria-pressed="${checks.includes(i)}" title="${h(s.name)}">
           <span>${h(cleanName(s.name) || s.name)}</span>${i === 12 ? '<em>' + count(s) + '</em>' : ''}</button>`).join('')}</div>
-      <div id="pz-detail" class="tiny center" aria-live="polite">길게 누르면 전체 이름과 추천 기록을 볼 수 있어요.</div>
-      ${near.length ? '<p class="tiny center gold">한 칸만 더 채우면 빙고! 점선 칸도 경험해 보셨나요?</p>' : ''}
+      <div id="pz-detail" class="tiny center" aria-live="polite">칸을 길게 누르면 이름 전체와 AI 추천 횟수가 보여요.</div>
+      ${near.length ? '<p class="tiny center gold">한 칸만 더 채우면 빙고! 점선으로 표시된 칸을 확인해 보세요.</p>' : ''}
       ${action(checks.length ? '내 빙고 결과 보기' : '한 칸 이상 골라 주세요', 'data-play="stamp" ' + (checks.length ? '' : 'disabled'))}
-      <details class="pz-archive"><summary>경험 점수와 보상은 어떻게 달라요?</summary>
-        <p>AI가 드물게 추천한 칸일수록 경험 점수가 높아요. 보상은 기본 70 NC에 한 줄당 20 NC씩 더해 최대 200 NC예요. 이번 주 같은 주제에선 늘어난 줄만큼 더 받아요.</p>
+      <details class="pz-archive"><summary>경험 점수와 보상은 어떻게 계산하나요?</summary>
+        <p>AI가 드물게 추천한 걸 고를수록 경험 점수가 높아요. 보상은 기본 70 NC에 빙고 한 줄당 20 NC씩 더해 최대 200 NC예요. 이번 주에 같은 주제로 다시 도전하면 이전 기록보다 더 채운 줄만큼만 받아요.</p>
       </details></div>`
     detail = root.querySelector('#pz-detail')
   }
@@ -380,15 +380,15 @@ function bingo(ctx) {
     root.querySelectorAll('button').forEach((b) => { b.disabled = true })
     const grid = root.querySelector('.pz-board')
     root.innerHTML = `<div class="stack pz-bingo">${receipt('경험 인증서', res.title, subtitle,
-      `<div class="pz-isolation"><small>내 경험 중 AI가 가장 드물게 추천한 한 장</small>
+      `<div class="pz-isolation"><small>내가 고른 칸 중 AI가 가장 드물게 추천한 답</small>
         <b>${h(rare.name)}　${count(rare)}회</b>${h(label(data, rare))}　${sourceLinks(rare)}</div>`)}
       ${grid.outerHTML}
       ${next ? `<div class="pz-next"><small class="bright">${extra}</small>
         <div class="between"><h3>${h(next.name)}</h3>${actionLink({ key: next.topic }, next)}</div>
         <div class="tiny muted">${h(label(data, next))} · ${count(next)}회　${sourceLinks(next)}</div></div>` : ''}
-      ${proof(data, checks.map((n) => board[n]), '내가 찍은 칸')}</div>`
+      ${proof(data, checks.map((n) => board[n]), '내가 고른 칸의 추천 기록')}</div>`
     scrollToBoard(root)
-    ctx.finish({ title: res.title, subtitle, text: `${gameName(ctx)}! ${subtitle} · 가장 드문 내 경험은 ${rare.name} ${count(rare)}회.`, draw: drawBingo(board, checks) })
+    ctx.finish({ title: res.title, subtitle, text: `${gameName(ctx)}! ${subtitle} · 내가 고른 것 중 AI가 가장 드물게 추천한 건 ${rare.name} (${count(rare)}회).`, draw: drawBingo(board, checks) })
   })
 }
 

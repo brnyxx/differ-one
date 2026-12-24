@@ -66,7 +66,7 @@ function invited(ctx, board) {
 function fingerprint(ctx) {
   const { db, data, day, check, input, action, player, week, award, pass } = ctx
   if (action === 'poll') {
-    check(typeof input.hash === 'string' && /^[a-f0-9]{64}$/.test(input.hash), '지문 링크를 확인해 주세요.')
+    check(typeof input.hash === 'string' && /^[a-f0-9]{64}$/.test(input.hash), '친구가 보낸 비교 링크를 확인해 주세요.')
     const current = db.prepare('SELECT count FROM fingerprints WHERE hash=?').get(input.hash)
     return { count: current?.count || 0, day }
   }
@@ -82,7 +82,7 @@ function fingerprint(ctx) {
   }
   check(action === 'imprint' && Array.isArray(input.ids) && input.ids.length === 3, '카드 세 장을 골라 주세요.')
   const cards = input.ids.map((id) => data.byId.get(id))
-  check(cards.every(Boolean) && new Set(cards.map((card) => card.raw)).size === 3, '서로 다른 후보 세 장을 골라 주세요.')
+  check(cards.every(Boolean) && new Set(cards.map((card) => card.raw)).size === 3, '서로 다른 카드 세 장을 골라 주세요.')
   if (together) check(input.ids.every((id) => deck.includes(id)), '오늘의 열두 장 중에서 골라 주세요.')
   // Hash the original IDs. The same "룩백" in two topics still refers to one entity.
   const hash = hashOf(cards.map((c) => c.raw).sort())
@@ -140,7 +140,7 @@ function sniper(ctx) {
     ? (daily && current(ctx, slot)) || session(ctx, { game: slot, shots: [] })
     : requireRun(ctx, slot)
   const deals = sniperDeals(data, daily ? 'daily/' + week + '/' + day : run.key)
-  check(deals.length === 3, '이번 측정 주에는 조건에 맞는 표적이 부족해요.', 409)
+  check(deals.length === 3, '이번 주에는 조건에 맞는 정답이 부족해요.', 409)
   if (action === 'shoot') {
     requireStep(ctx, run.shots.length)
     check(validIndex(input.index, 6), '표적 한 장을 골라 주세요.')
@@ -191,7 +191,7 @@ function updown(ctx) {
   const rng = randomFor(token())
   const left = run.left || updownCard(data, rng)
   const right = run.right || left && updownCard(data, rng, left, run.wins)
-  check(right, '이번 측정 주에는 비교 카드가 부족해요.', 409)
+  check(right, '이번 주에는 비교할 카드가 부족해요.', 409)
   let previous
   if (action === 'guess') {
     requireStep(ctx, run.wins)
@@ -229,7 +229,7 @@ function chosung(ctx) {
   if (action === 'answer' && now < run.end) {
     const value = input.value
     check(value === null || (run.hard ? typeof value === 'string' && value.length > 0 && value.length <= 128
-      : validIndex(value, current.options.length)), '정답 또는 패스를 선택해 주세요.')
+      : validIndex(value, current.options.length)), '답을 고르거나 건너뛰어 주세요.')
     const decoded = decodeAnswer(data, current, run.hard, value, run.combo)
     previous = { ...decoded, answer: current.answer, passed: value === null }
     run.step++
@@ -243,7 +243,7 @@ function chosung(ctx) {
   if (!remaining || action === 'stop') {
     const reward = Math.min(200, Math.floor(run.points / 100) * 10)
     if (run.points) score(run.points)
-    check(run.step > 0 || !remaining, '첫 문제를 풀거나 패스해 주세요.')
+    check(run.step > 0 || !remaining, '첫 문제를 풀거나 건너뛰어 주세요.')
     settle(ctx, run, reward)
     const expired = !remaining && !previous ? current.answer : undefined
     return { done: true, points: run.points, hits: run.hits, step: run.step, reward, previous, expired }
@@ -272,7 +272,7 @@ function mines(ctx) {
     requireStep(ctx, run.opened.length)
   }
   const { q, loose, tiles } = mineDeal(data, run.seed) || {}
-  check(tiles, '이번 측정 주에는 지뢰밭을 만들 수 없어요.', 409)
+  check(tiles, '이번 주에는 지뢰밭을 만들 카드가 부족해요.', 409)
   if (action === 'open') {
     check(validIndex(input.index, 9) && !run.opened.includes(input.index), '아직 열지 않은 칸을 골라 주세요.')
     run.opened.push(input.index)
@@ -297,9 +297,9 @@ function roulette(ctx) {
   if (run?.day !== day) run = null
   if (action === 'status' && !run) return {}
   if (action === 'spin') {
-    check(!run || input.ticket === run.key, '이미 발급된 티켓이 있어요. 새로고침해 주세요.', 409)
+    check(!run || input.ticket === run.key, '이미 시작한 판이 있어요. 페이지를 다시 열어 주세요.', 409)
     const lock = input.lock ?? -1
-    check(lock === -1 || (run && validIndex(lock, 3)), '고정할 릴을 하나만 선택하세요.')
+    check(lock === -1 || (run && validIndex(lock, 3)), '다시 뽑고 싶지 않은 칸을 하나만 고르세요.')
     const cost = run ? (lock === -1 ? 10 : 15) : 0
     if (cost) spend(cost)
     const stops = dayTrip(data, token(), run?.stops, lock)
@@ -309,11 +309,11 @@ function roulette(ctx) {
     save(ctx, run)
   }
   if (action === 'swap') {
-    check(run && input.ticket === run.key && !run.swapped, '오늘의 교체권을 썼거나 티켓이 바뀌었어요.', 409)
-    check(validIndex(input.index, run.stops.length), '바꿀 코스를 하나만 선택하세요.')
+    check(run && input.ticket === run.key && !run.swapped, '오늘 이미 한 번 바꿨거나 코스가 달라졌어요. 페이지를 다시 열어 주세요.', 409)
+    check(validIndex(input.index, run.stops.length), '바꾸고 싶은 칸을 하나만 고르세요.')
     const prev = run.stops[input.index]
     const next = nextStop(data, prev.topic, randomFor(token()), prev)
-    check(next, '이번 주에는 이 코스를 바꿀 후보가 없어요.', 409)
+    check(next, '이번 주에는 이 칸에 넣을 다른 추천이 없어요.', 409)
     run.stops[input.index] = next
     pass.solo ??= {}
     pass.solo.swappedDay = day
@@ -321,7 +321,7 @@ function roulette(ctx) {
     save(ctx, run)
   }
   if (action === 'complete') {
-    check(run && input.ticket === run.key && !run.claimed, '오늘은 이미 찜했거나 티켓이 바뀌었어요.', 409)
+    check(run && input.ticket === run.key && !run.claimed, '오늘 이미 찜했거나 코스가 달라졌어요. 페이지를 다시 열어 주세요.', 409)
     run.claimed = true
     pass.solo ??= {}
     pass.solo.likedDay = day

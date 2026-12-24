@@ -77,7 +77,7 @@ function line(check, text, limit, label) {
 function addMember(ctx, room) {
   const { check, player, input, pass } = ctx
   const name = line(check, input.name || pass.name, 12, '별명')
-  check(!room.members.some((m) => m.name === name), '이미 쓰고 있는 별명이에요. 다른 이름으로 들어와 주세요.')
+  check(!room.members.some((m) => m.name === name), '이 방에 같은 별명이 있어요. 다른 별명으로 들어와 주세요.')
   room.members.push({ player, name, answers: [] })
   const history = (pass.party || []).filter((v) => v.expires > ctx.now && v.code !== room.code)
   pass.party = [{ game: room.game, code: room.code, expires: room.expires, practice: room.practice }, ...history].slice(0, 18)
@@ -85,7 +85,7 @@ function addMember(ctx, room) {
 
 function createParty(ctx) {
   const { db, check, input, game, week, now, data, catalog } = ctx
-  check(!input.week || week === input.week, '새 측정 주가 열렸어요. 화면을 새로고침해 주세요.', 409)
+  check(!input.week || week === input.week, '이번 주 AI 추천 목록이 바뀌었어요. 페이지를 다시 열어 주세요.', 409)
   const practice = game !== 'pitch' && input.practice === true
   const size = game === 'pitch' || practice ? 2 : input.size
   check(Number.isInteger(size) && size >= 2 && size <= 6, '2~6명 중 몇 명이 함께할지 정해 주세요.')
@@ -198,7 +198,7 @@ function liar(ctx, room, me, owner) {
     } else {
       rooms.find(room.promise.code)
     }
-  } else check(false, '라이어의 다음 행동을 확인해 주세요.')
+  } else check(false, '지금은 카드를 내거나 투표할 수 없어요.')
 }
 
 function telepathy(ctx, room, me, owner) {
@@ -233,15 +233,15 @@ function telepathy(ctx, room, me, owner) {
 function pitch(ctx, room, me, owner) {
   const { check, action, input, data } = ctx
   if (action === 'offer') {
-    check(!owner, '방어막을 만든 사람은 친구의 영업을 기다려 주세요.', 403)
+    check(!owner, '조건을 고른 사람은 친구가 추천을 보낼 때까지 기다려 주세요.', 403)
     check(room.phase === 'offer', roomConflict, 409)
     for (const q of [room.a, room.b]) {
       check(data.signal(input.id, q), '‘' + data.bySlug.get(q).label + '’ 조건에 없는 후보예요.')
     }
-    room.offer = { id: input.id, text: line(check, input.text, 90, '영업 문장') }
+    room.offer = { id: input.id, text: line(check, input.text, 90, '추천 글') }
     room.phase = 'judge'
   } else if (action === 'judge') {
-    check(owner, '방어막을 만든 친구만 판정할 수 있어요.', 403)
+    check(owner, '조건을 고른 친구만 추천을 받아들일지 정할 수 있어요.', 403)
     check(room.phase === 'judge', roomConflict, 409)
     check(typeof input.accept === 'boolean', '솔깃한지 정해 주세요.')
     const card = pitchCards(data, room.a, room.b).find((s) => s.id === room.offer.id)
@@ -250,7 +250,7 @@ function pitch(ctx, room, me, owner) {
     room.phase = 'done'
     room.members[0].reward = input.accept ? 0 : 70
     room.members[1].reward = input.accept ? 70 : 0
-  } else check(false, '영업 방어전의 다음 행동을 확인해 주세요.')
+  } else check(false, '한 줄 설득 대결에서 지금 할 수 있는 일을 확인해 주세요.')
 }
 
 // Build responses by allow-list. No room document, player hash, hidden vote,

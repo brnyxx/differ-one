@@ -14,14 +14,14 @@ async function mines(ctx) {
       <div class="pz-mine-start">
         ${sprite('mines', 104)}
         <div><h2>9칸 중 지뢰는 3개</h2>
-          <p>안전한 칸을 열 때마다 보상이 커져요. 지뢰를 밟기 전에 멈추세요.</p></div>
+          <p>안전한 칸을 열 때마다 보상이 커져요. 멈추면 그때까지 쌓인 보상을 받아요.</p></div>
       </div>
       ${ladder(0)}
       <div class="pz-mine-actions">
-        ${action(disabled ? '도전하려면 20 NC가 필요해요' : '이름 가리고 도전 · 20 NC', 'data-play="paid"' + (disabled ? ' disabled' : ''))}
-        <p>지뢰를 밟으면 보상도 입장료도 잃어요.</p>
-        ${action('이름 보고 연습 · 무료', 'data-play="practice"', 'secondary')}
-        <p>AI가 자주 추천한 답을 피하세요. NC는 그대로예요.</p>
+        ${action(disabled ? '도전하려면 20 NC가 필요해요' : '이름을 가리고 도전하기 · 20 NC', 'data-play="paid"' + (disabled ? ' disabled' : ''))}
+        <p>지뢰를 밟으면 보상은 0 NC예요. 입장료는 돌려받지 못해요.</p>
+        ${action('이름을 보고 연습하기 · 무료', 'data-play="practice"', 'secondary')}
+        <p>AI가 자주 추천한 답을 피해 보세요. 연습에는 입장료도 게임 보상도 없어요.</p>
       </div></div>`
   }
   function ladder(n) {
@@ -35,7 +35,7 @@ async function mines(ctx) {
     const delta = (net > 0 ? '+' : '−') + Math.abs(net) + ' NC'
     const amount = practice ? '안전한 칸 ' + level + '/6' :
       done || level ? '입장료를 빼면 ' + delta : '입장료 20 NC'
-    const title = hit ? '지뢰를 밟았어요!' : level === 6 ? '여섯 칸 모두 성공!' : level + '칸 탈출 성공'
+    const title = hit ? '지뢰를 밟았어요!' : level === 6 ? '여섯 칸 모두 성공!' : level + '칸 열고 멈췄어요'
     const question = data.bySlug.get(q)
     const rows = tiles.filter(Boolean)
     const visible = opened.length ? tiles[opened.at(-1)] : null
@@ -46,10 +46,10 @@ async function mines(ctx) {
     root.innerHTML = `<div class="stack pz-mines">
       ${lead((practice ? '무료 연습' : '실전') + ' · ' + question.label, amount)}
       ${practice && !done ? `<div class="pz-mine-question"><h2>${h(question.text)}</h2>
-        <p>AI가 자주 추천한 세 장이 지뢰예요. 나머지를 찾으세요.</p></div>` : ''}
+        <p>AI가 자주 추천한 답 세 개가 지뢰예요. 드물게 나왔을 것 같은 답을 고르세요.</p></div>` : ''}
       ${ladder(level)}
       ${done ? `<h2 class="center ${hit ? 'pz-urgent' : 'bright'}">${title}</h2>` :
-        `<div class="pz-lead"><span>안전 ${6 - level}칸 · 지뢰 3칸</span><strong>다음 성공 ${practice ? '×' + multipliers[level + 1] : Math.round(20 * multipliers[level + 1]) + ' NC'}</strong></div>`}
+        `<div class="pz-lead"><span>안전 ${6 - level}칸 · 지뢰 3칸</span><strong>다음 칸이 안전하면 ${practice ? '×' + multipliers[level + 1] : Math.round(20 * multipliers[level + 1]) + ' NC'}</strong></div>`}
       ${done && !practice ? `<p class="center tiny">받은 보상 ${payout} NC − 입장료 20 NC = ${delta}</p>` : ''}
       <div class="pz-mine-grid">${tiles.map((s, i) => `<button type="button" class="choice pz-tile
           ${s ? s.mine ? 'pz-mine' : 'pz-safe' : ''} ${done && !opened.includes(i) ? 'pz-unseen' : ''}"
@@ -59,7 +59,7 @@ async function mines(ctx) {
         </button>`).join('')}</div>
       ${!done ? action(level ? (practice ? '여기서 연습 끝내기 · ×' + multiplier : '멈추고 ' + payout + ' NC 받기') : '먼저 한 칸을 열어 주세요',
         'data-play="cashout"' + (level ? '' : ' disabled')) : ''}
-      ${visible ? `<p class="tiny center">${h(visible.name)} · AI ${visible.by.length}곳이 총 ${visible.n}번 추천　${sourceLinks(visible)}</p>` : ''}
+      ${visible ? `<p class="tiny center">${h(visible.name)} · AI ${visible.by.length}곳에서 총 ${visible.n}번 추천　${sourceLinks(visible)}</p>` : ''}
       <p class="tiny muted center">${loose ? 'AI 4곳 이상이 추천한 답이 지뢰예요.' :
         'AI 5곳 이상이 추천했거나 14번 이상 나온 답이 지뢰예요.'}</p>
       ${done ? proof(data, rows, '아홉 칸의 추천 기록') : ''}</div>`
@@ -114,10 +114,10 @@ async function bridge(ctx) {
       <span>${h(card.name)} · <b>${h(s.answer.name)}</b></span></div>`
     root.innerHTML = `<div class="stack pz-bridge">
       ${roundLead(i, deck.length, Math.max(0, points - Number(!reveal && hinted) * 10) + '점')}
-      ${reveal ? '' : `<h2 class="center">두 질문에 모두 나온 ${kind} 하나를 고르세요</h2>`}
+      ${reveal ? '' : `<h2 class="center">두 질문에 모두 나온 ${kind} 하나를 골라 보세요</h2>`}
       <div class="pz-link ${reveal ? 'is-connected' : ''}">
         <b><small>${shown ? h(name(s.a)) : '첫 번째 질문'}</small>${h(s.start.name)}</b><i></i>
-        <strong><small>두 질문 모두</small>${reveal ? h(s.answer.name) : '?'}</strong><i></i>
+        <strong><small>두 질문의 공통 답</small>${reveal ? h(s.answer.name) : '?'}</strong><i></i>
         <b><small>${shown ? h(name(s.b)) : '두 번째 질문'}</small>${h(s.end.name)}</b>
       </div>
       ${reveal ? `<div class="pz-verdict stack" role="status">
@@ -127,9 +127,9 @@ async function bridge(ctx) {
           ${pair(s.a, s.start)}${pair(s.b, s.end)}
           ${action(i === deck.length - 1 ? '결과 보기' : '다음 문제', 'data-play="next"')}
         </div>${proof(data, evidence(s), '두 질문의 추천 기록')}` : shown ?
-          `<p class="tiny muted center">${i ? '질문 보기 −10점' : '첫 문제는 질문을 무료로 보여 드려요.'} · 정답 +100점</p>` :
+          `<p class="tiny muted center">${i ? '힌트 사용 −10점' : '첫 문제는 질문을 무료로 볼 수 있어요.'} · 정답 +100점</p>` :
           `<div class="pz-hint">${action('두 질문 보기 · −10점', 'data-play="hint"', 'secondary')}
-            <p>양쪽 카드가 나온 질문을 알려 드려요.</p></div>`}
+            <p>양쪽 카드가 각각 어떤 질문에 나왔는지 볼 수 있어요.</p></div>`}
       <div class="pz-planks">${s.options.map((c, j) => `<button type="button" data-play="connect" data-i="${j}"
         class="choice ${reveal && c === s.answer ? 'selected' : c.id === selected ? 'pz-wrong' : ''}" ${reveal ? 'disabled' : ''}>
         <small>${shortNumber(j + 1)}</small>${h(c.name)}</button>`).join('')}</div></div>`
@@ -153,7 +153,7 @@ async function bridge(ctx) {
     const title = hits + '개 정답 · ' + points + '점'
     const lines = deck.map((s, i) => (s.answer.id === answers[i].id ? '○ ' : '× ') + route(s))
     root.innerHTML = `<div class="stack">
-      ${receipt(gameName(ctx), title, `정답 ${hits}개 × 100점 · 추가 힌트 ${answers.filter((a) => a.hint).length}회 × −10점`,
+      ${receipt(gameName(ctx), title, `정답 ${hits}개 × 100점 · 힌트 ${answers.filter((a) => a.hint).length}회 × (−10점)`,
         `<ol>${deck.map((s, i) => {
           const correct = s.answer.id === answers[i].id
           return `<li class="pz-proof"><div><strong>${i + 1}. ${h(s.answer.name)}</strong>
@@ -181,7 +181,7 @@ async function alchemy(ctx) {
   const links = (target, pair) => `<span class="source-links">
     <a href="${source('q', pair.a)}" ${ext}>첫 번째 목록</a>
     <a href="${source('q', pair.b)}" ${ext}>두 번째 목록</a>
-    <a href="${source('e', target.slug)}" ${ext}>후보 원문</a></span>`
+    <a href="${source('e', target.slug)}" ${ext}>이 답의 추천 기록</a></span>`
   let a, b
   function render(sealed = false) {
     const i = answers.length - Number(sealed)
@@ -189,25 +189,25 @@ async function alchemy(ctx) {
     const { target } = row
     const mix = a && b ? difference(data, a, b, target.id) : null
     const ok = mix && mix.rank > 0 && mix.rank <= 3
-    const rankText = !mix ? '' : !mix.before ? '첫 목록에 없어요' : !mix.rank
-      ? '목표도 빠졌어요' : `${mix.before}위 → ${mix.rank}위${ok ? '　성공!' : ''}`
-    const prompt = !a ? '목표가 있을 만한 목록부터 고르세요.' :
-      !b ? '이번엔 목표 없이 상위권 답만 겹칠 만한 목록을 고르세요.' :
-      !mix.before ? '첫 칸을 눌러 다른 목록으로 바꿔 보세요.' :
-      ok ? '이대로 확정하거나 다른 조합도 시도해 보세요.' :
-      '다른 목록을 고르면 두 번째 칸이 바뀌어요.'
+    const rankText = !mix ? '' : !mix.before ? '첫 목록에 이 답이 없어요' : !mix.rank
+      ? '이 답도 함께 빠졌어요' : `${mix.before}위 → ${mix.rank}위${ok ? '　성공!' : ''}`
+    const prompt = !a ? '먼저 이 답이 들어 있을 만한 목록을 고르세요.' :
+      !b ? '순위가 더 높은 답들을 빼 보세요. 이 답까지 겹치면 함께 빠져요.' :
+      !mix.before ? '첫 칸을 눌러 비운 뒤 다른 목록을 골라 보세요.' :
+      ok ? '순위를 확정하거나 다른 조합도 시도해 보세요.' :
+      '다른 목록을 누르면 두 번째 목록만 바뀌어요.'
     root.innerHTML = `<div class="stack pz-alchemy">
       ${roundLead(i, deck.length, '1위 60 NC · 2~3위 30 NC')}
       <div class="pz-rank-goal">
         ${illustration(target.topic)}
         <div><small>${topics[target.topic]} · 이 답을 3위 안에 올리세요</small><h2>${h(target.name)}</h2>
-          <p>첫 목록에서 두 번째 목록과 겹치는 답이 빠져요.</p></div>
+          <p>목록을 두 개 고르면 첫 번째 목록에서 겹치는 답이 빠져요.</p></div>
       </div>
       <div class="pz-flasks">
         ${[a, b].map((q, j) => `<button class="choice ${q ? 'selected' : j === Number(!!a) ? 'pz-waiting' : ''}" type="button" data-play="remove" data-i="${j}"
           ${q ? `aria-label="${j + 1}번 목록 ${h(name(q))}${sealed ? '' : ' 비우기'}"` : ''}
           ${sealed || !q ? 'disabled' : ''}>
-          <small>${j ? '② 겹치는 답 빼기' : '① 시작할 목록'}</small>
+          <small>${j ? '② 겹치는 답 빼기' : '① 이 답이 있는 목록'}</small>
           <b>${q ? h(name(q)) + (sealed ? '' : ' ×') : j && !a ? '다음 차례' : '아래에서 선택'}</b>
         </button>`).join('')}
       </div>
@@ -217,20 +217,20 @@ async function alchemy(ctx) {
         ${q === a ? '① ' : q === b ? '② ' : ''}${h(name(q))}</button>`).join('')}</div>`}
       ${mix ? `<div class="stack pz-mixture" aria-live="polite">
           ${lead('겹친 답 ' + mix.removed + '개 제외', rankText)}
-          ${mix.top.length ? '' : '<p class="tiny muted">첫 목록의 답이 모두 겹쳐서 남은 답이 없어요.</p>'}
+          ${mix.top.length ? '' : '<p class="tiny muted">첫 번째 목록의 답이 모두 겹쳐서 아무것도 남지 않았어요.</p>'}
           ${mix.top.map((s, j) => `<div class="between tiny ${s.id === target.id ? 'bright' : ''}">
             <b>${j + 1}위　${h(s.name)}</b> ${count(s)}회</div>`).join('')}
           ${sealed ? ok ? links(target, { a, b }) :
-            `<p class="tiny">이렇게 하면 성공해요.<br>${h(name(row.a))} − ${h(name(row.b))} → ${h(target.name)} ${row.rank}위　${links(target, row)}</p>` : ''}
+            `<p class="tiny">이렇게 고르면 3위 안에 들어요.<br>${h(name(row.a))} − ${h(name(row.b))} → ${h(target.name)} ${row.rank}위　${links(target, row)}</p>` : ''}
         </div>` : ''}
       ${sealed ? action(i === 4 ? '최종 결과 보기' : '다음 문제', 'data-play="next"') :
-        mix ? action(ok ? mix.rank + '위로 확정 · ' + (mix.rank === 1 ? 60 : 30) + ' NC' : '건너뛰고 정답 보기 · 0 NC',
+        mix ? action(ok ? mix.rank + '위로 확정 · ' + (mix.rank === 1 ? 60 : 30) + ' NC' : '건너뛰고 예시 보기 · 0 NC',
           'data-play="seal"', ok ? 'primary' : 'secondary') : ''}
       ${!sealed && (a || b) ? action('두 칸 비우기', 'data-play="reset"', 'ghost') : ''}
       ${!i && example && !sealed && !mix ? `<details class="pz-archive"><summary>예시 보기</summary>
         <p>‘${h(name(example.a))}’ 목록에서 ‘${h(name(example.b))}’ 목록과 겹치는 답을 빼면 ‘${h(example.target.name)}’ 순위가 ${example.before}위에서 ${example.rank}위로 올라요.</p>
       </details>` : ''}
-      ${mix ? '<p class="tiny muted center">추천 횟수가 같으면 원래 순서를 따라요.</p>' : ''}
+      ${mix ? '<p class="tiny muted center">추천 횟수가 같으면 첫 번째 목록의 순서를 따라요.</p>' : ''}
     </div>`
   }
   onPlay(ctx, async (play, i) => {
@@ -251,7 +251,7 @@ async function alchemy(ctx) {
       const lines = recipes.map((r) =>
         `${r.example ? '예시　' : ''}${name(r.a)} − ${name(r.b)} = ${r.target.name} ${r.rank}위`)
       root.innerHTML = `<div class="stack">
-        ${receipt('3위 안에 드는 조합', title, hits === 5 ? '다섯 장 모두 3위 안에 들었어요!' : '건너뛴 문제에는 성공 예시를 표시했어요.',
+        ${receipt('3위 안에 드는 조합', title, hits === 5 ? '다섯 문제 모두 성공했어요!' : '건너뛴 문제에는 3위 안에 드는 조합을 하나씩 적어 뒀어요.',
           `<ol>${recipes.map((r, i) => `<li class="pz-proof">${h(lines[i])}${links(r.target, r)}</li>`).join('')}</ol>`)}</div>`
       scrollToBoard(root)
       ctx.finish({ title, subtitle: gameName(ctx), lines, text: `${gameName(ctx)} ${title}! ${lines[0]}` })
@@ -292,7 +292,7 @@ async function roulette(ctx) {
     const card = rows ? cardInfo() : null
     root.innerHTML = `<div class="stack pz-day">
       <div class="center"><h2>${rows ? '오늘의 코스' : '오늘은 뭐 하지?'}</h2>
-        <p class="muted">${rows ? '마음에 드는 한 칸을 누르면 다시 뽑아도 그대로 남아요.' : 'AI 한 곳만 추천한 나들이·영화·게임을 하나씩 뽑아요.'}</p>
+        <p class="muted">${rows ? '마음에 드는 칸을 하나 눌러 보세요. 다시 뽑아도 그 칸은 그대로예요.' : '나들이 장소, 영화, 게임을 하나씩 뽑아요. 각각 AI 한 곳만 추천한 답이에요.'}</p>
       </div>
       <div class="pz-machine">
         <div class="pz-reels">
@@ -303,29 +303,29 @@ async function roulette(ctx) {
             ${rows ? `<em>${lock === i ? '고정 해제' : '고정'}</em>` : ''}
           </button>`).join('')}</div>
       </div>
-      ${!rows ? '' : state.claimed ? '<p class="bright center">오늘의 찜 보상 30 NC를 받았어요.</p>' :
+      ${!rows ? '' : state.claimed ? '<p class="bright center">오늘 코스를 찜하고 30 NC를 받았어요.</p>' :
         action('이 코스 찜하기 · +30 NC', 'data-play="complete"')}
-      ${action(disabled ? cost + ' NC가 필요해요' : !rows ? '오늘의 세 코스 뽑기 · 무료' :
-        (lock < 0 ? '세 코스 다시 뽑기' : time[lock] + '만 남기고 다시 뽑기') + ' · ' + cost + ' NC',
+      ${action(disabled ? cost + ' NC가 필요해요' : !rows ? '오늘의 코스 뽑기 · 무료' :
+        (lock < 0 ? '세 칸 모두 다시 뽑기' : time[lock] + '만 남기고 다시 뽑기') + ' · ' + cost + ' NC',
         'data-play="spin"' + (disabled ? ' disabled' : ''), rows ? 'secondary' : 'primary')}
-      ${!rows ? '<p class="muted tiny center">매일 첫 뽑기와 한 칸 바꾸기는 무료예요.<br>세 칸 다시 뽑기 10 NC · 한 칸 고정하고 다시 뽑기 15 NC</p>' :
+      ${!rows ? '<p class="muted tiny center">코스 뽑기와 한 칸 바꾸기는 하루에 한 번씩 무료예요.<br>세 칸 다시 뽑기 10 NC · 한 칸 고정하고 다시 뽑기 15 NC</p>' :
         `<div class="pz-details">
           <div class="between"><h3>상세 일정</h3>
             ${action('이미지로 저장', 'data-play="save"', 'ghost')}</div>
-          <p class="tiny muted">${state.swapped ? '오늘은 이미 한 칸을 무료로 바꿨어요.' : '하루 한 번, 마음에 안 드는 한 칸을 무료로 바꿔요.'}</p>
+          <p class="tiny muted">${state.swapped ? '오늘은 이미 한 칸을 무료로 바꿨어요.' : '하루에 한 번, 마음에 안 드는 칸 하나를 무료로 바꿀 수 있어요.'}</p>
           ${rows.map((s, i) => `<div class="pz-itinerary">
-            <div><small>${time[i]} · ${h(label(data, s))} · AI 답변 ${s.d}번 중 ${s.n}번</small>
+            <div><small>${time[i]} · ${h(label(data, s))} · AI가 ${s.d}번 중 ${s.n}번 추천</small>
               <h3>${h(s.name)}</h3><small>추천한 AI · ${modelBadges(s)}</small>${sourceLinks(s)}</div>
             <div class="stack center">${actionLink({ key: s.topic }, s)}
               ${state.swapped || lock === i ? '' : action('무료로 바꾸기', 'data-play="swap" data-i="' + i + '" aria-label="' + time[i] + ' 코스 무료로 바꾸기"', 'ghost')}</div></div>`).join('')}
           <details class="pz-archive"><summary>AI가 얼마나 자주 추천했나요?</summary>
-            <p class="tiny">세 질문의 평균 추천 비율은 ${h(chance(sum(rows, ratio) / rows.length * 100))}예요.
-            세 추천이 서로 영향을 주지 않는다고 가정하고 비율을 곱해 봤어요.<br>
+            <p class="tiny">세 가지의 평균 추천 비율은 ${h(chance(sum(rows, ratio) / rows.length * 100))}예요.
+            한 답이 다른 답에 영향을 주지 않는다고 가정하고 세 비율을 곱했어요.<br>
             <b>${rows.map(count).join(' × ')} ≈ ${h(chance(probability(rows)))}</b><br>
-            실제로 세 가지를 함께 추천한 비율은 알 수 없어요.</p>
+            실제로 AI가 세 가지를 한꺼번에 추천한 비율은 알 수 없어요.</p>
           </details>
         </div>
-        <p class="tiny muted center">찜 보상은 하루 한 번이에요. 다시 뽑으면 지금 코스가 바뀌어요.<br>출발 전에 운영 시간과 관람 가능 여부를 확인해 주세요.</p>`}
+        <p class="tiny muted center">찜 보상은 하루에 한 번만 받아요. 다시 뽑으면 지금 코스가 바뀌어요.<br>출발 전에 운영 시간과 관람 가능 여부를 확인해 주세요.</p>`}
     </div>`
     if (state.claimed) ctx.finish(card)
   }

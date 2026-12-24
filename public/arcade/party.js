@@ -50,7 +50,7 @@ export function pairScores(members, rounds, data) {
 export function pairTitle(score) {
   if (score >= 150) return '영혼의 단짝'
   if (score > 60) return '취향 주파수 일치'
-  return score ? '대세 텔레파시' : '평행우주 남남'
+  return score ? '우리, 좀 통하네요!' : '세 판 모두 다른 카드를 골랐어요'
 }
 
 // Equal weight for the two conditions, even when their measured denominators differ.
