@@ -41,8 +41,8 @@ export function arcadeHeader(page) {
       <a href="/#games" ${home ? 'aria-current="page"' : ''}>오락실</a>
       <a href="/types" ${page.path === '/types' ? 'aria-current="page"' : ''}>코드 도감</a>
       <a href="/?zone=6#games">친구와 함께</a>
-      <a href="/weekend">주말 약속</a>
-      <a href="/mine">내 모임<span id="mine-count" hidden></span></a>
+      <a href="/weekend"${page.path === '/weekend' ? ' aria-current="page"' : ''}>주말 약속</a>
+      <a href="/mine"${page.path === '/mine' ? ' aria-current="page"' : ''}>내 모임<span id="mine-count" hidden></span></a>
     </nav>
     <button type="button" class="pass-summary" data-open-pass aria-label="내 패스와 보상 보기" aria-haspopup="dialog">
       <span class="pass-identity"><b data-pass-code>미판독</b></span>

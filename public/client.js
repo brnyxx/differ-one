@@ -205,7 +205,7 @@ async function copy(value, success = '복사했어요.') {
 async function share(text, url = '') {
   if (navigator.share) {
     try {
-      await navigator.share({ title: '이견일치', text, url: url || undefined })
+      await navigator.share({ title: 'THE ONE', text, url: url || undefined })
       return
     } catch (error) {
       if (error.name === 'AbortError') return
@@ -1186,7 +1186,7 @@ function calendar(shared = false) {
           location: t.key === 'outing' ? row.name : '',
           description: asText(row, true),
         })
-        download(new Blob([body], { type: 'text/calendar;charset=utf-8' }), '이견일치.ics')
+        download(new Blob([body], { type: 'text/calendar;charset=utf-8' }), 'THE ONE.ics')
         modal.close()
       }
     } catch (error) {
@@ -1339,7 +1339,7 @@ const actions = {
   'save-card': async () => {
     const { decisionCard } = await import('./card.js')
     const file = await decisionCard(t, room)
-    download(file, '이견일치-결정.png')
+    download(file, 'THE ONE-결정.png')
     toast('결정 카드를 만들었어요.')
   },
   again: () => location.assign('/new/' + t.key + '?size=' + room.size),

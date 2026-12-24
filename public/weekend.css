@@ -28,9 +28,10 @@
 .night-copy p {
   margin: 23px 0 2px;
   font-size: clamp(17px, 1.4vw, 21px);
-  color: #474440;
+  color: #443e5b;
 }
 .night-copy img {
+  image-rendering: pixelated;
   display: block;
   width: min(90%, 395px);
   height: auto;
@@ -71,7 +72,7 @@
   font-weight: 680;
 }
 .why-link {
-  color: #a33613;
+  color: #8e2c57;
 }
 .bill-wrap {
   min-width: 0;
@@ -132,7 +133,7 @@
   flex: 1;
 }
 .programme {
-  --ticket: #ffebae;
+  --ticket: #ffedbb;
   position: relative;
   overflow: hidden;
   background: var(--ticket);
@@ -154,7 +155,7 @@
 .programme-head {
   min-height: 54px;
   padding: 3px 25px;
-  background: #ffcd48;
+  background: #ffda72;
   font-size: 20px;
   font-weight: 840;
   letter-spacing: -0.035em;

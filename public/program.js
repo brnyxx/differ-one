@@ -172,7 +172,7 @@ export function textFor(p) {
         ? '다음 약속을 확인해요.'
         : p.decided
           ? '이 순서로 정했어요.'
-          : '이견일치에서 이 순서로 정할까요?',
+          : 'THE ONE에서 이 순서로 정할까요?',
     '출처: GenRank.com · ' + measuredWeek(p) + ' 측정 주',
     ...urls.map((slug) => source('e', slug)),
     ...p.questions.map((q) => source('q', q)),
@@ -344,7 +344,7 @@ export function downloadPlan(p, times, minutes, version = Math.floor(Date.now() 
     minutes,
     uid: p.id + '-' + (i + p.step),
     version,
-    title: item.name + ' · 이견일치',
+    title: item.name + ' · THE ONE',
     description:
       item.reasons.join(' · ') +
       '\n출처: GenRank.com · ' +
@@ -359,7 +359,7 @@ export function downloadPlan(p, times, minutes, version = Math.floor(Date.now() 
     new Blob([calendarFile(events.filter((event) => event.start))], {
       type: 'text/calendar;charset=utf-8',
     }),
-    '이견일치-약속.ics'
+    'THE ONE-약속.ics'
   )
 }
 
@@ -369,7 +369,7 @@ async function saveCard(p, toast) {
     { key: p.key, week: measuredWeek(p), name: p.key === 'movie' ? '두 주 상영표' : '두 약속' },
     { size: p.size, local: !p.receipt, program: p }
   )
-  download(file, '이견일치-두약속.png')
+  download(file, 'THE ONE-두약속.png')
   toast('결정 카드를 만들었어요.')
 }
 function downloadSaved(p) {

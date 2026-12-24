@@ -44,6 +44,8 @@ const assets = new Set([
   'arcade/codes-2.webp',
   ...[1, 2, 3, 4].map((n) => 'arcade/scenes-' + n + '.webp'),
   'arcade/moon.webp',
+  'arcade/movie-night.webp',
+  'arcade/topics.webp',
   'style.css',
   'art.js',
   'ui.js',

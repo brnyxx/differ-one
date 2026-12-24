@@ -7,7 +7,7 @@ const alphabet = {
   O: ['011110','111111','110011','110011','110011','111111','011110'],
   N: ['1100011','1110011','1111011','1101111','1100111','1100011','1100011'],
 }
-export const wordmark = (() => {
+export const letters = (() => {
   let x = 0, path = ''
   for (const ch of 'THE ONE') {
     if (ch === ' ') x += 2
@@ -19,8 +19,9 @@ export const wordmark = (() => {
       x += alphabet[ch][0].length + 1
     }
   }
-  return `<svg aria-hidden="true" viewBox="0 0 ${x - 1} 7" width="142" height="23" fill="currentColor"><path d="${path}"/></svg>`
+  return { width: x - 1, path }
 })()
+export const wordmark = `<svg aria-hidden="true" viewBox="0 0 ${letters.width} 7" width="142" height="23" fill="currentColor"><path d="${letters.path}"/></svg>`
 
 const palettes = ['#8dffd0', '#84c6ff', '#e5abff', '#ffd77c']
 const ears = [
@@ -31,10 +32,10 @@ const ears = [
   'M2 8V4h2v1h2V3h2v2h4V3h2v2h2V4h2v4z',
   'M4 6V2h2v1h2V1h4v2h2V2h2v4z',
 ]
-export function mascot(code = 1, size = 36) {
+export function mascot(code = 1, size = 36, className = 'mascot') {
   const tone = palettes[Math.floor((code - 1) / 6)] || palettes[0]
   const face = (code - 1) % 6
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="mascot" aria-hidden="true" viewBox="0 0 20 17" width="${size}" height="${Math.round(size * 0.85)}" shape-rendering="crispEdges">
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="${className}" aria-hidden="true" viewBox="0 0 20 17" width="${size}" height="${Math.round(size * 0.85)}" shape-rendering="crispEdges">
     <path fill="${tone}" d="M4 5h12v1h2v2h1v6h-2v1h-3v1H6v-1H3v-1H1V8h1V6h2z${ears[face]}"/>
     <path fill="#262456" opacity=".32" d="M1 11h1v2h3v1h10v-1h3v-2h1v3h-2v1h-3v1H6v-1H3v-1H1z"/>
     <path fill="#12112d" d="${face === 2 ? 'M4 10V9h1V8h2v1h1v1H6V9H5v1zM12 10V9h1V8h2v1h1v1h-2V9h-1v1z' :

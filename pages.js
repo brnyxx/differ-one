@@ -127,7 +127,7 @@ function weekendHome(catalog) {
           <a class="btn line large" href="/join">${icon('join', 21)} 초대 코드 입력</a></div>
           <div class="hero-note">가입 없이 2~6명 <span></span><a href="/?zone=6#games" class="watch-link">친구와 한 판 ${icon('right', 17)}</a></div>
         </div>
-        <div class="hero-art"><img src="/friends.webp" width="1536" height="1024" fetchpriority="high" alt="주황색, 노란색, 파란색 실뭉치 친구들이 서로의 실을 모아 매듭을 묶어요."></div>
+        <div class="hero-art"><img src="/arcade/movie-night.webp" width="1536" height="1024" fetchpriority="high" alt="소파에 나란히 앉은 고양이 셋이 팝콘을 나눠 먹어요."></div>
       </section>`
       }
       <section class="examples" aria-labelledby="try-label">
@@ -477,6 +477,7 @@ function about() {
     <a class="text-link" href="https://www.genrank.com/methodology?hl=ko" ${ext}>GenRank.com 측정 방법 ${icon('open', 15)}</a></section>
     <section id="privacy"><h2>누가 무엇을 볼 수 있나요?</h2>
     <p>닉네임, 판독 결과, 스탬프, NC와 수집 기록은 익명 패스에 연결해 서버에 저장해요. 이 브라우저의 사이트 데이터를 지우면 패스에 다시 접근할 수 없어요. 이름과 점수는 주간 순위표에 공개될 수 있어요. 실명이나 연락처는 쓰지 마세요.</p>
+    <p>게임 책갈피는 이 브라우저에만 저장해요. 약속 후보는 고른 질문과 함께 서버의 내 패스에 저장해요. 대피 내비의 ‘저장한 약속 후보’에서 뺄 수 있어요.</p>
     <p>판독 결과 주소에는 12개 선택이 포함돼요. 코드 설명만 공유하려면 코드 도감에서 해당 코드를 열어 주소를 보내세요. 단톡방 취향 보드에서는 링크가 있는 사람이 닉네임과 판독 결과를 확인할 수 있어요.</p>
     <p>회원 가입과 실명 입력은 없어요. 초대 링크를 아는 사람은 모임 이름과 주제, 인원, 참여 현황을 보고 빈자리에 참여할 수 있어요. 링크는 함께 정할 사람에게만 보내세요. 모두 모이면 참여자에게 이유 목록과 후보별 동의 수를 보여 줘요. 소수의 모임에서는 선택을 추측할 수 있어요.</p>
     <p>모임 이름은 선택 사항이에요. 연락처나 민감한 정보는 적지 마세요. 모임 안에서는 참여자만 정한 약속 시간을 볼 수 있어요.</p>
@@ -485,8 +486,8 @@ function about() {
     <p>모임은 기본 7일간 유지돼요. 두 약속을 확정한 새 모임은 합의한 날부터 21일간 유지돼요. 둘째 약속이 더 늦으면 끝난 다음 날까지 연장해요. 연장된 날짜를 당기거나 지워도 최소 하루 동안은 확인할 수 있어요. 모임 이름, 의견, 제외, 동의, 약속 시간과 참여 권한은 서버에서 만료 후 한 시간 안에 정리해요. 만든 사람은 언제든 모임을 삭제할 수 있어요. 개인 의견과 검색어를 GenRank에 보내지 않아요. 공개 예시 링크에 담은 의견은 링크를 가진 사람이 볼 수 있어요.</p></section>
     <section id="credits"><h2>만든 도구와 데이터</h2>
     <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
-    <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 오락실의 밤하늘, 게임별 픽셀 그림과 실뭉치 일러스트를 만들었습니다. Claude Code의 Claude Opus 5.6으로 이전 리뷰와 개선된 코드, 화면을 독립 검토했습니다.</p>
-    <p><a href="/demo/night#script">가족 영화 편</a>과 <a href="/demo#script">친구들과 게임 편</a>은 실제 앱으로 촬영했습니다. ChatGPT와 Codex로 대본을 쓰고 캐릭터 애니메이션과 자막을 제작해 화면과 소리를 편집했습니다. ElevenLabs에서 영화 편의 한국어 음성(Eunji), 게임 편의 내레이션(Eunji)과 세 친구의 대사(주황 Yongkwang, 노랑 Yeonmi, 파랑 Jay), 두 영상의 음악과 효과음을 만들었습니다.</p>
+    <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 오락실의 밤하늘, 게임 표지 24장, 취향 코드 캐릭터 24종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. Claude Code의 Claude Opus 5.6으로 이전 리뷰와 개선된 코드, 화면을 독립 검토했습니다.</p>
+    <p><a href="/demo/night#script">가족 영화 편</a>과 <a href="/demo#script">친구들과 게임 편</a>은 이전 버전 ‘이견일치’를 촬영한 영상입니다. ChatGPT와 Codex로 대본을 쓰고 캐릭터 애니메이션과 자막을 제작해 화면과 소리를 편집했습니다. ElevenLabs에서 영화 편의 한국어 음성(Eunji), 게임 편의 내레이션(Eunji)과 세 친구의 대사(주황 Yongkwang, 노랑 Yeonmi, 파랑 Jay), 두 영상의 음악과 효과음을 만들었습니다.</p>
     <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
   </div>`,
   }
@@ -844,7 +845,7 @@ function firstNight(t, night) {
       <div class="night-sources">${sourceLine(t, 'q', qs[0])}</div>
       <div class="night-links"><a class="why-link" href="#evidence">둘씩은 ${total}편, 셋이선 0편인 이유 ${icon('down', 15)}</a><a class="vote-jump" href="#offer-order">순서 투표 ${icon('down', 15)}</a></div>
       <span id="available-count" role="status"></span>
-      <img src="/friends.webp" width="1536" height="1024" fetchpriority="high" alt="세 실뭉치 친구가 하나로 모은 실을 함께 묶어요.">
+      <img src="/arcade/movie-night.webp" width="1536" height="1024" fetchpriority="high" alt="영화표와 팝콘을 들고 나란히 앉은 고양이 세 친구.">
     </div>
     <div class="bill-wrap">${twoDatePanel(t, qs, plans, true, 3, { family: night.family })}
       <a class="change-ours" href="${tryReasons(t, qs)}">${icon('edit', 16)} ${night.family ? '우리 집' : '우리'} 취향으로 바꾸기 ${icon('right', 15)}</a>

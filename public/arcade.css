@@ -305,6 +305,7 @@
 .foot-data a { color: #d9d3ef }
 body:has(#player-pass[open]) { overflow: hidden }
 #player-pass {
+  color: var(--text);
   width: min(94%, 480px);
   max-height: min(90dvh, 820px);
   box-sizing: border-box;

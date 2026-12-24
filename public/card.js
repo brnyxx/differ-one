@@ -1,3 +1,5 @@
+import { topicFrame } from './art.js'
+import { letters } from './arcade/art.js'
 import { label } from './ui.js'
 import { timeLabel, slotTime } from './appointment.js'
 
@@ -9,11 +11,19 @@ export async function decisionCard(topic, room) {
   const c = page.getContext('2d')
   const row = room.matches?.top[0]
   const art = new Image()
-  art.src = '/friends.webp'
-  await Promise.all([art.decode(), document.fonts.ready])
-  const ink = '#202127',
-    muted = '#56534d',
-    paper = '#fffbf3'
+  const icon = new Image()
+  const movie = topic.key === 'movie'
+  art.src = movie ? '/arcade/movie-night.webp' : '/arcade/topics.webp'
+  icon.src = '/icon.svg'
+  await Promise.all([art.decode(), icon.decode(), document.fonts.ready])
+  function drawTopic(x, y, w, height) {
+    if (movie) return c.drawImage(art, x, y, w, height)
+    const source = topicFrame(topic.key)
+    c.drawImage(art, source.x, source.y, 627, 627, x + (w - height) / 2, y, height, height)
+  }
+  const ink = '#211d37',
+    muted = '#55516c',
+    paper = '#faf9ff'
   const colors = ['#ff6540', '#ffbb16', '#426ef6', '#4ea87d', '#ff80a7', '#9a7ce2']
   const font = (size, weight) => {
     c.font = `${weight} ${size}px 'Differ UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif`
@@ -61,31 +71,27 @@ export async function decisionCard(topic, room) {
   c.fillStyle = paper
   c.fillRect(0, 0, page.width, page.height)
   c.lineCap = 'round'
+  c.fillStyle = '#17162b'
+  c.fillRect(0, 0, page.width, 156)
+  c.drawImage(icon, 70, 43, 80, 68)
   c.save()
-  c.translate(65, 55)
-  c.scale(1.85, 1.85)
-  c.lineWidth = 5
-  for (const [d, color] of [
-    ['M25 23C20 11 5 6 4 21s17 11 23 1', '#f04a20'],
-    ['M24 21C17-1 40-2 31 15L20 30Q17 35 11 35', '#ffbb08'],
-    ['M27 21C34 12 46 11 48 21c2 13-13 14-22 3q-3 7 2 13', '#2156dd'],
-  ]) {
-    c.strokeStyle = color
-    c.stroke(new Path2D(d))
-  }
+  c.translate(172, 58)
+  c.scale(5.5, 5.5)
+  c.fillStyle = '#8dffd0'
+  c.fill(new Path2D(letters.path))
   c.restore()
-  text('이견일치', 174, 92, 47, 920)
   text(
     topic.name + '  ·  ' + room.size + (room.local ? '명 함께 선택' : '명 전원 동의'),
     1010,
-    92,
+    80,
     34,
     710,
-    muted,
-    'right'
+    paper,
+    'right',
+    540
   )
   c.lineWidth = 2
-  c.strokeStyle = '#d8cfbc'
+  c.strokeStyle = '#d1cce5'
   line(70, 156, 1010, 156, [6, 10])
   if (room.program) {
     const p = room.program
@@ -124,7 +130,7 @@ export async function decisionCard(topic, room) {
         860
       )
     }
-    c.drawImage(art, 57, 917, 378, 252)
+    drawTopic(57, 917, 378, 252)
     text(m ? m.name : '다음에도 같이!', 448, 985, 47, 880, ink, 'left', 556)
     text(
       m ? '두 질문에 ' + m.n + '/' + m.d + '회' : '한 번에 안 맞던 취향도',
@@ -148,7 +154,7 @@ export async function decisionCard(topic, room) {
     )
   } else {
     title(row.name)
-    c.drawImage(art, 205, 426, 670, 447)
+    drawTopic(205, 426, 670, 447)
     if (room.schedule) {
       text(timeLabel(room.schedule), 540, 917, 44, 800, ink, 'center')
     } else text('의견은 달라도, 결정은 같이.', 540, 917, 46, 850, ink, 'center')

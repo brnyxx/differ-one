@@ -6,15 +6,15 @@
   font-display: swap;
 }
 :root {
-  --ink: #202127;
-  --muted: #646261;
-  --line: #dbd7cd;
-  --paper: #fffbf3;
-  --wash: #f6f1e7;
-  --orange: #fa5529;
+  --ink: #211d37;
+  --muted: #625e74;
+  --line: #dcd8eb;
+  --paper: #faf9ff;
+  --wash: #efedf9;
+  --orange: #e53362;
   --gold: #ffbd14;
-  --blue: #2459db;
-  --focus: #124bbc;
+  --blue: #5532c0;
+  --focus: #4820af;
   --radius: 16px;
   --edge: clamp(22px, 6vw, 85px);
   --max: 1130px;
@@ -28,7 +28,7 @@ html {
   scroll-padding: 36px;
   caret-color: var(--blue);
   accent-color: var(--ink);
-  scrollbar-color: #b8b2a6 transparent;
+  scrollbar-color: #a9a3be transparent;
 }
 body {
   min-height: 100vh;
@@ -505,6 +505,10 @@ svg {
     box-shadow 0.2s,
     border-color 0.2s;
 }
+.illustration {
+  overflow: hidden;
+  image-rendering: pixelated;
+}
 .topic-item .illustration {
   width: 32%;
   max-width: 81px;
@@ -788,7 +792,7 @@ dialog::backdrop {
 .dialog-top h2 {
   font-size: 25px;
 }
-dialog p {
+#modal p {
   color: var(--muted);
 }
 .confirm p {
