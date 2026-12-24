@@ -95,7 +95,7 @@ export function inviteCode(link) {
 }
 export function invitationId(value) {
   const s = value.trim()
-  const path = s.match(/https?:\/\/[^\s/]+\/r\/([23456789a-hjkmnp-z]{9})(?=[/?#\s]|$)/i)
+  const path = s.match(/https?:\/\/[^\s/]+\/(?:r|crew|arcade\/(?:telepathy|liar|pitch))\/([23456789a-hjkmnp-z]{9})(?=[/?#\s]|$)/i)
   if (path) return path[1].toUpperCase()
   const raw = s
     .replace(/^.*초대 코드\s*/is, '')

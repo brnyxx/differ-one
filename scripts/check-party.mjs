@@ -102,6 +102,19 @@ export async function checkParty({ page, site, capture, newPage }) {
     assert.equal(await root(page).locator('[data-proposal]').count(), 0)
   }
   try {
+    const blocked = await newPage(320, 680)
+    let writes = 0
+    await blocked.addInitScript(() => {
+      Storage.prototype.setItem = () => { throw new DOMException('Disabled', 'SecurityError') }
+    })
+    blocked.on('request', (r) => { if (r.url().endsWith('/api/arcade/play')) writes++ })
+    await landing(blocked, 'telepathy')
+    await click(blocked, 'create')
+    await root(blocked).locator('.pt-storage:focus').waitFor()
+    assert.equal(writes, 0)
+    assert.equal(blocked.url(), site + '/arcade/telepathy')
+    await capture(blocked, 'party-storage-help')
+    await blocked.context().close()
     // #21. The first-ranked answer is a human pick. The server must insert
     // the next highest unsubmitted name and never admit that clone to #24.
     await landing(page, 'liar')
@@ -199,11 +212,10 @@ export async function checkParty({ page, site, capture, newPage }) {
     assert.ok(!pitch.url.includes(pairCode) && !pitch.text.includes(pairCode))
     assert.ok(pitch.url.includes('/e/' + mine[1].topic + '/'))
 
-    // Two matches and a miss. Only the rarer shared answer should transfer,
-    // preserving the round's question instead of the item's top question.
+    // The rarer shared answer is suggested, but either match can transfer.
     await landing(page, 'telepathy')
     const matchCode = await shareRoom('telepathy')
-    let rare
+    let rare, frequent
     for (const [i, board] of telepathyRounds(data, matchCode).entries()) {
       if (i) {
         await click(page, 'next')
@@ -212,6 +224,7 @@ export async function checkParty({ page, site, capture, newPage }) {
       const pool = board.cards.map((card) => data.signal(card.id, card.q))
       const low = pool.findIndex((s) => s.n <= 3)
       const high = pool.findIndex((s) => s.n >= 14)
+      if (i === 0) frequent = pool[high]
       if (i === 1) rare = pool[low]
       await click(page, 'choose', i === 0 ? high : low)
       await click(guest, 'choose', i === 1 ? low : high)
@@ -222,6 +235,17 @@ export async function checkParty({ page, site, capture, newPage }) {
       assert.equal(await match.locator('h3').textContent(), rare.name)
       assert.match(await match.innerText(), /세 판 중 2판 일치/)
       assert.equal(await match.locator('[data-measurement] strong').textContent(), rare.d + '회 중 ' + rare.n + '회')
+      assert.equal(await target(p, 'match', 1).getAttribute('aria-pressed'), 'true')
+      await click(p, 'match', 0)
+      assert.equal(await target(p, 'match', 0).getAttribute('aria-pressed'), 'true')
+      assert.equal(await match.locator('h3').textContent(), frequent.name)
+      assert.equal(await match.locator('[data-measurement] strong').textContent(), frequent.d + '회 중 ' + frequent.n + '회')
+      const link = match.locator('[data-proposal]')
+      assert.ok((await link.innerText()).includes('〈' + frequent.name + '〉'))
+      const intent = new URL(await link.getAttribute('href'), site)
+      assert.equal(intent.searchParams.get('id'), data.byId.get(frequent.id).raw)
+      assert.equal(intent.searchParams.get('q'), frequent.q)
+      await click(p, 'match', 1)
     }
     await photo(page, 'telepathy-matched')
     await proposal(rare)

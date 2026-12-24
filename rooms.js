@@ -147,6 +147,11 @@ export function openRooms(path) {
     'SELECT keep_count AS keep, pass_count AS pass FROM item_reactions WHERE week=? AND topic=? AND slug=?'
   )
   const readCrew = db.prepare('SELECT body FROM crews WHERE code=? AND expires>?')
+  const findInvite = db.prepare(`SELECT 'appointment' AS type FROM rooms WHERE code=? AND expires>?
+    UNION ALL SELECT 'crew' FROM crews WHERE code=? AND expires>? LIMIT 1`)
+  function invitationType(code, now) {
+    return findInvite.get(code, now, code, now)?.type
+  }
   const writeCrew = db.prepare('INSERT OR REPLACE INTO crews VALUES(?,?,?)')
   const save = (room) => write.run(room.code, room.expires, JSON.stringify(room))
 
@@ -591,6 +596,7 @@ export function openRooms(path) {
     getReactions,
     createCrew,
     findCrew,
+    invitationType,
     joinCrew,
     linkCrewRoom,
     clean: () => {

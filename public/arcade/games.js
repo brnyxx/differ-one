@@ -1,8 +1,8 @@
 export const zones = ['취향 테스트', '퀴즈·추리', '퍼즐', '예측·경매', '카드 게임', '친구와 함께']
 export const modules = ['identity', 'deduction', 'puzzle', 'market', 'tcg', 'party']
 export const stampBonuses = [
-  [6, '균열 목격자', 150], [12, '빨간 약 복용자', 0],
-  [18, '아노말리 설계자', 400], [24, '아키텍트 해방자', 1000],
+  [6, '오락실 단골', 150], [12, '도장 수집가', 0],
+  [18, '장르 탐험가', 400], [24, '24게임 완주자', 1000],
 ]
 
 // The first line on a cartridge describes the player's move, not a statistic.
@@ -40,3 +40,18 @@ export const games = shelf.map(([slug, name, tip, seconds, next, price, people],
 export const byGame = new Map(games.map((game) => [game.slug, game]))
 export const ranked = ['updown', 'chosung', 'poker']
 export const parties = ['liar', 'telepathy', 'pitch']
+
+// A timed action (a new bid, a prediction) is not always a complete round.
+export const quickRound = (game, seconds = 60) => game.people === '1인' && game.seconds <= seconds &&
+  !['updown', 'futures'].includes(game.slug)
+
+export function gamePicks(mode, pass, day) {
+  const freePacks = pass && (pass.market?.daily?.day !== day || pass.market.daily.opened < 3)
+  const choices = games.filter((game) => {
+    if (mode === 'duo') return parties.includes(game.slug) || game.slug === 'fingerprint'
+    if (mode === 'group') return ['liar', 'telepathy', 'escape'].includes(game.slug)
+    const free = game.price === '무료' || (game.slug === 'gacha' && freePacks)
+    return free && quickRound(game, mode === 'short' ? 30 : 60)
+  })
+  return choices.sort((a, b) => Number(!!pass?.stamps.includes(a.slug)) - Number(!!pass?.stamps.includes(b.slug)))
+}

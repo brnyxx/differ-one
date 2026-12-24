@@ -395,7 +395,8 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           if (compressed) res.setHeader('Content-Encoding', 'gzip')
           return send(200, compressed ? pack.gzip : pack.json, 'application/json; charset=utf-8', 'public, max-age=3600')
         }
-        if (post && path === '/api/arcade/invite') return json(rooms.arcade.invite(key, input.code))
+        if (post && path === '/api/arcade/invite')
+          return json(rooms.arcade.invite(key, input.code, input.any === true ? rooms.invitationType : null))
         if (path === '/api/arcade/pass') {
           if (post && !req.headers.authorization) return json(rooms.arcade.issue(), 201)
           return json({ pass: rooms.arcade.read(key) })

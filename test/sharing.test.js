@@ -10,6 +10,8 @@ test('invites accept the complete message, a formatted code and links with track
     'abc def 234',
     'ABC-DEF-234',
     'https://differ.brian-dev.cloud/r/ABCDEF234/?from=chat#info',
+    'https://differ.brian-dev.cloud/arcade/telepathy/ABCDEF234',
+    '친구의 취향 https://differ.brian-dev.cloud/crew/ABCDEF234#result',
     '친구들!\n초대 코드 ABC DEF 234\nhttps://differ.brian-dev.cloud/r/ABCDEF234',
   ])
     assert.equal(invitationId(s), id)

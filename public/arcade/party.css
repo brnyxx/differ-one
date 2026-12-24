@@ -7,7 +7,7 @@
   word-break: keep-all;
 }
 .pt-screen > *,
-.pt-screen :is(.pt-field, .pt-prize, .pt-submit, .pt-code, .pt-seats, .pt-person) > * {
+.pt-screen :is(.pt-field, .pt-prize, .pt-submit, .pt-code, .pt-pick-title, .pt-person) > * {
   min-width: 0;
 }
 .pt-screen .pt-intro {
@@ -21,6 +21,23 @@
   line-height: 1.55;
 }
 .pt-screen .pt-error, .pt-network { color: var(--negative) }
+.pt-screen [aria-invalid="true"] { border-color: var(--negative) }
+.pt-screen [tabindex="-1"]:focus-visible { outline-offset: 4px }
+.pt-storage {
+  padding: 13px 15px;
+  border-left: 3px solid var(--negative);
+  background: var(--surface);
+  font-size: 14px;
+}
+.pt-storage strong { color: var(--negative) }
+.pt-storage p { margin-top: 3px }
+.pt-screen .illustration {
+  display: block;
+  width: 62px;
+  height: 62px;
+  overflow: hidden;
+  image-rendering: pixelated;
+}
 .pt-screen .pt-link {
   display: flex;
   align-items: center;
@@ -58,7 +75,7 @@
   font-weight: 500;
   font-size: 13px;
 }
-.pt-entry { border-bottom: 1px solid var(--edge-line) }
+.pt-entry { border-top: 1px solid var(--edge-line) }
 .pt-entry summary {
   display: flex;
   align-items: center;
@@ -66,7 +83,7 @@
   color: var(--dim);
   list-style: none;
   min-height: 48px;
-  padding: 10px 0 14px;
+  padding: 15px 0 8px;
   font-size: 15px;
 }
 .pt-entry summary::-webkit-details-marker { display: none }
@@ -79,7 +96,9 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
 }
-.pt-enter { padding-bottom: 16px }
+.pt-enter { padding-block: 8px }
+.pt-enter .pt-error { grid-column: 1 / -1 }
+.pt-enter button { min-width: 76px }
 .pt-join-actions span {
   display: flex;
   align-items: center;
@@ -88,6 +107,80 @@
   font-size: 15px;
 }
 .pt-join-actions button { min-width: 145px }
+.pt-join h2 + .pt-intro { margin-top: -7px }
+.pt-join-actions + p { margin-top: -6px }
+
+/* Demonstrate the match with two answers from the same measured example. */
+.pt-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.pt-demo {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 15px;
+  min-width: 0;
+  padding: 20px 16px;
+  text-align: center;
+  background: var(--soft);
+  border-radius: 18px;
+}
+.pt-demo-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 750;
+}
+.pt-dialogue {
+  width: min(100%, 330px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 5px;
+  align-items: center;
+}
+.pt-dialogue > :nth-child(2) {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+.pt-dialogue strong {
+  display: block;
+  font-size: 23px;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+.pt-reply { display: grid; justify-items: center; align-content: center; gap: 10px }
+.pt-reply b {
+  position: relative;
+  width: 100%;
+  padding: 8px 3px;
+  background: var(--panel);
+  border-radius: 12px;
+  font-size: 16px;
+}
+.pt-reply b::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.pt-reply .face { width: 58px; height: auto }
+.pt-demo figcaption { color: var(--dim); font-size: 13px }
+@media (prefers-reduced-motion: no-preference) {
+  .pt-dialogue .pt-reply:first-child b { animation: pt-answer .26s ease-out }
+  .pt-dialogue .pt-reply:last-child b { animation: pt-answer .26s .14s ease-out backwards }
+  .pt-dialogue > :nth-child(2) { animation: pt-answer .26s .3s ease-out backwards }
+  @keyframes pt-answer {
+    from { opacity: 0; transform: translateY(5px) }
+  }
+}
 
 /* Room setup. The actual question or players occupy the first line. */
 .pt-preview .pt-tag { margin-bottom: 5px }
@@ -124,38 +217,62 @@
   font-size: 15px;
 }
 .pt-count strong { color: var(--accent) }
-.pt-screen .pt-modes { margin-top: 3px }
+.pt-screen .pt-modes {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 3px;
+}
+.pt-screen .pt-modes:has([data-party="practice"]) {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
 .pt-screen .pt-modes button { min-height: 50px; padding-inline: 5px }
 .pt-screen .pt-setup > .center { margin-top: -6px }
-.pt-seats {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-.pt-seats > div { display: flex; gap: 3px }
-.pt-seats .face { width: 36px; height: auto }
+.pt-history { margin-top: -10px }
+.pt-history .pt-tag { margin-left: 8px }
+.pt-history small { display: block; margin-top: 2px; color: var(--dim); font-weight: 500 }
+#game-play .pt-history a { color: var(--text) }
+.pt-history a[data-turn="play"] > span { color: var(--accent) }
+.pt-history a .mono { white-space: nowrap }
 
 /* Invitation and room status */
 .pt-invite {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 123px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px 24px;
+  gap: 12px 20px;
   background: var(--surface);
-  border-radius: 12px;
-  padding: 18px 22px;
+  border-radius: 16px;
+  padding: 20px 24px;
 }
-.pt-screen .pt-invite .invite-qr {
+.pt-screen .pt-qr {
   grid-column: 2;
   grid-row: 1 / 3;
   align-self: center;
+  width: 123px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 670;
+  color: var(--accent);
+}
+.pt-screen .pt-qr span { display: block; padding-top: 5px }
+.pt-screen .pt-invite .invite-qr {
   width: 100%;
   height: auto;
   display: block;
-  border-radius: 5px;
+  border-radius: 8px;
+}
+.pt-screen .pt-invite:has([aria-expanded="true"]) {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+}
+.pt-invite:has([aria-expanded="true"]) :is(.pt-code, .pt-invite-actions) {
+  justify-content: center;
+}
+.pt-invite .pt-qr[aria-expanded="true"] {
+  grid-area: auto;
+  justify-self: center;
+  width: min(100%, 328px);
 }
 .pt-code {
   display: flex;
@@ -169,7 +286,7 @@
   font-weight: 660;
 }
 .pt-code .mono {
-  font-size: 23px;
+  font-size: 27px;
   line-height: 1.2;
   letter-spacing: .06em;
   user-select: all;
@@ -177,6 +294,7 @@
 .pt-code p { flex-basis: 100% }
 .pt-invite-actions {
   display: flex;
+  grid-column: 1;
   flex-wrap: wrap;
   gap: 8px;
 }
@@ -211,6 +329,13 @@
 .pt-person .face { width: 24px; height: auto }
 .pt-person small { font-weight: 500; color: var(--dim) }
 .pt-person.pt-ready { color: var(--positive) }
+.pt-empty {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dim);
+}
+.pt-ready-actions button { width: 100% }
 .pt-screen .pt-wait {
   text-align: left;
   font-size: 15px;
@@ -230,7 +355,7 @@
   background: var(--accent);
   margin: 0 8px 3px 0;
 }
-.pt-network:empty, .pt-status:empty { display: none }
+.pt-network:empty, .pt-status:empty, .pt-ready-actions:empty { display: none }
 
 /* Round progress, question, and the two conditions in a pitch. */
 .pt-steps {
@@ -273,6 +398,27 @@
 }
 .pt-conditions b::before { content: '① '; color: var(--accent) }
 .pt-conditions b + b::before { content: '② ' }
+.pt-round {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.pt-round-count, .pt-round-count > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pt-round-count { margin-bottom: 3px }
+.pt-round-count > span:last-child { gap: 3px }
+.pt-round-count i {
+  width: 18px;
+  height: 4px;
+  background: var(--edge-line);
+  border-radius: 1px;
+}
+.pt-round-count i.on { background: var(--accent) }
+.pt-board > .pt-tip { margin-top: -5px }
+.pt-board > .pt-tip b { color: var(--text) }
 .pt-scoring {
   display: flex;
   align-items: baseline;
@@ -280,6 +426,8 @@
   gap: 3px 14px;
   color: var(--dim);
   font-size: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge-line);
 }
 .pt-scoring b { margin-right: auto; font-weight: 550 }
 .pt-scoring strong { color: var(--text) }
@@ -329,6 +477,14 @@
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
+  border-radius: 11px;
+}
+.pt-screen .pt-twelve .mono {
+  flex: none;
+  width: 18px;
+  white-space: nowrap;
+  font-weight: 650;
+  text-align: center;
 }
 .pt-screen .pt-card:disabled, .pt-screen .pt-target:disabled {
   opacity: 1;
@@ -342,6 +498,10 @@
 }
 .pt-screen .pt-card[aria-pressed="true"] small,
 .pt-screen .pt-target[aria-pressed="true"] .mono { color: inherit }
+.pt-screen .pt-twelve .pt-card[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--panel);
+}
 .pt-submit, .pt-pair {
   display: flex;
   justify-content: space-between;
@@ -381,20 +541,76 @@
   line-height: 1.25;
   color: var(--accent);
 }
+.pt-screen .pt-pair-result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.pt-screen .pt-pair-result .pt-score {
+  display: grid;
+  text-align: right;
+  gap: 1px;
+  margin: 0;
+}
+.pt-pair-result .pt-score strong { font-size: 32px; font-weight: 840 }
+.pt-pair-result .pt-score small { color: var(--dim) }
 .pt-pair { padding-block: 12px }
 .pt-pair b { color: var(--accent) }
 .pt-pair:first-of-type { border-top: 0 }
 .pt-screen .pt-match,
-.pt-screen .pt-differences {
+.pt-screen .pt-differences, .pt-detail, .pt-matches {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 9px;
 }
-.pt-match .gold { font-size: 14px }
+.pt-screen .pt-match { gap: 15px }
+.pt-pick-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pt-match .pt-pick-title .illustration { width: 50px; height: 50px }
 .pt-match h3 { font-size: 22px }
-.pt-match strong { color: var(--accent); white-space: nowrap }
+.pt-match .pt-measure strong { color: var(--accent); white-space: nowrap }
 .pt-match [data-measurement] { font-size: 15px }
 .pt-match .source-links { font-size: 13px }
+.pt-measure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.pt-screen .pt-matches button {
+  gap: 10px;
+  min-height: 53px;
+  border-radius: 10px;
+}
+.pt-matches button > span:nth-child(2) { min-width: 0 }
+.pt-matches small {
+  flex-shrink: 0;
+  margin-left: auto;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.pt-matches small b { margin-right: 4px; color: var(--yellow) }
+.pt-radio {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  border: 1px solid #b7bfcb;
+}
+.pt-matches [aria-pressed="true"] .pt-radio {
+  background: var(--accent);
+  color: var(--panel);
+  border-color: var(--accent);
+}
+.pt-detail .pt-link { min-height: 52px }
+.pt-detail .pt-link span { min-width: 0 }
 .pt-screen .pt-differences .pt-field {
   display: block;
   margin-top: 8px;
@@ -520,13 +736,30 @@
   }
 }
 @media (min-width: 640px) {
+  .pt-start:has(.pt-demo) {
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    gap: clamp(18px, 3vw, 32px);
+  }
+  .pt-start:has(.pt-demo) > section { align-self: center }
+  .pt-screen .pt-twelve .pt-card { min-height: 66px }
   .pt-screen .pt-twelve, .pt-screen .pt-pocket .grid2 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .pt-screen .pt-ballot:has(> :nth-child(3):last-child) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .pt-screen .pt-modes { grid-template-columns: 2fr 1fr }
+}
+@media (max-width: 739px) {
+  .pt-screen .pt-invite-actions button { padding-inline: 10px }
+}
+@media (max-width: 639px) {
+  .pt-start { gap: 17px }
+  .pt-demo { gap: 9px; padding: 13px 12px }
+  .pt-demo-title { font-size: 16px }
+  .pt-dialogue { width: min(100%, 303px) }
+  .pt-reply .face { width: 40px }
+  .pt-reply b { padding-block: 5px; font-size: 15px }
+  .pt-dialogue strong { font-size: 20px }
 }
 @media (max-width: 540px) {
   .pt-screen.stack, .pt-screen .pt-setup { gap: 14px }
@@ -534,21 +767,16 @@
   .pt-fields, .pt-screen .pt-setup > .grid2:not(.pt-modes) {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
-  .pt-seats { flex-direction: column; align-items: flex-start }
-  .pt-seats .face { width: 33px }
   .pt-entry summary { font-size: 14px; gap: 5px }
   .pt-screen .pt-enter input { padding-inline: 9px }
-  .pt-invite {
-    grid-template-columns: minmax(0, 1fr) 82px;
-    gap: 12px;
-    padding: 14px;
-  }
-  .pt-screen .pt-invite .invite-qr { grid-row: 1 }
+  .pt-invite { gap: 12px 8px; padding: 16px }
+  .pt-screen .pt-qr { grid-row: 1; width: 103px }
+  .pt-screen .pt-qr[aria-expanded="true"] { grid-row: auto }
   .pt-code { display: grid; gap: 3px }
-  .pt-code .mono { font-size: 20px }
+  .pt-code .mono { font-size: clamp(18px, 5.5vw, 24px); letter-spacing: .025em }
   .pt-invite-actions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     grid-column: 1 / -1;
   }
   .pt-screen .pt-invite-actions button { padding-inline: 6px }
@@ -556,10 +784,23 @@
   .pt-steps { gap: 4px 8px; font-size: 13px }
   .pt-steps li + li::before { margin-right: 3px }
   .pt-scoring b { flex-basis: 100% }
+  .pt-round { gap: 10px }
+  .pt-round .illustration, .pt-prize .illustration { width: 46px; height: 46px }
   .pt-screen :is(.pt-card, .pt-target) { padding: 10px; font-size: 15px }
   .pt-screen .pt-prize { gap: 10px; padding-block: 5px 15px }
   .pt-prize .cartridge-art { width: 42px; height: 42px }
   .pt-score strong { font-size: 21px }
+  .pt-screen .pt-pair-result { grid-template-columns: auto minmax(0, 1fr) }
+  .pt-screen .pt-pair-result .pt-score {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 3px 9px;
+    text-align: left;
+    font-size: 14px;
+  }
+  .pt-pair-result .pt-score strong { font-size: 25px }
+  .pt-pair-result .pt-score small { margin-left: auto }
   .pt-trial { grid-template-columns: minmax(0, 1fr); gap: 6px }
   .pt-clock { max-width: 135px }
   .pt-clock b { font-size: 44px }
@@ -569,7 +810,16 @@
   .pt-steps { gap: 4px }
   .pt-steps li { gap: 3px }
   .pt-screen .pt-decision button { font-size: 14px }
-  .pt-code .mono { font-size: 17px }
+  .pt-invite { padding-inline: 12px }
+  .pt-screen .pt-invite-actions button { font-size: 14px; gap: 4px }
+  .pt-screen .pt-qr { width: 82px }
+  .pt-screen .pt-qr[aria-expanded="true"] { width: 100% }
+  .pt-code .mono { font-size: 17px; letter-spacing: 0 }
+  .pt-screen .pt-modes button { font-size: 14px }
+  .pt-demo { padding-inline: 8px }
+  .pt-demo figcaption { font-size: 12px }
+  .pt-screen .pt-matches button { gap: 7px }
+  .pt-matches small b { display: block; text-align: right; margin-right: 0 }
   .pt-screen .pt-twelve .pt-card { gap: 5px; padding-inline: 7px }
   .pt-person .face { width: 20px }
   .pt-prize .cartridge-art { width: 32px; height: 32px }

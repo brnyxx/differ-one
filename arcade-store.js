@@ -217,12 +217,17 @@ export function openArcade(db, check) {
     db.prepare('DELETE FROM arcade_scores WHERE updated<?').run(now - 28 * dayMs)
   }
   // A pasted game code opens a preview. Resolving it does not join the room.
-  function invite(key, code) {
+  function invite(key, code, invitationType) {
     authenticate(key)
-    check(typeof code === 'string' && partyCode.test(code), '게임 코드는 영문과 숫자 아홉 자리예요.', 400)
-    const row = db.prepare('SELECT body FROM party_rooms WHERE code=? AND expires>?').get(code, Date.now())
+    check(typeof code === 'string' && partyCode.test(code), '초대 코드는 영문과 숫자 아홉 자리예요.', 400)
+    const now = Date.now()
+    const row = db.prepare('SELECT body FROM party_rooms WHERE code=? AND expires>?').get(code, now)
     const room = row && JSON.parse(row.body)
-    check(room && !room.practice && parties.includes(room.game), '방을 찾지 못했어요. 초대 코드와 남은 시간을 확인해 주세요.', 404)
+    if (!room && invitationType) {
+      const type = invitationType(code, now)
+      if (type) return { type }
+    }
+    check(room && !room.practice && parties.includes(room.game), '초대를 찾지 못했어요. 코드와 유효 기간을 확인해 주세요.', 404)
     return { game: room.game }
   }
   function react(key, week, topic, slug, vote, rooms) {

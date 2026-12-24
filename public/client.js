@@ -1,5 +1,6 @@
 import { face, icon, illustration, logo } from './art.js'
 import { invitationId, inviteCode } from './invite.js'
+import { openInvite } from './arcade/pass.js'
 import {
   enablePrograms,
   showPrograms,
@@ -616,15 +617,24 @@ function convert() {
   )
 }
 function inputCode() {
-  $('#join-form').addEventListener('submit', (e) => {
+  $('#join-form').addEventListener('submit', async (e) => {
     e.preventDefault()
+    const button = e.currentTarget.querySelector('button')
+    if (button.disabled) return
     const v = invitationId($('#room-code').value)
     if (!v) {
       $('#join-error').textContent = '코드 아홉 자리를 다시 확인해 주세요.'
       $('#room-code').focus()
       return
     }
-    location.assign('/r/' + v)
+    try {
+      button.disabled = true
+      $('#join-error').textContent = '초대를 확인하고 있어요…'
+      await openInvite(v, true)
+    } catch (error) {
+      $('#join-error').textContent = error.message
+      $('#room-code').select()
+    } finally { button.disabled = false }
   })
 }
 const formatCode = (id) => id.match(/.{1,3}/g).join(' ')
@@ -1473,7 +1483,7 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'room-code') {
     const parsed = invitationId(e.target.value)
     $('#join-error').textContent = parsed
-      ? '코드를 확인했어요. 모임을 찾아보세요.'
+      ? '아홉 자리를 입력했어요. 아래에서 초대를 확인해 보세요.'
       : '초대 링크나 받은 문구를 붙여 넣어도 돼요.'
     return
   }

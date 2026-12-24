@@ -527,9 +527,9 @@ export function sizeForm(t, people, draftTitle = '', params) {
     <button type="button" data-action="together" class="quiet">${icon('phone', 17)} 한 기기로 돌아가며 고르기</button></div>`
 }
 export function joinForm() {
-  return `${secondaryHeader(null, '초대 코드 입력', '친구에게 받은 아홉 자리 코드를 입력해 주세요.')}
-  <form id="join-form" class="paper code-form"><label for="room-code">모임 초대 코드</label>
+  return `${secondaryHeader(null, '초대 코드 입력', '게임방, 취향 테스트, 약속 투표에 모두 쓸 수 있어요.')}
+  <form id="join-form" class="paper code-form"><label for="room-code">친구가 보낸 코드 9자리</label>
   <input id="room-code" required autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC DEF 234" maxlength="600" aria-describedby="join-error">
   <p class="hint" id="join-error" role="alert">초대 링크를 그대로 붙여 넣어도 돼요.</p>
-  <button class="btn solid large">모임 찾기 ${icon('arrow')}</button></form>`
+  <button class="btn solid large">초대 확인하기 ${icon('arrow')}</button></form>`
 }

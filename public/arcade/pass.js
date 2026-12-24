@@ -40,10 +40,14 @@ function saveCache() {
       return
     } catch {}
   }
-  notify('저장이 꺼져 있어요. 이 페이지를 벗어나면 진행 기록이 사라져요.')
+  // Keep a persistent notice above the game. A toast can cover the action
+  // and vanishes before someone finishes reading how to keep their progress.
+  const notice = $('#storage-notice')
+  if (notice) notice.hidden = false
 }
 
 export const getPass = () => player
+export const canResumePass = () => !!key && readCache()?.key === key
 export function passUrl(code) {
   const params = new URLSearchParams({ r: String(code.mask), w: code.week })
   return '/type/' + code.slug + '?' + params
@@ -114,10 +118,11 @@ export async function request(path, body, bearer = key) {
   return data
 }
 
-export async function openInvite(code) {
+export async function openInvite(code, any = false) {
   await ready()
-  const { game } = await request('/api/arcade/invite', { code })
-  location.assign('/arcade/' + game + '/' + code)
+  const { game, type } = await request('/api/arcade/invite', { code, any })
+  const path = type === 'appointment' ? '/r/' : type === 'crew' ? '/crew/' : '/arcade/' + game + '/'
+  location.assign(path + code)
 }
 
 // Bookmarks are device preferences and have no effect on the point balance.
@@ -198,7 +203,7 @@ export function rewardText(award) {
   const parts = []
   if (award.first) parts.push(`새 도장 ${player?.stamps.length ?? 1}/24`)
   if (award.badge) parts.push(award.badge)
-  if (award.badge === '빨간 약 복용자') parts.push('희귀 팩 1개')
+  if (award.badge === stampBonuses[1][1]) parts.push('희귀 팩 1개')
   if (award.bonus && award.nc) {
     parts.push(`게임 +${display(award.nc)} · 도장 +${display(award.bonus)} · 총 ${display(award.nc + award.bonus)} NC`)
   } else if (award.bonus) parts.push(`보너스 +${display(award.bonus)} NC`)
@@ -217,12 +222,13 @@ export async function act(game, action, payload = {}) {
 }
 
 function renderPass() {
-  const { name, code, stamps, badges, cards, nc, boosters, shards, party } = player
+  const { name, code, stamps, cards, nc, boosters, shards, party } = player
+  const badges = stampBonuses.filter(([n]) => stamps.length >= n).map(([, label]) => label)
   const suggested = [games[0], games[4], games[16], ...games].find((g) => !stamps.includes(g.slug))
   const settle = player.market?.settlement
   const active = (party || []).filter((r) => r.expires > Date.now()).slice(0, 3)
   const next = stampBonuses.find(([n]) => stamps.length < n)
-  const remaining = next ? `${next[0] - stamps.length}개 더 모으면 ${next[1]} · ${next[2] ? '+' + display(next[2]) + ' NC' : '희귀 팩 1개'}` : '24종 정복 완료 · 황금 프레임 장착'
+  const remaining = next ? `${next[0] - stamps.length}개 더 모으면 ‘${next[1]}’ 배지와 ${next[2] ? display(next[2]) + ' NC' : '희귀 팩 1개'}를 받아요.` : '24개 게임 완료! 황금 프레임을 얻었어요.'
   holder.innerHTML = `<div class="passport">
       <div class="between">
         <div class="row">${portrait(code?.number, 60)}
@@ -246,7 +252,11 @@ function renderPass() {
       <a href="/?zone=6#games">${icon('join', 17)} 게임방 찾기</a>
     </div>
     ${player.shortlist?.length ? `<a class="pass-picks" href="/explore#shortlist">${icon('calendar', 17)} 저장한 약속 후보 ${player.shortlist.length}개 ${icon('right', 15)}</a>` : ''}
-    <section><div class="between"><h3>스탬프 ${stamps.length} / 24</h3><a href="/types">캐릭터 도감 ${icon('right', 15)}</a></div>
+    ${active.length ? `<section class="pass-rooms"><h3>참여한 게임방</h3>${active.map((r) =>
+      `<a href="/arcade/${r.game}/${r.code}"><span>${byGame.get(r.game).name}
+        <small>${r.practice ? '연습' : r.code}</small></span><b>${h(r.status || '방 열기')}</b> ${icon('right', 15)}</a>`).join('')}</section>` : ''}
+    <section><div class="between"><h3>도장 ${stamps.length} / 24</h3><a href="/types">캐릭터 도감 ${icon('right', 15)}</a></div>
+      <progress max="24" value="${stamps.length}" aria-label="모은 도장"></progress>
       <p class="tiny muted">${remaining}</p>
       ${suggested ? `<a class="stamp-suggest" href="${suggested.href}">다음 도장 · ${suggested.name} ${icon('right', 14)}</a>` : ''}
       <div class="stamp-board">${games.map((g) => {
@@ -257,8 +267,6 @@ function renderPass() {
       ${badges.length ? `<p class="pass-badges">${badges.map((b) => tokenIcon('star', 14) + ' ' + h(b)).join('　')}</p>` : ''}
     </section>
     ${settle?.week === currentWeek ? `<a class="secondary" href="/arcade/futures?history=1">이번 주 예측 ${settle.count}건 정산 · ${display(settle.payout)} NC 지급 ${icon('right', 15)}</a>` : ''}
-    ${active.length ? `<section><h3>참여한 게임방</h3><div class="stack">${active.map((r) =>
-      `<a class="secondary" href="/arcade/${r.game}/${r.code}">${byGame.get(r.game).name} · ${r.practice ? '연습' : r.code} ${icon('right', 14)}</a>`).join('')}</div></section>` : ''}
     <div class="grid2"><a class="secondary" href="/mine">내 약속</a><a class="secondary" href="/arcade/gacha">카드 뽑기</a></div>
     <p class="tiny muted">이 브라우저의 패스로 기록을 불러와요. 사이트 데이터를 지우면 복구할 수 없어요. NC는 구매·환전할 수 없는 게임 포인트예요.</p>`
   $('#rename').onclick = (event) => {
