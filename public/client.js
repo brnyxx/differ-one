@@ -51,7 +51,7 @@ let t,
   editing,
   latestRequest = 0,
   working = false,
-  polling = false,
+  polling,
   toastTimeout
 let people = 3,
   picks = [],
@@ -214,7 +214,7 @@ async function share(text, url = '') {
   }
   await copy([text, url].filter(Boolean).join('\n'), '공유할 내용을 복사했어요.')
 }
-async function request(url, { post, token = entered() } = {}) {
+async function request(url, { post, token = entered(), controller = new AbortController() } = {}) {
   const headers = {}
   if (token) headers.Authorization = 'Bearer ' + token
   if (post) headers['Content-Type'] = 'application/json'
@@ -226,12 +226,13 @@ async function request(url, { post, token = entered() } = {}) {
     status.append(indicator)
     status.hidden = false
   }, 1800)
+  const deadline = setTimeout(() => controller.abort(), 12000)
   try {
     response = await fetch(url, {
       headers,
       method: post ? 'POST' : 'GET',
       body: post ? JSON.stringify(post) : undefined,
-      signal: AbortSignal.timeout(12000),
+      signal: controller.signal,
       cache: 'no-store',
     })
     value = await response.json().catch(() => null)
@@ -242,6 +243,7 @@ async function request(url, { post, token = entered() } = {}) {
         : '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'
     )
   } finally {
+    clearTimeout(deadline)
     clearTimeout(slow)
     indicator.remove()
     status.hidden = !status.childElementCount
@@ -1042,6 +1044,11 @@ function replaceRoom(next) {
 }
 let disconnected = false
 const inviting = () => !!modal.querySelector('#copy-value,.qr-large')
+// A background refresh can be discarded. A vote or a join must finish.
+function pauseRefresh() {
+  polling?.abort()
+  polling = null
+}
 async function poll(force = false) {
   if (
     stopRefresh ||
@@ -1051,10 +1058,11 @@ async function poll(force = false) {
   )
     return
   const current = room.version
-  polling = true
+  const controller = new AbortController()
+  polling = controller
   try {
-    const next = await request(roomPath + '?version=' + current + '&limit=' + limit)
-    if (stopRefresh || (!force && ((modal.open && !inviting()) || working)) || room.version !== current)
+    const next = await request(roomPath + '?version=' + current + '&limit=' + limit, { controller })
+    if (polling !== controller || stopRefresh || (!force && ((modal.open && !inviting()) || working)) || room.version !== current)
       return
     if (disconnected) {
       disconnected = false
@@ -1073,6 +1081,7 @@ async function poll(force = false) {
       else announce('동의 현황을 갱신했어요.')
     }
   } catch (error) {
+    if (polling !== controller) return
     if (error.status === 404) {
       stopRefresh = true
       forget(code)
@@ -1082,7 +1091,7 @@ async function poll(force = false) {
       if ($('#live-note')) $('#live-note').hidden = false
     }
   } finally {
-    polling = false
+    if (polling === controller) polling = null
   }
 }
 async function act(action, data = {}) {
@@ -1561,13 +1570,18 @@ async function initialize() {
         } catch {}
       }
       setInterval(poll, 3500)
+      window.addEventListener('pagehide', pauseRefresh)
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) poll()
+      })
       window.addEventListener('online', () => poll(true))
       window.addEventListener('offline', () => {
         disconnected = true
         if ($('#live-note')) $('#live-note').hidden = false
       })
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) poll()
+        if (document.hidden) pauseRefresh()
+        else poll()
       })
     }
     return

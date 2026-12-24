@@ -78,7 +78,7 @@ try {
       acceptDownloads: true,
     })
     p.setDefaultTimeout(11500)
-    p.on('pageerror', (e) => errors.push(String(e)))
+    p.on('pageerror', (e) => errors.push([p.url(), String(e)]))
     p.on('console', (msg) => {
       if (msg.text().includes('Content Security Policy')) errors.push([p.url(), msg.text()])
     })
@@ -587,6 +587,17 @@ try {
     )
     assert.equal(await c.evaluate(() => parseFloat(getComputedStyle(document.documentElement).zoom)), 1.25)
     await capture(c, 'enlarged')
+    for (const width of [320, 375, 390, 430]) {
+      await c.setViewportSize({ width, height: 820 })
+      const headerFits = await c.locator('.arcade-bar').evaluate((header) => {
+        const rect = (selector) => header.querySelector(selector).getBoundingClientRect()
+        const brand = rect('.one-logo')
+        const join = rect('.head-invite')
+        return brand.width >= 60 && brand.right <= join.x &&
+          rect('.pass-summary').right <= document.documentElement.clientWidth
+      })
+      assert.ok(headerFits, 'header at 125% on ' + width)
+    }
     console.log('PATHS 11 public routes, vote comparison, condition change and 125% scale')
   }
   if ((!part && !process.env.QA_SKIP_VIDEO) || part === 'movie') {
