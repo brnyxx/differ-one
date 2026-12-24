@@ -459,7 +459,7 @@ export function catalogReport(catalog) {
   return result
 }
 
-function signalBadge(s, qLabel) {
+export function signalBadge(s, qLabel) {
   if (s.by.length === 1 && s.by[0][1] >= 3) {
     return `${s.by[0][0]} 혼자 ${s.by[0][1]}/${s.by[0][2]}`
   }

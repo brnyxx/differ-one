@@ -6,7 +6,7 @@ import { ext, source, entityUrl } from './public/ui.js'
 import { icon } from './public/art.js'
 import {
   catalogReport, publicQuiz, TYPE_MAP, TYPES, tiers,
-  scoreBitmask, typePrescriptions, exploreItems,
+  scoreBitmask, typePrescriptions, exploreItems, closestCodes, canPropose,
 } from './diagnosis.js'
 
 const state = (id, value) =>
@@ -318,6 +318,7 @@ const rxCard = (item, reactions, week, paired) => {
     <small>${h(item.topicName)} · ${h(item.qLabel)}</small>
     <div class="between"><h3><a href="${entityUrl({ key: item.topic }, item)}?week=${week}">${h(item.name)} ${icon('right', 16)}</a></h3>
       <strong class="bright mono">${item.n}/${item.d}</strong></div>
+    ${item.anchor ? `<p class="rx-anchor">‘${h(item.anchor)}’와 같은 질문에서 찾았어요.</p>` : ''}
     <div class="between"><span class="tiny muted">${h(item.badge)}</span>${sourceLinks(item)}</div>
     ${candidateActions(item)}${other || ''}
     <div class="rx-votes">
@@ -351,6 +352,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
   const shared = result && result.report.filter((row) => row.q === row.otherQ)
     .sort((a, b) => Math.abs(b.otherN - b.n) - Math.abs(a.otherN - a.n))[0]
   const alias = result && Object.entries(result.domainBias).sort((a, b) => b[1] - a[1])[0]
+  const related = closestCodes(catalog, type.code, result?.mask)
   const heading = type.name
   const fullTitle = code + ' · ' + heading
   const cert = {
@@ -419,26 +421,25 @@ export function codePage(catalog, slug, params, stats, reactions) {
           ${result.report.map(comparison).join('')}</details>
       </section>` : ''}
       <section class="report-block"><h2>이 코드에 어울리는 주말</h2>
-        <p class="muted">${week} 측정 주 · 마음에 드는 후보를 바로 약속으로 제안하세요. 저장한 후보는 내 패스에서 다시 볼 수 있어요.</p>
+        <p class="muted">${week} 측정 주 · ${rx.some((o) => o.anchor) ? '이 코드가 나오는 조합에서 자주 고른 보기와 같은 질문을 살펴봤어요. ' : ''}저장한 후보는 내 패스에서 다시 볼 수 있어요.</p>
         <div class="rx-grid">${rx.map((o) => rxCard(o, reaction, week)).join('')}</div></section>
-      <section class="report-block"><h2>다른 코드와의 궁합</h2>
-        <div class="grid2">${[type.ally, type.rival].map((id, i) => {
-          const other = TYPE_MAP.get(id)
-          return `<a href="/type/${id}" class="panel duo"><small>${i ? '정반대 취향' : '비슷한 취향'}</small>
-            ${portrait(other.code, 65)}<strong>${h(other.name)}</strong></a>`
-        }).join('')}</div>
+      <section class="report-block">
+        ${related.length ? `<h2>어떤 코드와 답이 겹칠까?</h2>
+          <p class="muted">${result ? '이 결과의 12개 답' : '이 코드가 나오는 답 조합'}과 다른 코드의 답 조합을 비교했어요.</p>
+          <div class="grid2">${related.map(({ type: other, matches }, i) =>
+            `<a href="/type/${other.slug}" class="panel duo"><small>${i ? '가장 적게 겹쳐요' : '가장 많이 겹쳐요'}</small>
+              ${portrait(other.code, 65)}<strong>${h(other.name)}</strong>
+              <b class="mono">평균 ${matches.toFixed(1)} / 12</b></a>`).join('')}</div>
+          <details class="explanation"><summary>어떻게 비교했나요?</summary>
+            <p>이번 주 12문항에서 가능한 4,096가지 조합을 코드별로 나눴어요. ${result ? '이 결과와 다른 코드의 모든 조합을' : '두 코드의 가능한 모든 조합을'} 대조해 같은 답의 개수를 평균 냈어요. 실제 참여자 통계나 친구와의 궁합 점수와는 달라요.</p>
+            <p>주말 후보도 이 코드의 분야별 평균 언급률과 가까운 답부터 찾았어요. 보기와 같은 질문의 다른 답을 우선해요.</p>
+          </details>` : ''}
         <div class="grid2"><a class="secondary" href="/quiz">다시 판독</a><a class="secondary" href="/types">코드 도감</a></div></section>
     </div>`,
   }
 }
 
 // Source records include related services. Avoid volunteering those as a destination.
-function canPropose(item) {
-  if (/예약|서비스|플랫폼|시리즈|게임기|Steam Deck|게임 캐논|티켓|홈페이지|웹사이트|트립어드바이저/i.test(item.name)) return false
-  if (item.topic !== 'outing') return true
-  return /공원|정원|수목원|식물원|동물원|랜드|전망대|도서관|과학관|박물관|미술관|기념관|전시관|체험관|아쿠아리움|해수욕장|해변|마을|거리|둘레길|생태원|농원|목장|파크|갤러리|카페|타워|광장|숲|호수|궁$/.test(item.name)
-}
-
 export function explorePage(catalog, params, getReactions) {
   const topic = params.get('topic')
   const tier = params.get('tier') || 'alert'

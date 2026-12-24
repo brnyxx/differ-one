@@ -7,7 +7,10 @@ import { DatabaseSync } from 'node:sqlite'
 import { makeServer } from '../server.js'
 import { createCatalog } from '../match.js'
 import { pageFor, frame, pageMeta, sitemap } from '../pages.js'
-import { TYPES, buildWeeklyQuiz, exploreItems, publicQuiz, scoreQuiz, scoreBitmask, crewReport } from '../diagnosis.js'
+import {
+  TYPES, buildWeeklyQuiz, closestCodes, exploreItems, publicQuiz,
+  scoreQuiz, scoreBitmask, crewReport, typePrescriptions,
+} from '../diagnosis.js'
 import { TYPES as formerTypes } from '../diagnosis-classic.js'
 import { openArcade } from '../arcade-store.js'
 import { openRooms, check } from '../rooms.js'
@@ -50,6 +53,44 @@ test('12 ordered choices reach all 24 codes and preserve each question and alter
   for (const mask of [4096, -1, 1.1, '4', NaN, null]) assert.equal(scoreBitmask(catalog, mask), null)
   for (const choices of [null, false, [], answers(0).slice(1), Array(12).fill(2), Array(12).fill('0')])
     assert.equal(scoreQuiz(catalog, choices), null)
+})
+
+test('code suggestions keep their source and the two code comparisons match an independent count', () => {
+  const sets = new Set()
+  const seen = new Set(rounds.flatMap((r) => r.options.map((o) => o.id)))
+  for (const type of TYPES) {
+    const picks = typePrescriptions(catalog, type.slug)
+    assert.equal(new Set(picks.map((p) => p.topic)).size, 4)
+    sets.add(picks.map((p) => p.id).join('|'))
+    for (const p of picks) {
+      const entry = catalog[p.topic].people.get(p.id)
+      const signal = entry.signals.get(p.q)
+      assert.equal(p.n, signal.n)
+      assert.equal(p.d, signal.d)
+      assert.ok(p.anchor && !seen.has(p.id))
+      assert.ok(rounds.some((r) => r.options.some((o) => o.q === p.q)))
+      if (p.topic === 'game') assert.ok(entry.game?.max >= 2)
+    }
+  }
+  assert.equal(sets.size, 24)
+  const masks = new Map(TYPES.map((t) => [t.code, []]))
+  for (let i = 0; i < 4096; i++) masks.get(scoreBitmask(catalog, i).code).push(i)
+  const shared = (a, b) => rounds.length - (a ^ b).toString(2).replaceAll('0', '').length
+  for (const mask of [0, 1379, 4095, null]) {
+    const code = mask == null ? 24 : scoreBitmask(catalog, mask).code
+    const own = mask == null ? masks.get(code) : [mask]
+    const scores = []
+    for (const [other, group] of masks) {
+      if (other === code) continue
+      let total = 0
+      for (const a of own) for (const b of group) total += shared(a, b)
+      scores.push(total / (own.length * group.length))
+    }
+    const [near, far] = closestCodes(catalog, code, mask)
+    assert.ok(Math.abs(Math.max(...scores) - near.matches) < 1e-10)
+    assert.ok(Math.abs(Math.min(...scores) - far.matches) < 1e-10)
+    assert.equal(new Set([code, near.type.code, far.type.code]).size, 3)
+  }
 })
 
 test('group similarity compares choices from the same week, not only the two scores', () => {

@@ -5,7 +5,7 @@ export { catalogReport, exploreItems, choicesToMask } from './diagnosis-classic.
 const titles = [
   ['아키텍트의 모범 답안', '열두 번 모두 AI가 가장 자주 고른 쪽으로 갔어요. 빈틈없는 정답지예요.', 'outing', 0],
   ['순수 AI 추종자', '신작과 핫플에선 AI의 추천과 발걸음이 딱 맞아요.', 'outing', 0],
-  ['정답지 수호자', '귀한 두 시간은 여러 AI가 검증한 명작에 맡기는 편이군요.', 'movie', 1],
+  ['정답지 수호자', '귀한 두 시간은 여러 AI가 자주 언급한 작품에 맡기는 편이군요.', 'movie', 1],
   ['알고리즘 모범 여행자', '여행만큼은 누구나 한 번쯤 듣던 코스가 안심돼요.', 'trip', 0],
   ['집단지성 조율자', '서로 다른 질문에도 계속 등장하는 후보를 잘 찾아내요. 약속을 맡기고 싶은 사람!', 'game', 2],
   ['평균값 산책자', '익숙한 길을 걷다가도 가끔 골목으로 새는 재미를 알아요.', 'outing', 2],
@@ -21,10 +21,10 @@ const titles = [
   ['제미나이 변경 개척자', '제미나이가 혼자 가리킨 낯선 길로 먼저 발을 디뎌요.', 'outing', 3],
   ['시간 밖의 관측자', '오래된 영화와 작은 박물관에선 유행의 시계가 멈춰요.', 'movie', 10],
   ['슈뢰딩거의 교란자', '모두 아는 대작과 한두 번 언급된 심해를 오가는 낙차가 커요.', 'game', 2],
-  ['무소속 고스트', '어느 AI도 내 선택을 따라잡지 못했어요. 여섯 사각지대를 자유롭게 건너요.', 'trip', 11],
-  ['심해 박물관장', '한 번 스쳐 간 전시와 야경을 수집해 나만의 지도를 만들어요.', 'outing', 11],
+  ['무소속 고스트', 'AI 여섯 곳의 언급 비중이 고르게 갈렸어요. 한 팀으론 설명이 안 돼요.', 'trip', 11],
+  ['심해 박물관장', '드물게 등장한 나들이 코스를 모아 나만의 지도를 만들어요.', 'outing', 11],
   ['심야 필름 밀수꾼', '추천 목록 맨 끝에서 나만의 심야 상영작을 건져 올려요.', 'movie', 11],
-  ['언더그라운드 서버장', '남들이 떠난 뒤에도 불이 켜진 작은 서버에서 만나요.', 'game', 11],
+  ['언더그라운드 서버장', '남들이 잘 모르는 게임 얘기가 나오면 눈이 반짝여요.', 'game', 11],
   ['지도 밖의 방랑자', '국민 여행지 대신 낯선 나라의 이름에 먼저 시선이 가요.', 'trip', 11],
   ['유일한 그 · 네오', '열두 번 중 열한 번 이상 덜 언급된 쪽을 골랐어요. 통계의 바깥에 도착했습니다.', 'trip', 11],
 ]
@@ -39,7 +39,6 @@ export const TYPES = titles.map(([name, headline, art, profile], i) => {
   return {
     code, slug: slugFor(code), name, tier, headline, art, stage: stages[tier], stageLabel: tiers[tier],
     range: code === 1 ? '대세 12회' : code === 24 ? '이탈 11회 이상' : code === 18 ? '35~84%' : ranges[tier],
-    ally: slugFor((i ^ 1) + 1), rival: slugFor(24 - i),
     defaultQuestion: base.defaultQuestion, profile: base.slug,
   }
 })
@@ -111,7 +110,101 @@ export function publicQuiz(catalog) {
   }
   return quiz
 }
-export const typePrescriptions = (catalog, slug) => classic.typePrescriptions(catalog, getType(slug)?.profile || slug)
+export function canPropose(item) {
+  if (/예약|서비스|플랫폼|시리즈|게임기|Steam Deck|게임 캐논|티켓|홈페이지|웹사이트|트립어드바이저/i.test(item.name)) return false
+  if (item.topic !== 'outing') return true
+  return /공원|정원|수목원|식물원|동물원|랜드|전망대|도서관|과학관|박물관|미술관|기념관|전시관|체험관|아쿠아리움|해수욕장|해변|마을|거리|둘레길|생태원|농원|목장|파크|갤러리|카페|타워|광장|숲|호수|궁$/.test(item.name)
+}
+
+// Compare possible answers to the same questionnaire. No player data enters this table.
+const profileCache = new WeakMap()
+function weeklyProfiles(catalog) {
+  if (profileCache.has(catalog)) return profileCache.get(catalog)
+  const rounds = buildWeeklyQuiz(catalog)
+  const groups = new Map()
+  if (!rounds.length) return groups
+  const total = 2 ** rounds.length
+  for (let mask = 0; mask < total; mask++) {
+    const code = readChoices(catalog, mask, false)
+    if (!groups.has(code)) groups.set(code, { type: TYPES[code - 1], frequency: rounds.map(() => 0), size: 0 })
+    const group = groups.get(code)
+    group.size++
+    for (let i = 0; i < rounds.length; i++) group.frequency[i] += (mask >> i) & 1
+  }
+  for (const group of groups.values()) group.frequency = group.frequency.map((n) => n / group.size)
+  profileCache.set(catalog, groups)
+  return groups
+}
+
+// For two independent masks, P(same answer) = P(A)P(A') + P(B)P(B').
+// A result page fixes one side of the calculation to the actual 12 picks.
+export function closestCodes(catalog, code, mask) {
+  const groups = weeklyProfiles(catalog)
+  const group = groups.get(code)
+  if (!group || groups.size < 3) return []
+  const choices = mask == null ? group.frequency : group.frequency.map((_, i) => (mask >> i) & 1)
+  const comparisons = []
+  for (const [other, { type, frequency, size }] of groups) {
+    if (code === other) continue
+    const matches = frequency.reduce((n, p, i) => n + p * choices[i] + (1 - p) * (1 - choices[i]), 0)
+    comparisons.push({ type, matches, size })
+  }
+  comparisons.sort((a, b) => b.matches - a.matches || a.type.code - b.type.code)
+  return [comparisons[0], comparisons.at(-1)]
+}
+
+// Prefer a new name from the same source question as a characteristic pick.
+// Use the mean mention rate of this code's choices within that topic as a target.
+function weekendPick(t, rounds, frequency) {
+  const answers = []
+  for (const [i, r] of rounds.entries()) {
+    for (const option of r.options) {
+      if (option.topic !== t.key) continue
+      const weight = option.role === 'B' ? frequency[i] : 1 - frequency[i]
+      answers.push({ option, weight })
+    }
+  }
+  const weight = sum(answers, (a) => a.weight)
+  if (!weight) return null
+  const target = sum(answers, (a) => ratio(a.option) * a.weight) / weight
+  const used = new Set(answers.map((a) => a.option.id))
+  let pick
+  for (const { option, weight } of answers) {
+    if (weight < .5) continue
+    for (const entry of t.byQuestion.get(option.q) || []) {
+      if (used.has(entry.id) || !canPropose({ name: entry.name, topic: t.key })) continue
+      if (t.key === 'game' && !(entry.game?.max >= 2)) continue
+      const signal = entry.signals.get(option.q)
+      const distance = Math.abs(ratio(signal) - target)
+      if (pick && (distance > pick.distance || (distance === pick.distance && weight <= pick.weight))) continue
+      pick = { signal, entry, option, weight, distance }
+    }
+  }
+  if (!pick) return null
+  const { entry, option, signal } = pick
+  return {
+    topic: t.key, topicName: t.name, id: entry.id, name: entry.name, slug: entry.slug,
+    q: option.q, qLabel: option.qLabel, qText: option.qText,
+    n: signal.n, d: signal.d, by: signal.by, badge: classic.signalBadge(signal, option.qLabel),
+    anchor: aliases.get(option.name) || option.name,
+  }
+}
+
+export function typePrescriptions(catalog, slug) {
+  const type = getType(slug)
+  if (!type?.code) return classic.typePrescriptions(catalog, slug)
+  const group = weeklyProfiles(catalog).get(type.code)
+  if (!group) return classic.typePrescriptions(catalog, type.profile)
+  if (!group.weekend) {
+    const rounds = buildWeeklyQuiz(catalog)
+    group.weekend = Object.keys(topics).map((key) =>
+      weekendPick(catalog[key], rounds, group.frequency) ||
+        classic.typePrescriptions(catalog, type.profile).find((p) => p.topic === key)
+    ).filter(Boolean)
+  }
+  return group.weekend
+}
+
 export function flagshipFor(catalog, slug) {
   const rx = typePrescriptions(catalog, slug)
   return rx.find((x) => x.topic === getType(slug)?.art) || rx[0]
@@ -157,7 +250,7 @@ function classify({ niche, main, deviation, variance, aiAffinity, domainBias }) 
   return weights.sort((a, b) => b[1] - a[1])[0][0]
 }
 
-export function scoreBitmask(catalog, mask) {
+function readChoices(catalog, mask, detailed) {
   const rounds = buildWeeklyQuiz(catalog)
   if (!rounds.length || !Number.isSafeInteger(mask) || mask < 0 || mask >= 2 ** rounds.length) return null
   const summary = classic.catalogReport(catalog)
@@ -184,10 +277,10 @@ export function scoreBitmask(catalog, mask) {
         if (solo(o)) ai.soloHits++
       }
     }
-    report.push({
+    report.push(detailed ? {
       ...o, round: r.round, prompt: r.prompt, isNiche, otherName: other.name,
       otherQ: other.q, otherLabel: other.qLabel, otherSlug: other.slug, otherN: other.n, otherD: other.d,
-    })
+    } : o)
   }
   const rates = sum(report, ratio)
   const avg = rates / rounds.length
@@ -200,6 +293,7 @@ export function scoreBitmask(catalog, mask) {
     ...m, sharePct: Math.round(100 * m.mentions / Math.max(1, mentions)), syncPct: Math.round(m.mentions / Math.max(1, m.trials) * 100),
   })).sort((a, b) => b.syncPct - a.syncPct || b.soloHits - a.soloHits || a.name.localeCompare(b.name))
   const code = classify({ niche, main, deviation, variance, aiAffinity, domainBias })
+  if (!detailed) return code
   const type = TYPES[code - 1]
   return {
     mask, week: summary.week, type, code, deviation, variance, domainBias,
@@ -210,6 +304,10 @@ export function scoreBitmask(catalog, mask) {
     prescriptions: typePrescriptions(catalog, type.slug),
   }
 }
+export function scoreBitmask(catalog, mask) {
+  return readChoices(catalog, mask, true)
+}
+
 export function scoreQuiz(catalog, choices) {
   const rounds = buildWeeklyQuiz(catalog)
   if (!Array.isArray(choices) || choices.length !== rounds.length) return null

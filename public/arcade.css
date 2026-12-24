@@ -1038,6 +1038,8 @@ body:has(#player-pass[open]) { overflow: hidden }
 .choice-record .source-links { margin: 5px 0 }
 .duo { display: grid; justify-items: center; gap: 9px; text-align: center }
 .duo small { color: var(--dim) }
+.duo .mono { font-size: 14px; color: var(--signal); align-self: end }
+.rx-anchor { font-size: 14px; color: #dad5f2 }
 .duo:hover { border-color: var(--signal) }
 .report-block > .grid2 { margin-block: 13px }
 #explore-page .zone-tabs { margin-block: 32px 19px }
