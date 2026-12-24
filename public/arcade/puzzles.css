@@ -1,1183 +1,791 @@
-/* Score strips, evidence and ticket stubs shared by zones 1–3. */
-#game-play :is(.pz-lead, .pz-ticket-title, .pz-proof, .pz-itinerary, .pz-hint) {
+/* Shared score, navigation and evidence. Each game owns its playing surface. */
+#game-play {
+  --pz-good: var(--positive);
+  --pz-good-bg: #e5f7ef;
+  --pz-error: var(--negative);
+  --pz-error-bg: #ffeff0;
+  --pz-warm: #fff6df;
+  --pz-rail: #c1c9d6;
+  --pz-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  container: puzzle / inline-size;
+}
+#game-play [class*="pz-"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#game-play :is(.pz-lead, .pz-proof, .pz-itinerary, .pz-hint, .pz-challenge, .pz-bingo-goal) {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 6px 12px;
-}
-#game-play :is(.pz-lead, .pz-proof, .pz-archive, .pz-world, .pz-receipt, .pz-vs, .pz-itinerary,
-  .pz-target, .pz-reel, .pz-tile, .pz-planks, .pz-slots, .pz-suspects) {
-  font-variant-numeric: tabular-nums;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 .pz-lead {
   font-size: 14px;
-  font-weight: 700;
   color: var(--dim);
+  font-weight: 650;
 }
-.pz-lead strong {
-  color: var(--yellow);
-  font-size: 16px;
-}
-.pz-prompt {
-  font-weight: 760;
-  font-size: clamp(16px, 4vw, 19px);
-  text-wrap: balance;
-}
-.pz-proof {
-  border-top: 1px dashed #514b73;
-  padding: 11px 0;
-  font-size: 15px;
-}
-.pz-proof > div,
-.pz-itinerary > div {
-  min-width: 0;
-}
-.pz-proof > div:first-child,
-.pz-itinerary > div:first-child {
-  flex: 1 1 160px;
-}
-.pz-proof small,
-.pz-itinerary small {
-  display: block;
-  margin-top: 3px;
-  font-size: 13px;
-  color: var(--dim);
-}
-#game-play :is(.pz-receipt, .pz-archive) :is(ol, ul) {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-}
-.pz-archive {
-  border: 1px solid var(--edge-line);
-  border-radius: 12px;
-}
-.pz-archive summary {
-  padding: 14px;
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 750;
-  cursor: pointer;
-}
-.pz-archive summary span {
-  color: var(--mint);
-  margin-left: 6px;
-}
-#game-play .pz-archive[open] > :not(summary) {
-  margin: 0 14px 12px;
-}
-.pz-receipt {
-  position: relative;
-  border: 1px solid #65599c;
-  background: #272245;
-  padding: clamp(16px, 4vw, 28px);
-  border-radius: 16px;
-}
-.pz-ticket-title {
-  font-weight: 750;
-  color: var(--mint);
-  font-size: 14px;
-  padding-bottom: 12px;
-  border-bottom: 2px dashed #615784;
-}
-.pz-ticket-title i {
-  width: 80px;
-  height: 20px;
-  background: repeating-linear-gradient(90deg, var(--violet) 0 2px, transparent 2px 4px, var(--violet) 4px 9px, transparent 9px 11px);
-}
+.pz-lead strong { font-size: 17px; color: var(--accent) }
+.pz-round, .pz-round > span, .pz-shots { display: inline-flex; align-items: center; gap: 6px }
+.pz-round > span { margin-left: 5px; gap: 4px }
+.pz-round i { width: 13px; height: 4px; background: var(--edge-line); border-radius: 2px }
+.pz-round .filled { background: var(--accent) }
+#game-play .pz-receipt { padding-block: 8px }
+.pz-receipt > small { color: var(--accent); font-weight: 730; font-size: 14px }
 #game-play .pz-receipt h2 {
-  font-size: clamp(25px, 5vw, 35px);
-  font-weight: 880;
-  margin: 16px 0 5px;
-  text-wrap: balance;
+  margin: 5px 0 7px;
+  font-size: clamp(25px, 6cqw, 38px);
+  line-height: 1.22;
 }
-#game-play .pz-receipt p {
-  color: #d7d1f3;
+.pz-receipt > p, .pz-print-result p, .pz-verdict p, .pz-archive p {
+  color: var(--dim);
+  font-size: 15px;
 }
-.pz-tabs {
+#game-play :is(.pz-receipt, .pz-archive) :is(ol, ul) { list-style: none; margin: 12px 0 0; padding: 0 }
+.pz-proof, .pz-itinerary { border-top: 1px solid var(--edge-line); padding: 13px 0; font-size: 15px }
+.pz-proof > div, .pz-itinerary > div { min-width: 0 }
+.pz-proof > div:first-child, .pz-itinerary > div:first-child { flex: 1 1 148px }
+.pz-proof small, .pz-itinerary small { display: block; margin-top: 2px; color: var(--dim) }
+.pz-archive { border-top: 1px solid var(--edge-line) }
+#game-play .pz-archive summary {
   display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 5px;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 1px;
+  min-height: 48px;
+  cursor: pointer;
+  font-size: 15px;
+  list-style: none;
 }
-#game-play .pz-tabs > button {
+.pz-archive summary::-webkit-details-marker { display: none }
+.pz-archive summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -3px 5px 0 auto;
+  border-bottom: 2px solid var(--dim);
+  border-right: 2px solid var(--dim);
+  transform: rotate(45deg);
+}
+.pz-archive[open] summary::after { transform: rotate(225deg); margin-top: 3px }
+.pz-archive summary span { color: var(--accent); font-size: 14px }
+.pz-archive p { margin: 0 0 12px }
+#game-play .pz-tabs {
+  display: flex;
+  gap: 3px;
+  background: var(--surface);
+  border-radius: var(--pz-radius);
+  padding: 4px;
+}
+#game-play .pz-tabs button {
   flex: 1;
-  font-size: 14px;
-  padding: 8px 10px;
   white-space: nowrap;
+  min-height: 39px;
+  padding: 6px 10px;
+  font-size: 14px;
+  font-weight: 650;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  border-radius: 9px;
 }
-#game-play :is(.pz-wrong, .pz-urgent) {
-  color: #ffa1c4;
+#game-play .pz-tabs button[aria-pressed=true] {
+  background: var(--panel);
+  box-shadow: 0 1px 4px #152c521a;
+  font-weight: 770;
+  color: var(--text);
 }
-#game-play .pz-wrong {
-  border-color: #ef73a4;
+#game-play :is(.pz-wrong, .pz-urgent) { color: var(--pz-error) }
+#game-play :is(.pz-wrong, .pz-blank, .pz-mine) { background: var(--pz-error-bg); color: var(--pz-error); border-color: transparent }
+#game-play :is(.pz-rare, .pz-safe, .pz-suspects .selected, .pz-planks .selected) {
+  background: var(--pz-good-bg);
+  color: var(--pz-good);
+  border-color: transparent;
 }
-
-/* Parallel universe passes. */
-.pz-worlds,
-.pz-cards,
-.pz-slots,
-.pz-targets,
-.pz-suspects,
-.pz-mine-grid,
-.pz-reagents,
-.pz-flasks,
-.pz-reels {
+.pz-worlds, .pz-cards, .pz-slots, .pz-targets, .pz-suspects, .pz-mine-grid, .pz-reagents, .pz-flasks, .pz-reels {
   display: grid;
-  gap: 10px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
+.pz-slots, .pz-mine-grid, .pz-reels { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+#game-play .illustration { width: 56px; height: 56px; overflow: hidden; image-rendering: pixelated }
+.pz-hint p { flex: 1 1 144px; color: var(--dim); font-size: 14px }
+#game-play .pz-hint button { min-height: 42px; padding: 8px 13px; color: var(--accent); font-size: 14px; background: var(--soft) }
+#game-play .pz-verdict { padding-block: 6px; gap: 9px }
+#game-play .pz-verdict > :is(h3, b) { font-size: 19px }
+#game-play .pz-verdict h3.bright { color: var(--pz-good) }
+[data-pz-board]:empty { display: none }
+
+/* 02 — six miniature timetables. */
+#game-play .pz-departure h2 { font-size: clamp(24px, 5cqw, 32px) }
+.pz-departure p, .pz-fingerprint h2 + p, .pz-spelling p, .pz-day h2 + p { margin-top: 5px; color: var(--dim); font-size: 15px }
+.pz-worlds { gap: clamp(7px, 2cqw, 14px) }
 #game-play .pz-world {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  gap: 0;
   text-align: left;
-  padding: 13px;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 1.24;
-  min-width: 0;
-  overflow: hidden;
-  border-top: 4px solid var(--mint);
-}
-#game-play .pz-world:nth-child(3n + 2) {
-  border-top-color: var(--yellow);
-}
-#game-play .pz-world:nth-child(3n) {
-  border-top-color: var(--pink);
+  line-height: 1.32;
+  border-radius: 14px;
+  border: 0;
+  background: var(--surface);
+  padding: clamp(10px, 3cqw, 17px);
+  font-size: clamp(13px, 3.8cqw, 15px);
 }
 .pz-world > b {
-  font-size: 19px;
-  color: var(--text);
-  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--accent);
+  font-size: clamp(16px, 4cqw, 19px);
+  margin-bottom: 12px;
 }
-.pz-world > span {
-  display: grid;
-  grid-template-columns: 25px minmax(0, 1fr);
-  align-items: baseline;
-  gap: 2px;
-}
-.pz-world small {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--dim);
-}
-.pz-world > span strong {
-  font-weight: 740;
-}
-#game-play .pz-world > .pz-vacation {
-  grid-template-columns: 51px minmax(0, 1fr);
-  border-top: 1px dotted #50496e;
-  padding-top: 8px;
-}
-.pz-world > em {
-  margin-top: auto;
-  padding-top: 9px;
-  border-top: 1px dashed #595078;
-  text-align: right;
-  font-size: 13px;
-  color: var(--mint);
-  font-style: normal;
-  font-weight: 780;
-}
-.pz-world.pz-launch::after {
+.pz-world > span { position: relative; padding: 0 0 10px 14px }
+.pz-world > span::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-top: 6px solid var(--mint);
-  background: linear-gradient(#64ffca55, transparent 40%);
-  animation: pz-scan .82s ease-in both;
+  top: 6px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pz-rail);
 }
-@keyframes pz-scan {
-  from { transform: translateY(-40%); }
-  to { transform: translateY(100%); }
+.pz-world > span:first-of-type::before { background: var(--accent) }
+.pz-world > span:not(:last-of-type)::after {
+  content: '';
+  position: absolute;
+  inset: 14px auto -4px 2.5px;
+  border-left: 1px solid var(--pz-rail);
 }
-.pz-isolation {
-  border-radius: 10px;
-  padding: 14px;
-  margin-top: 14px;
-  background: #161629;
-}
-.pz-isolation b {
-  display: block;
-  margin: 3px 0 6px;
-  font-size: 20px;
-  color: var(--yellow);
-}
-.pz-isolation p {
+.pz-world small { display: block; color: var(--dim); font-size: 12px; font-weight: 550 }
+.pz-world > span strong { font-weight: 700 }
+.pz-world > em { margin-top: auto; color: var(--accent); font-size: 13px; font-style: normal; font-weight: 700 }
+#game-play .pz-world.pz-launch { background: var(--soft); animation: pz-launch .68s ease-out both }
+@keyframes pz-launch { 40% { transform: scale(.95) } }
+.pz-isolation, .pz-next {
+  margin-block: 18px;
+  padding-left: 14px;
+  border-left: 3px solid var(--accent);
   font-size: 14px;
 }
+.pz-isolation small { color: var(--dim) }
+.pz-isolation b { display: block; font-size: 19px; margin: 3px 0; color: var(--accent) }
+.pz-next > .between { margin-block: 5px }
 
-/* Fingerprint slots. */
-#game-play #pz-query {
-  width: 100%;
-  margin-top: 6px;
-}
-#game-play .pz-item {
-  display: grid;
-  gap: 6px;
-  text-align: left;
-  padding: 12px;
-  overflow-wrap: anywhere;
-  min-width: 0;
-  align-content: start;
-}
-.pz-item small {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  color: var(--dim);
-  font-size: 12px;
-}
-.pz-item small span {
-  color: var(--mint);
-  font-size: 17px;
-  line-height: 1;
-}
-.pz-slots,
-.pz-mine-grid,
-.pz-reels {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
+/* 03 — three chosen items above a searchable, flat pick list. */
+#game-play .pz-fingerprint { gap: 16px }
+.pz-slots { gap: 7px }
 #game-play .pz-slots > * {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   justify-content: center;
-  align-items: center;
-  gap: 6px;
-  border-radius: 12px;
-  min-height: 100px;
-  padding: 10px 6px;
-  text-align: center;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.pz-slots > div {
-  border: 2px dashed var(--edge-line);
-  color: var(--dim);
-}
-.pz-slots span {
-  font: 800 22px var(--mono);
-}
-#game-play .pz-slots.pz-short > * {
-  min-height: 72px;
-  padding: 7px 5px;
-}
-#game-play .pz-twelve {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
-#game-play .pz-twelve .pz-item {
-  padding: 8px;
-  font-size: 14px;
-  gap: 4px;
-}
-.pz-friend .grid2 > div {
   min-width: 0;
-  background: #161629;
-  padding: 10px;
-  border-radius: 10px;
+  min-height: 80px;
+  gap: 4px;
+  border-radius: var(--pz-radius);
   font-size: 14px;
+  padding: 9px;
   overflow-wrap: anywhere;
 }
-.pz-friend .grid2 p {
-  margin-top: 7px;
+.pz-slots > div { text-align: center; border: 1px dashed var(--pz-rail); color: var(--dim) }
+.pz-slots span { font-size: 19px; color: var(--dim); font-weight: 730 }
+#game-play .pz-slots > button { color: var(--accent); border: 0; background: var(--soft) }
+.pz-slots small { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-weight: 620 }
+#game-play .pz-slots.pz-short > * { min-height: 66px }
+.pz-searchbox { display: flex; position: relative; align-items: center; color: var(--dim) }
+.pz-searchbox svg { position: absolute; left: 14px; pointer-events: none }
+#game-play #pz-query { width: 100%; min-height: 48px; margin: 0; padding-left: 42px; background: var(--surface); border: 1px solid transparent }
+#game-play #pz-query:focus { background: var(--panel); border-color: var(--accent) }
+.pz-cards { gap: 0 20px }
+#game-play .pz-item {
+  justify-content: space-between;
+  padding: 11px 2px;
+  border: none;
+  border-bottom: 1px solid var(--edge-line);
+  border-radius: 0;
+  background: transparent;
+  font-size: 15px;
+  text-align: left;
+  gap: 6px;
 }
-.pz-print-result {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.pz-print-result > div {
-  flex: 1 1 155px;
-  font-size: 14px;
-}
-.pz-print-result b {
-  color: var(--yellow);
-  font-size: 20px;
-}
+.pz-item > span { min-width: 0 }
+.pz-item small { font-size: 12px; color: var(--dim); display: block; font-weight: 560; margin-bottom: 2px }
+.pz-item svg { color: var(--accent) }
+.pz-cards > p { grid-column: 1 / -1 }
+#game-play .pz-item[aria-pressed=true] { color: var(--accent); background: var(--soft); border-color: var(--accent) }
+#game-play .pz-item[aria-pressed=true] small { color: inherit }
+#game-play .pz-twelve .pz-item { padding-inline: 6px; font-size: 14px }
+.pz-friend > .grid2 > div { min-width: 0; padding: 12px 0; border-top: 1px solid var(--edge-line); font-size: 14px }
+.pz-friend .grid2 p { margin-top: 7px }
+.pz-print-result { display: flex; align-items: center; gap: 16px; padding-block: 16px }
+.pz-print-result b { color: var(--accent); font-size: 19px }
+.pz-print-result p { font-size: 14px; margin-top: 5px }
+.pz-print-result > div { min-width: 0 }
 .pz-print {
+  width: clamp(100px, 32cqw, 205px);
   display: block;
-  margin-inline: auto;
-  width: min(235px, 100%);
+  stroke: var(--accent);
   fill: none;
-  stroke: var(--mint);
   stroke-width: 1.4;
   stroke-linejoin: round;
   stroke-dasharray: 650;
-  animation: pz-trace 1.2s ease-out both;
+  animation: pz-trace .78s ease-out both;
 }
-@keyframes pz-trace {
-  from { stroke-dashoffset: 650; }
-  to { stroke-dashoffset: 0; }
-}
+@keyframes pz-trace { from { stroke-dashoffset: 650 } to { stroke-dashoffset: 0 } }
 
-/* 5 x 5 check board. */
-.pz-bingo {
-  margin-inline: auto;
-  width: min(100%, 535px);
-}
+/* 04 — one uninterrupted board. A blue stamp is a pick, a solid cell a completed line. */
+.pz-bingo { width: min(100%, 520px); margin-inline: auto }
+#game-play .pz-bingo-goal { gap: 3px 9px }
+.pz-bingo-goal p { color: var(--dim); font-size: 14px }
 .pz-board {
   display: grid;
+  gap: 1px;
+  padding: 1px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(3px, 1vw, 6px);
+  border-radius: 13px;
+  overflow: hidden;
+  background: var(--edge-line);
   container-type: inline-size;
 }
 #game-play .pz-board button {
-  min-width: 0;
-  min-height: 0;
   display: grid;
   place-content: center;
-  aspect-ratio: 1;
-  color: var(--text);
-  background: #2a2745;
-  border-radius: 7px;
-  border: 1px solid #544b78;
-  font-size: clamp(11.5px, 3.5cqw, 16px);
-  font-weight: 735;
-  line-height: 1.2;
-  padding: 2px;
-  text-align: center;
-  word-break: break-all;
   position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 3px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+  background: var(--panel);
+  font-size: clamp(11.5px, 3.58cqw, 16px);
+  font-weight: 680;
+  line-height: 1.25;
+  word-break: break-all;
+  text-align: center;
   user-select: none;
   -webkit-touch-callout: none;
+  outline-offset: -3px;
 }
 .pz-board button span {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  max-height: 2.4em;
+  max-height: 3.75em;
 }
-.pz-board em {
-  margin-top: 2px;
-  font: 800 10px var(--mono);
-  color: var(--yellow);
-}
-#game-play .pz-board button[aria-pressed=true] {
-  color: #0a2f2d;
-  border-color: #76eccc;
-  background: var(--mint);
-}
-#game-play .pz-board button[aria-pressed=true]::after {
-  content: '✓';
+.pz-board button:nth-child(13) span { -webkit-line-clamp: 2; max-height: 2.5em }
+.pz-board em { font: 700 11px var(--mono); color: var(--dim); margin-top: 2px }
+#game-play .pz-board button[aria-pressed=true] { background: var(--soft); color: var(--accent); font-weight: 790 }
+#game-play .pz-board button[aria-pressed=true]::before {
+  content: '';
   position: absolute;
-  top: 2px;
-  right: 3px;
-  font-size: 11px;
+  inset: 6%;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  opacity: .23;
 }
-#game-play .pz-board button[aria-pressed=true] em {
-  color: inherit;
-}
-#game-play .pz-board button.is-lit {
-  background: var(--yellow);
-  color: #211631;
-  border-color: #ffeeb0;
-}
-#game-play .pz-board button:disabled {
-  opacity: 1;
-}
+#game-play .pz-board button.is-lit { background: var(--accent); color: white }
+#game-play .pz-board button.is-lit::before { display: none }
+#game-play .pz-board button[aria-pressed=true] em { color: inherit }
+#game-play .pz-board button:disabled { opacity: 1 }
 #game-play .pz-board button.pz-near {
-  border: 2px dashed var(--yellow);
+  background: var(--pz-warm);
   color: var(--yellow);
+  outline: 2px dashed currentColor;
+  outline-offset: -3px;
 }
-#pz-detail {
-  min-height: 42px;
-}
+#game-play .pz-board button:focus-visible { outline: 3px solid var(--text); outline-offset: -3px }
+#pz-detail { color: var(--dim); min-height: 2.5em }
 
-/* Daily firing range. */
-.pz-challenge {
-  display: flex;
-  gap: 6px 12px;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-top: 6px;
-  border-radius: 12px;
-  padding: 12px;
-  background: #342753;
+/* 05 — one target number and six answers. */
+#game-play .pz-challenge {
+  padding: 11px 14px;
+  background: var(--soft);
+  color: var(--accent);
   font-size: 15px;
+  border-radius: var(--pz-radius);
 }
-.pz-challenge b {
-  color: var(--yellow);
-  font-size: 18px;
-}
-.pz-marks {
-  padding: 22px 0 10px;
+.pz-marks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 19px 0 }
+.pz-marks span {
+  display: grid;
+  padding: 12px 3px;
   text-align: center;
-  font-size: clamp(33px, 10vw, 55px);
-  letter-spacing: .28em;
+  background: var(--surface);
+  border-radius: var(--pz-radius);
 }
-.pz-mission {
-  padding: 14px 10px;
+.pz-marks b { font-size: clamp(20px, 5cqw, 27px) }
+.pz-marks .correct { background: var(--pz-good-bg); color: var(--pz-good) }
+.pz-marks .miss { background: var(--pz-error-bg); color: var(--pz-error) }
+.pz-shots { margin-left: auto }
+.pz-shots i { width: 8px; height: 8px; border-radius: 50%; background: var(--edge-line) }
+.pz-shots .spent { background: var(--accent) }
+.pz-shots .live { border: 2px solid var(--accent); background: var(--panel) }
+.pz-shots b { font-size: 19px; margin-left: 4px }
+.pz-mission { display: flex; align-items: center; gap: clamp(13px, 4cqw, 26px); padding: 12px 0 }
+.pz-mission > div:last-child { min-width: 0 }
+.pz-bullseye {
+  flex: none;
+  display: grid;
+  place-content: center;
+  position: relative;
   text-align: center;
-  border-block: 1px solid #438a82;
-  background: repeating-linear-gradient(0deg, #193a3c55 0 2px, transparent 2px 6px);
+  width: clamp(68px, 20cqw, 100px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--soft);
+  border: 2px solid;
+  line-height: 1.1;
 }
-.pz-mission small {
-  color: var(--mint);
-  font-size: 13px;
-  font-weight: 770;
+.pz-bullseye::before, .pz-bullseye::after {
+  content: '';
+  position: absolute;
+  inset: -5px 48%;
+  border-block: 9px solid;
 }
-#game-play .pz-mission h2 {
-  margin: 6px 0;
-  font-size: clamp(20px, 4.6vw, 28px);
-  text-wrap: balance;
-  line-height: 1.3;
-}
-#game-play .pz-mission p,
-#game-play .pz-hint p,
-#game-play .pz-shot p {
-  font-size: 14px;
-  color: #d4d8ed;
-}
-.pz-hint p {
-  flex: 1 1 145px;
-}
-.pz-shots {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-}
-.pz-shots i {
-  width: 10px;
-  height: 22px;
-  border-radius: 6px 6px 2px 2px;
-  background: #faaf42;
-  border: 1px solid #ffca59;
-  box-shadow: inset 0 -5px #835129;
-}
-.pz-shots .spent {
-  background: #42364c;
-  box-shadow: none;
-  border-color: #63587c;
-}
-.pz-shots .live {
-  background: #ffeb86;
-  box-shadow: inset 0 -5px #a86632, 0 0 10px #ffd86a66;
-}
-.pz-shots b {
-  margin-left: 4px;
-  color: var(--yellow);
-}
+.pz-bullseye::after { transform: rotate(90deg) }
+.pz-bullseye small { font-weight: 700; font-size: 12px }
+.pz-bullseye b { font-size: clamp(21px, 6cqw, 29px) }
+.pz-mission > div:last-child small, .pz-mission p, .pz-shot p { font-size: 14px; color: var(--dim) }
+#game-play .pz-mission h2 { margin: 3px 0 6px; font-size: clamp(19px, 4.9cqw, 27px); line-height: 1.34 }
+.pz-mission p b { color: var(--accent) }
 #game-play .pz-target {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   text-align: center;
-  position: relative;
-  min-height: 110px;
-  min-width: 0;
-  gap: 8px;
-  padding: 12px 9px;
-  background-color: #252542;
-  border-radius: 12px;
-  border: 1px solid #5a5688;
-  overflow-wrap: anywhere;
-  line-height: 1.25;
+  min-height: clamp(92px, 21cqw, 125px);
+  border-radius: var(--pz-radius);
+  line-height: 1.3;
+  padding: 14px 9px;
+  font-size: clamp(15px, 3cqw, 18px);
+  border: 1px solid var(--edge-line);
 }
-#game-play button.pz-target:is(:hover, :focus-visible) {
-  border-color: var(--mint);
-  background-color: #253b42;
-}
-#game-play .pz-target strong {
-  font-size: clamp(15px, 3vw, 18px);
-  font-weight: 770;
-  color: var(--text);
-}
-.pz-target small {
-  font-size: 12px;
-  color: #c5c2e2;
-}
-.pz-target b {
-  font: 780 14px var(--mono);
-}
-.pz-reticle {
-  width: 26px;
-  aspect-ratio: 1;
-  border: 2px solid var(--mint);
-  border-radius: 50%;
-  position: relative;
-  color: var(--mint);
-  background: radial-gradient(circle, currentColor 2px, transparent 2.5px);
-}
-.pz-reticle::before,
-.pz-reticle::after {
-  content: '';
-  position: absolute;
-  top: -5px;
-  left: calc(50% - 1px);
-  height: 9px;
-  width: 2px;
-  background: currentColor;
-  box-shadow: 0 23px currentColor;
-  transform-origin: 50% 16px;
-}
-.pz-reticle::after {
-  transform: rotate(90deg);
-}
-#game-play .pz-detected {
-  background-color: #251b2b;
-  border-color: #bc6396;
-}
-.pz-detected .pz-reticle {
-  color: #ff8cbd;
-  border-color: currentColor;
-}
-.pz-detected small {
-  color: #ffb1cd;
-  font-weight: 740;
-}
-.pz-fire .pz-reticle {
-  animation: pz-fire .32s ease-out both;
-}
-@keyframes pz-fire {
-  0% { transform: scale(3.1) rotate(-30deg); opacity: .5; }
-  70% { transform: scale(.85); }
-  100% { transform: scale(1.25); }
-}
-#game-play .pz-revealed {
-  animation: pz-reveal .25s ease-out both;
-}
-#game-play .pz-revealed.pz-hit {
-  box-shadow: inset 0 0 0 2px var(--yellow);
-}
-#game-play .pz-revealed.pz-blank,
-#game-play .pz-mine {
-  background-color: #41243c;
-  border-color: #bc5182;
-  color: #ffb2cd;
-}
-#game-play .pz-revealed.pz-rare,
-#game-play .pz-safe {
-  background-color: #163b39;
-  color: var(--mint);
-  border-color: #4cb19b;
-}
-#game-play .pz-shot {
-  text-align: center;
-  padding: 13px;
-}
-.pz-shot b {
-  color: var(--mint);
-}
-.pz-shot.miss b {
-  color: #ff8fbd;
-}
-@keyframes pz-reveal {
-  from { opacity: .3; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
+.pz-target small { font-size: 12px; font-weight: 570; color: var(--dim) }
+.pz-target small:empty { display: none }
+.pz-target b { font-size: 14px }
+#game-play .pz-detected { background: var(--surface); color: var(--dim) }
+.pz-detected strong { text-decoration: line-through }
+.pz-detected small { color: var(--pz-error); font-weight: 730 }
+.pz-fire { animation: pz-fire .3s ease-out both }
+@keyframes pz-fire { 45% { background: var(--soft); transform: scale(.94) } }
+.pz-revealed, .pz-mixture strong, .pz-win .pz-side:last-child { animation: pz-reveal .22s ease-out both }
+@keyframes pz-reveal { from { opacity: .55; transform: translateY(3px) } }
+#game-play .pz-target.pz-hit { border-color: currentColor }
+#game-play :is(.pz-blank, .pz-rare) small { color: inherit }
+#game-play .pz-shot { padding: 12px 0 }
+#game-play .pz-shot h2 { font-size: clamp(24px, 6cqw, 34px); margin-bottom: 5px }
+.pz-shot b { color: var(--pz-good) }
+.pz-shot.miss b { color: var(--pz-error) }
 
-/* Side-by-side cards become a vertical pair on mobile. */
+/* 06 — a split score sheet. Twelve marks to a row keep 24 responses legible. */
+#game-play .pz-versus { gap: 20px }
 .pz-vs {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   position: relative;
-  gap: 4px;
-  border-radius: 16px;
-  min-height: 200px;
+  background: var(--surface);
+  border-radius: 18px;
+  isolation: isolate;
 }
 .pz-side {
-  flex: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 18px;
-  background: #312850;
-  padding: 24px;
-  border-radius: 14px;
-  text-align: center;
-  min-width: 0;
-  border: 2px solid #554587;
+  padding: 24px 16px;
+  gap: 12px;
+  min-height: 138px;
 }
-.pz-side:last-child {
-  background: #28365a;
-  border-color: #425789;
+.pz-side:last-child { background: var(--soft); border-radius: 0 0 18px 18px }
+#game-play .pz-side .illustration { width: clamp(40px, 13cqw, 70px); height: auto; aspect-ratio: 1 }
+.pz-side-name { flex: 1 }
+.pz-side small { color: var(--dim); font-size: 13px }
+#game-play .pz-side h3 { font-size: clamp(17px, 4cqw, 23px); line-height: 1.28; margin: 3px 0 }
+#game-play .pz-side .source-links { gap: 0 9px; font-size: 12px }
+#game-play .pz-side .source-links a { min-height: 24px; color: var(--dim) }
+.pz-frequency { flex: none; text-align: center; white-space: nowrap }
+.pz-frequency strong {
+  display: block;
+  font-size: clamp(32px, 8cqw, 50px);
+  line-height: 1.15;
+  font-weight: 820;
+  letter-spacing: -.05em;
 }
-.pz-side strong {
-  font: 900 clamp(37px, 8vw, 56px)/1 var(--mono);
-  color: var(--yellow);
-}
-.pz-side strong small {
-  color: #bebad9;
-  font-size: 19px;
-}
-#game-play .pz-side h3 {
-  margin-block: 5px;
-  font-size: clamp(18px, 4vw, 24px);
-}
-.pz-side div > small {
-  color: var(--dim);
-}
-.pz-side > div {
-  min-width: 0;
-}
-.pz-frequency {
-  flex: none;
+.pz-side:last-child .pz-frequency { color: var(--accent) }
+.pz-frequency strong small { color: inherit; font-size: 16px; margin-left: 2px }
+.pz-tally {
   display: grid;
-  gap: 6px;
-  text-align: center;
-  white-space: nowrap;
+  grid-template-columns: repeat(12, clamp(4px, 1.3cqw, 7px));
+  justify-content: center;
+  gap: 2px;
+  margin-top: 8px;
 }
-.pz-frequency > small {
-  font-size: 13px;
-}
+.pz-tally i { aspect-ratio: 1; border-radius: 50%; background: var(--pz-rail) }
+.pz-tally .filled { background: currentColor }
 .pz-vs > span {
   position: absolute;
+  z-index: 1;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  font: 900 17px var(--mono);
-  color: var(--text);
-  background: var(--bg);
-  width: 44px;
-  height: 44px;
+  background: var(--panel);
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 830;
 }
-.pz-vs.pz-win .pz-side:last-child {
-  border-color: var(--mint);
-  animation: pz-reveal .3s ease-out both;
-}
-.pz-win > span {
-  color: var(--mint);
-}
-.pz-vs.is-done .pz-side:last-child {
-  border-color: #ef73a4;
-}
-#game-play .pz-updown button {
-  padding: 16px 6px;
-  font-size: clamp(14px, 3.8vw, 17px);
-}
+.pz-win .pz-side:last-child { background: var(--pz-good-bg) }
+.pz-win .pz-side:last-child .pz-frequency, .pz-win > span { color: var(--pz-good) }
+.pz-vs.is-done .pz-side:last-child { background: var(--pz-error-bg) }
+.pz-vs.is-done .pz-side:last-child .pz-frequency { color: var(--pz-error) }
+#game-play .pz-updown button { padding: 17px 6px; font-size: clamp(14px, 4cqw, 18px) }
+#game-play .pz-updown .secondary { background: var(--soft); color: var(--accent) }
 
-/* Evidence print and suspect avatars. */
-.pz-case {
-  position: relative;
-  padding: 18px 14px;
-  text-align: center;
-  border: 6px double #d7c9ac;
-  border-radius: 4px;
-  background: #f7ebd1;
-  color: #342640;
+/* 07 — prompt, answer bubble and a roster of suspects. */
+#game-play .pz-case {
+  display: grid;
+  gap: 11px;
+  padding-block: 5px 12px;
+  justify-items: start;
+}
+.pz-case p {
+  max-width: 88%;
+  background: var(--surface);
+  border-radius: 16px 16px 16px 4px;
+  padding: 12px 15px;
+  font-size: 16px;
 }
 #game-play .pz-case h2 {
-  color: #23192c;
-  margin: 10px 0;
-  font-size: clamp(24px, 5vw, 34px);
+  max-width: 88%;
+  justify-self: end;
+  padding: 13px 19px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--accent);
+  color: white;
+  font-size: clamp(22px, 5cqw, 30px);
 }
-#game-play .pz-case p,
-.pz-case small {
-  color: #604e60;
-  font-size: 14px;
-}
-.pz-case:has(.pz-stamp) {
-  padding-top: 35px;
-}
-.pz-stamp {
-  position: absolute;
-  top: 4px;
-  right: 3px;
-  font-size: 15px;
-  font-weight: 900;
-  padding: 3px 10px;
-  background: #f7ebd1;
-  color: #ad2d62;
-  border: 3px double;
-  transform: rotate(9deg);
-}
-.pz-stamp.correct {
-  color: #086956;
-}
+.pz-case small { justify-self: end; text-align: right; color: var(--dim); font-size: 14px }
+#game-play .pz-profiler .pz-hint + p { margin-top: -9px }
+.pz-suspects { gap: 8px }
 #game-play .pz-suspects > button {
   display: flex;
-  align-items: center;
   gap: 10px;
-  justify-content: start;
-  font-size: clamp(14px, 3.2vw, 17px);
-  min-width: 0;
   text-align: left;
-  padding: 11px 10px;
-}
-.pz-witness {
+  justify-content: flex-start;
+  font-size: clamp(14px, 3.4cqw, 17px);
   min-width: 0;
-  max-width: 100%;
+  padding: 14px 10px;
 }
+.pz-bot { image-rendering: pixelated }
 .pz-witness small {
   display: block;
   color: var(--dim);
-  font-size: 12px;
-  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 530;
+  margin-top: 3px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-#game-play .pz-suspects button:disabled,
-#game-play .pz-planks button:disabled {
-  opacity: .74;
-}
-#game-play .pz-suspects button.selected,
-#game-play .pz-planks button.selected {
-  opacity: 1;
-}
-#game-play .pz-suspects button.pz-alibi {
-  opacity: .5;
-  text-decoration: line-through;
-  border-style: dashed;
-}
-.pz-bot {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 23px;
-  border: 3px solid currentColor;
-  border-radius: 6px;
-  font: 900 14px/1 var(--mono);
-  color: #69e7ce;
-  background-color: #24203d;
-}
-.pz-bot-1 { color: #ffc76b; }
-.pz-bot-2 { color: #c79cff; }
-.pz-bot-3 { color: #ff91bc; }
-.pz-bot-4 { color: #97c2ff; }
-.pz-bot-5 { color: #f9ff8e; }
+#game-play :is(.pz-suspects, .pz-planks) button:disabled { opacity: .63 }
+#game-play :is(.pz-suspects, .pz-planks) button:is(.selected, .pz-wrong) { opacity: 1 }
+#game-play .pz-suspects button.pz-alibi { text-decoration: line-through; opacity: .48; background: var(--surface) }
+.pz-alibi .pz-bot { filter: grayscale(1) }
 
-/* No decorative motion while players are on the clock. */
-.pz-timer progress {
-  min-width: 0;
-  flex: 1;
+/* 08 — keyboard keys for the example; no decorative motion on the clock. */
+.pz-spelling { padding-block: 12px 8px }
+.pz-example { display: flex; justify-content: center; gap: 8px; margin-bottom: 25px }
+.pz-example > span { display: grid; gap: 6px; color: var(--dim); font-size: 17px; font-weight: 650 }
+.pz-example b {
+  display: grid;
+  place-content: center;
+  width: clamp(60px, 18cqw, 76px);
+  aspect-ratio: 1;
+  background: var(--soft);
+  border-radius: 16px;
+  border-bottom: 4px solid #d4e1ff;
+  color: var(--accent);
+  font-size: clamp(32px, 9cqw, 41px);
 }
-.pz-timer > strong {
-  color: var(--mint);
-  min-width: 45px;
-}
+.pz-mode small { text-align: center; color: var(--dim); margin-top: -4px }
+#game-play .pz-mode button { padding-inline: 5px }
+.pz-timer progress { flex: 1; min-width: 0; accent-color: var(--accent); height: 8px }
+.pz-timer strong, .pz-timer b { font-size: 19px }
+.pz-timer strong { color: var(--accent) }
+#game-play .pz-timer progress::-webkit-progress-bar { background: var(--edge-line) }
+#game-play .pz-timer progress::-webkit-progress-value { background: var(--accent) }
+#game-play .pz-timer .pz-urgent + progress::-webkit-progress-value { background: var(--pz-error) }
+.pz-chosung { padding-block: 10px 20px }
 #game-play .pz-letters {
-  font-size: clamp(25px, 6.3vw, 44px);
-  font-weight: 870;
-  color: var(--yellow);
-  letter-spacing: .1em;
+  margin-block: 14px;
+  color: var(--accent);
   text-align: center;
-  line-height: 1.45;
   word-break: break-all;
+  letter-spacing: .12em;
+  font-size: clamp(34px, 10cqw, 55px);
+  font-weight: 830;
+  line-height: 1.3;
 }
-#game-play .pz-word {
-  min-height: 70px;
-}
-.pz-answer {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.pz-answer input {
-  min-width: 0;
-}
-.pz-history {
-  font-size: 14px;
-  text-align: center;
-}
+#game-play .pz-word { min-height: 72px; justify-content: center; text-align: center }
+.pz-answer { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto }
+.pz-answer input { min-width: 0 }
+.pz-history { border-top: 1px solid var(--edge-line); padding-top: 12px; font-size: 14px; text-align: center }
 
-/* The minefield stays compact, even after the nine cards turn over. */
-.pz-mines {
-  width: min(100%, 535px);
-  margin-inline: auto;
-}
-.pz-ladder {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 3px;
-}
+/* 09 — the ladder and the nine covered tiles share one maximum width. */
+.pz-mines { width: min(100%, 500px); margin-inline: auto }
+.pz-mine-start, .pz-rank-goal { display: flex; align-items: center; gap: 14px; padding-block: 12px }
+.pz-mine-start > div, .pz-rank-goal > div { min-width: 0 }
+#game-play .pz-mine-start svg { width: min(24cqw, 102px); height: auto; mix-blend-mode: normal; filter: none }
+.pz-mine-start p, .pz-mine-question p, .pz-rank-goal p { margin-top: 5px; color: var(--dim); font-size: 14px }
+#game-play .pz-mine-start h2 { font-size: clamp(21px, 5.6cqw, 29px) }
+.pz-mine-actions { display: grid; gap: 7px }
+.pz-mine-actions p { font-size: 14px; color: var(--dim); text-align: center }
+.pz-mine-actions p + button { margin-top: 10px }
+.pz-ladder { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; margin-block: 4px }
 .pz-ladder span {
-  font: 750 clamp(12px, 3.1vw, 16px) var(--mono);
-  background: #36304f;
-  color: #d9d1f8;
+  display: grid;
+  color: var(--dim);
+  background: var(--surface);
+  font-size: clamp(13px, 3.9cqw, 16px);
+  font-weight: 760;
   text-align: center;
-  padding-block: 9px;
-  border-radius: 4px;
+  border-radius: 7px;
+  padding-block: 8px;
 }
-.pz-ladder .past {
-  color: var(--mint);
-}
-.pz-ladder .active {
-  color: #1b182e;
-  background: var(--yellow);
-}
-.pz-mine-grid {
-  gap: 7px;
-}
+.pz-ladder small { font-size: 12px; font-weight: 560 }
+.pz-ladder .past { color: var(--pz-good); background: var(--pz-good-bg) }
+.pz-ladder .active { color: white; background: var(--pz-good) }
+.pz-mine-grid { gap: 7px }
 #game-play .pz-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: clamp(92px, 26vw, 128px);
-  padding: 9px 5px;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 5px;
+  min-height: clamp(87px, 29cqw, 123px);
+  line-height: 1.25;
   text-align: center;
-  overflow-wrap: anywhere;
-  line-height: 1.15;
-  border-radius: 9px;
+  border: 0;
 }
 #game-play .pz-tile:not(:disabled) {
-  box-shadow: inset 0 -5px #292343;
-  background: repeating-linear-gradient(135deg, #413c66 0 7px, #453f6b 7px 13px);
-  border-color: #645d93;
+  background: #e5ecfb;
+  color: #244477;
+  border-bottom: 3px solid #cbd8f3;
 }
-#game-play .pz-tile:not(:disabled):is(:hover, :focus-visible) {
-  border-color: var(--mint);
-}
-#game-play .pz-tile:disabled {
-  opacity: 1;
-}
-#game-play .pz-tile.pz-unseen {
-  opacity: .75;
-}
-.pz-tile b {
-  font: 800 23px var(--mono);
-  color: #e4dfff;
-}
-.pz-tile em {
-  font: 800 13px var(--mono);
-}
-.pz-tile small {
-  font-size: 12px;
-}
-.pz-tile strong {
-  font-size: clamp(13px, 3.3vw, 16px);
-}
-.pz-flip {
-  animation: pz-flip .21s ease-in;
-}
-@keyframes pz-flip {
-  to { transform: perspective(350px) rotateY(85deg); }
-}
+#game-play .pz-tile:disabled { opacity: 1 }
+#game-play .pz-tile.pz-unseen { background: var(--surface) }
+.pz-tile b { font-size: clamp(22px, 7cqw, 32px); color: var(--accent); letter-spacing: -.04em }
+.pz-tile em, .pz-tile small { font-size: 12px; font-style: normal; font-weight: 650 }
+.pz-tile strong { font-size: clamp(13px, 3.6cqw, 16px) }
+.pz-flip { animation: pz-flip .2s ease-in }
+@keyframes pz-flip { to { transform: perspective(400px) rotateY(80deg) } }
 
-/* Bridge paths and alchemy slots. */
+/* 10 — two question stems converge on the missing answer. */
+#game-play .pz-bridge > h2 { margin-top: 5px }
 .pz-link {
   display: grid;
-  grid-template-columns: 1fr .18fr 1fr .18fr 1fr;
+  grid-template-columns: minmax(0, 1fr) .17fr minmax(0, 1fr) .17fr minmax(0, 1fr);
   align-items: center;
   text-align: center;
+  margin: 6px 0;
 }
 .pz-link > :is(b, strong) {
-  min-height: 94px;
-  height: 100%;
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
-  gap: 6px;
-  padding: 8px;
-  background: #332c54;
-  border: 1px solid #61548e;
-  border-radius: 10px;
-  font-size: clamp(14px, 3.7vw, 18px);
-  overflow-wrap: anywhere;
-  min-width: 0;
+  gap: 7px;
+  padding: 14px 6px;
+  height: 100%;
+  min-height: 96px;
+  border-radius: var(--pz-radius);
+  background: var(--surface);
+  font-size: clamp(14px, 3.55cqw, 18px);
+  line-height: 1.32;
 }
-.pz-link small {
-  font: 700 12px/1.35 One, sans-serif;
-  text-wrap: balance;
-}
-.pz-link b small {
-  color: var(--mint);
-}
-.pz-link i {
-  border-top: 3px dashed #776c9a;
-}
-.pz-link strong {
-  background: var(--bg);
-  border: 2px dashed var(--yellow);
-  color: var(--yellow);
-}
-.pz-link:not(.is-connected) strong {
-  font: 800 28px var(--mono);
-}
-.pz-link.is-connected i {
-  border-top: 3px solid var(--mint);
-}
-.pz-link.is-connected strong {
-  border: 2px solid var(--mint);
-  color: var(--mint);
-  animation: pz-reveal .3s ease-out;
-}
+.pz-link b small { color: var(--dim) }
+.pz-link small { font-size: clamp(12px, 2.7cqw, 14px); font-weight: 600; text-wrap: balance }
+.pz-link i { border-top: 2px solid var(--pz-rail) }
+.pz-link > strong { background: var(--soft); color: var(--accent); border: 1px dashed }
+.pz-link:not(.is-connected) strong { font-size: 31px }
+.pz-link.is-connected i { border-color: var(--pz-good) }
+.pz-link.is-connected strong { background: var(--pz-good-bg); border: 0; color: var(--pz-good); animation: pz-reveal .22s ease-out }
 .pz-pair {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: center;
-  gap: 10px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--edge-line);
-  font-size: 14px;
-  overflow-wrap: anywhere;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--edge-line);
+  font-size: 15px;
 }
-.pz-pair small {
-  color: var(--dim);
-  font-size: 13px;
-}
-.pz-pair b {
-  color: var(--mint);
-}
-.pz-planks {
-  display: grid;
-  gap: 7px;
-}
+.pz-pair small { color: var(--dim) }
+.pz-pair b { color: var(--pz-good) }
+.pz-planks { display: grid; grid-template-columns: minmax(0, 1fr) }
 #game-play .pz-planks button {
-  display: flex;
-  align-items: center;
-  gap: 14px;
   justify-content: flex-start;
   text-align: left;
-  min-width: 0;
+  gap: 14px;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--edge-line);
 }
 .pz-planks small {
-  opacity: .8;
-  font: 700 13px var(--mono);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--dim);
+  background: var(--surface);
+  border-radius: 50%;
+  font-weight: 700;
 }
-#game-play .pz-alchemy h2 {
-  margin: 4px 0 6px;
-}
-.pz-demo {
-  margin-top: 10px;
-  border-top: 1px dashed var(--edge-line);
-  padding-top: 8px;
-  color: var(--mint);
+#game-play .pz-planks button:is(.selected, .pz-wrong) small { background: var(--panel); color: inherit }
+
+/* 11 — the two lists and a live preview of their difference. */
+#game-play .pz-alchemy { gap: 12px }
+.pz-rank-goal { padding: 4px 0 9px }
+.pz-rank-goal small { color: var(--accent); font-weight: 710 }
+#game-play .pz-rank-goal h2 { font-size: clamp(23px, 5.6cqw, 30px); margin-top: 3px }
+.pz-flasks { position: relative; gap: 30px }
+.pz-flasks::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 2px;
+  background: var(--dim);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 #game-play .pz-flasks > button {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: center;
   text-align: center;
-  gap: 6px;
-  min-height: 80px;
-  font-size: 15px;
-  min-width: 0;
-  padding: 8px;
-}
-#game-play .pz-flasks > :not(.selected) {
+  padding: 10px 6px;
+  gap: 5px;
+  font-size: clamp(14px, 3.7cqw, 17px);
+  min-height: 78px;
+  background: var(--surface);
+  color: var(--dim);
+  border: 1px solid transparent;
   opacity: 1;
-  border-style: dashed;
 }
-#game-play .pz-flasks > :last-child {
-  border-color: var(--pink);
-}
-#game-play .pz-flasks > .pz-waiting {
-  border: 2px dashed var(--mint);
-  color: var(--mint);
-  background: #15383d;
-}
-#game-play .pz-flasks > .pz-waiting:last-child {
-  border-color: var(--pink);
-  background: #422740;
-  color: #ffb2cd;
-}
-#game-play .pz-reagents > button {
-  font-size: 14px;
-  min-height: 46px;
-  padding: 9px;
-}
-.pz-mixture strong {
-  animation: pz-reveal .24s ease-out both;
-}
+.pz-flasks small { font-size: clamp(12px, 3.25cqw, 14px); font-weight: 580 }
+#game-play .pz-flasks > .pz-waiting { color: var(--accent); background: var(--panel); border: 1px dashed }
+#game-play .pz-flasks > .selected { background: var(--soft); color: var(--accent) }
+#game-play .pz-flasks > .selected:last-child { background: var(--pz-warm); color: var(--yellow) }
+#game-play .pz-alchemy [role=status] { color: var(--dim); font-size: 14px }
+.pz-reagents { gap: 7px }
+#game-play .pz-reagents > button { min-height: 46px; padding: 10px 9px; font-size: 14px; justify-content: center; text-align: center }
+#game-play .pz-reagents > button[aria-pressed=true] { background: var(--soft); color: var(--accent); border-color: transparent }
+#game-play .pz-mixture { gap: 7px; border-block: 1px solid var(--edge-line); padding-block: 14px }
+.pz-mixture .between { font-size: 14px }
+.pz-mixture .bright { color: var(--pz-good) }
 
-/* Slot cabinet. */
-.pz-machine {
-  padding: 10px;
-  border-radius: 17px;
-  background: #4b3985;
-  border: 2px solid #8e78d4;
-  box-shadow: inset 0 -4px #2f2352;
-}
-.pz-bulbs {
-  height: 16px;
-  background: radial-gradient(circle at center, #ffdd72 3px, transparent 3.6px) center / 18px 100%;
-}
-.pz-reels {
-  gap: 6px;
-  margin-block: 7px;
-}
+/* 12 — three illustrated stops with an optional lock on one reel. */
+.pz-day { width: min(100%, 600px); margin-inline: auto }
+.pz-day > .center:first-child { padding-top: 10px }
+#game-play .pz-day h2 { font-size: clamp(24px, 6cqw, 31px) }
+.pz-machine { margin-block: 10px; background: var(--surface); border-radius: 19px; padding: 7px }
+.pz-reels { gap: 1px }
 #game-play .pz-reel {
+  position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  gap: 10px;
-  min-width: 0;
-  text-align: center;
-  padding: 15px 5px;
-  color: #2b2341;
-  background: #fbead9;
-  border: 3px solid #ffeee0;
-  border-radius: 8px;
-  min-height: 150px;
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
   align-items: center;
-  box-shadow: inset 0 10px #d6bed0, inset 0 -9px #dcc8d3;
+  justify-items: center;
+  gap: 11px;
+  color: var(--text);
+  padding: 16px 5px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: center;
+  overflow: hidden;
 }
-#game-play .pz-reel:disabled {
-  opacity: 1;
-}
-#game-play .pz-reel[aria-pressed=true] {
-  background: #b8f9d7;
-  border-color: var(--mint);
-  box-shadow: inset 0 10px #81dcb7, inset 0 -9px #89d5b1;
-}
+#game-play .pz-reel:disabled { opacity: 1 }
+#game-play .pz-reel[aria-pressed=true] { background: var(--panel); color: var(--accent) }
 .pz-reel strong {
-  font-size: clamp(15px, 3.7vw, 21px);
-  font-weight: 890;
-  line-height: 1.25;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  font-size: clamp(15px, 3.8cqw, 20px);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  width: 100%;
 }
-.pz-reel:disabled strong {
-  font: 900 50px var(--mono);
-}
-.pz-reel small {
-  font-size: 12px;
-  line-height: 1.25;
-  color: #534462;
-}
-.pz-reel b {
-  font: 750 16px var(--mono);
-}
-.pz-reel em {
-  font-style: normal;
-  font-weight: 780;
-  font-size: 13px;
-  border: 1px solid #8b7698;
-  border-radius: 6px;
-  margin-inline: auto;
-  padding: 4px 6px;
-}
-.pz-spinning .pz-reel[aria-pressed=false] strong {
-  animation: pz-spin .15s linear 3;
-}
-.pz-spinning .pz-reel:nth-child(2)[aria-pressed=false] strong {
-  animation-iteration-count: 4;
-}
-.pz-spinning .pz-reel:last-child[aria-pressed=false] strong {
-  animation-iteration-count: 5;
-}
+#game-play .pz-reel .illustration { width: min(100%, 86px); height: auto; aspect-ratio: 1 }
+#game-play .pz-reel:enabled .illustration { width: min(100%, 43px) }
+.pz-reel small { color: var(--dim); font-size: 14px; font-weight: 670 }
+.pz-reel em { color: var(--accent); font-weight: 730; font-size: 13px; font-style: normal }
+.pz-spinning .pz-reel[aria-pressed=false] strong { animation: pz-spin .15s linear 3 }
+.pz-spinning .pz-reel:nth-child(2)[aria-pressed=false] strong { animation-iteration-count: 4 }
+.pz-spinning .pz-reel:last-child[aria-pressed=false] strong { animation-iteration-count: 5 }
 @keyframes pz-spin {
-  0% { transform: translateY(-50px); opacity: 0; }
-  50% { opacity: 1; }
-  100% { transform: translateY(50px); opacity: 0; }
+  0% { transform: translateY(-50%); opacity: 0 }
+  50% { opacity: 1 }
+  100% { transform: translateY(50%); opacity: 0 }
 }
-.pz-itinerary {
-  border-top: 1px dashed #5d517f;
-  padding-top: 10px;
-}
-#game-play .pz-itinerary h3 {
-  margin: 5px 0;
-}
-#game-play .pz-itinerary a.text-link {
-  color: var(--mint);
-  font-size: 14px;
-}
-#game-play .pz-itinerary > .stack {
-  gap: 4px;
-  font-size: 14px;
-}
-#game-play .pz-itinerary .ghost {
-  padding: 7px 10px;
-  font-size: 14px;
-}
+.pz-details { margin-top: 6px }
+.pz-details > p { margin-bottom: 14px }
+#game-play .pz-itinerary h3 { margin: 3px 0 }
+#game-play .pz-itinerary a.text-link { color: var(--accent); font-size: 14px }
+#game-play .pz-itinerary > .stack { gap: 4px; font-size: 14px }
+#game-play .pz-details .ghost { padding: 7px 9px; font-size: 14px; color: var(--accent); min-height: 40px }
 
-@media (min-width: 620px) {
-  .pz-worlds,
-  .pz-cards,
-  .pz-targets,
-  .pz-suspects {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .pz-reagents {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  #game-play .pz-target {
-    min-height: 137px;
-  }
-  #game-play .pz-world {
-    gap: 12px;
-  }
-  .pz-world > span {
-    grid-template-columns: 33px minmax(0, 1fr);
-    font-size: 16px;
-  }
+@container puzzle (min-width: 540px) {
+  .pz-worlds, .pz-cards, .pz-targets, .pz-suspects { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .pz-reagents { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .pz-world > span { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: baseline; gap: 4px }
+  .pz-world > .pz-vacation { grid-template-columns: 51px minmax(0, 1fr) }
+  .pz-vs { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .pz-side { flex-direction: column; padding: 22px 28px; text-align: center }
+  .pz-side:last-child { border-radius: 0 18px 18px 0 }
+  .pz-side .source-links { justify-content: center }
+  .pz-print-result { gap: 28px }
+  .pz-link > :is(b, strong) { padding: 20px 15px; min-height: 126px }
 }
-@media (max-width: 560px) {
-  #game-play .pz-alchemy,
-  #game-play .pz-bridge {
-    gap: 10px;
-  }
-  #game-play .pz-alchemy .panel,
-  #game-play .pz-bridge .panel {
-    padding: 12px;
-    gap: 9px;
-  }
-  .pz-reagents {
-    gap: 6px;
-  }
-  .pz-link > :is(b, strong) {
-    padding-inline: 4px;
-  }
-  #game-play button.pz-target {
-    min-height: 92px;
-    padding: 9px 7px;
-    gap: 5px;
-  }
-  .pz-vs {
-    flex-direction: column;
-  }
-  .pz-side {
-    flex-direction: row;
-    justify-content: space-between;
-    text-align: left;
-    padding: 20px 15px;
-    min-height: 130px;
-    gap: 10px;
-  }
-  .pz-side strong {
-    white-space: nowrap;
-    font-size: 33px;
-  }
-  #game-play .pz-world {
-    padding: 11px 9px;
-    font-size: 13px;
-  }
-  .pz-world > b {
-    font-size: 16px;
-  }
-  .pz-print {
-    width: 135px;
-  }
+@container puzzle (max-width: 539px) {
+  .pz-vs { grid-auto-rows: 1fr }
+  #game-play .pz-suspects > button { flex-direction: column; justify-content: center; gap: 7px; text-align: center; padding: 10px 6px }
+  .pz-witness { max-width: 100% }
 }
-@media (max-width: 370px) {
-  #game-play .pz-tabs > button {
-    font-size: 13px;
-    padding-inline: 7px;
+@container puzzle (max-width: 355px) {
+  .pz-round > span, .pz-shots i { display: none }
+  .pz-side { padding: 20px 12px; gap: 10px }
+  #game-play .pz-side .illustration { width: 35px }
+  .pz-targets, .pz-reagents, .pz-mine-grid { gap: 6px }
+  #game-play .pz-tabs button { padding-inline: 7px; font-size: 13px }
+  #game-play .pz-flasks > button, #game-play .pz-reagents > button { padding-inline: 6px }
+  .pz-worlds, .pz-cards { column-gap: 9px }
+  .pz-link > :is(b, strong) { padding-inline: 4px }
+  .pz-print-result { flex-direction: column; text-align: center }
+}
+@media (hover: hover) {
+  #game-play :is(button.pz-world, .pz-item, .pz-planks button, .pz-tile, .pz-reel, .pz-board button):not(:disabled, [aria-pressed=true]):hover {
+    background: var(--soft);
+    color: var(--accent);
   }
-  #game-play .pz-suspects > button {
-    flex-direction: column;
-    justify-content: center;
-    gap: 6px;
-    text-align: center;
-  }
-  .pz-slots,
-  .pz-targets,
-  .pz-worlds {
-    gap: 6px;
-  }
+  #game-play button.pz-target:hover { border-color: var(--accent) }
 }
 @media (prefers-reduced-motion: reduce) {
-  #game-play [class*="pz-"],
-  #game-play .pz-world.pz-launch::after,
-  #game-play .pz-reel strong,
-  #game-play .pz-mixture strong,
-  #game-play .pz-link strong,
-  #game-play .pz-vs .pz-side {
-    animation: none;
-  }
+  #game-play [class*="pz-"], #game-play .pz-reel strong, #game-play .pz-mixture strong { animation: none !important }
 }

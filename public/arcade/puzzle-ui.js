@@ -1,5 +1,6 @@
 import { h, sourceLinks } from './common.js'
 import { shortAI } from './data.js'
+import { byGame } from './games.js'
 
 export function onPlay(ctx, handler) {
   ctx.root.addEventListener('click', (event) => {
@@ -20,9 +21,17 @@ export function onPlay(ctx, handler) {
 }
 
 export const count = (s) => s.n + '/' + s.d
+export const gameName = ({ game }) => byGame.get(game).name
 export const models = (s) => s.by.map(([name]) => shortAI(name)).join(' · ')
 export const label = (data, s) => data.bySlug.get(s.q)?.label || ''
 export const lead = (left, right) => `<div class="pz-lead"><span>${h(left)}</span><strong>${h(right)}</strong></div>`
+
+export function roundLead(index, total, score) {
+  return `<div class="pz-lead"><span class="pz-round">${index + 1} / ${total}
+    <span aria-hidden="true">${Array.from({ length: total }, (_, i) =>
+      `<i class="${i <= index ? 'filled' : ''}"></i>`).join('')}</span></span>
+    <strong>${h(score)}</strong></div>`
+}
 
 export function evidenceRow(data, s, prefix = '') {
   return `<li class="pz-proof"><div><strong>${h(prefix)}${h(s.name)}</strong>
@@ -39,7 +48,7 @@ export function proof(data, rows, title = 'AI 추천 기록과 출처', open = f
 
 export function receipt(label, title, subtitle, body = '') {
   return `<article class="pz-receipt">
-    <div class="pz-ticket-title"><span>${h(label)}</span><i aria-hidden="true"></i></div>
+    <small>${h(label)}</small>
     <h2>${h(title)}</h2><p>${h(subtitle)}</p>${body}</article>`
 }
 
