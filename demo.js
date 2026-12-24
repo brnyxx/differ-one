@@ -9,6 +9,8 @@ const clock = (time) => timestamp(Math.floor(time)).slice(3, 8)
 // A cue ends when the next one starts. The chapter controls, transcript and
 // WebVTT track all use the same edit points, including fractional seconds.
 function film({ file, title, desc, duration, vertical = false, scenes }) {
+  const proof = scenes.find((scene) => scene.finding)
+  const questions = proof.links.filter(([type]) => type === 'q').map(([, slug, label]) => ({ slug, label }))
   const chapters = scenes.map(({ title, cues }) => ({ title, start: cues[0][0] }))
   const all = scenes.flatMap(({ cues }) => cues)
   const captions =
@@ -32,6 +34,7 @@ function film({ file, title, desc, duration, vertical = false, scenes }) {
   }).join('')
   return {
     file, title, desc, duration, chapters, captions, transcript,
+    finding: proof.finding, questions,
     audio: '한국어 음성·자막',
     width: vertical ? 1080 : 1920,
     height: vertical ? 1920 : 1080,
@@ -46,7 +49,7 @@ const laptop = [
 export const feature = film({
   file: 'demo',
   title: '너도 이걸 골랐어?',
-  desc: '영화도, 여행지도 엇갈린 별이와 하늘. 마지막 한 판에서 고른 카드가 둘의 토요일 약속이 됩니다. 60초 안에 취향 테스트부터 친구 초대, 일정 저장까지 따라가 보세요.',
+  desc: '영화도 여행지도 엇갈린 두 친구. GenRank API로 모은 AI 추천을 카드로 만들었어요. 둘은 말없이 같은 카드를 골라 토요일 약속을 잡을 수 있을까요?',
   duration: 60,
   scenes: [
     {
@@ -58,27 +61,34 @@ export const feature = film({
       ],
     },
     {
-      title: '12번 골라 내 취향 찾기',
-      text: '별이는 첫 질문에서 베트남 대신 알바니아를 골라요. 열두 번 중 열 번은 AI가 덜 추천한 쪽을 택했어요. 나온 캐릭터는 20번 심해 박물관장. 각 질문에서 두 보기의 추천 비율 차이까지 반영한 이탈률은 85%예요.',
+      title: '여행지 두 곳 중 고르기',
+      text: '연차 닷새를 어디서 보낼지 묻자 별이는 알바니아를 골라요. 첫 화면에서 어느 쪽을 눌러도 베트남과 알바니아를 AI가 각각 몇 번 추천했는지 볼 수 있어요.',
+      cues: [
+        [4.074, '연차 닷새, 어디 갈래?'],
+        [6.044, '난 알바니아!'],
+      ],
+    },
+    {
+      title: 'GenRank API로 추천 횟수 세기',
+      text: 'GenRank.com은 AI 6곳에 매주 같은 질문을 해요. THE ONE은 GenRank API에서 최근 4주간의 추천 횟수를 받아 내 선택과 비교해요. 물가가 싼 여행지를 묻자 베트남은 24번, 알바니아는 클로드의 답변에만 4번 나왔어요. 별이는 12번 중 10번을 AI가 덜 추천한 쪽으로 골랐어요. 두 보기의 추천 비율이 얼마나 차이 났는지까지 반영하면 AI와 다르게 고른 정도는 85%예요.',
       links: [
         ['q', 'travel-countries-best-general-4', '저렴한 물가'],
         ['e', '베트남', '베트남 24/24회'],
         ['e', '알바니아', '알바니아 4/24회'],
       ],
       cues: [
-        [4.074, '연차 닷새, 어디 갈래?'],
-        [6.044, '난 알바니아!'],
-        [7.346, '이렇게 끌리는 쪽으로 열두 번 고르면,'],
-        [10.152, '내 취향은…'],
-        [11.585, '(반짝이는 소리) 심해 박물관장?'],
-        [13.333, '베트남은 스물네 번이나 나왔는데,'],
-        [15.56, '내가 고른 알바니아는'],
-        [16.991, '딱 네 번!'],
+        [7.094, '[해설] GenRank.com API로'],
+        [8.772, '네 주치 답변을 맞춰 봤어요.'],
+        [10.688, '[별이] 내 취향은…'],
+        [11.969, '(반짝이는 소리) 심해 박물관장?'],
+        [13.67, '베트남은 스물네 번이나 나왔는데,'],
+        [15.833, '내가 고른 알바니아는'],
+        [17.24, '딱 네 번!'],
       ],
     },
     {
       title: '친구에게 초대장 보내기',
-      text: '별이가 1분 안에 할 수 있는 카드 게임을 살펴보다 ‘친구와’로 옮겨요. 소울메이트 텔레파시에서 두 명이 할 방을 만들고 링크를 보내자 하늘이 들어와요.',
+      text: '별이가 ‘1분 이내’와 ‘카드’를 눌러 게임을 둘러보다 ‘친구 게임’ 탭으로 옮겨요. ‘친구와 같은 카드 고르기’에서 2인 방을 만들고 초대 링크를 보내자 하늘이 들어와요.',
       cues: [
         [17.92, '이런 추천 기록으로 만든 게임이 스물네 개나 돼.'],
         [21.245, '하늘아, 우리 이거 해 보자!'],
@@ -98,7 +108,8 @@ export const feature = film({
     },
     {
       title: '마지막 한 장 공개',
-      text: '둘 다 마인크래프트를 골랐어요. 촬영 주에 저사양 노트북으로 할 게임을 물은 답변 24개 중 Google AI Overviews의 답변 한 개에만 등장했어요. 같은 카드를 골랐을 때 AI 추천이 드물수록 점수가 높아요. 이번 한 판은 최고점인 100점이에요.',
+      text: '둘 다 마인크래프트를 골랐어요. ‘저사양 노트북에서도 돌아가는 게임’을 물었을 때 GenRank API에 기록된 답변 24개 중 Google AI Overviews의 답변 한 개에만 등장했어요. 같은 카드를 골랐을 때 AI 추천이 드물수록 점수가 높아요. 이번 한 판은 최고점인 100점이에요.',
+      finding: ['한 번밖에 안 나왔는데 왜 100점일까요?', '같은 카드를 골랐을 때 AI가 드물게 추천한 게임일수록 점수가 높아요. 저사양 노트북용 게임을 물었을 때 답변 24개 중 한 번만 나온 게임을 둘 다 고르면 최고점인 100점이에요.'],
       links: laptop,
       cues: [
         [38.06, '(팡! 음악이 커진다) 마인크래프트!'],
@@ -124,7 +135,7 @@ export const feature = film({
 export const short = film({
   file: 'demo-short',
   title: '과학관이 공격을 해?',
-  desc: '무료 팩에서 나온 서울하수도과학관으로 영화 〈밀양〉과 한 판! AI가 드물게 고른 답이 어떻게 강한 카드가 되는지 15초에 담았습니다.',
+  desc: '서울하수도과학관이 영화 〈밀양〉과 맞붙었어요. GenRank API에서 확인한 추천 횟수가 단 1회라면, 과학관 카드의 공격력은 얼마일까요?',
   duration: 15,
   vertical: true,
   scenes: [
@@ -138,6 +149,7 @@ export const short = film({
     },
     {
       title: '추천 1회의 힘',
+      finding: ['공격력 24는 어떻게 나왔을까요?', '비 오는 날 갈 실내 명소를 묻는 답변 24개에서 서울하수도과학관은 한 번 나왔어요. 공격력은 25에서 추천 횟수 1을 뺀 24예요.'],
       text: '도감에 ‘ㅅㅇㅎㅅㄷㄱㅎㄱ’를 입력해 카드를 찾아요. 비가 와도 가기 좋은 실내 명소를 물었을 때, 답변 24개 중 Naver AI Tab의 한 답변에만 나왔어요.',
       links: [
         ['q', 'travel-attractions-best-general-2', '비 와도 좋은 실내'],
@@ -149,7 +161,7 @@ export const short = film({
     },
     {
       title: '과학관 대 밀양',
-      text: '‘이 카드로 배틀’을 누르자 과학관이 출전할 다섯 장 중 첫 자리에 들어가요. 추천 횟수 1을 25에서 빼면 공격력 24. 체력 10으로 영화 〈밀양〉과 맞붙어요.',
+      text: '‘이 카드로 대결’을 누르자 과학관이 출전할 다섯 장 중 첫 자리에 들어가요. 공격력은 25에서 AI가 추천한 횟수를 뺀 값이에요. 한 번 나왔으니 공격력은 24예요. 체력 10으로 영화 〈밀양〉과 맞붙어요.',
       cues: [
         [8.317, '드물수록 세다더니,'],
         [10.189, '영화 밀양을 상대로…'],
@@ -169,11 +181,12 @@ export const short = film({
 export const weekend = film({
   file: 'demo-night',
   title: '셋이서 뭐 볼까?',
-  desc: '셋이 고른 조건에 모두 맞는 영화가 한 편도 없을 때, 토요일을 한 번 더 잡으면 어떨까요? 고를 영화부터 누구의 취향을 먼저 챙길지까지 세 친구가 함께 정합니다.',
+  desc: '가족 영화, 한국 명작, 해외에서 인정받은 영화. GenRank API로 세 질문의 답변을 비교했더니 모두 겹치는 영화는 0편이에요. 토요일이 두 번이라면 어떨까요?',
   duration: 36,
   scenes: [
     {
       title: '세 조건을 만족한 영화는?',
+      finding: ['0편에서 어떻게 62쌍이 됐을까요?', '세 조건 중 두 가지씩 만족하는 영화가 각각 4편, 2편, 9편이에요. 서로 다른 두 묶음에서 한 편씩 고르면 세 조건을 모두 챙길 수 있어요. 순서가 바뀌어도 한 쌍으로 세면 4×2 + 4×9 + 2×9 = 62쌍이에요.'],
       text: '가족과 볼 영화, 한국 명작, 해외에서도 인정받은 영화. 기생충은 뒤의 두 질문에서는 48개 답변 중 47개에 나왔지만, 가족과 볼 영화를 묻는 답변에는 한 번도 나오지 않았어요. 세 질문에 모두 등장한 영화는 0편이에요.',
       links: [
         ['q', 'film-korean-best-general-6', '가족과 볼 영화 0회'],

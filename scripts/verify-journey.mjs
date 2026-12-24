@@ -44,7 +44,7 @@ async function capture(p, name) {
   })
   const issues = await p.evaluate(() => {
     const selection =
-      'header nav,.programme,.show-slot,.programme-actions,.seen-tools,.slots,.keep,.saved-line,.order-times,.decision-content,button.btn,dialog[open],main h1,.category-list,.demo-films,.demo-meta,.demo-actions,.demo-chapters button,.demo-downloads li,#script dd'
+      'header nav,.programme,.show-slot,.programme-actions,.seen-tools,.slots,.keep,.saved-line,.order-times,.decision-content,button.btn,dialog[open],main h1,.category-list,.demo-films,.demo-meta,.demo-actions,.demo-finding,.demo-finding a,.demo-chapters button,.demo-downloads li,#script dd'
     return [...document.querySelectorAll(selection), document.documentElement]
       .filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2)
       .map((el) => [
@@ -559,7 +559,7 @@ try {
     assert.equal(await a.locator('video').count(), 0)
     await a.locator('.watch-demo').click()
     for (const [path, name, expected] of [
-      ['/demo', 'feature', [1920, 1080, 60, 27]],
+      ['/demo', 'feature', [1920, 1080, 60, 28]],
       ['/demo/short', 'short', [1080, 1920, 15, 7]],
       ['/demo/night', 'night', [1920, 1080, 36, 15]],
     ]) {
@@ -585,7 +585,8 @@ try {
       await a.waitForFunction(() => document.querySelector('video').currentTime > 0)
       assert.equal(await a.locator('.play-cover').isVisible(), false)
       assert.equal(await v.evaluate((video) => video.controls), true)
-      const chapter = a.locator('[data-action=play-chapter]').nth(1)
+      const scenes = a.locator('[data-action=play-chapter]')
+      const chapter = name === 'feature' ? scenes.filter({ hasText: 'GenRank API' }) : scenes.nth(1)
       await chapter.click()
       const start = await chapter.getAttribute('data-start')
       await a.locator(`[data-action=play-chapter][data-start="${start}"][aria-current=step]`).waitFor()
@@ -609,6 +610,11 @@ try {
         return [video.videoWidth, video.videoHeight, Math.round(video.duration), captions.cues.length]
       })
       assert.deepEqual(details, expected)
+      if (name === 'feature') {
+        const cue = await v.evaluate((video) => Array.from(video.textTracks[0].cues)
+          .find((entry) => entry.text.includes('GenRank.com API'))?.startTime)
+        assert.equal(cue, Number(start))
+      }
       await toggle.click()
       assert.equal(await v.evaluate((video) => video.textTracks[0].mode), 'disabled')
       await v.evaluate((video) => { video.textTracks[0].mode = 'showing' })

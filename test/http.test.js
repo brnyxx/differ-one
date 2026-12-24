@@ -156,7 +156,7 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
 })
 
 for (const [path, file, width, height, duration, lines, chapters] of [
-  ['/demo', 'demo', 1920, 1080, 60, 27, 6],
+  ['/demo', 'demo', 1920, 1080, 60, 28, 7],
   ['/demo/night', 'demo-night', 1920, 1080, 36, 15, 5],
   ['/demo/short', 'demo-short', 1080, 1920, 15, 7, 4],
 ]) {
@@ -173,6 +173,10 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     assert.equal((html.match(/<video /g) || []).length, 1)
     assert.match(html, /id="film-captions" aria-label="한국어 자막" aria-controls="demo-video"/)
     assert.match(html, /홍보 영상 재생/)
+    assert.match(html, /id="demo-description">[^<]*GenRank API/)
+    const finding = html.match(/<section class="demo-finding">([\s\S]*?)<\/section>/)?.[1]
+    assert.equal(finding?.split('href="https://www.genrank.com/ko-kr/q/').length - 1, file === 'demo-night' ? 3 : 1)
+    assert.ok(html.includes('href="https://www.genrank.com/data/api"'))
     assert.ok(html.includes(`href="${path}" aria-current="page"`))
     assert.ok(html.includes(`${duration}초 · 한국어 음성·자막`))
     assert.ok(html.includes(`href="/${file}.ko.vtt?v=`))
@@ -188,6 +192,10 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     const [header, ...cues] = (await captions.text()).trim().split('\n\n')
     assert.equal(header, 'WEBVTT')
     assert.equal(cues.length, lines)
+    if (file === 'demo') {
+      assert.ok(cues.some((cue) => cue.startsWith('00:00:07.094 --> ') && cue.includes('[해설] GenRank.com API로')))
+      assert.match(html, /data-action="play-chapter" data-start="7\.094"[^>]*>\s*<span>0:07<\/span>GenRank API/)
+    }
     const seconds = (time) => Date.parse('1970-01-01T' + time + 'Z') / 1000
     let previous = 0
     const starts = []

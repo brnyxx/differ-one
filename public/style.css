@@ -2217,8 +2217,8 @@ details.candidate > div {
   display: grid;
   align-items: start;
   grid-template-columns: minmax(0, 2.12fr) minmax(300px, 1fr);
-  grid-template-rows: auto auto 1fr;
-  grid-template-areas: 'media title' 'media copy' 'media chapters';
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas: 'media title' 'media copy' 'media chapters' 'finding chapters';
   gap: 16px clamp(24px, 3vw, 42px);
   margin-bottom: 30px;
 }
@@ -2227,6 +2227,7 @@ details.candidate > div {
 }
 .demo-vertical .demo-stage {
   grid-template-columns: minmax(260px, min(390px, 39svh)) 1fr;
+  grid-template-areas: 'media title' 'media copy' 'media chapters' 'media finding';
 }
 .demo-title {
   grid-area: title;
@@ -2255,6 +2256,24 @@ details.candidate > div {
 .demo-media {
   grid-area: media;
 }
+.demo-finding {
+  grid-area: finding;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge-line);
+}
+.demo-finding h2 { font-size: 18px; margin-bottom: 6px }
+.demo-finding p { line-height: 1.65; font-size: 15px }
+.demo-finding div { display: flex; flex-wrap: wrap; column-gap: 18px }
+.demo-finding a {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 660;
+  color: var(--accent);
+}
+.demo-finding a:hover { text-decoration: underline; text-underline-offset: 3px }
 .demo-player {
   position: relative;
   background: #090813;
@@ -2465,7 +2484,7 @@ details.candidate > div {
   .demo-stage,
   .demo-vertical .demo-stage {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'media' 'title' 'copy' 'chapters';
+    grid-template-areas: 'media' 'title' 'copy' 'chapters' 'finding';
     grid-template-rows: auto;
     margin-bottom: 22px;
   }

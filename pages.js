@@ -31,8 +31,8 @@ import {
   sizeForm,
 } from './public/ui.js'
 
-const homeDesc = '6개 AI의 4주 추천 기록으로 즐기는 THE ONE 오락실. 취향 판독부터 친구와 주말 약속까지, 24가지 게임을 만나 보세요.'
-export const assetVersion = '29'
+const homeDesc = 'GenRank API로 모은 AI 6곳의 4주 추천 기록을 게임으로 즐겨 보세요. 취향 테스트부터 친구와 주말 약속 정하기까지 24가지가 있어요.'
+export const assetVersion = '30'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -341,7 +341,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
         </form>
         <div class="bridge-links">
           <a class="btn soft" href="/quiz">다시 진단하기</a>
-          <a class="btn soft" href="/types">새 취향 코드 도감</a>
+          <a class="btn soft" href="/types">새 캐릭터 도감</a>
         </div>
       </div>
     </div>`,
@@ -387,11 +387,11 @@ function nightStory(t) {
 const films = [
   {
     video: feature, path: '/demo', label: '취향과 약속',
-    actions: [['/quiz', '내 취향 테스트하기'], ['/arcade/telepathy', '친구와 텔레파시']],
+    actions: [['/quiz', '내 취향 테스트하기'], ['/arcade/telepathy', '친구와 카드 고르기']],
   },
   {
-    video: short, path: '/demo/short', label: '카드 배틀',
-    actions: [['/arcade/gacha', '카드 팩 열기'], ['/arcade/battle', '덱으로 배틀하기']],
+    video: short, path: '/demo/short', label: '카드 대결',
+    actions: [['/arcade/gacha', '카드 팩 열기'], ['/arcade/battle', 'AI와 대결하기']],
   },
   {
     video: weekend, path: '/demo/night', label: '두 토요일',
@@ -402,7 +402,7 @@ const films = [
 function demonstration(video) {
   const selected = films.find((film) => film.video === video)
   const { path, actions } = selected
-  const { file, duration, width, height, transcript, title, desc, audio, chapters } = video
+  const { file, duration, width, height, transcript, title, desc, audio, chapters, questions, finding } = video
   const tabs = films.map((film) => `<a href="${film.path}"${film === selected ? ' aria-current="page"' : ''}>
     ${film.label}<span>${film.video === short ? '세로 · ' : ''}${film.video.duration}초</span></a>`).join('')
   const scenes = chapters.map(({ start, title }, i) => {
@@ -446,10 +446,17 @@ function demonstration(video) {
           </div>
           <p class="demo-error" role="status" hidden>영상을 재생할 수 없어요. 아래에서 영상 파일을 내려받거나 대본을 펼쳐 보세요.</p>
           <div class="demo-meta">
-            <a href="${source()}" ${ext}>출처: GenRank.com · ${filmWeek} 측정 주 ${icon('open', 13)}</a>
+            <a href="https://www.genrank.com/data/api" ${ext}>출처: GenRank.com · ${filmWeek} 측정 주 ${icon('open', 13)}</a>
             <a href="#downloads">내려받기 ${icon('download', 15)}</a>
           </div>
         </div>
+        <section class="demo-finding">
+          <h2>${h(finding[0])}</h2>
+          <p>${h(finding[1])}</p>
+          <div>${questions.map(({ slug, label }) =>
+            `<a href="${source('q', slug)}" ${ext}>${questions.length > 1 ? h(label) : 'GenRank에서 질문과 답변 보기'} ${icon('open', 14)}</a>`
+          ).join('')}</div>
+        </section>
         <div class="demo-copy">
           <p id="demo-description">${h(desc)}</p>
           <div class="demo-actions">${actions.map(([url, label], i) =>
@@ -461,6 +468,7 @@ function demonstration(video) {
       <details id="script">
         <summary>대본과 장면 설명 ${icon('down', 17)}</summary>
         <p>장면 제목을 누르면 그 장면부터 재생돼요. 대괄호는 말하는 사람, 괄호는 효과음과 음악을 나타내요.</p>
+        <p>GenRank API로 받은 ${filmWeek} 측정 주의 자료예요. 원문 링크의 최신 결과와 다를 수 있어요.${video === weekend ? '' : ' 촬영용 게임에서 이전에 나온 카드를 다시 불러왔어요. 실제 게임에서는 나오는 카드가 달라져요.'}</p>
         ${transcript}
       </details>
       <section class="demo-downloads" id="downloads">
@@ -476,15 +484,15 @@ function about() {
   return {
     path: '/about',
     title: '오락실과 주말 약속 이용 방법',
-    desc: '취향 코드와 플레이 패스, 초대부터 전원 동의까지. GenRank의 4주 답변에서 공통 후보를 찾는 원리와 모임 정보 보관 기간을 알려드립니다.',
+    desc: '내 캐릭터를 찾고 친구와 주말 약속을 잡는 방법을 알려드려요. GenRank API로 모은 AI 답변에서 공통 후보를 찾는 원리와 모임 정보 보관 기간도 확인하세요.',
     body: `
   <div class="narrow guide">${secondaryHeader(null, 'THE ONE 이용 방법', 'AI 6곳의 추천 기록으로 게임을 하고, 친구와 다음 약속을 정해요.')}
     <section id="method"><h2>1/24는 무슨 뜻인가요?</h2>
-    <p>GenRank.com이 같은 질문을 AI 6곳에 4주 동안 물었어요. 24번의 답변 중 딱 한 번 나온 후보가 1/24예요. 질문마다 등장 횟수가 달라요. 여러 질문에 나온 후보는 카드 한 장으로 묶고, 주제가 다르면 따로 세요.</p>
+    <p>GenRank.com은 매주 같은 질문을 AI 6곳에 해요. THE ONE은 GenRank API로 최근 4주간의 추천 횟수를 가져와요. 24번의 답변 중 딱 한 번 나온 후보가 1/24예요. 질문마다 등장 횟수가 달라요. 여러 질문에 나온 후보는 카드 한 장으로 묶고, 주제가 다르면 따로 세요.</p>
     <p>이 수치는 AI가 답변에 포함한 횟수예요. 실제 이용자 수, 혼잡도, 작품 평점과는 달라요. <a href="/quiz">내 취향 테스트</a>는 12번의 선택을 추천 빈도와 비교하는 놀이예요. 선택 기록과 계산 방법은 결과에 표시해요.</p>
     <h3>무료로 시작하고 도장을 모아요.</h3>
     <p>처음 방문하면 이 브라우저에 500 NC가 담긴 내 패스가 생겨요. NC는 게임 안에서만 쓰는 점수예요. 구매·양도·환전할 수 없어요. 잔액이 50 NC보다 적으면 한국 시간 하루 한 번 300 NC를 받을 수 있어요. 각 게임의 첫 완료 도장을 6개, 12개, 18개, 24개 모을 때마다 보상이 있어요.</p>
-    <div class="actions"><a class="btn solid" href="/#games">게임 고르기 ${icon('arrow')}</a><a class="btn line" href="/types">코드 도감</a></div></section>
+    <div class="actions"><a class="btn solid" href="/#games">게임 고르기 ${icon('arrow')}</a><a class="btn line" href="/types">캐릭터 도감</a></div></section>
     <section><h2>의견을 모으는 방법</h2><ol class="instructions">
     <li>${face(0)}<div><h2>각자 제안하거나 이유만 골라요.</h2><p>“난 수족관!”이라고 했다면, 가고 싶은 이유가 실내라서인지, 아이와 함께라서인지 골라요. 떠오르는 장소가 없어도 괜찮아요.</p></div></li>
     <li>${face(1)}<div><h2>서로 다른 질문에 함께 나온 후보를 찾아요.</h2><p>실내 명소, 아이와 배울 거리, 전시를 묻는 세 질문의 답변에서 같은 장소가 나왔다면 모두에게 보여줘요. 아무도 처음에 말하지 않은 장소도요.</p></div></li>
@@ -502,10 +510,10 @@ function about() {
     <p>PC 게임은 별도 확인한 함께 플레이할 수 있는 최대 인원을 적용해요. 각 게임에 표시한 모드와 서버를 기준으로 해요. 다른 모드의 한도는 다를 수 있어요. 인원 정보가 없는 게임은 공통 후보에서 보류해요.</p>
     <a class="text-link" href="https://www.genrank.com/methodology?hl=ko" ${ext}>GenRank.com 측정 방법 ${icon('open', 15)}</a></section>
     <section id="privacy"><h2>누가 무엇을 볼 수 있나요?</h2>
-    <p>닉네임, 판독 결과, 스탬프, NC와 수집 기록은 익명 패스에 연결해 서버에 저장해요. 이 브라우저의 사이트 데이터를 지우면 패스에 다시 접근할 수 없어요. 이름과 점수는 주간 순위표에 공개될 수 있어요. 실명이나 연락처는 쓰지 마세요.</p>
+    <p>닉네임, 취향 테스트 결과, 도장, NC와 수집 기록은 익명 패스에 연결해 서버에 저장해요. 이 브라우저의 사이트 데이터를 지우면 패스에 다시 접근할 수 없어요. 이름과 점수는 주간 순위표에 공개될 수 있어요. 실명이나 연락처는 쓰지 마세요.</p>
     <p>게임 책갈피는 이 브라우저에만 저장해요. 약속 후보는 고른 질문과 함께 서버의 내 패스에 저장해요. <a href="/explore#shortlist">저장한 후보</a>에서 뺄 수 있어요. 주말 약속 찾기에서 이름이나 초성을 입력하면 이 브라우저에서만 검색해요.</p>
     <p>취향 테스트를 새로고침해도 계속 풀 수 있도록 답을 이 탭의 방문 기록에 남겨요. 혼자 풀던 답은 이 탭에서 홈으로 돌아가도 이어서 풀 수 있어요. 결과 주소에는 12개 선택이 포함돼요. 저장 카드의 QR은 캐릭터 소개로 연결돼요.</p>
-    <p>친구가 보낸 결과와 내 답은 같은 측정 주일 때 이 탭에서 비교해요. 비교만으로 내 답이 친구에게 전달되지는 않아요. 내 결과를 보내려면 ‘12개 선택 공유’를 누르세요. 단톡방 취향 보드에 올린 닉네임과 판독 결과는 링크가 있는 사람이 볼 수 있어요.</p>
+    <p>친구가 보낸 결과와 내 답은 같은 측정 주일 때 이 탭에서 비교해요. 비교만으로 내 답이 친구에게 전달되지는 않아요. 내 결과를 보내려면 ‘12개 선택 공유’를 누르세요. 단톡방 취향 보드에 올린 닉네임과 취향 테스트 결과는 링크가 있는 사람이 볼 수 있어요.</p>
     <p>회원 가입과 실명 입력은 없어요. 초대 링크를 아는 사람은 모임 이름과 주제, 인원, 참여 현황을 보고 빈자리에 참여할 수 있어요. 링크는 함께 정할 사람에게만 보내세요. 모두 모이면 참여자에게 이유 목록과 후보별 동의 수를 보여 줘요. 소수의 모임에서는 선택을 추측할 수 있어요.</p>
     <p>모임 이름은 선택 사항이에요. 연락처나 민감한 정보는 적지 마세요. 모임 안에서는 참여자만 정한 약속 시간을 볼 수 있어요.</p>
     <p>브라우저에 모임 코드와 참여 권한을 저장해요. 시크릿 모드 종료, 저장소 삭제, 다른 브라우저로 이동 시 기존 권한을 되찾을 수 없어요. 한자리에 있다면 ‘한 기기로 돌아가며 고르기’를 사용해 보세요. 이때는 별도의 모임을 만들지 않아요. 함께 고른 의견은 주소에, 결정과 약속 시간은 이 탭의 방문 기록에 남습니다.</p>
@@ -513,10 +521,10 @@ function about() {
     <p>모임은 기본 7일간 유지돼요. 두 약속을 확정한 새 모임은 합의한 날부터 21일간 유지돼요. 둘째 약속이 더 늦으면 끝난 다음 날까지 연장해요. 연장된 날짜를 당기거나 지워도 최소 하루 동안은 확인할 수 있어요. 모임 이름, 의견, 제외, 동의, 약속 시간과 참여 권한은 서버에서 만료 후 한 시간 안에 정리해요. 만든 사람은 언제든 모임을 삭제할 수 있어요. 개인 의견과 검색어를 GenRank에 보내지 않아요. 공개 예시 링크에 담은 의견은 링크를 가진 사람이 볼 수 있어요.</p></section>
     <section id="credits"><h2>만든 도구와 데이터</h2>
     <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
-    <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 오락실의 밤하늘, 게임 표지 24장, 취향 코드 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
-    <p>홍보 영상 <a href="/demo">취향과 약속</a>, <a href="/demo/short">카드 배틀</a>, <a href="/demo/night">두 토요일</a>은 실제 게임과 약속 만들기 화면을 녹화해 반복과 대기를 줄였습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다.</p>
+    <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 첫 화면의 비행기와 고양이, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
+    <p>홍보 영상 <a href="/demo">취향과 약속</a>, <a href="/demo/short">카드 대결</a>, <a href="/demo/night">두 토요일</a>은 실제 게임과 약속 만들기 화면을 녹화해 반복과 대기를 줄였습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다.</p>
     <p>화면 구성은 daisyUI, 아이콘은 Lucide를 사용했어요. <a href="/vendor/licenses.txt">오픈소스 라이선스</a></p>
-    <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 본편은 Yooni와 Taek, 카드 배틀은 Taek, 두 토요일은 Han Aim의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
+    <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 본편의 두 친구는 Yooni와 Taek, GenRank API 해설은 Eunji, 카드 대결은 Taek, 두 토요일은 Han Aim의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
     <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
   </div>`,
   }

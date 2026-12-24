@@ -6,7 +6,12 @@ import { createCatalog } from '../match.js'
 import { arcadePack } from '../arcade-pack.js'
 import { grades, indexPack, initialsOf, matchesAnswer, searchCards } from '../public/arcade/data.js'
 import { byGame, games, zones } from '../public/arcade/games.js'
-import { telepathyRounds } from '../public/arcade/party.js'
+import { linkPoints, telepathyRounds } from '../public/arcade/party.js'
+import { fight, power } from '../public/arcade/market.js'
+import { countPairs } from '../public/bill.js'
+import { movieNight } from '../findings.js'
+import { scoreBitmask } from '../diagnosis.js'
+import { feature, filmWeek, short, weekend } from '../demo.js'
 
 test('the weekly pack round trips every named answer, source, AI and denominator under 150 KB', async () => {
   const snapshot = JSON.parse(await readFile(new URL('../data/index.json', import.meta.url)))
@@ -43,6 +48,33 @@ test('the weekly pack round trips every named answer, source, AI and denominator
   assert.ok(searchCards(data.cards, initialsOf(card), Infinity).some((c) => c.id === card.id))
   assert.ok(matchesAnswer(data, card, card.name))
   assert.ok(!matchesAnswer(data, card, initialsOf(card)))
+})
+
+test('the filmed choices reproduce the published GenRank counts and game results', async (t) => {
+  const snapshot = JSON.parse(await readFile(new URL('../data/index.json', import.meta.url)))
+  if (snapshot.week !== filmWeek || filmWeek !== '2026-12-20') return t.skip('different recording week')
+  const catalog = createCatalog(snapshot)
+  const { data } = arcadePack(catalog)
+  const result = scoreBitmask(catalog, 3567)
+  const trip = result.report[0]
+  assert.deepEqual([trip.name, trip.n, trip.d, trip.otherN], ['알바니아', 4, 24, 24])
+  assert.deepEqual([result.code, result.nichePicks, result.deviation], [20, 10, 85])
+
+  const game = data.byQuestion.get(feature.questions[0].slug).find((card) => card.name === '마인크래프트')
+  assert.deepEqual([game.n, game.d, linkPoints(game)], [1, 24, 100])
+
+  const place = data.byQuestion.get(short.questions[0].slug).find((card) => card.name === '서울하수도과학관')
+  const card = data.byId.get(place.id)
+  const movie = data.cards.find((c) => c.topic === 'movie' && c.name === '밀양')
+  assert.deepEqual([place.n, place.d, power(card).attack], [1, 24, 24])
+  const duel = fight(card, movie)
+  assert.deepEqual([duel.turns, duel.remaining], [1, [2, 0]])
+
+  const { qs, plans } = movieNight(catalog.movie)
+  assert.deepEqual(qs, weekend.questions.map((q) => q.slug))
+  const mentions = qs.map((q) => data.byQuestion.get(q).find((c) => c.name === '기생충')?.n ?? 0)
+  assert.deepEqual(mentions, [0, 23, 24])
+  assert.equal(countPairs(plans), 62)
 })
 
 test('telepathy only deals games the whole group can play and skips undersized pools', async () => {
