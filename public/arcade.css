@@ -333,6 +333,7 @@ body:has(#player-pass[open]) { overflow: hidden }
 }
 .passport .ghost { min-height: 38px; font-size: 14px; padding: 6px 4px }
 .pass-cash { border-top: 1px dashed #5c567f; margin-top: 13px; padding-top: 13px }
+.stamp-suggest { display: inline-flex; align-items: center; min-height: 32px }
 .pass-cash strong { color: var(--yellow) }
 .stamp-board {
   display: grid;
@@ -915,7 +916,9 @@ body:has(#player-pass[open]) { overflow: hidden }
   background: #15132c;
   border-radius: 12px;
 }
-.ticket-pick span { color: var(--signal); font-size: 14px; font-weight: 655 }
+.ticket-pick .source-links { justify-content: center; margin-top: 5px }
+.escape-rate small { display: block; color: var(--dim); font-weight: 500 }
+.ticket-pick > span:not(.source-links) { color: var(--signal); font-size: 14px; font-weight: 655 }
 .ticket-pick b { font-size: 20px }
 .ticket-pick small { color: var(--dim); font-size: 14px }
 .report-actions { margin-top: 15px }
@@ -1179,7 +1182,7 @@ body:has(#player-pass[open]) { overflow: hidden }
   .quick { padding: 12px }
   .quick strong { font-size: 15px }
   .quick p { font-size: 13px }
-  .daily-links .resume-play { display: none }
+  .daily-links .resume-play a[href="#evidence"] { display: none }
   .tile-info h3 { font-size: 16px }
   .tile-info { padding: 12px 10px }
   .tile-info p { font-size: 13px }

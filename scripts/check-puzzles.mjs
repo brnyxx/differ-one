@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { indexPack, initialsOf } from '../public/arcade/data.js'
-import { alchemyDeals, bridgeDeals, cases } from '../public/arcade/puzzles.js'
+import { alchemyDeals, bridgeDeals, cases, chosungPool } from '../public/arcade/puzzles.js'
 
 // Reuse the journey's one browser and fresh pass. Read public deals to pick
 // reproducible answers, then play exclusively through the visible controls.
@@ -43,6 +43,11 @@ export async function checkPuzzles({ page, site, capture }) {
     await root.evaluate((el) => el.scrollIntoView({ block: 'start' }))
     await capture(page, name)
   }
+  const share = async () => {
+    await page.locator('#game-end [data-share]').click()
+    await ready()
+    return page.evaluate(() => window.lastShare)
+  }
   const done = async (slug, png = false) => {
     const save = page.locator('#game-end [data-export]')
     await save.waitFor()
@@ -72,16 +77,39 @@ export async function checkPuzzles({ page, site, capture }) {
   for (let i = 0; i < 3; i++) await click('add')
   const print = await move('imprint')
   assert.ok(print.count > 0)
-  assert.match(await root.innerText(), /같은 조합 .+개 패스/)
+  assert.match(await root.innerText(), /내 패스가 처음|같은 조합 .+개 패스/)
   await photo('fingerprint')
   await done('fingerprint', true)
+
+  const favorite = data.cards[0]
+  await go('fingerprint?pick=' + encodeURIComponent(favorite.id), 'remove')
+  assert.ok((await button('remove', 0).innerText()).includes(favorite.name))
+  const table = await move('today', 'table')
+  assert.equal((await root.locator('[data-play="add"]').count()), 12)
+  for (const i of [0, 1, 2]) await click('add', i)
+  const host = await move('imprint')
+  assert.ok(host.invite)
+  const pair = await share()
+  assert.equal(pair.url, site + '/arcade/fingerprint?duo=' + host.invite)
+  assert.ok(!pair.text.includes(host.hash.slice(0, 10).toUpperCase()))
+  await page.goto(pair.url)
+  await button('add').waitFor()
+  assert.equal(await root.locator('.pz-friend').count(), 0)
+  for (const i of [2, 3, 4]) await click('add', i)
+  const guest = await move('imprint')
+  assert.deepEqual(guest.friend, table.deck.slice(0, 3))
+  assert.match(await root.innerText(), /친구와 1장 일치/)
+  await photo('fingerprint-match')
 
   await go('bingo', 'mark')
   assert.equal(await root.locator('[data-play=mark]').count(), 25)
   await click('topic', 2)
-  for (const i of [0, 1, 2, 3, 4, 7, 12]) await click('mark', i)
+  for (const i of [0, 1, 2, 3]) await click('mark', i)
+  assert.equal(await root.locator('.pz-near').count(), 1)
+  for (const i of [4, 7, 12]) await click('mark', i)
   await photo('bingo')
   assert.equal((await move('stamp')).lines, 1)
+  assert.match(await root.innerText(), /AI 언급률이 가장 낮은/)
   await done('bingo', true)
 
   let shot = await go('sniper', 'shoot', true)
@@ -105,7 +133,21 @@ export async function checkPuzzles({ page, site, capture }) {
   assert.equal(shot.award.nc, Math.round(shot.score * 0.6))
   await photo('sniper-record')
   await done('sniper', true)
+  const challenge = await share()
+  assert.equal(challenge.url, site + '/arcade/sniper?vs=' + shot.invite)
+  assert.ok(challenge.text.includes(shot.score + '/' + shot.maxScore))
+  const duelScore = await go('sniper?vs=' + shot.invite, 'practice', true)
+  assert.equal(duelScore.opponent, shot.score)
+  assert.match(await root.innerText(), /무승부/)
+  assert.equal(duelScore.award, undefined)
   assert.equal((await move('practice', 'start')).daily, false)
+  for (let i = 0; i < 3; i++) {
+    await move('shoot', 'shoot', 0)
+    await click('next')
+  }
+  assert.equal((await share()).url, site + '/arcade/sniper?practice=1')
+  await go('sniper?vs=expired', 'practice', true)
+  assert.match(await root.innerText(), /만료됐어요/)
 
   let duel = await go('updown', 'up', true)
   for (let i = 0; i < 2; i++) {
@@ -116,6 +158,7 @@ export async function checkPuzzles({ page, site, capture }) {
   assert.equal(duel.wins, 1)
   assert.equal(duel.done, true)
   await done('updown')
+  assert.equal((await move('retry', 'start')).wins, 0)
 
   const files = cases(data, (await go('profiler', 'accuse', true)).ticket)
   await click('investigate')
@@ -137,6 +180,22 @@ export async function checkPuzzles({ page, site, capture }) {
   assert.ok(skipped.remaining <= decoded.remaining - 3000)
   assert.equal((await move('stop')).hits, 1)
   await done('chosung')
+  await go('chosung', 'hard')
+  const hard = await move('hard', 'start')
+  const solution = chosungPool(data).find((s) => s.q === hard.q && initialsOf(s) === hard.hint)
+  const input = root.locator('.pz-answer input')
+  await input.fill(solution.name)
+  await input.dispatchEvent('compositionstart')
+  assert.equal(await input.evaluate((el) => {
+    el.form.requestSubmit()
+    return el.closest('#game-play').hasAttribute('aria-busy')
+  }), false)
+  await input.dispatchEvent('compositionend')
+  const typed = response('answer')
+  await input.press('Enter')
+  await ready()
+  assert.ok((await read(typed)).points >= 200)
+  assert.equal((await move('stop')).hits, 1)
 
   await go('mines', 'paid')
   const balance = (await pass()).nc
@@ -146,10 +205,19 @@ export async function checkPuzzles({ page, site, capture }) {
   const firstTile = await move('open', 'open', 0)
   if (!firstTile.done) await move('cashout')
   await done('mines')
+  await go('mines', 'practice')
+  const training = await move('practice', 'start')
+  assert.equal(training.names.length, 9)
+  assert.ok((await button('open', 0).innerText()).includes(training.names[0]))
+  await photo('mines-practice')
+  const trainingTile = await move('open', 'open', 0)
+  if (!trainingTile.done) await move('cashout')
+  assert.equal((await pass()).nc, training.pass.nc)
 
   const bridges = bridgeDeals(data, (await go('bridge', 'connect', true)).ticket)
   for (const [i, bridge] of bridges.entries()) {
-    if (!i) await click('hint')
+    if (!i) assert.match(await root.innerText(), /첫 문제 무료 단서/)
+    if (i === 1) await click('hint')
     await click('connect', bridge.options.findIndex((s) => s.id === bridge.answer.id))
     if (!i) await photo('bridge')
     await click('next')

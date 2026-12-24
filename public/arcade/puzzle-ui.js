@@ -6,7 +6,16 @@ export function onPlay(ctx, handler) {
     const button = event.target.closest('[data-play]')
     if (!button || button.disabled || !ctx.root.contains(button)) return
     const { play, i } = button.dataset
-    ctx.busy(() => handler(play, Number(i), button))
+    ctx.busy(async () => {
+      await handler(play, Number(i), button)
+      // Replacing a round removes the keyboard user's focused button.
+      if (event.detail !== 0 || button.isConnected || document.activeElement !== document.body) return
+      const next = ctx.root.querySelector('[role="status"], h2, .pz-lead, [data-play]:not(:disabled)')
+      if (next) {
+        if (!next.matches('button')) next.tabIndex = -1
+        next.focus({ preventScroll: true })
+      }
+    })
   })
 }
 

@@ -117,17 +117,28 @@ export function settleMarket(ctx) {
   const { db, week, getPass, savePass, now } = ctx
   const pending = db.prepare('SELECT * FROM futures_positions WHERE settled IS NULL AND due<=?').all(week)
   const settle = db.prepare('UPDATE futures_positions SET settled=?,body=? WHERE position=? AND settled IS NULL')
+  const summaries = new Map()
   for (const record of pending) {
     const position = JSON.parse(record.body)
     const next = closingQuote(position, ctx)
     const result = next ? forecast(position, next) : { payout: position.stake, multiplier: 1 }
     const receipt = { ...position, ...result, next, status: !next ? 'void' : result.payout ? 'won' : 'lost' }
     if (!settle.run(now, JSON.stringify(receipt), record.position).changes) continue
-    const pass = getPass(record.player)
-    if (pass && result.payout) {
-      pass.nc += result.payout
-      savePass(record.player, pass)
-    }
+    const summary = summaries.get(record.player) ||
+      { week, count: 0, won: 0, voided: 0, stake: 0, payout: 0, unread: true }
+    summary.count++
+    if (receipt.status === 'won') summary.won++
+    if (receipt.status === 'void') summary.voided++
+    summary.stake += position.stake
+    summary.payout += result.payout
+    summaries.set(record.player, summary)
+  }
+  for (const [player, summary] of summaries) {
+    const pass = getPass(player)
+    if (!pass) continue
+    pass.nc += summary.payout
+    pass.market.settlement = summary
+    savePass(player, pass)
   }
   // When scores would be incomparable after a new measurement, return any
   // entry fee still held in a game that had not reached its final result.
@@ -173,7 +184,12 @@ function futures(ctx) {
   const records = () => db.prepare(
     'SELECT body FROM futures_positions WHERE player=? ORDER BY position DESC LIMIT 40'
   ).all(player).map((row) => JSON.parse(row.body))
-  if (action === 'inspect') return { positions: records(), history: historicalRound(ctx) }
+  if (action === 'inspect') {
+    const summary = ctx.pass.market.settlement
+    const fresh = summary?.week === week && summary.unread
+    if (fresh) summary.unread = false
+    return { positions: records(), history: historicalRound(ctx), fresh }
+  }
   if (action === 'practice') return { history: historicalRound(ctx) }
   check(action === 'predict', '예측을 선택해 주세요.')
   const { id, q, side, stake } = input
@@ -215,6 +231,9 @@ function gacha({ data, input, action, spend, pass, check, award }) {
   const { kind, topic } = input
   const market = pass.market
   check(action === 'open' && typeof kind === 'string' && Object.hasOwn(packPrice, kind), '열고 싶은 팩을 골라 주세요.')
+  const openings = market.openings || 0
+  check(input.openings === undefined || input.openings === openings,
+    '다른 창에서 이미 팩을 열었어요. 새로고침해서 최근 카드를 확인해 주세요.', 409)
   const owned = new Set(pass.cards)
   const voucher = kind === 'red' && pass.boosters > 0
   const free = kind === 'normal' && market.daily.opened < 3
@@ -247,6 +266,7 @@ function gacha({ data, input, action, spend, pass, check, award }) {
     }
     return { id: c.id, dust }
   })
+  market.openings = openings + 1
   market.latest = { pulls, kind, week: data.week, cost, free, voucher }
   award(0)
   return market.latest
@@ -349,9 +369,9 @@ function rental(data, owned) {
 }
 
 function battleView(run) {
-  const { floor, wins, losses, cards, rentals, fights, done, total, ticket } = run
+  const { floor, wins, losses, cards, rentals, fights, done, total, stampBonus = 0, ticket } = run
   return {
-    floor, wins, losses, cards, rentals, fights, done, total, ticket,
+    floor, wins, losses, cards, rentals, fights, done, total, stampBonus, ticket,
     opponent: cards && !done ? run.tower[floor][wins + losses] : null,
   }
 }
@@ -383,7 +403,8 @@ function battle({ data, pass, action, award, input, check }, state) {
     if (run.wins === 2) {
       const prize = floors[run.floor].prize
       run.total += prize
-      award(prize)
+      const { bonus } = award(prize)
+      run.stampBonus = (run.stampBonus || 0) + bonus
       if (run.floor === floors.length - 1) run.done = true
       else {
         run.floor++

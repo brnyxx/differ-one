@@ -456,3 +456,16 @@
     animation: none;
   }
 }
+
+.pt-conditions {
+  display: grid;
+  gap: 5px;
+  color: var(--mint);
+  font-size: 14px;
+}
+.pt-conditions b::before {
+  content: '① ';
+}
+.pt-conditions b + b::before {
+  content: '② ';
+}

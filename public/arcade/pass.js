@@ -64,6 +64,16 @@ function syncUI() {
   for (const tag of document.querySelectorAll('[data-cleared]')) {
     tag.classList.toggle('cleared', stamps.includes(tag.dataset.cleared))
   }
+  for (const tile of document.querySelectorAll('.code-tile')) {
+    const active = tile.getAttribute('href') === '/type/' + code?.slug
+    tile.classList.toggle('active-code', active)
+    if (active && !tile.querySelector('[data-my-code]')) {
+      const mark = document.createElement('b')
+      mark.dataset.myCode = ''
+      mark.textContent = ' · 내 코드'
+      tile.querySelector('span').append(mark)
+    } else if (!active) tile.querySelector('[data-my-code]')?.remove()
+  }
   const relief = $('#player-rescue')
   if (relief) {
     relief.hidden = nc >= 50
@@ -135,22 +145,29 @@ function requestId() {
 }
 export function rewardText(award) {
   if (!award) return ''
-  const pieces = [award.first ? '첫 스탬프!' : '', award.badge, award.badge === '빨간 약 복용자' ? '빨간 약 팩 1개' : '',
-    award.nc + award.bonus ? '+' + display(award.nc + award.bonus) + ' NC' : '']
-  return pieces.filter(Boolean).join(' · ')
+  const parts = []
+  if (award.first) parts.push(`새 도장 ${player?.stamps.length ?? 1}/24`)
+  if (award.badge) parts.push(award.badge)
+  if (award.badge === '빨간 약 복용자') parts.push('빨간 약 팩 1개')
+  if (award.bonus && award.nc) {
+    parts.push(`게임 +${display(award.nc)} · 도장 +${display(award.bonus)} · 총 ${display(award.nc + award.bonus)} NC`)
+  } else if (award.bonus) parts.push(`보너스 +${display(award.bonus)} NC`)
+  return parts.join(' · ')
 }
 export async function act(game, action, payload = {}) {
   await ready()
   const body = { ...payload, game, action, week: currentWeek, requestId: requestId() }
   const result = await request(game === 'quiz' ? '/api/quiz/score' : '/api/arcade/play', body)
   if (result.pass) install(result.pass)
-  const message = rewardText(result.award)
-  if (message && !result.replayed) notify(message)
+  if (result.award && game === 'escape' && !result.replayed)
+    notify('첫 약속 개설 · ' + rewardText(result.award) + ' · +50 NC')
   return result
 }
 
 function renderPass() {
   const { name, code, stamps, badges, cards, nc, boosters, shards, party } = player
+  const suggested = [games[0], games[4], games[16], ...games].find((g) => !stamps.includes(g.slug))
+  const settle = player.market?.settlement
   const active = (party || []).filter((r) => r.expires > Date.now()).slice(0, 3)
   const next = stampBonuses.find(([n]) => stamps.length < n)
   const remaining = next ? `${next[0] - stamps.length}개 더 모으면 ${next[1]} · ${next[2] ? '+' + display(next[2]) + ' NC' : '빨간 약 팩 1개'}` : '24종 정복 완료 · 황금 프레임 장착'
@@ -174,12 +191,15 @@ function renderPass() {
     </div>
     <section><div class="between"><h3>스탬프 ${stamps.length} / 24</h3><a href="/types">코드 도감 ${icon('right', 15)}</a></div>
       <p class="tiny muted">${remaining}</p>
+      ${suggested ? `<a class="stamp-suggest" href="${suggested.href}">다음 도장 · ${suggested.name} ${icon('right', 14)}</a>` : ''}
       <div class="stamp-board">${games.map((g) => {
         const done = stamps.includes(g.slug)
         return `<a href="${g.href}" class="${done ? 'stamped' : ''}" title="${g.name}" aria-label="${g.name} · ${done ? '획득' : '미획득'}">${done ? sprite(g.slug, 40) : shortNumber(g.id)}</a>`
       }).join('')}</div>
+      <p class="tiny muted">번호를 누르면 해당 게임이 열려요.</p>
       ${badges.length ? `<p class="pass-badges">${badges.map((b) => tokenIcon('star', 14) + ' ' + h(b)).join('　')}</p>` : ''}
     </section>
+    ${settle?.week === currentWeek ? `<a class="secondary" href="/arcade/futures?history=1">이번 주 예측 ${settle.count}건 정산 · ${display(settle.payout)} NC 지급 ${icon('right', 15)}</a>` : ''}
     ${active.length ? `<section><h3>참여한 게임방</h3><div class="stack">${active.map((r) =>
       `<a class="secondary" href="/arcade/${r.game}/${r.code}">${byGame.get(r.game).name} · ${r.practice ? '연습' : r.code} ${icon('right', 14)}</a>`).join('')}</div></section>` : ''}
     <div class="grid2"><a class="secondary" href="/mine">내 약속</a><a class="secondary" href="/arcade/gacha">카드 뽑기</a></div>

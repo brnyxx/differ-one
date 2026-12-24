@@ -1,4 +1,4 @@
-import { getPass, passUrl } from './pass.js'
+import { currentWeek, getPass, passUrl } from './pass.js'
 import { games, byGame, stampBonuses } from './games.js'
 import { kstDay, shortNumber } from './data.js'
 import { h } from './common.js'
@@ -91,8 +91,11 @@ function resume(pass) {
   if (pass.today?.day === today && pass.today.games.includes('sniper')) {
     $('[data-special="sniper"]').textContent = '완료 · 내 기록과 연습'
   }
+  const settlement = pass.market?.settlement
+  if (settlement?.unread && settlement.week === currentWeek)
+    jump('/arcade/futures?history=1', '예측 정산 ' + settlement.payout.toLocaleString('ko-KR') + ' NC')
   if (room) jump(`/arcade/${room.game}/${room.code}`, byGame.get(room.game).name + ' 방으로')
-  if (pass.code) jump(passUrl(pass.code), '내 코드 다시 보기')
+  if (pass.code && links.length < 2) jump(passUrl(pass.code), '내 코드 다시 보기')
   const recent = byGame.get(pass.recent.find((slug) => slug !== 'quiz' && slug !== room?.game))
   if (recent && links.length < 2) jump(recent.href, '최근 · ' + recent.name)
   const next = stampBonuses.find(([n]) => n > pass.stamps.length)

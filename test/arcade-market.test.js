@@ -9,7 +9,7 @@ import { createCatalog } from '../match.js'
 import { topics } from '../topics.js'
 import { grades, randomFor, rarity, sum } from '../public/arcade/data.js'
 import {
-  blindTable, drawRates, fandomReport, fight, forecast, odds, openPack, opportunities, pokerDeck,
+  attackToWin, blindTable, drawRates, fandomReport, fight, forecast, odds, openPack, opportunities, pokerDeck,
   power, scoreHand, shards,
 } from '../public/arcade/market.js'
 
@@ -157,7 +157,12 @@ test('hold credits for only the next measured question and settle each position 
   arcade.settle(after)
   arcade.settle(after)
   assert.equal(read().nc, 800)
-  const { positions, history } = act('inspect', {}, after, (date) => date === week ? catalog : null)
+  assert.deepEqual(read().market.settlement,
+    { week: next, count: 1, won: 1, voided: 0, stake: 100, payout: 400, unread: true })
+  const { positions, history, fresh } = act('inspect', {}, after, (date) => date === week ? catalog : null)
+  assert.ok(fresh)
+  assert.equal(read().market.settlement.unread, false)
+  assert.equal(act('inspect', {}, after).fresh, false)
   assert.equal(positions[0].status, 'won')
   assert.equal(history.week, week)
   assert.equal(history.due, next)
@@ -183,6 +188,47 @@ test('missing questions void a trade, absent candidates count as zero and unfini
   assert.equal(positions[0].next.n, 0)
   assert.equal(positions[1].status, 'void')
   assert.equal(read().nc, 280 + 155 + 100 + 20)
+  assert.deepEqual(read().market.settlement,
+    { week: next, count: 2, won: 1, voided: 1, stake: 200, payout: 255, unread: false })
+})
+
+test('equal mentions lose directional predictions and an unmeasured week refunds the deposit', (t) => {
+  const { act, arcade, read } = setup(t, 'futures')
+  const { q, id } = data.rows.find((s) => s.n === 2)
+  const input = { id, q, side: 'long', stake: 20 }
+  act('predict', input)
+  const after = createCatalog(fixture(next))
+  arcade.settle(after)
+  assert.equal(read().nc, 480)
+  assert.equal(read().market.settlement.unread, true)
+  const tied = act('inspect', {}, after).positions[0]
+  assert.equal(tied.n, tied.next.n)
+  assert.equal(tied.status, 'lost')
+  assert.throws(() => act('predict', { ...input, week }, after), { status: 409 })
+  act('predict', input, after)
+  assert.equal(read().nc, 460)
+  const later = createCatalog(fixture('2027-01-10'))
+  arcade.settle(later)
+  assert.equal(act('inspect', {}, later).positions[0].status, 'void')
+  assert.equal(read().nc, 480)
+})
+
+test('late settlement reads the due archive and voids a changed response count', (t) => {
+  const { act, arcade, read } = setup(t, 'futures')
+  const a = data.rows.find((s) => s.n === 2)
+  const b = data.rows.find((s) => s.n === 2 && s.q !== a.q)
+  for (const { id, q } of [a, b]) act('predict', { id, q, side: 'short', stake: 100 })
+  const due = fixture(next)
+  due.questions[a.q].items = due.questions[a.q].items.filter((item) => item.slug !== a.slug)
+  due.questions[b.q].items.find((item) => item.slug === b.slug).d = 23
+  const snapshot = createCatalog(due)
+  const later = createCatalog(fixture('2027-01-03'))
+  const archive = (date) => date === next ? snapshot : null
+  arcade.settle(later, archive)
+  const { positions } = act('inspect', {}, later, archive)
+  assert.equal(positions[1].next.n, 0)
+  assert.equal(positions[0].status, 'void')
+  assert.equal(read().nc, 300 + 180 + 100)
 })
 
 test('portfolio verifies five different measured opportunities and rewards publication once', (t) => {
@@ -228,6 +274,8 @@ test('daily packs, paid packs, free boosters, duplicate shards and a guaranteed 
   assert.throws(() => act('open', { kind: 'normal', expectedCost: 0 }), { status: 409 })
   assert.equal(read().nc, 500)
   assert.equal(act('open', { kind: 'normal', expectedCost: 50 }).cost, 50)
+  assert.equal(read().market.openings, 4)
+  assert.throws(() => act('open', { kind: 'normal', expectedCost: 50, openings: 3 }), { status: 409 })
   stage({ boosters: 1 })
   assert.equal(act('open', { kind: 'red' }).cost, 0)
   assert.equal(act('open', { kind: 'red' }).cost, 200)
@@ -257,6 +305,12 @@ test('battle uses the weakest signal, AI advantage and a fresh hand only on the 
   assert.equal(fight(heavy, light).won, false)
   assert.equal(fight(light, heavy).won, true)
   assert.equal(fight(heavy, heavy).won, true)
+  for (const first of data.cards.slice(0, 24)) {
+    for (const second of data.cards.slice(-24)) {
+      const { won, fighters } = fight(first, second)
+      assert.equal(fighters[0].attack >= attackToWin(fighters), won)
+    }
+  }
   let run = act('inspect')
   const { rentals, ticket } = run
   assert.equal(new Set(rentals).size, 5)
@@ -312,10 +366,12 @@ test('fandom totals include all questions and unknown names are never treated as
   const popular = data.cards.find((c) => c.signals.length === 6)
   const report = fandomReport(data, popular)
   assert.equal(report.ignored, 0)
+  assert.deepEqual(report.leaders.map((ai) => ai.name), models)
   assert.equal(sum(report.totals, (ai) => ai.total), popular.total)
   const obscure = data.cards.find((c) => c.max === 1)
   const rare = fandomReport(data, obscure)
   assert.equal(rare.guardian, obscure.ai)
+  assert.equal(rare.leaders.length, 1)
   assert.equal(rare.rank, 1)
   assert.equal(rare.percentile, Math.ceil(100 * rare.tied / rare.size))
   assert.ok(rare.percentile > 1)

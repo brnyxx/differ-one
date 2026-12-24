@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { scoreHand } from '../public/arcade/market.js'
+import { chipTargets, scoreHand } from '../public/arcade/market.js'
 
 function bestSubmission(hand) {
   let best = { score: -1, indices: [] }
@@ -63,6 +63,7 @@ export async function checkMarket({ page, site, capture }) {
   const bet = await move('bet')
   assert.equal(bet.pass.nc, initial - 10 + bet.payout + bet.award.bonus)
   assert.equal(bet.rows.filter((r) => !r.n).length, 1)
+  assert.match(await root.innerText(), /함정은/)
   await photo('toto-reveal')
   await click('[data-move=again]')
   assert.equal(await root.locator('[data-move=stake]').count(), 0)
@@ -75,6 +76,7 @@ export async function checkMarket({ page, site, capture }) {
   await go('auction', '[data-move=start]')
   let auction = await move('start')
   assert.equal(auction.pass.nc, bet.pass.nc - 30)
+  assert.match(await root.locator('.mx-budget').innerText(), /300칩/)
   auction = await move('bid', 10)
   await page.reload()
   await root.locator('[data-move=bid]').first().waitFor()
@@ -93,10 +95,17 @@ export async function checkMarket({ page, site, capture }) {
   await click('[data-value=live]')
   await click('[data-move=asset]')
   await click('[data-value=short]')
+  assert.match(await root.innerText(), /같은 횟수면 빗나가요/)
+  assert.match(await root.innerText(), /미집계.+전액 반환/)
   const forecast = await move('predict')
   assert.equal(forecast.position.status, 'open')
   assert.equal(forecast.pass.nc, auction.pass.nc - 20 + forecast.award.bonus)
   await photo('prediction-ticket')
+  await click('[data-value=live]')
+  await click('[data-value=short]')
+  assert.ok(await root.locator('[data-move=predict]').isDisabled())
+  await go('futures?history=1', '.mx-position')
+  assert.match(await root.innerText(), /정산 대기/)
 
   await go('arbitrage', '[data-move=add]')
   await click('[data-value=gap]')
@@ -108,6 +117,7 @@ export async function checkMarket({ page, site, capture }) {
   assert.equal(new Set(portfolio.picks.map((s) => s.id)).size, 5)
   assert.equal(portfolio.pass.nc, forecast.pass.nc + portfolio.award.nc + portfolio.award.bonus)
   assert.equal(await root.locator('.mx-list-row').count(), 5)
+  assert.match(await root.locator('.mx-list-row').first().innerText(), /\d+\/\d+ → .+ \d+\/\d+/)
   await photo('arbitrage-five')
 
   await go('gacha', '[data-tcg=open]')
@@ -123,21 +133,27 @@ export async function checkMarket({ page, site, capture }) {
   const booster = await tcg('open', 'red')
   assert.equal(await root.locator('.tcg-N').count(), 0)
   assert.equal(booster.pass.nc, pack.pass.nc - booster.cost)
+  const battleLink = await root.locator('a[href^="/arcade/battle?pick="]').getAttribute('href')
+  const selectedCard = new URL(battleLink, site).searchParams.get('pick')
+  assert.ok(booster.pulls.some((c) => c.id === selectedCard))
   await go('gacha?dex=1', '.tcg-progress')
   assert.equal(await root.locator('.tcg-card').count(), booster.pass.cards.length)
   await photo('gacha-dex')
 
-  await go('battle', '[data-tcg=start]')
+  await go('battle?pick=' + encodeURIComponent(selectedCard), '[data-tcg=start]')
   let battle = await tcg('start')
   assert.equal(battle.cards.length, 5)
+  assert.equal(battle.cards[0], selectedCard)
   await photo('battle-turn')
   let bonus = 0
   for (let i = 0; i < 9 && !battle.done; i++) {
     battle = await tcg('duel')
+    if (!battle.fights.at(-1).won) assert.match(await root.locator('[data-loss-hint]').innerText(), /남은 체력/)
     bonus += battle.award?.bonus || 0
   }
   assert.ok(battle.done)
   assert.equal(battle.pass.nc, booster.pass.nc + battle.total + bonus)
+  assert.equal(battle.stampBonus, bonus)
   await photo('battle-result')
 
   await go('poker', '[data-tcg=start]')
@@ -150,17 +166,25 @@ export async function checkMarket({ page, site, capture }) {
   for (let i = 0; i < 3 && !poker.done; i++) {
     const { score, indices } = bestSubmission(poker.hand)
     for (const index of indices) await click(`[data-tcg=select][data-value="${index}"]`)
+    const submit = await root.locator('[data-tcg=submit]').innerText()
+    assert.match(submit, score >= chipTargets[i] ? /목표 달성/ : /미달 · 종료/)
     if (!i) await photo('poker-deal')
     poker = await tcg('submit')
     assert.equal(poker.records.at(-1).score, score)
   }
   assert.ok(poker.done)
-  await root.locator('[data-tcg-board] h3').waitFor()
+  await root.locator('[data-tcg-board] summary').waitFor()
+  assert.match(await root.innerText(), /순변화/)
   await photo('poker-result')
 
   await go('fandom', '[data-tcg=issue]')
   const report = await tcg('issue')
   assert.ok(report.id)
+  const favorite = await root.locator('.tcg-certificate h2').textContent()
+  const fingerprint = await root.locator('[data-fingerprint]').getAttribute('href')
+  assert.equal(fingerprint, '/arcade/fingerprint?pick=' + encodeURIComponent(report.id))
+  const counts = await root.locator('.tcg-ais meter').evaluateAll((meters) => meters.map((m) => m.value))
+  if (counts[0] === counts[1]) assert.match(await root.locator('[data-tcg-leaders]').innerText(), /공동 최다/)
   assert.equal(await root.locator('.tcg-ais meter').count(), 6)
   await photo('fandom-ai')
   await verifyPng('fandom')
@@ -169,4 +193,8 @@ export async function checkMarket({ page, site, capture }) {
   await click('[data-tcg=unknown]')
   assert.equal((await pass()).nc, report.pass.nc)
   assert.match(await root.innerText(), /측정 목록 밖/)
+  assert.equal(await root.locator('[data-fingerprint]').count(), 0)
+  await page.goto(new URL(fingerprint, site).href)
+  const preset = root.locator('[data-play=remove][data-i="0"] b')
+  assert.equal(await preset.textContent(), favorite)
 }

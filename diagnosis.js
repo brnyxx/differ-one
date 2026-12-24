@@ -48,24 +48,41 @@ export const getType = (slug) => TYPE_MAP.get(slug)
 const quizCache = new WeakMap()
 const deepFirst = (a, b) => ratio(a.s) - ratio(b.s) || a.e.id.localeCompare(b.e.id)
 const deep = (x) => x.s.n === 1 && solo(x.s)
-const specs = classic.QUIZ_SPECS.map((spec) => {
-  if (spec.round === 1) return { ...spec, prompt: '연차 5일, 어디로 떠날까요?' }
-  if (spec.round === 2) return { ...spec, prompt: '토요일 오후, 더 끌리는 주말 코스는?' }
-  if (spec.round === 10) return { ...spec, prompt: '주말 오후, 가볍게 켤 인디 게임을 고른다면?' }
-  if (spec.round === 9) return { ...spec, bPreds: [
-    (x) => !x.e.signals.has(spec.aQ) && [2, 3].includes(x.s.by.length), ...spec.bPreds,
-  ] }
-  return spec
-})
-specs.push(
-  { round: 11, topic: 'trip', tag: 'escape', prompt: '다음 휴가에 딱 한 나라만 갈 수 있다면?',
+const questions = [
+  '연차 5일, 어디로 떠날까요?',
+  '토요일 오후, 더 끌리는 주말 코스는?',
+  '둘 다 집 근처라면 첫 데이트는 어디로 갈까요?',
+  '밤 11시, 혼자 볼 영화 한 편은?',
+  '친구가 바람 쐬러 가자네요. 어디로 갈까요?',
+  '오늘 밤 친구와 새로 시작할 온라인 RPG는?',
+  '일본 영화 한 편으로 밤을 보낸다면?',
+  '여행 중 딱 한 곳만 들른다면 어느 박물관?',
+  '친구에게 한국 영화 한 편을 권한다면?',
+  '주말 오후, 가볍게 켤 인디 게임은?',
+  '친구와 여행 버킷리스트에 한 나라만 적는다면?',
+  '여행 마지막 밤, 어디로 야경 보러 갈까요?',
+]
+const specs = [
+  ...classic.QUIZ_SPECS,
+  { round: 11, topic: 'trip', tag: 'escape',
     aQ: 'travel-countries-best-general-2', bQ: 'countries-visit-ko',
     bPreds: [deep, (x) => solo(x.s), () => true], bSort: deepFirst },
-  { round: 12, topic: 'outing', tag: 'night', prompt: '하루를 닫는 마지막 야경, 어디서 볼까요?',
+  { round: 12, topic: 'outing', tag: 'night',
     aQ: 'travel-attractions-best-general-3', bQ: 'travel-attractions-best-general-3',
     bPreds: [(x) => deep(x) && x.s.by[0][0].startsWith('Gemini'), deep, (x) => solo(x.s), () => true],
-    bSort: deepFirst }
-)
+    bSort: deepFirst },
+].map((spec, i) => ({
+  ...spec, prompt: questions[i],
+  bPreds: spec.round === 9 ? [
+    (x) => !x.e.signals.has(spec.aQ) && [2, 3].includes(x.s.by.length), ...spec.bPreds,
+  ] : spec.bPreds,
+}))
+
+// Short names only on the choice screen. Receipts preserve the measured name.
+const aliases = new Map([
+  ['러브레터 (1995년 영화)', '러브레터 (1995)'], ['조지아 (국가)', '조지아'],
+  ['그니 (GRIS)', 'GRIS'], ['Stardew Valley', '스타듀 밸리'],
+])
 export function buildWeeklyQuiz(catalog) {
   if (quizCache.has(catalog)) return quizCache.get(catalog)
   const rounds = classic.assembleQuiz(catalog, specs)
@@ -83,7 +100,17 @@ export function buildWeeklyQuiz(catalog) {
   return rounds
 }
 
-export const publicQuiz = (catalog) => classic.publicQuiz(catalog, buildWeeklyQuiz(catalog))
+export function publicQuiz(catalog) {
+  const quiz = classic.publicQuiz(catalog, buildWeeklyQuiz(catalog))
+  for (const r of quiz.rounds) {
+    for (const o of r.options) o.name = aliases.get(o.name) || o.name
+    if (r.options[0].sub === r.options[1].sub) {
+      // Repeating the upstream category under both answers can look like a genre claim.
+      for (const o of r.options) o.sub = ''
+    }
+  }
+  return quiz
+}
 export const typePrescriptions = (catalog, slug) => classic.typePrescriptions(catalog, getType(slug)?.profile || slug)
 export function flagshipFor(catalog, slug) {
   const rx = typePrescriptions(catalog, slug)

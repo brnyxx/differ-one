@@ -1,8 +1,8 @@
 import { h, sourceLinks, action, sprite } from './common.js'
 import { grades, kstDay, obsessed, searchCards, shortAI, shuffle, topics, unique } from './data.js'
 import {
-  attributes, chipTargets, drawRates, drawWeight, fandomReport, floors, hands, packPrice, power, scoreHand, shards,
-  watchWallet,
+  attackToWin, attributes, chipTargets, drawRates, drawWeight, fandomReport, fight, floors, hands,
+  packPrice, power, scoreHand, shards, watchWallet,
 } from './market.js'
 
 const count = (n) => n.toLocaleString('ko-KR')
@@ -22,6 +22,7 @@ const activate = (ctx, callback) => {
 const oddsText = (pct) => pct > 0 && pct < 0.01 ? '<0.01%' : Number(pct.toFixed(2)) + '%'
 const affinity = (c) => h(shortAI(c.ai))
 const topicSign = { game: '✜', movie: '▶', outing: '✦', trip: '✈' }
+const withPick = (game, id) => `/arcade/${game}?pick=${encodeURIComponent(id)}`
 
 function collectorCard(c, attr, footer, selected = false) {
   return `<button type="button" class="tcg-card tcg-${c.grade}" ${attr} aria-pressed="${selected}">
@@ -74,6 +75,7 @@ function gacha(ctx) {
   let tab = new URLSearchParams(location.search).has('dex') || location.hash === '#dex' ? 'dex' : 'pack'
   let filter = '', page = 0, latest = null, focus
   const packRates = [drawRates(data.cards, false), drawRates(data.cards, true)]
+  let openings
   const owned = () => ctx.pass.cards.map((id) => data.byId.get(id)).filter(Boolean)
   const status = () => {
     const daily = ctx.pass.market?.daily
@@ -113,7 +115,8 @@ function gacha(ctx) {
         ${sub('SSR은 한 질문에서 AI 한 곳만 3회 이상 추천한 카드예요. 나머지는 질문별 최다 언급 횟수가 1이면 UR, 2~3이면 SR, 4~11이면 R, 12 이상이면 N이에요.')}
         ${sub('일반은 여러 질문의 언급 수 합에 비례해요. 빨간 약은 N을 빼고 최다 언급 횟수에 반비례해요. 각 장은 독립 추첨해요.')}
       </details>
-      ${last?.week === data.week ? button('최근에 뽑은 카드 다시 보기', 'latest', '', 'ghost') : ''}
+      ${last?.week === data.week && last.pulls.every((p) => data.byId.has(p.id))
+        ? button('최근에 뽑은 카드 다시 보기', 'latest', '', 'ghost') : ''}
     </section>`
   }
   function exchange() {
@@ -168,10 +171,11 @@ function gacha(ctx) {
           c.id === focus)).join('')}</div>
       ${sub('카드를 누르면 실제로 등장한 질문과 AI를 볼 수 있어요.')}
       <div class="grid2">${button('다른 팩 보기', 'tab', 'pack')}
-        <a class="primary" href="/arcade/battle">카드 배틀로 →</a></div>
+        <a class="primary" href="${withPick('battle', focus)}">이 카드로 배틀 →</a></div>
     </section>`
   }
   function draw(flip = false) {
+    openings = ctx.pass.market?.openings || 0
     const card = data.byId.get(focus)
     root.innerHTML = `<div class="stack">${tabs()}${latest ? reveal() :
       tab === 'pack' ? packPanel() : tab === 'dex' ? collection() : exchange()}
@@ -185,7 +189,8 @@ function gacha(ctx) {
       ` · 한 장당 ${(100 * drawWeight(card, red) / total).toFixed(4)}%` : ''
     const title = `${card.grade} · ${card.name}`
     const subtitle = `${data.bySlug.get(card.q).label} ${fraction(card)}회${prob}`
-    ctx.finish({ title, subtitle, draw: cardArt(card), text: `역전 도감에 ${title} 수집! ${subtitle}` })
+    ctx.finish({ title, subtitle, draw: cardArt(card), nextUrl: withPick('battle', card.id),
+      text: `역전 도감에 ${title} 수집! ${subtitle}` })
   }
   watchWallet(ctx, () => { if (!latest) draw() })
   activate(ctx, async (move, value, btn) => {
@@ -205,7 +210,7 @@ function gacha(ctx) {
             { kind: value, expectedCost: Number(btn.dataset.cost) }
           const tear = move === 'open' && matchMedia('(prefers-reduced-motion: no-preference)').matches
           const [result] = await Promise.all([
-            ctx.act('open', offer), tear && new Promise((resolve) => setTimeout(resolve, 310)),
+            ctx.act('open', { ...offer, openings }), tear && new Promise((resolve) => setTimeout(resolve, 310)),
           ])
           latest = result
         } finally {
@@ -255,9 +260,12 @@ async function battle(ctx) {
   let run = await ctx.act('inspect')
   const home = ctx.pass.cards.map((id) => data.byId.get(id)).filter(Boolean)
   const borrowed = run.rentals.map((id) => data.byId.get(id))
-  const team = home.length < 5 ? [...borrowed, ...home] : [...home, ...borrowed]
+  const team = unique(home.length < 5 ? [...borrowed, ...home] : [...home, ...borrowed])
   const strength = (c) => power(c).hp + power(c).attack
-  const best = (home.length >= 5 ? home : team).slice().sort((a, b) => strength(b) - strength(a)).slice(0, 5).map((c) => c.id)
+  const auto = (home.length >= 5 ? home : team).slice().sort((a, b) => strength(b) - strength(a)).slice(0, 5).map((c) => c.id)
+  const pick = new URLSearchParams(location.search).get('pick')
+  const invited = home.find((c) => c.id === pick)
+  const best = invited ? [invited.id, ...auto.filter((id) => id !== invited.id).slice(0, 4)] : auto
   let draft = best.slice(), page = 0
   function buildTeam() {
     const start = page * 10
@@ -266,7 +274,8 @@ async function battle(ctx) {
       <div class="between"><h2>오늘의 출전 덱 ${draft.length}/5</h2><div class="row">${button('자동 편성', 'best', '', 'ghost')}
       ${borrowed.length === 5 && home.length >= 5 ? button('대여 덱', 'borrow', '', 'ghost') : ''}</div></div>
       <p>한 층에서 먼저 두 번 이기세요. 같은 카드는 층마다 한 번씩 쓸 수 있어요.</p>
-      ${sub(`${home.length < 5 ? '무료 대여 카드를 다섯 장 준비했어요.' : '내 도감의 카드부터 자동으로 골랐어요.'} 선택한 카드를 다시 누르면 빠져요.`)}
+      ${sub(invited && draft.includes(invited.id) ? `‘${h(invited.name)}’ 카드가 들어 있어요. 선택한 카드를 다시 누르면 빠져요.` :
+        `${home.length < 5 ? '무료 대여 카드를 다섯 장 준비했어요.' : '내 도감의 카드부터 자동으로 골랐어요.'} 선택한 카드를 다시 누르면 빠져요.`)}
       <div class="tcg-grid tcg-draft">
         ${team.slice(start, start + 10).map((c) => battleCard(c,
           `data-tcg="draft" data-value="${h(c.id)}" ${run.rentals.includes(c.id) ? 'data-rental' : ''}${yes(draft.includes(c.id) || draft.length < 5)}`,
@@ -280,12 +289,26 @@ async function battle(ctx) {
       ${combatRules()}
     </div>`
   }
+  function lossHint(f) {
+    const used = new Set(run.fights.filter((r) => r.floor === f.floor).map((r) => r.id))
+    const boss = data.byId.get(f.opponent)
+    const spare = run.cards.filter((id) => !used.has(id)).map((id) => data.byId.get(id))
+      .find((c) => fight(c, boss).won)
+    const need = attackToWin(f.fighters)
+    const advice = spare ? `남겨 둔 ‘${h(spare.name)}’이라면 이 상대를 이길 수 있었어요.` :
+      '다음 덱에는 상성이 유리하거나 체력이 높은 카드를 넣어 보세요.'
+    return `<p class="tiny" data-loss-hint>${f.tied ? '동시 KO! ' : ''}${h(boss.name)}의 남은 체력 ${f.remaining[1]}/${f.fighters[1].hp} ·
+      내 공격 ${f.fighters[0].attack}.
+      ${need <= 31 ? `같은 체력과 상성에선 공격 ${need} 이상이 필요했어요.` : '이번 상성은 공격력만 높여서는 이기기 어려워요.'}
+      ${advice}</p>`
+  }
   function duelLog(f) {
     return `<section class="panel stack tcg-clash">
       <div class="between"><h3>${f.floor + 1}층 · ${f.turns}턴 ${f.won ? '승리!' : '패배'}</h3>
         ${f.floor < run.floor || (run.done && run.wins === 2) ? `<strong class="gold">+${floors[f.floor].prize} NC</strong>` : ''}
       </div>
-      ${f.tied ? sub('동시 KO! 공격력과 시작 체력으로 승패를 가렸어요.') : ''}
+      ${f.tied && f.won ? sub('동시 KO! 공격력과 시작 체력으로 승패를 가렸어요.') : ''}
+      ${!f.won && !run.done ? lossHint(f) : ''}
       <div class="grid2">
         ${[f.id, f.opponent].map((id, i) => {
           const c = data.byId.get(id)
@@ -303,7 +326,7 @@ async function battle(ctx) {
       root.innerHTML = buildTeam()
       return
     }
-    const { floor, wins, losses, total, fights, done } = run
+    const { floor, wins, losses, total, stampBonus, fights, done } = run
     const available = run.cards.filter((id) => !fights.some((f) => f.floor === floor && f.id === id))
     const boss = data.byId.get(run.opponent)
     const title = done ? wins === 2 ? '3층 보스 격파!' : `${floor + 1}층 도전 종료` :
@@ -313,9 +336,9 @@ async function battle(ctx) {
         <div class="between"><h2>${title}</h2><strong class="gold">${wins}승 ${losses}패</strong></div>
         <div class="tcg-steps">${floors.map((level, i) =>
           `<div class="${i === floor ? 'tcg-here' : ''}">${i + 1}층 · ${level.prize} NC</div>`).join('')}</div>
-        ${done ? `<p class="center big bright">누적 +${total} NC</p>
-          ${sub(wins === 2 ? '모든 층이 열렸어요. 도감으로 돌아가 다음 조합을 만들어 보세요.' :
-          '체력이 높은 다재다능한 카드와 공격이 강한 희귀 카드를 섞어 보세요.')}` :
+        ${done ? `<p class="center big bright">합계 +${total + stampBonus} NC</p>
+          ${stampBonus ? sub(`층 보상 +${total} · 도장 보너스 +${stampBonus} NC`) : ''}
+          ${wins === 2 ? sub('모든 층을 통과했어요. 도감으로 돌아가 다음 조합을 만들어 보세요.') : lossHint(fights.at(-1))}` :
           `<div class="tcg-boss"><div>${sprite('battle', 62)}</div>
             <div><h3>${h(boss.name)}</h3><span>${fighter(boss)}</span>
               <meter value="${power(boss).hp}" min="0" max="${power(boss).hp}" aria-label="보스 체력"></meter></div>
@@ -326,14 +349,15 @@ async function battle(ctx) {
           ${sub(`${attributes[(attributes.indexOf(shortAI(boss.ai)) + attributes.length - 1) % attributes.length]} 카드로 공격하면 1.3배예요.`)}
           ${combatRules()}`}
       </section>
-      ${fights.length ? duelLog(fights.at(-1)) : ''}
-      ${fights.length > 1 ? `<details class="panel tcg-info" ${done ? 'open' : ''}><summary>전체 전투 기록</summary>
+      ${!done && fights.length ? duelLog(fights.at(-1)) : ''}
+      ${fights.length > 1 ? `<details class="panel tcg-info"><summary>전체 전투 기록 · ${fights.length}전</summary>
+        ${done ? duelLog(fights.at(-1)) : ''}
         ${fights.map((f) => `<div class="tcg-source">
           <p>${h(battleLine(data, f))}</p>${proof(data.byId.get(f.id).low)}</div>`).join('')}</details>` : ''}
     </div>`
     if (done) {
       const lines = fights.map((f) => battleLine(data, f)).slice(-8)
-      ctx.finish({ title, subtitle: `누적 보상 ${total} NC`, lines,
+      ctx.finish({ title, subtitle: `층 보상 ${total} NC`, lines,
         text: `1/24 카드 배틀 · ${title}\n${lines.join('\n')}` })
     }
   }
@@ -383,13 +407,20 @@ async function poker(ctx) {
     const preview = scoreHand(selected)
     const enough = chosen.length >= 2 && preview.score >= target
     const title = done && (records.at(-1).clear ? '3라운드 돌파!' : `${round + 1}라운드에서 종료`)
+    const submit = chosen.length < 2 ? '2장 이상 선택' : enough ? '목표 달성 · 제출' : '목표 미달 · 종료'
+    const bonus = run.award?.bonus || 0
+    const net = done ? run.reward + bonus - 20 : 0
     root.innerHTML = `<div class="stack">
       <section class="panel stack tcg-felt">
         <div class="between">
           <h2>${done ? title : `${round + 1}라운드 · 목표 ${target}칩`}</h2>
           <strong class="gold mono">누적 ${count(total)}칩</strong>
         </div>
-        ${done ? `<p>${run.best ? '내 주간 최고 기록! ' : ''}보상 +${run.reward} NC</p>
+        ${done ? `<div>
+          <h3 class="gold">${records.at(-1).title} · ${records.at(-1).clear ? '목표 달성' : (target - records.at(-1).score) + '칩 부족'}</h3>
+          <p>${run.best ? '내 주간 최고 기록! ' : ''}순변화 ${net > 0 ? '+' : ''}${net} NC</p>
+          ${sub(`입장료 −20 · 보상 +${run.reward}${bonus ? ' · 도장 보너스 +' + bonus : ''} NC`)}
+          </div>
           <div data-tcg-board></div>` :
           `<div aria-live="polite" class="tcg-preview">
             <div class="tcg-slots">${Array.from({ length: 5 }, (_, i) =>
@@ -407,17 +438,18 @@ async function poker(ctx) {
           ${selected.length ? `<div class="tcg-selected">${selected.map((s) =>
             `<span>${h(s.name)} · ${q(data, s)} <b>${fraction(s)}</b></span>`).join('')}</div>` : ''}
           <div class="grid2">${button(`교체 · 남은 ${discards}회`, 'discard', '', 'secondary', chosen.length && discards)}
-            ${button(enough ? '목표 달성 · 제출' : '제출', 'submit', '', 'primary', chosen.length >= 2)}</div>
+            ${button(submit, 'submit', '', enough ? 'primary' : 'danger', chosen.length >= 2)}</div>
           ${chosen.length >= 2 && !enough ? hintRisk(target - preview.score) : ''}
           ${pokerGuide()}`}
       </section>
-      ${records.slice().reverse().map((record) => `<section class="panel stack">
+      ${records.length ? `<details class="panel tcg-info"><summary>제출한 족보와 질문 원문 · ${records.length}회</summary>
+      ${records.slice().reverse().map((record) => `<section class="stack">
         <div class="between"><h3>${record.title} · ${record.clear ? '통과' : '미달'}</h3>
           <b>${count(record.score)} / ${record.target}칩</b></div>
         ${sub(`(희귀 칩 ${record.base} + 보너스 ${record.bonus}) × ${record.multiplier}`)}
         ${record.cards.map((s) => `<div class="tcg-source">
           <p>${h(s.name)} · ${q(data, s)} ${fraction(s)}회</p>${proof(s)}</div>`).join('')}
-      </section>`).join('')}
+      </section>`).join('')}</details>` : ''}
     </div>`
     if (done) {
       const lines = records.map((record, i) =>
@@ -426,9 +458,9 @@ async function poker(ctx) {
         text: `통계 포커 ${count(total)}칩! ${title}\n${lines.join('\n')}` })
       void ctx.board().then((board) => {
         const target = root.querySelector('[data-tcg-board]')
-        if (target) target.innerHTML = `<h3>이번 주 TOP 10</h3>${board.map((row, i) =>
+        if (target) target.innerHTML = `<details class="tcg-info"><summary>이번 주 TOP 10</summary>${board.map((row, i) =>
           `<div class="between tcg-source ${row.me ? 'bright' : ''}"><strong>${i + 1}. ${h(row.name)}</strong>
-          <span>${count(row.score)}칩</span></div>`).join('')}`
+          <span>${count(row.score)}칩</span></div>`).join('')}</details>`
       }).catch(() => ctx.notify('기록을 불러오지 못했어요.'))
     }
   }
@@ -459,7 +491,10 @@ function fandom(ctx) {
   ]).map((s) => data.byId.get(s.id))
   const reportUrl = (card) => {
     const url = new URL(location.pathname, location.origin)
-    if (card) url.searchParams.set('id', card.id)
+    if (card) {
+      url.searchParams.set('id', card.id)
+      url.searchParams.set('w', data.week)
+    }
     return url.href
   }
   function results(query) {
@@ -481,35 +516,41 @@ function fandom(ctx) {
       <div data-results class="stack">${results('')}</div>
     </div>`
   }
-  function issue(card, name) {
+  function issue(card, name, award) {
     const title = card ? '최애 명예 수호자' : '미지의 최애 수호자'
     const report = card && fandomReport(data, card)
+    const nextUrl = card ? withPick('fingerprint', card.id) : undefined
+    const leaders = report && report.leaders.map((ai) => shortAI(ai.name)).join(' · ')
+    const tied = report && report.leaders.length > 1
     const headline = !card ? '이번 주 측정 목록 밖에서 발견한 나만의 취향' :
-      report.guardian ? `${shortAI(report.guardian)}만 알아본 최애` :
-      report.ignored ? `${data.models.length}곳 중 ${report.ignored}곳은 한 번도 언급하지 않았어요.` :
-      '모든 AI가 적어도 한 번은 알아봤어요!'
+      report.guardian ? `${leaders}만 알아본 최애 · ${card.total}회` :
+      `${tied ? '공동 ' : ''}최다 언급 · ${leaders} ${tied ? '각 ' : ''}${report.totals[0].total}회`
+    const rank = report && `${topics[card.topic]} ${count(report.size)}장 중 언급이 적은 순으로 ${report.tied > 1 ? '공동 ' : ''}${count(report.rank)}위${report.tied > 1 ? ' · 동률 ' + count(report.tied) + '장' : ''}`
     root.innerHTML = `<div class="stack">
       <section class="tcg-certificate panel stack">
         <div class="between"><span class="mx-kicker">${title}</span>${sprite('fandom', 56)}</div>
-        <h2>${h(name)}</h2><p>${h(headline)}</p>
+        <h2>${h(name)}</h2><p class="bright" data-tcg-leaders>${h(headline)}</p>
         ${report ? `<div class="between">
           <strong class="gold">총 ${card.total}회 · ${card.signals.length}개 질문</strong>
-          <strong>${h(topics[card.topic])} 희귀 상위 ${report.percentile}%</strong></div>
-          ${sub(`언급 수가 적은 순서로 ${count(report.size)}장 중 ${report.tied > 1 ? '공동 ' : ''}${count(report.rank)}위예요. ${report.tied > 1 ? '동률 ' + count(report.tied) + '장을 전부 포함한 비율이에요.' : ''}`)}
+          <span>${report.ignored ? `AI ${report.ignored}곳은 0회` : '모든 AI가 언급'}</span></div>
+          ${sub(h(rank))}
           <div class="tcg-ais">${report.totals.map((ai) => `<div>
-            <div class="between"><strong>${h(ai.name)}</strong><b class="${ai.total ? 'bright' : 'muted'}">${ai.total}회</b></div>
+            <div class="between"><strong>${h(ai.name)}</strong><b class="${ai.total ? 'bright' : 'muted'}">
+              ${report.leaders.includes(ai) ? (tied ? '공동 최다 · ' : '최다 · ') : ''}${ai.total}회</b></div>
             <meter min="0" max="${Math.max(1, report.totals[0].total)}" value="${ai.total}" aria-label="${h(ai.name)} 언급 수"></meter>
           </div>`).join('')}</div>
-          ${sub('막대는 가장 많이 언급한 AI에 맞춰 비교해요.')}` :
+          ${sub('막대는 가장 많이 언급한 AI에 맞춰 비교해요.')}
+          <a href="${nextUrl}" class="primary" data-fingerprint>이 최애로 취향 지문 만들기 →</a>` :
           sub('측정 목록에 없다는 뜻이에요. 모든 AI가 외면했다는 증거는 아니에요. 검색어는 공유 주소에 넣지 않아요.')}
+        ${award?.nc ? `<strong class="bright">첫 발급 +${award.nc} NC</strong>` : ''}
         ${button('다른 최애 찾기', 'search')}
       </section>
       ${card ? `<section class="panel stack"><h3>어떤 질문에 나왔을까?</h3>
         ${card.signals.map((s) => recorded(data, s)).join('')}</section>` : ''}
     </div>`
     const lines = report ? [headline, ...report.totals.map((ai) => `${ai.name}   ${ai.total}회`),
-      `${topics[card.topic]} 희귀 상위 ${report.percentile}%`] : [headline, data.week + ' 측정 주']
-    ctx.finish({ title, subtitle: name, lines, text: `내 최애 ‘${name}’ · ${headline}`, url: reportUrl(card) })
+      rank] : [headline, data.week + ' 측정 주']
+    ctx.finish({ title, subtitle: name, lines, nextUrl, text: `내 최애 ‘${name}’ · ${headline}`, url: reportUrl(card) })
   }
   root.addEventListener('input', (e) => {
     if (e.target.matches('[data-tcg-search]')) root.querySelector('[data-results]').innerHTML = results(e.target.value)
@@ -522,11 +563,15 @@ function fandom(ctx) {
       return
     }
     const card = move === 'issue' && data.byId.get(value)
-    await ctx.act('issue', card ? { id: value } : { query: value })
-    issue(card, card ? card.name : value)
+    const { award } = await ctx.act('issue', card ? { id: value } : { query: value })
+    issue(card, card ? card.name : value, award)
     root.scrollIntoView({ block: 'start' })
   })
-  const shared = data.byId.get(new URLSearchParams(location.search).get('id'))
+  const params = new URLSearchParams(location.search)
+  const shared = data.byId.get(params.get('id'))
+  if (params.has('id') && !shared) ctx.notify('이번 주 목록에 없는 최애예요. 다른 이름을 찾아보세요.')
+  else if (shared && params.has('w') && params.get('w') !== data.week)
+    ctx.notify('새 측정 자료가 도착했어요. 이번 주 결과를 보여드려요.')
   if (shared) issue(shared, shared.name)
   else search()
 }

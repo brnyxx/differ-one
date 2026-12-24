@@ -10,7 +10,8 @@ const button = (label, key, value = '', kind = 'secondary', enabled = true) =>
   action(label, `data-move="${key}" data-value="${h(value)}"${yes(enabled)}`, kind)
 const choice = (label, key, value, active, enabled = true) =>
   `<button type="button" class="choice mx-choice" data-move="${key}" data-value="${h(value)}" aria-pressed="${active}"${yes(enabled)}>${label}</button>`
-const question = (data, s) => h(data.bySlug.get(s.q)?.label || s.label || '')
+const questionName = (data, s) => data.bySlug.get(s.q)?.label || s.label || ''
+const question = (data, s) => h(questionName(data, s))
 const models = (s) => s.by.map(([name]) => h(shortAI(name))).join(' · ')
 const counts = (s) => `<b class="mono bright">${s.n}/${s.d}</b>`
 const labels = ['A', 'B', 'C', 'D']
@@ -47,6 +48,7 @@ async function toto(ctx) {
     const { practice, streak } = deal
     const boost = !practice && streak > 0
     const q = data.bySlug.get(deal.rows[0].q)
+    const rareOdds = odds({ n: 1, d: data.byQuestion.get(q.slug)[0].d }, boost && index === deal.special)
     const mode = practice ? '무료 연습' : '오늘의 실전'
     const label = index < 0 ? '위에서 한 장을 골라요' :
       practice ? `${labels[index]} 선택 · 정답 공개` : `${labels[index]}에 ${stake} NC 걸고 공개`
@@ -70,22 +72,26 @@ async function toto(ctx) {
           `<div class="between"><h3>얼마를 걸까요?</h3><span>보유 ${amount(ctx.pass.nc)} NC</span></div>
           <p><strong class="gold">하루 첫 판만</strong> NC가 오가요. 이후엔 자정까지 무료 연습이에요.</p>
           ${chips(stake, [10, 30, 50, 100], ctx.pass.nc, 200)}
-          ${hint(`0회면 ${stake} NC를 잃고, 1회면 ${amount(stake * 24)} NC를 받아요. 받은 금액에는 건 점수가 포함돼요.`)}`}
+          ${hint(`0회면 ${stake} NC를 잃고, 1회면 건 점수를 포함해 ${amount(Math.round(stake * rareOdds))} NC를 받아요.`)}`}
         ${button(label, 'bet', '', 'primary', index >= 0 && (practice || stake <= ctx.pass.nc))}
       </section>
     </div>`
   }
   function reveal(res) {
     const s = res.rows[res.index]
-    const net = res.payout - res.stake
+    const trap = res.rows.find((row) => row.otherQ)
+    const actual = data.signal(trap.id, trap.otherQ)
+    const bonus = res.award?.bonus || 0
+    const net = res.payout - res.stake + bonus
     const title = (res.practice ? '연습 · ' : '') +
       (s.n ? `${s.n === 1 ? '딱 한 번! ' : ''}${fmt(res.multiplier)}배 적중` : '앗, 다른 질문이었어요!')
     const delta = res.practice ? 'NC 변화 없음' : `${sign(net)}${amount(net)} NC`
     const result = `${s.name} · ${s.n}/${s.d}회 · ${delta}`
     root.innerHTML = `<div class="panel stack mx-reveal">
       <div class="center"><h2>${title}</h2><p class="big ${s.n ? 'bright' : ''}">${delta}</p>
-        ${res.practice ? '' : hint(`${res.stake} NC × ${fmt(res.multiplier)}배 = ${amount(res.payout)} NC 지급${res.bonus ? ' · 연속 적중 보너스 적용' : ''}`)}</div>
-      <p>${s.n ? '등장 횟수가 적을수록 더 큰 배당이 돌아와요.' : `‘${h(s.name)}’은 <strong>${question(data, { q: s.otherQ })}</strong>에 나왔어요.`}</p>
+        ${res.practice ? '' : hint(`건 점수 ${res.stake} NC × ${fmt(res.multiplier)}배 = ${amount(res.payout)} NC 지급${res.bonus ? ' · 연속 적중 보너스 적용' : ''}${bonus ? ' · 도장 +' + bonus : ''}`)}</div>
+      <p>함정은 <strong>${h(trap.name)}</strong>! ‘${question(data, trap)}’엔 없었지만
+        ‘${question(data, { q: trap.otherQ })}’엔 ${actual ? actual.n + '회 ' : ''}나왔어요.</p>
       <div class="grid2">${res.rows.map((row, i) => `<div class="mx-ticket ${i === res.index ? 'mx-highlight' : ''}">
         <div class="between"><strong>${labels[i]}${i === res.index ? ' · 내 선택' : ''}</strong><span class="mono gold">×${fmt(i === res.index ? res.multiplier : odds(row))}</span></div>
         ${slip(data, row)}</div>`).join('')}</div>
@@ -115,7 +121,7 @@ async function toto(ctx) {
 
 const bidders = ['나', 'GPT봇', 'Claude봇', '네이버봇']
 const saleLine = ({ lot, price, buyer, points }) =>
-  `${buyer === null ? '유찰' : bidders[buyer] + ' ' + price + ' NC'} · ${lot.name} ${lot.n}/${lot.d}회 · +${points}점`
+  `${buyer === null ? '유찰' : bidders[buyer] + ' ' + price + '칩'} · ${lot.name} ${lot.n}/${lot.d}회 · +${points}점`
 
 async function auction(ctx) {
   const { root, data } = ctx
@@ -130,37 +136,42 @@ async function auction(ctx) {
           <div><strong>Claude봇</strong>낯선 이름에 과감하게 입찰해요.</div>
           <div><strong>네이버봇</strong>한글 이름과 국내 명소를 좋아해요.</div>
         </div>
-        ${hint('입장료 외에 내 NC는 빠져나가지 않아요. 모두 경매 전용 300 NC로 시작하고 1위는 120 NC를 받아요.')}
+        ${hint('세 봇은 게임용 캐릭터예요. 입장료를 내면 모두 경매 전용 300칩으로 시작해요. 공동 1위도 120 NC를 받아요.')}
         ${button('30 NC로 경매 입장', 'start', '', 'primary', ctx.pass.nc >= 30)}
       </div>`
       return
     }
     const { scores, price, budgets, leader, current, sales, done, won } = run
-    const result = won ? '경매 우승 · +120 NC' : Math.max(...scores) === 0 ? '모두 0점으로 종료' :
-      `${bidders[scores.indexOf(Math.max(...scores))]} 우승`
+    const winners = bidders.filter((_, i) => scores[i] === Math.max(...scores))
+    const bonus = run.award?.bonus || 0
+    const net = (won ? 120 : 0) - 30 + bonus
+    const result = Math.max(...scores) === 0 ? '모두 0점으로 종료' :
+      `${winners.join(' · ')} ${winners.length > 1 ? '공동 ' : ''}우승`
     root.innerHTML = `<div class="stack">
       <div class="mx-budget">${bidders.map((bot, i) =>
         `<div class="${i === leader && !done ? 'mx-leading' : ''}"><strong>${bot}</strong>
         <b>${scores[i]}점</b><meter value="${budgets[i]}" min="0" max="300" aria-label="${bot} 경매 예산"></meter>
-        <small>${budgets[i]} NC</small></div>`).join('')}</div>
+        <small>${budgets[i]}칩</small></div>`).join('')}</div>
       ${done ? `<section class="panel center stack"><h2 class="gold">${result}</h2>
         <p>내 점수 ${scores[0]}점 · ${sales.filter((s) => s.buyer === 0).length}장 낙찰</p>
+        <strong>순변화 ${balanceText(net)}</strong>
+        ${hint(`입장료 −30 · 우승 보상 +${won ? 120 : 0}${bonus ? ' · 도장 +' + bonus : ''} NC`)}
         ${hint('0회 후보는 함정, 나머지는 25에서 등장 횟수를 뺀 만큼 득점해요.')}</section>` :
         `<section class="panel mx-lot stack">
           <div class="between"><span class="mx-kicker">LOT ${shortNumber(sales.length + 1)} / 05</span>
             <span class="tiny">${question(data, current)}</span></div>
           <div class="center"><h2>${h(current.name)}</h2>
-            <p class="gold big">${price} NC</p><span>${leader ? bidders[leader] + ' 입찰 중' : '아직 입찰이 없어요'}</span></div>
+            <p class="gold big">${price}칩</p><span>${leader ? bidders[leader] + ' 입찰 중' : '아직 입찰이 없어요'}</span></div>
           <div class="grid3">
             ${[10, 30].map((n) => button('+' + n, 'bid', n, 'primary', price + n <= budgets[0])).join('')}
             ${button('포기', 'bid', 0)}
           </div>
-          ${hint(`입찰하면 봇이 10 NC를 더 올리거나 내게 낙찰돼요. ${price + 10 > budgets[0] ? '예산이 모자라니 이번에는 포기해요.' : ''}`)}
+          ${hint(`입찰하면 봇이 10칩을 더 올리거나 내게 낙찰돼요. ${price + 10 > budgets[0] ? '예산이 모자라니 이번에는 포기해요.' : ''}`)}
         </section>`}
       ${sales.length ? `<section class="panel stack">
         <h3>낙찰 기록</h3>
         ${sales.slice().reverse().map(({ lot, buyer, price, points }) => `<div class="mx-sale">
-          <div class="between"><strong class="gold">${buyer === null ? '유찰' : bidders[buyer] + ' · ' + price + ' NC'}</strong>
+          <div class="between"><strong class="gold">${buyer === null ? '유찰' : bidders[buyer] + ' · ' + price + '칩'}</strong>
           <strong>${lot.n ? '+' + points + '점' : '함정 · 0점'}</strong></div>${slip(data, lot)}</div>`).join('')}
         </section>` : ''}
     </div>`
@@ -186,7 +197,16 @@ function marketFinder(data, select, query = '') {
     <span>${counts(s)}<small>AI ${s.by.length}곳</small></span></button>`).join('') || hint('일치하는 후보가 없어요.')
 }
 const tradeText = (p) => `${p.name} · ${p.n}/${p.d}회 → ${directions[p.side]} 예측 · ${p.stake} NC`
-const statusLabel = { open: '정산 대기', won: '적중', lost: '빗나감', void: '자료 누락 · 전액 반환' }
+const statusLabel = { open: '정산 대기', won: '적중', lost: '빗나감', void: '비교 불가 · 전액 반환' }
+const balanceText = (net) => `${sign(net)}${amount(net)} NC`
+function closingText(p) {
+  if (p.status === 'open') return hint(`${p.due} 측정 자료가 도착하면 자동 정산해요.`)
+  if (p.status === 'void') return hint(`질문이 미집계됐거나 전체 응답 수가 달라 예치한 ${amount(p.stake)} NC를 돌려드렸어요.`)
+  const same = p.side !== 'breakout' && p.n === p.next.n
+  const result = same ? '언급 수가 그대로여서 빗나갔어요.' : p.next.n === 0 ? '집계한 질문에 이름이 없어 0회예요.' : ''
+  return `<strong>순변화 ${balanceText(p.payout - p.stake)}</strong>
+    ${hint(`${result} 예치 ${p.stake} NC × ${fmt(p.multiplier)}배 = ${amount(p.payout)} NC 지급`)}`
+}
 const tradeTicket = (ctx, p) => ctx.finish({
   title: '다음 주 예측표', subtitle: tradeText(p),
   lines: [p.label, p.week + ' 측정 주', `${p.n}/${p.d}회 · AI ${p.ais}곳`, `${p.due} 측정 주에 자동 정산`],
@@ -201,8 +221,10 @@ async function futures(ctx) {
     ...shuffle(data.rows.filter((s) => s.n >= 20), Math.random).slice(0, 3),
   ]
   if (!select.length) select.push(...data.rows.slice(0, 3))
-  let { positions, history } = await ctx.act('inspect')
-  let tab = 'live', current = select[0], stake = 20, side = '', practice, outcome, opened
+  let { positions, history, fresh } = await ctx.act('inspect')
+  const summary = ctx.pass.market.settlement
+  let tab = fresh || new URLSearchParams(location.search).has('history') ? 'history' : 'live'
+  let current = select[0], stake = 20, side = '', practice, outcome, opened
   function resetPractice() {
     const s = pick(select, Math.random)
     const n = Math.max(0, Math.min(s.d, s.n + Math.floor(9 * Math.random()) - 4))
@@ -216,20 +238,27 @@ async function futures(ctx) {
   function draw() {
     const live = tab === 'live'
     const s = live ? { ...current, ais: current.by.length } : practice
+    const pending = positions.filter((p) => p.status === 'open')
+    const blocked = !live ? '' : pending.length >= 16 ? '이번 주 16건을 모두 예측했어요' :
+      pending.some((p) => p.id === s.id && p.q === s.q) ? '이미 예측했어요 · 다른 후보 선택' : ''
     const tabs = { live: '다음 주 예측', practice: '무료 연습', history: '내 기록 ' + positions.length }
     const caption = history ? `지난 측정 비교 · ${history.week} → ${history.due}` : '가상 시뮬레이션 · 다음 주 수치는 가상이에요'
-    const rule = side === 'breakout' ? '한 AI의 추천이 두 곳 이상으로 퍼지면 4배를 받아요.' :
-      '상승·하락을 맞히면 1.3배에 차이 1회당 0.25배를 더해요. 같은 횟수는 빗나감이에요.'
+    const rule = side === 'breakout' ? '언급 수와 상관없이 추천한 AI가 한 곳에서 두 곳 이상으로 늘면 4배예요.' :
+      '상승·하락 적중 시 1.3배에 1회 차이마다 0.25배를 더해요. 같은 횟수면 빗나가요.'
     root.innerHTML = `<div class="stack">
       ${tabStrip(tabs, tab)}
       ${tab === 'history' ? `<section class="stack">
         ${opened ? '<h2 class="bright">예측을 기록했어요.</h2>' : ''}
+        ${!opened && summary?.week === data.week ? `<div class="panel stack">
+          <h2>이번 주 정산 · 순변화 <span class="bright">${balanceText(summary.payout - summary.stake)}</span></h2>
+          <p>${summary.count}건 중 ${summary.won}건 적중 · ${summary.voided}건 반환</p>
+          ${hint(`총 ${amount(summary.stake)} NC 예치 · 반환금 포함 ${amount(summary.payout)} NC 지급 완료`)}
+        </div>` : ''}
         ${positions.length ? positions.map((p, i) => `<article class="panel stack mx-position">
           <div class="between"><small>${p.week} → ${p.due}</small><strong class="gold">${statusLabel[p.status]}</strong></div>
           <h3>${h(tradeText(p))}</h3>
           <p>${h(p.label)} · AI ${p.ais}곳${p.next ? ` → ${p.next.n}/${p.d}회 · AI ${p.next.ais}곳` : ''}</p>
-          ${p.status === 'open' ? hint('다음 측정이 도착하면 자동 정산해요.') :
-            `<strong>${amount(p.payout)} NC 지급 · ${fmt(p.multiplier)}배</strong>`}
+          ${closingText(p)}
           <div class="between">${proof(p)}${p.status === 'open' ? button('예측표 열기', 'ticket', i, 'ghost') : ''}</div>
         </article>`).join('') : '<p class="panel">열어 둔 예측이 없어요. 연습에서는 NC가 들지 않아요.</p>'}
         ${hint('진행 중인 예측과 최근 4주간 정산한 예측을 최대 40건까지 보여드려요.')}
@@ -243,6 +272,7 @@ async function futures(ctx) {
           ${Array.from({ length: Math.min(s.d, 48) }, (_, i) => `<i class="${i < s.n ? 'mx-lit' : ''}"></i>`).join('')}
         </div>
         <div class="between">${counts(s)}${proof(s)}</div>
+        ${hint('최근 4주를 합한 횟수예요. 바로 다음 집계와는 3주가 겹쳐요.')}
         ${outcome ? `<div class="mx-ticket">
           <h3>${outcome.payout ? '예측 적중!' : '아깝게 빗나갔어요'}</h3>
           <p>${directions[side]} 선택 · ${s.n}회에서 ${s.next.n}회로, AI ${s.ais}곳에서 ${s.next.ais}곳으로</p>
@@ -255,10 +285,10 @@ async function futures(ctx) {
         ${hint(rule)}
         ${!side ? hint('확산은 현재 AI 한 곳만 언급한 후보에서 선택할 수 있어요.') : ''}
         ${live ? chips(stake, [20, 50, 100, 200], ctx.pass.nc, 300) : ''}
-        ${live ? hint('다음 측정 주에 자동 정산해요. 빗나가면 예치한 NC를 잃어요. 한 질문의 같은 후보에는 한 번만 예측할 수 있어요.') :
+        ${live ? hint('다음 주에 빗나가면 예치한 NC를 잃어요. 질문 미집계나 전체 응답 수 변경 시 전액 반환해요. 집계한 질문에 없는 후보는 0회예요.') :
           hint('연습에서는 패스의 NC를 쓰거나 받지 않아요.')}
-        ${button(!side ? '방향을 골라요' : live ? `${directions[side]}에 ${stake} NC 예치` :
-          history ? '다음 측정 결과 공개' : '가상 결과 공개', live ? 'predict' : 'simulate', '', 'primary', side && (!live || stake <= ctx.pass.nc))}
+        ${button(blocked || (!side ? '방향을 골라요' : live ? `${directions[side]}에 ${stake} NC 예치` :
+          history ? '다음 측정 결과 공개' : '가상 결과 공개'), live ? 'predict' : 'simulate', '', 'primary', !blocked && side && (!live || stake <= ctx.pass.nc))}
         `}
       </section>
       ${live ? `<details class="panel" open><summary>다른 종목 보기</summary>
@@ -314,7 +344,7 @@ async function futures(ctx) {
   draw()
 }
 
-const kinds = { solo: '단독 추천', gap: '괴리율', early: '초기 신호' }
+const kinds = { gap: '질문 차이', solo: '단독 추천', early: '초기 신호' }
 
 function arbitrage(ctx) {
   const { data, root } = ctx
@@ -333,10 +363,10 @@ function arbitrage(ctx) {
   }
   const explain = {
     solo: '한 AI가 네 번 중 적어도 세 번 추천했지만 다른 AI는 한 번도 고르지 않았어요.',
-    gap: '두 질문에서 같은 후보의 언급률이 얼마나 달라지는지 비교해요. 큰 차이부터 보여드려요.',
+    gap: '두 질문에서 같은 후보의 언급률이 얼마나 달라질까요? 앞 질문과 뒤 질문의 차이가 큰 순서예요.',
     early: '2~4회 등장한 후보 중 단독 집중 추천을 뺀 목록이에요. 여럿이 조금씩 주목한 후보부터 살펴보세요.',
   }
-  let kind = 'solo', page = 0
+  let kind = groups.gap.length ? 'gap' : 'solo', page = 0
   const pageSize = 8
   const summary = (s) => s.other ? `+${(s.gap * 100).toFixed(1)}%p` :
     s.kind === 'solo' ? `${shortAI(s.by[0][0])} ${s.by[0][1]}/${s.by[0][2]}` : `AI ${s.by.length}곳 · ${s.n}/${s.d}`
@@ -345,7 +375,7 @@ function arbitrage(ctx) {
     return `<article class="mx-list-row">
       <div>
         <div class="between"><strong>${h(s.name)}</strong><b class="mono gold">${h(summary(s))}</b></div>
-        ${hint(`${h(topics[s.topic])} · ${question(data, s)} ${s.n}/${s.d}${s.other ? ` − ${question(data, s.other)} ${s.other.n}/${s.other.d}` : ''}`)}
+        ${hint(`${h(topics[s.topic])} · ${question(data, s)} ${s.n}/${s.d}${s.other ? ` → ${question(data, s.other)} ${s.other.n}/${s.other.d}` : ''}`)}
         <div class="mx-proof">${sourceLinks(s)}${s.other ? `<a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(s.other.q)}" target="_blank" rel="noopener noreferrer">비교 질문</a>` : ''}</div>
       </div>
       ${readOnly ? '' : selected >= 0 ? button('빼기', 'remove', selected, 'ghost') :
@@ -361,7 +391,7 @@ function arbitrage(ctx) {
       <section class="panel">
         <div class="between"><h2>${kinds[kind]} ${amount(list.length)}건</h2>
           <small class="mono">${list.length ? start + 1 : 0}~${end}</small></div>
-        ${hint(explain[kind])}
+        ${hint(explain[kind] + ' 세 탭에서 마음에 드는 다섯 장을 담으세요.')}
         ${list.slice(start, end).map((s, i) => renderItem({ ...s, kind }, start + i)).join('')}
         <div class="between mx-pager">
           ${button('이전', 'prev', '', 'ghost', page > 0)}
@@ -378,24 +408,29 @@ function arbitrage(ctx) {
       </div>
     </div>`
   }
-  function publish(shared) {
+  function publish(shared, award) {
     const title = shared ? '공유받은 선점 5선' : '내 선점 포트폴리오 5선'
     root.innerHTML = `<section class="panel stack mx-reveal">
       <h2>${title}</h2><p>${h(data.week)} 측정 주 · 질문에 따라 달라지는 AI의 관심</p>
+      ${award?.nc ? `<strong class="bright">첫 발행 +${award.nc} NC</strong>` : ''}
       <div>${picks.map((s, i) => renderItem(s, i, true)).join('')}</div>
       ${button(shared ? '내 목록으로 편집' : '목록 수정', 'edit')}
     </section>`
     const url = new URL(location.pathname, location.origin)
     url.searchParams.set('w', data.week)
     for (const p of picks) url.searchParams.append('pick', [p.kind, p.q, p.id].join('|'))
-    const lines = picks.map((s, i) => `${i + 1}. ${s.name} · ${summary(s)}`)
+    const lines = picks.map((s, i) => {
+      const comparison = s.other ? `${questionName(data, s)} ${s.n}/${s.d} → ${questionName(data, s.other)} ${s.other.n}/${s.other.d}` :
+        `${questionName(data, s)} · ${summary(s)}`
+      return `${i + 1}. ${s.name} · ${comparison}`
+    })
     ctx.finish({ title, subtitle: 'AI가 다르게 본 후보들', lines, url: url.href,
       text: `${title} · ${data.week} 측정 주\n${lines.join('\n')}` })
   }
   onMove(ctx, async (move, value) => {
     if (move === 'publish') {
-      await ctx.act('publish', { picks: picks.map(({ id, q, kind }) => ({ id, q, kind })) })
-      publish(false)
+      const { award } = await ctx.act('publish', { picks: picks.map(({ id, q, kind }) => ({ id, q, kind })) })
+      publish(false, award)
       root.scrollIntoView({ block: 'start' })
       return
     }

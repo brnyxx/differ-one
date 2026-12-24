@@ -35,6 +35,24 @@ export function universes(data) {
 export const probability = (rows) => rows.reduce((p, s) => p * ratio(s), 100)
 export const chance = (pct) => (pct > 0 && pct < 0.0001 ? '<0.0001' : Number(pct.toFixed(4))) + '%'
 
+export function dailyPicks(data, day) {
+  const rng = randomFor('picks/' + data.week + '/' + day)
+  const picks = []
+  const ids = new Set()
+  // Two familiar choices and a less frequent one in each category.
+  for (const topic of Object.keys(topics)) {
+    const cards = shuffle(data.cards.filter((c) => c.topic === topic && !ids.has(c.raw) &&
+      !nonspecific.test(c.name) && c.name.length <= 20), rng)
+    const popular = cards.filter((c) => c.max >= 5)
+    const less = cards.filter((c) => c.max < 5)
+    const selected = unique([...popular.slice(0, 2), ...less.slice(0, 1), ...cards], (c) => c.raw).slice(0, 3)
+    selected.forEach((c) => ids.add(c.raw))
+    picks.push(...selected)
+  }
+  return shuffle(picks, rng)
+}
+
+export const bingoTopics = ['all', 'outing', 'movie', 'game']
 export function bingoBoard(data, topic) {
   const rng = randomFor('bingo/' + topic + '/' + data.week)
   const pool = data.rows.filter((s) => topic === 'all' || topic === s.topic)
@@ -75,10 +93,17 @@ const lines = [
 ]
 export function bingoScore(board, checks) {
   const done = lines.filter((line) => line.every((i) => checks.includes(i)))
+  const near = [...new Set(lines.map((line) => line.filter((i) => !checks.includes(i)))
+    .filter((remaining) => remaining.length === 1).flat())]
+  const byRarity = (a, b) => ratio(board[a]) - ratio(board[b])
+  const rarest = checks.slice().sort(byRarity)[0]
+  const rest = board.map((s, i) => i).filter((i) => !checks.includes(i)).sort(byRarity)
+  const suggestion = [...near, ...rest].find((i) => !nonspecific.test(board[i].name) &&
+    (board[i].topic !== 'outing' || destination.test(cleanName(board[i].name))))
   const xp = sum(checks, (i) => 25 - board[i].n)
   const title = xp >= 360 || done.length >= 7 ? '인간 심해 박물관' : xp >= 175 || done.length >= 3
     ? '골목길 탐험가' : xp >= 75 || done.length ? '취향 수집가' : '국민 체험가'
-  return { lines: done.length, lit: done.flat(), xp, title, reward: Math.min(200, 70 + done.length * 20) }
+  return { lines: done.length, lit: done.flat(), near, rarest, suggestion, xp, title, reward: Math.min(200, 70 + done.length * 20) }
 }
 
 function distractors(data, mid, target) {

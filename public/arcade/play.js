@@ -22,15 +22,21 @@ function finish(card) {
   const next = games[config.next - 1]
   end.hidden = false
   const reward = rewardText(latest)
+  const retry = card.retryLabel || ({
+    auction: '경매장 보기', futures: '다른 후보 예측', battle: '덱 바꿔 재도전',
+    poker: '20 NC로 재도전', roulette: '코스 다시 보기', fingerprint: '새 지문 만들기',
+  }[game] || (parties.includes(game) ? '새 방 만들기' : '한 판 더'))
+  const showRetry = !['sniper', 'toto', 'gacha', 'fandom'].includes(game)
+  const label = card.shareLabel || (game === 'futures' ? '예측표 공유' : '결과 공유')
   end.innerHTML = `<div class="result-tools">
-      ${reward ? `<p class="bright">${icon('check', 17)} ${h(reward)}</p>` : ''}
+      ${reward ? `<p class="bright" role="status">${icon('check', 17)} ${h(reward)}</p>` : ''}
       <div class="grid2">
         <button type="button" class="secondary" data-export>${icon('download', 18)} 카드 저장</button>
-        <button type="button" class="primary" data-share>${icon('share', 18)} ${game === 'sniper' ? '점수로 도전하기' : '결과 공유'}</button>
+        <button type="button" class="primary" data-share>${icon('share', 18)} ${h(label)}</button>
       </div>
-      <a class="play-next" href="${next.href}">${sprite(next.slug, 52)}<span><small>다음 추천 · ${next.people} · ${next.time} · ${next.price}</small>
+      <a class="play-next" href="${h(card.nextUrl || next.href)}">${sprite(next.slug, 52)}<span><small>다음 추천 · ${next.people} · ${next.time} · ${next.price}</small>
         <b>${next.name}</b>${next.tip}</span>${icon('arrow', 22)}</a>
-      <div class="${game === 'sniper' ? 'center' : 'grid2'}">${game === 'sniper' ? '' : `<a href="${config.href}" class="ghost">${icon('reset', 16)} ${parties.includes(game) ? '새 방 만들기' : '한 판 더'}</a>`}<a href="/#games" class="ghost">모든 게임 ${icon('right', 16)}</a></div>
+      <div class="${showRetry ? 'grid2' : 'center'}">${!showRetry ? '' : `<a href="${config.href}" class="ghost">${icon('reset', 16)} ${h(retry)}</a>`}<a href="/#games" class="ghost">모든 게임 ${icon('right', 16)}</a></div>
     </div>`
   const url = card.url || new URL(config.href, location.origin).href
   end.querySelector('[data-share]').onclick = () => busy(() => share(card.text || card.title, url))

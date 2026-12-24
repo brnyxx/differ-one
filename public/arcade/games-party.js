@@ -10,7 +10,7 @@ const winnerNames = (pair) => pair.left + ' × ' + pair.right
 const option = (key, label, match) => `<option value="${h(key)}"${match === key ? ' selected' : ''}>${h(label)}</option>`
 const tag = (text) => `<span class="pt-tag">${h(text)}</span>`
 const instructions = {
-  liar: ['친구들 사이에 AI 한 표', '각자 한 장을 내면 AI도 아무도 고르지 않은 후보 중 가장 자주 추천한 한 장을 냅니다. 누가 AI인지 맞혀 보세요.'],
+  liar: ['친구들 사이에 AI 한 표', '친구들이 안 낸 카드 중 AI가 가장 자주 추천한 한 장이 섞여요. 그 한 장을 찾아보세요.'],
   telepathy: ['한마디 없이, 같은 한 장', '열두 장 중 마음이 가는 한 장을 동시에 골라요. 둘이 같은 카드를 고르면 득점! AI가 드물게 추천했을수록 점수가 높아요.'],
   pitch: ['두 조건으로 방어막 만들기', '두 조건을 모두 만족하는 후보 한 장으로 친구가 영업해요. AI 추천 횟수는 판정 뒤에만 공개됩니다.'],
 }
@@ -257,7 +257,8 @@ export function mount(ctx) {
           ${game === 'liar' ? '' : game === 'pitch' ? selectQ + selectB : inputName(nickname)}
         </div>
         ${game === 'liar' ? `${selectQ}${inputName(nickname)}
-          <p class="tiny muted">${topic === 'game' ? '게임은 전원이 같이 플레이할 수 있는 후보로 참여해요. ' : ''}끝까지 살아남은 친구들의 제안으로 약속도 정할 수 있어요.</p>` : ''}
+          <p class="tiny muted">${topic === 'game' ? '게임은 전원이 같이 플레이할 수 있는 후보로 참여해요. ' : ''}투표가 끝나면 낸 카드와 지목한 카드가 별명과 함께 공개돼요.</p>` : ''}
+        ${game === 'pitch' ? `<div class="pt-conditions"><b>${h(data.bySlug.get(first)?.label)}</b><b>${h(data.bySlug.get(second)?.label)}</b></div>` : ''}
         ${game === 'pitch' ? (common ? `<p class="pt-tip">두 조건을 모두 통과한 후보가 ${common}개 있어요.</p>` :
           `<div class="stack"><p class="pt-tip">두 조건이 겹치지 않아요. 두 번째 조건을 바꿔 보세요.</p>
           <div class="row">${alternatives(data, first, second).map(({ q, count }) =>
@@ -289,7 +290,7 @@ export function mount(ctx) {
   function choiceBar() {
     const row = data.byId.get(selected)
     return `<b>${row ? h(row.name) : '한 장을 선택해 주세요.'}</b>
-      ${button(game === 'pitch' ? '영업 보내기' : '익명 제출', 'submit', 'primary', row ? '' : 'disabled')}`
+      ${button(game === 'pitch' ? '영업 보내기' : '가리고 제출', 'submit', 'primary', row ? '' : 'disabled')}`
   }
   function selector() {
     if (game === 'liar') {
@@ -308,7 +309,7 @@ export function mount(ctx) {
       ${game === 'pitch' ? `<h3>친구에게 영업할 한 장</h3>
         <p class="muted tiny">두 조건을 통과한 ${pocket.length}장. 위쪽일수록 드물어요. 친구에게는 숫자를 가립니다.</p>
         <label class="pt-field">한 줄 영업 멘트
-          <textarea name="memo" rows="2" maxlength="90" placeholder="친구가 솔깃할 한마디" required>${h(memo)}</textarea></label>` : '<h3>내가 진짜 고르고 싶은 한 장</h3>'}
+          <textarea name="memo" rows="2" maxlength="90" placeholder="친구가 솔깃할 한마디" required>${h(memo)}</textarea></label>` : '<h3>내가 진짜 고르고 싶은 한 장</h3><p class="tiny muted">투표가 끝나면 누가 냈고 누구를 지목했는지 공개돼요.</p>'}
       <input type="search" name="query" aria-label="후보 이름 또는 초성 검색" autocomplete="off" placeholder="이름이나 초성으로 검색" value="${h(query)}">
       <div class="pt-pocket">${chooseFromDeck()}</div>
       <div class="pt-submit">${choiceBar()}</div>

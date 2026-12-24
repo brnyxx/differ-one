@@ -5,7 +5,7 @@ import { h, sourceLinks } from './public/arcade/common.js'
 import { ext, source, entityUrl } from './public/ui.js'
 import { icon } from './public/art.js'
 import {
-  catalogReport, buildWeeklyQuiz, publicQuiz, TYPE_MAP, TYPES, tiers,
+  catalogReport, publicQuiz, TYPE_MAP, TYPES, tiers,
   scoreBitmask, typePrescriptions, exploreItems,
 } from './diagnosis.js'
 
@@ -79,14 +79,27 @@ function tile(game) {
 
 function reality(catalog) {
   const report = catalogReport(catalog)
-  const sample = buildWeeklyQuiz(catalog).find((round) => round.options[0].q === round.options[1].q)
-  const example = sample?.options.slice().sort((a, b) => b.n - a.n)
+  const example = []
+  // Show a genuine 1/24 next to a frequent answer to that exact question.
+  for (const t of Object.values(catalog)) {
+    for (const q of t.questions) {
+      const items = t.byQuestion.get(q.slug)
+      const rare = items.find((e) => e.signals.get(q.slug).n === 1)
+      if (!rare) continue
+      const main = items.reduce((a, b) => a.signals.get(q.slug).n > b.signals.get(q.slug).n ? a : b)
+      if (main === rare || main.signals.get(q.slug).n <= (example[0]?.n ?? 1)) continue
+      example.length = 0
+      for (const item of [main, rare]) example.push({
+        name: item.name, slug: item.slug, q: q.slug, qText: q.text, ...item.signals.get(q.slug),
+      })
+    }
+  }
   return `<section class="measure" id="evidence">
     <div><h2>1/24가 무슨 뜻인가요?</h2>
     <p>AI ${report.totalModels}곳이 같은 질문에 4주 동안 내놓은 답을 세었어요. 24번 중 한 번만 등장했다면 <strong>1/24</strong>예요.</p>
     <p class="tiny">${report.week} 측정 주 · 주제별 카드 ${count(Object.values(catalog).reduce((n, t) => n + t.people.size, 0))}장<br>질문별 기록 ${count(report.totalSignals)}개 중 ${count(report.deepCount)}개가 한 번만 나왔어요. 실제 인기도와는 달라요.</p>
     <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 14)}</a></div>
-    ${sample ? `<div class="proof-demo">
+    ${example.length ? `<div class="proof-demo">
       <a href="${source('q', example[0].q)}" ${ext}>${h(example[0].qText)} ${icon('open', 15)}</a>
       ${example.map((o) => `<div class="proof-example"><a href="${source('e', o.slug)}" ${ext}>${h(o.name)}</a>
         <span class="bits" aria-hidden="true">${Array.from({ length: Math.min(o.d, 30) }, (_, i) =>
@@ -173,8 +186,6 @@ export function gamePage(catalog, slug, code) {
   const game = byGame.get(slug)
   if (!game || (code && (!parties.includes(slug) || !/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/.test(code)))) return null
   const meta = gameInfo(catalog, game)
-  const subject = { chosung: 'movie', poker: 'game', bingo: 'trip', profiler: 'game', battle: 'game', sniper: 'movie' }[slug] || 'outing'
-  const first = catalog[subject].questions.find((q) => catalog[subject].byQuestion.get(q.slug)?.some((e) => e.signals.get(q.slug).n === 1))
   const teaser = slug === 'quiz' || slug === 'escape'
   return {
     ...meta, private: !!code, path: meta.path + (code ? '/' + code : ''),
@@ -194,7 +205,7 @@ export function gamePage(catalog, slug, code) {
         <div id="game-end" hidden></div>`}
       <div class="game-origin">${catalog.movie.week} 측정 주<br>
         <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 13)}</a>
-        ${first ? `<a href="${source('q', first.slug)}" ${ext}>예시 · ${h(first.label)} ${icon('open', 13)}</a>` : ''}
+        <a href="/topics">질문별 기록</a>
         <a href="/about#method">1/24의 의미</a></div>
     </div>`,
   }
@@ -277,7 +288,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
   const reaction = reactions(rx)
   const total = TYPES.reduce((n, t) => n + (stats.byType[t.slug] || 0), 0)
   const number = stats.byType[slug] || 0
-  const shared = result && result.report.filter((row) => row.isNiche === (result.nichePicks >= 6))
+  const shared = result && result.report.filter((row) => row.q === row.otherQ)
     .sort((a, b) => Math.abs(b.otherN - b.n) - Math.abs(a.otherN - a.n))[0]
   const alias = result && Object.entries(result.domainBias).sort((a, b) => b[1] - a[1])[0]
   const heading = type.name
@@ -285,7 +296,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
   const cert = {
     slug, name: heading, week, mask: result?.mask ?? null, number: type.code,
     headline: type.headline, score: result?.deviation, topAi: result?.doctorAi?.name,
-    niche: result?.nichePicks, highlight: shared ? `${shared.name}  ${shared.n}/${shared.d}` : '',
+    niche: result?.nichePicks, highlight: shared ? `${shared.qLabel} · ${shared.name}  ${shared.n}/${shared.d}` : '',
     picks: rx.map((o) => o.name),
   }
   const saved = result ? `?r=${result.mask}&w=${week}` : ''
@@ -306,13 +317,15 @@ export function codePage(catalog, slug, params, stats, reactions) {
         ${result ? `<div class="escape-rate">
             <div class="between"><span>AI 추천 이탈률</span><strong>${result.deviation}%</strong></div>
             <progress aria-label="AI 추천 이탈률" max="100" value="${result.deviation}"></progress>
-            <span>${result.totalRounds}번 중 ${result.nichePicks}번, 덜 나온 쪽을 골랐어요.</span>
+            <span>${result.nichePicks ? `${result.totalRounds}번 중 ${result.nichePicks}번, 덜 나온 쪽을 골랐어요.` : `${result.totalRounds}번 모두 더 자주 나온 쪽을 골랐어요.`}</span>
+            <small>두 후보의 언급률 차이가 클수록 점수에 더 크게 반영돼요.</small>
           </div>
           ${shared ? `<div class="ticket-pick">
-            <span>기억에 남는 선택</span><b>${h(shared.name)}　${shared.n}/${shared.d}</b>
+            <span>기억에 남는 선택 · ${h(shared.qLabel)}</span><b>${h(shared.name)}　${shared.n}/${shared.d}</b>
             <small>다른 쪽은 ${h(shared.otherName)}　${shared.otherN}/${shared.otherD}</small>
+            ${sourceLinks(shared)}
           </div>` : ''}` : `<p class="id-range">${type.stageLabel} · ${type.range}</p>`}
-        ${total && number ? `<small>이번 주 판독 ${count(total)}회 중 ${count(number)}회가 이 코드예요.</small>` : ''}
+        ${total >= 10 && number ? `<small>이번 주 판독 ${count(total)}회 중 ${count(number)}회가 이 코드예요.</small>` : ''}
       </article>
       <div class="report-actions stack">
         ${result ? `<button type="button" class="primary" data-crew-toggle>${icon('users', 20)} 친구와 취향 비교하기</button>

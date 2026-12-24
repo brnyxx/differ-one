@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { cleanName, initialsOf, randomFor, sum, topics } from './public/arcade/data.js'
+import { cleanName, initialsOf, randomFor, sum } from './public/arcade/data.js'
 import {
-  alchemyDeals, bingoBoard, bingoScore, bridgeDeals, cases, chosungDeal, dayTrip,
+  alchemyDeals, bingoBoard, bingoScore, bingoTopics, bridgeDeals, cases, chosungDeal, dailyPicks, dayTrip,
   decodeAnswer, difference, mineDeal, multipliers, nextStop, probability, shotPoints, sniperDeals,
   universes, updownCard, updownCorrect,
 } from './public/arcade/puzzles.js'
@@ -47,25 +47,63 @@ function requireStep({ input, check }, step) {
   check(step === input.step, '이미 처리한 차례예요. 현재 판을 새로 열어 주세요.', 409)
 }
 
-function fingerprint({ db, data, day, check, input, action, player, week, award }) {
+// A link grants access to one anonymous challenge only. No pass key, player
+// name or search terms are stored. The shared board expires at midnight KST.
+function invite({ db, day, game, week }, board, payload) {
+  const code = randomBytes(12).toString('base64url')
+  const expires = Date.parse(day + 'T00:00:00+09:00') + 86400000
+  db.prepare('INSERT INTO solo_runs VALUES(?,?,?,?)').run('invite:' + code, game, expires,
+    JSON.stringify({ day, week, board, ...payload }))
+  return code
+}
+function invited(ctx, board) {
+  const { input, day } = ctx
+  if (typeof input.invite !== 'string' || !/^[\w-]{16}$/.test(input.invite)) return null
+  const result = current({ ...ctx, player: 'invite:' + input.invite })
+  return result?.day === day && result.board === board ? result : null
+}
+
+function fingerprint(ctx) {
+  const { db, data, day, check, input, action, player, week, award, pass } = ctx
   if (action === 'poll') {
     check(typeof input.hash === 'string' && /^[a-f0-9]{64}$/.test(input.hash), '지문 링크를 확인해 주세요.')
     const current = db.prepare('SELECT count FROM fingerprints WHERE hash=?').get(input.hash)
     return { count: current?.count || 0, day }
   }
+  const together = action === 'table' || input.mode === 'today'
+  let deck, board, friend
+  if (together) {
+    deck = dailyPicks(data, day).map((c) => c.id)
+    check(deck.length === 12, '오늘의 열두 장을 모으지 못했어요. 전체 목록에서 골라 주세요.', 409)
+    board = hashOf(deck)
+    friend = invited(ctx, board)
+    if (action === 'table') return { day, deck, invited: !!friend }
+    check(input.day === day && (!input.invite || friend), '초대가 끝났어요. 오늘의 열두 장을 다시 열어 주세요.', 409)
+  }
   check(action === 'imprint' && Array.isArray(input.ids) && input.ids.length === 3, '카드 세 장을 골라 주세요.')
   const cards = input.ids.map((id) => data.byId.get(id))
   check(cards.every(Boolean) && new Set(cards.map((card) => card.raw)).size === 3, '서로 다른 후보 세 장을 골라 주세요.')
+  if (together) check(input.ids.every((id) => deck.includes(id)), '오늘의 열두 장 중에서 골라 주세요.')
   // Hash the original IDs. The same "룩백" in two topics still refers to one entity.
   const hash = hashOf(cards.map((c) => c.raw).sort())
   const signature = hashOf([hash, player])
   const fresh = !!db.prepare('INSERT OR IGNORE INTO fingerprint_signatures VALUES(?)').run(signature).changes
   if (fresh) {
     db.prepare('INSERT INTO fingerprints(hash,week,count) VALUES(?,?,1) ON CONFLICT(hash) DO UPDATE SET count=count+1').run(hash, week)
-    award(60)
+    if (!together || pass.solo?.picksDay !== day) {
+      award(60)
+      if (together) {
+        pass.solo ??= {}
+        pass.solo.picksDay = day
+      }
+    }
   }
   const { count } = db.prepare('SELECT count FROM fingerprints WHERE hash=?').get(hash)
-  return { hash, count, fresh, probability: probability(cards.map((c) => c.low)) }
+  const pair = together ? {
+    invite: invite(ctx, board, { picks: input.ids.map((id) => deck.indexOf(id)) }),
+    friend: friend?.picks.map((i) => deck[i]),
+  } : {}
+  return { hash, count, fresh, probability: probability(cards.map((c) => c.low)), ...pair }
 }
 
 function identity(ctx) {
@@ -78,7 +116,7 @@ function identity(ctx) {
     return { index: input.index }
   }
   const { topic, checks } = input
-  check(action === 'stamp' && typeof topic === 'string' && (topic === 'all' || Object.hasOwn(topics, topic)), '빙고 주제를 확인해 주세요.')
+  check(action === 'stamp' && bingoTopics.includes(topic), '빙고 주제를 확인해 주세요.')
   const board = bingoBoard(data, topic)
   check(Array.isArray(checks) && checks.length > 0 && checks.length === new Set(checks).size &&
     checks.every((i) => validIndex(i, board.length)), '내가 경험한 칸에 도장을 찍어 주세요.')
@@ -113,6 +151,7 @@ function sniper(ctx) {
     return { q, options, index, points: shotPoints(options[index].n) }
   })
   const score = sum(history, (s) => s.points)
+  const maxScore = sum(deals, (row) => Math.max(...row.options.map((s) => shotPoints(s.n))))
   const next = deals[run.shots.length]
   const target = next?.options.find((s) => s.n === 1 || s.n === 2)
   const round = next && {
@@ -123,10 +162,26 @@ function sniper(ctx) {
     targets: next.options.map((s) => ({ name: s.name, id: s.id, voters: s.by.length })),
     excluded: [next.options.findIndex((s) => !s.n), next.options.findIndex((s) => s.n >= 18)],
   }
-  const reward = daily ? Math.round(score * 0.6) : 0
-  if (!next && !run.done) settle(ctx, run, reward)
-  else if (!run.done) save(ctx, run)
-  return { ticket: run.key, daily, day, history, round, score, reward }
+  // A newly published measurement week can replace today's deal before
+  // midnight. The daily bonus belongs to the pass, independent of the deal.
+  const eligible = daily && ctx.pass.solo?.sniperDay !== day
+  const reward = run.reward ?? (eligible ? Math.round(score * 0.6) : 0)
+  const board = daily && hashOf(deals.map(({ q, options }) => [q, ...options.map((s) => [s.id, s.n])]))
+  const opponent = daily && input.invite ? invited(ctx, board) : null
+  if (daily && !next && !run.invite) {
+    run.invite = invite(ctx, board, { score })
+    if (run.done) save(ctx, run)
+  }
+  if (!next && !run.done) {
+    if (daily) {
+      ctx.pass.solo ??= {}
+      ctx.pass.solo.sniperDay = day
+      run.reward = reward
+    }
+    settle(ctx, run, reward)
+  } else if (!run.done) save(ctx, run)
+  return { ticket: run.key, daily, day, history, round, score, maxScore, reward, eligible,
+    invite: run.invite, opponent: opponent?.score, expired: !!(daily && input.invite && !opponent) }
 }
 
 function updown(ctx) {
@@ -230,12 +285,13 @@ function mines(ctx) {
   else if (action !== 'status') save(ctx, run)
   return {
     ticket: run.key, q, loose, tiles: tiles.map((s, i) => run.done || run.opened.includes(i) ? s : null),
+    names: run.practice ? tiles.map((s) => s.name) : undefined,
     opened: run.opened, hit, multiplier, payout, practice: run.practice, done: !!run.done,
   }
 }
 
 function roulette(ctx) {
-  const { action, check, input, spend, data, day, award } = ctx
+  const { action, check, input, spend, data, day, award, pass } = ctx
   check(['status', 'spin', 'swap', 'complete'].includes(action), '룰렛 동작을 확인해 주세요.')
   let run = current(ctx)
   if (run?.day !== day) run = null
@@ -248,7 +304,8 @@ function roulette(ctx) {
     if (cost) spend(cost)
     const stops = dayTrip(data, token(), run?.stops, lock)
     check(stops.every(Boolean), '이번 주 하루 코스를 완성할 수 없어요.', 409)
-    run = session(ctx, { stops, cost, claimed: !!run?.claimed, swapped: !!run?.swapped })
+    run = session(ctx, { stops, cost, claimed: !!run?.claimed || pass.solo?.likedDay === day,
+      swapped: !!run?.swapped || pass.solo?.swappedDay === day })
     save(ctx, run)
   }
   if (action === 'swap') {
@@ -258,12 +315,16 @@ function roulette(ctx) {
     const next = nextStop(data, prev.topic, randomFor(token()), prev)
     check(next, '이번 주에는 이 코스를 바꿀 후보가 없어요.', 409)
     run.stops[input.index] = next
+    pass.solo ??= {}
+    pass.solo.swappedDay = day
     run = session(ctx, { stops: run.stops, cost: 0, claimed: run.claimed, swapped: true })
     save(ctx, run)
   }
   if (action === 'complete') {
-    check(run && input.ticket === run.key && !run.claimed, '오늘 미션은 이미 인증했거나 티켓이 바뀌었어요.', 409)
+    check(run && input.ticket === run.key && !run.claimed, '오늘은 이미 찜했거나 티켓이 바뀌었어요.', 409)
     run.claimed = true
+    pass.solo ??= {}
+    pass.solo.likedDay = day
     award(30)
     save(ctx, run)
   }
@@ -292,7 +353,7 @@ function rounds(ctx) {
     } else if (game === 'bridge') {
       check(row.options.some((s) => s.id === answer?.id) && typeof answer.hint === 'boolean', '징검다리 선택을 확인해 주세요.')
       if (row.answer.id === answer.id) hits++
-      if (answer.hint) hints++
+      if (answer.hint && i > 0) hints++
     } else {
       check(row.options.includes(answer?.a) && row.options.includes(answer?.b) && answer.a !== answer.b, '서로 다른 질문 두 개를 선택해 주세요.')
       const { rank } = difference(data, answer.a, answer.b, row.target.id)

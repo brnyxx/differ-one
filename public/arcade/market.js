@@ -129,6 +129,15 @@ export function fight(first, second) {
   return { fighters, turns, remaining: remaining.map((n) => Math.max(0, n)), won, tied }
 }
 
+// Minimum effective attack to win this matchup, with both HP values and the
+// enemy's effective attack unchanged. The last turn uses the double KO rule.
+export function attackToWin([player, boss]) {
+  const turns = Math.ceil(player.hp / boss.attack)
+  const earlier = turns > 1 ? Math.ceil(boss.hp / (turns - 1)) : Infinity
+  const onLastTurn = Math.max(Math.ceil(boss.hp / turns), boss.attack + (player.hp > boss.hp ? 1 : 0))
+  return Math.min(earlier, onLastTurn)
+}
+
 export const chipTargets = [150, 350, 700]
 export const hands = [
   ['하이 카드', 0, 1, '선택한 카드의 희귀 칩만 합산'],
@@ -185,11 +194,12 @@ export function fandomReport(data, card) {
     name, total: sum(card.signals, (s) => s.by.find(([ai]) => ai === name)?.[1] || 0),
   })).sort((a, b) => b.total - a.total)
   const ignored = totals.filter((x) => !x.total).length
+  const leaders = totals.filter((x) => x.total && x.total === totals[0].total)
   const topic = data.cards.filter((c) => c.topic === card.topic)
   const tied = topic.filter((c) => c.total === card.total).length
   const rank = 1 + topic.filter((c) => c.total < card.total).length
   return {
-    totals, ignored, rank, tied, size: topic.length,
+    totals, leaders, ignored, rank, tied, size: topic.length,
     // Report the full tied group. Calling all one-vote cards 'top 1%' would
     // overstate their rarity, especially for a topic with many singletons.
     percentile: Math.ceil((rank + tied - 1) * 100 / topic.length),
@@ -202,7 +212,7 @@ export function fandomReport(data, card) {
 export function watchWallet(ctx, render) {
   const snapshot = () => {
     const { nc, cards, shards, boosters, market } = ctx.pass
-    return [nc, cards.length, shards, boosters, market?.daily?.day, market?.daily?.opened].join('|')
+    return [nc, cards.length, shards, boosters, market?.openings, market?.daily?.day, market?.daily?.opened].join('|')
   }
   let previous = snapshot()
   document.addEventListener('theone:pass', () => {

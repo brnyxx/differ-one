@@ -57,7 +57,7 @@ function initQuiz(root) {
         </div>
         <div class="question-options stack">${q.options.map((o, i) =>
           `<button type="button" class="opening-pick" data-pick="${i}"><b>${i ? 'B' : 'A'}</b>
-            <span>${h(o.name)}<small>${h(o.sub)}</small></span>${icon('right', 20)}</button>`).join('')}
+            <span>${h(o.name)}${o.sub ? `<small>${h(o.sub)}</small>` : ''}</span>${icon('right', 20)}</button>`).join('')}
         </div>
         <button type="button" class="ghost" data-back ${answers.length ? '' : 'disabled'}>${icon('back', 16)} 이전 질문</button>
       </div>`
@@ -248,7 +248,7 @@ async function initCrew(root) {
     const roomUrl = new URL('/crew/' + code, location.origin).href
     body.innerHTML = `<div class="panel crew-intro stack">
         <h1>${h(crew.title)}</h1>
-        <p>${crew.week} 개설 · ${members.length}명의 평균 이탈률</p>
+        <p>${crew.week} 측정 주에 시작 · ${members.length}명 평균 이탈률</p>
         <strong class="big bright">${report.avgScore}%</strong>
         <p>${h(report.verdict)}</p>
         <button type="button" class="primary" data-crew-share>${icon('share', 17)} 친구 초대하기</button>

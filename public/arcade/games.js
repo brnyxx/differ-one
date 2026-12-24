@@ -20,9 +20,9 @@ const shelf = [
   ['alchemy', '차집합 연금술', '질문 하나를 빼서 목표 후보를 3위 안에 올리기', 90, 16],
   ['roulette', '랜덤 데이 룰렛', '오늘 갈 곳과 저녁 영화, 밤에 할 게임 뽑기', 20, 24, '첫 회 무료'],
   ['toto', '역배당 토토', '진짜 추천과 가짜 보기를 구분해 배당 맞히기', 30, 9, '하루 1판 · 10~200 NC'],
-  ['auction', '블라인드 경매', '세 봇보다 싼값에 희귀한 후보 낙찰받기', 60, 18, '30 NC'],
+  ['auction', '블라인드 경매', '다섯 번 입찰해 희귀 점수 1위 되기', 60, 18, '30 NC'],
   ['futures', '다음 주 예측 거래소', '다음 주에 더 자주 추천될 후보 예측하기', 45, 16, '연습 무료 · 예치 20~300 NC'],
-  ['arbitrage', '취향 차익 스캐너', '어디서는 1등, 다른 곳에선 무명인 다섯 장 찾기', 60, 15],
+  ['arbitrage', '취향 차익 스캐너', '질문에 따라 추천이 갈리는 다섯 장 찾기', 60, 15],
   ['gacha', '역전 UR 카드 뽑기', '질문마다 한 번씩만 나온 UR 카드 모으기', 10, 18, '하루 3팩 무료'],
   ['battle', '1/24 카드 배틀', '모은 카드나 대여 카드로 AI 보스 세 명 격파하기', 60, 19],
   ['poker', '통계 포커', '숫자와 주제를 맞춰 한 번에 높은 점수 내기', 90, 17, '20 NC'],
@@ -35,7 +35,7 @@ const shelf = [
 export const games = shelf.map(([slug, name, tip, seconds, next, price, people], i) => ({
   id: i + 1, slug, name, tip, seconds, next, price: price || '무료', people: people || '1인',
   zone: Math.floor(i / 4), href: i === 0 ? '/quiz' : i === 23 ? '/explore' : '/arcade/' + slug,
-  time: slug === 'updown' ? '무제한' : seconds >= 60 && seconds % 60 === 0 ? seconds / 60 + '분' : seconds + '초',
+  time: slug === 'pitch' ? '링크 대결 · 변론 30초' : slug === 'updown' ? '무제한' : seconds >= 60 && seconds % 60 === 0 ? seconds / 60 + '분' : seconds + '초',
 }))
 export const byGame = new Map(games.map((game) => [game.slug, game]))
 export const ranked = ['updown', 'chosung', 'poker']
