@@ -33,6 +33,8 @@ for (const url of routes) {
   const game = parts[1] === 'arcade' ? byGame.get(parts[2]) :
     parts[1] === 'quiz' ? games[0] : parts[1] === 'explore' ? games.at(-1) : null
   const heading = page.path === '/' ? '내 취향은 AI와 얼마나 다를까?' :
+    page.path === '/quiz' ? '내 취향 코드는 몇 번일까?' :
+    page.path === '/explore' ? '늘 보던 답 옆에 숨은 후보' :
     game ? game.name : name || page.title.replace(' · ' + snapshot.week + ' 측정 주', '')
   const subtitle = page.path === '/' ? 'AI 추천 24번으로 만든 24가지 게임' :
     game ? game.tip : ({
