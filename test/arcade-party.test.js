@@ -1,11 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
+import { randomUUID } from 'node:crypto'
 import { check, openRooms } from '../rooms.js'
 import { createCatalog } from '../match.js'
 import { topics } from '../topics.js'
 import { arcadePack } from '../arcade-pack.js'
-import { handleParty, setupParty } from '../arcade-party.js'
+import { openArcade } from '../arcade-store.js'
+import { handleParty, partyHistory, setupParty } from '../arcade-party.js'
 import { linkPoints, pairTitle, pitchCards, telepathyRounds } from '../public/arcade/party.js'
 
 const week = '2026-12-20'
@@ -54,8 +56,66 @@ function setup(t, game) {
     }
     return response
   }
-  return { run, granted, rooms, passes, advance: (ms) => { now += ms } }
+  const history = partyHistory(db)
+  const list = (player) => history(player, passes.get(player), now).party
+  return { run, granted, rooms, passes, list, advance: (ms) => { now += ms } }
 }
+
+test('the pass puts open turns above waiting and finished games without exposing a choice', (t) => {
+  const { run, list, passes, advance } = setup(t, 'telepathy')
+  const first = run(alice, 'create', { size: 2 }).room
+  assert.equal(list(alice)[0].turn, 'wait')
+  run(bob, 'join')
+  assert.equal(list(alice)[0].status, '1/3판 · 내 차례')
+  run(alice, 'choose', { round: 0, pos: 4 })
+  assert.match(list(alice)[0].status, /친구 선택/)
+  assert.deepEqual(Object.keys(list(bob)[0]).sort(), ['code', 'expires', 'game', 'practice', 'status', 'turn'])
+  assert.equal(list(bob)[0].turn, 'play')
+  run(bob, 'choose', { round: 0, pos: 3 })
+  assert.equal(list(alice)[0].status, '2/3판 · 내 차례')
+  const second = run(alice, 'create', { size: 2 }).room
+  run(bob, 'join')
+  for (let round = 0; round < 3; round++) {
+    run(alice, 'choose', { round, pos: 0 })
+    run(bob, 'choose', { round, pos: 1 })
+  }
+  const third = run(alice, 'create', { size: 2 }).room
+  run(alice, 'create', { practice: true })
+  assert.deepEqual(list(alice).slice(0, 3).map((r) => [r.code, r.turn]),
+    [[first.code, 'play'], [third.code, 'wait'], [second.code, 'result']])
+  assert.ok(list(alice).at(-1).practice)
+  assert.equal(passes.get(alice).party[0].status, undefined)
+  passes.set(charlie, structuredClone(passes.get(alice)))
+  assert.deepEqual(list(charlie), [])
+  advance(7 * 86400000)
+  assert.deepEqual(list(alice), [])
+})
+
+test('the score nickname does not imply a measured recommendation rate', () => {
+  assert.equal(pairTitle(2 * linkPoints({ n: 3, d: 24 })), '영혼의 단짝')
+})
+
+test('reading or replaying an action shows the latest party turn without saving room state in a pass', (t) => {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  const store = openArcade(db, check)
+  const host = store.issue().key, friend = store.issue().key
+  const start = { game: 'pitch', action: 'create', requestId: randomUUID(), a, b }
+  const { room, pass } = store.play(host, start, catalog)
+  assert.equal(pass.party[0].turn, 'wait')
+  const join = store.play(friend, { game: 'pitch', action: 'join', code: room.code, name: '친구', requestId: randomUUID() }, catalog)
+  assert.equal(join.pass.party[0].turn, 'play')
+  const offer = { game: 'pitch', action: 'offer', id: pitchCards(data, a, b)[0].id, code: room.code, text: '재밌게 보자',
+    requestId: randomUUID(), version: join.room.version }
+  store.play(friend, offer, catalog)
+  const current = store.read(host)
+  assert.equal(current.version, pass.version)
+  assert.equal(current.party[0].turn, 'play')
+  assert.deepEqual(store.play(host, start, catalog).pass.party, current.party)
+  assert.ok(!JSON.stringify(current.party).includes(offer.text))
+  for (const { body } of db.prepare('SELECT body FROM arcade_players').all())
+    assert.equal(JSON.parse(body).party[0].turn, undefined)
+})
 
 test('liar hides picks and votes, skips a submitted #1 and sends only real people into a unanimous ballot', (t) => {
   const { run, granted, rooms } = setup(t, 'liar')

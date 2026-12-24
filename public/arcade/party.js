@@ -48,7 +48,7 @@ export function pairScores(members, rounds, data) {
 }
 
 export function pairTitle(score) {
-  if (score >= 150) return '1/24 영혼의 공범'
+  if (score >= 150) return '영혼의 단짝'
   if (score > 60) return '취향 주파수 일치'
   return score ? '대세 텔레파시' : '평행우주 남남'
 }

@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { arcadePack } from './arcade-pack.js'
 import { handleSolo, setupSolo } from './arcade-puzzles.js'
 import { handleMarket, setupMarket, settleMarket } from './arcade-market.js'
-import { handleParty, setupParty } from './arcade-party.js'
+import { handleParty, partyHistory, setupParty } from './arcade-party.js'
 import { byGame, ranked, parties, stampBonuses } from './public/arcade/games.js'
 import { partyCode } from './public/arcade/party.js'
 import { kstDay } from './public/arcade/data.js'
@@ -74,6 +74,7 @@ export function openArcade(db, check) {
   setupSolo(db)
   setupMarket(db)
   setupParty(db)
+  const withRooms = partyHistory(db)
 
   const read = db.prepare('SELECT body FROM arcade_players WHERE player=?')
   const update = db.prepare('UPDATE arcade_players SET body=? WHERE player=?')
@@ -142,7 +143,7 @@ export function openArcade(db, check) {
       const prior = !poll && replay.get(player, requestId)
       if (prior) {
         check(prior.fingerprint === fingerprint, '이미 다른 동작에 사용한 요청 번호예요.', 409)
-        return { ...JSON.parse(prior.response), pass, replayed: true }
+        return { ...JSON.parse(prior.response), pass: withRooms(player, pass, now), replayed: true }
       }
       let award
       const ctx = {
@@ -200,7 +201,7 @@ export function openArcade(db, check) {
       if (!poll || award) savePass(player, pass)
       const response = { ...result, award }
       if (!poll) record.run(player, requestId, fingerprint, JSON.stringify(response), now + dayMs)
-      return result?.unchanged && !award ? result : { ...response, pass }
+      return result?.unchanged && !award ? result : { ...response, pass: withRooms(player, pass, now) }
     })
   }
   function settle(catalog, archive) {
@@ -237,5 +238,9 @@ export function openArcade(db, check) {
       return { ...counts, selected: vote }
     })
   }
-  return { issue, play, board, settle, clean, invite, react, read: (key) => authenticate(key).pass }
+  function readPass(key) {
+    const { player, pass } = authenticate(key)
+    return withRooms(player, pass)
+  }
+  return { issue, play, board, settle, clean, invite, react, read: readPass }
 }

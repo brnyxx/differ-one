@@ -17,6 +17,54 @@ export function setupParty(db) {
   db.prepare('CREATE INDEX IF NOT EXISTS party_expiry ON party_rooms(expires)').run()
 }
 
+// Rebuild the list when returning a pass. A friend's move can change whose
+// turn it is without changing this player's balance or saved history.
+export function partyHistory(db) {
+  const read = db.prepare('SELECT body FROM party_rooms WHERE code=? AND expires>?')
+  const priority = (entry) => entry.practice ? 3 : { play: 0, wait: 1, result: 2 }[entry.turn]
+  return (player, pass, now = Date.now()) => {
+    if (!pass.party?.length) return pass
+    const party = []
+    for (const ref of pass.party) {
+      if (ref.expires <= now) continue
+      const row = read.get(ref.code, now)
+      const room = row && JSON.parse(row.body)
+      const me = room?.members.find((m) => m.player === player)
+      if (!me || room.game !== ref.game || room.expires !== ref.expires) continue
+      const [turn, status] = nextMove(room, me)
+      party.push({ code: room.code, game: room.game, expires: room.expires, practice: room.practice, turn, status })
+    }
+    return { ...pass, party: party.sort((a, b) => priority(a) - priority(b)) }
+  }
+}
+
+function nextMove(room, me) {
+  const owner = room.members[0] === me
+  const waiting = ['wait', `친구 입장 대기 · ${room.members.length}/${room.size}명`]
+  switch (room.phase) {
+    case 'waiting':
+      return owner && room.members.length >= 2 ? ['play', '지금 시작 가능'] : waiting
+    case 'choose': {
+      const round = (room.round + 1) + '/3판 · '
+      return me.answers.length <= room.round
+        ? ['play', round + '내 차례'] : ['wait', round + '친구 선택 기다리는 중']
+    }
+    case 'submit':
+      if (!me.pick) return ['play', '내 카드 내기']
+      if (owner && room.members.filter((m) => m.pick).length >= 2) return ['play', '투표 시작 가능']
+      return room.members.length < room.size ? waiting : ['wait', '친구 카드 기다리는 중']
+    case 'vote':
+      return !me.vote ? ['play', '내 투표 차례'] : ['wait', '친구 투표 기다리는 중']
+    case 'offer':
+      if (!owner) return ['play', '한 줄로 설득하기']
+      return room.members.length < room.size ? waiting : ['wait', '친구의 한 줄 기다리는 중']
+    case 'judge':
+      return owner ? ['play', '내가 판정할 차례'] : ['wait', '친구 판정 기다리는 중']
+    default:
+      return ['result', '결과 보기']
+  }
+}
+
 function line(check, text, limit, label) {
   check(typeof text === 'string', label + '을 확인해 주세요.')
   const result = text.normalize('NFC').trim().replace(/\s+/gu, ' ')
