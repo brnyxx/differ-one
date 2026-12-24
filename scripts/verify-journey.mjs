@@ -9,7 +9,7 @@ import { readIndex } from '../sync.js'
 import { makeServer } from '../server.js'
 import { createCatalog } from '../match.js'
 import { movieNight } from '../findings.js'
-import { selectBill, countPairs } from '../public/bill.js'
+import { selectBill, countPairs, matchOrder } from '../public/bill.js'
 import { programUrl } from '../public/program.js'
 const require = createRequire(import.meta.url)
 const engine = process.argv.includes('--webkit') ? 'webkit' : 'chromium'
@@ -165,7 +165,7 @@ try {
     await a.locator('.pass-summary').click()
     await a.locator('#player-pass[open]').waitFor()
     assert.equal(await a.locator('#player-pass').evaluate((el) => getComputedStyle(el).color),
-      'rgb(250, 249, 255)')
+      'rgb(23, 27, 36)')
     await capture(a, 'weekend-pass')
     await a.locator('[data-close-pass]').click()
     assert.deepEqual(await names(a), initial)
@@ -241,6 +241,41 @@ try {
     await saved(b, 'remove')
     await confirm(b)
     console.log('VIEWPORTS', JSON.stringify(actions), 'SAVED', custom)
+  }
+  if (!part || part === 'filmorder') {
+    const p = await tab(390, 844)
+    const savedPlans = () => p.evaluate(() => localStorage.getItem('igyeon:programs:1'))
+    await openHome(p)
+    await click(p, 'save')
+    await p.waitForFunction(() => !!localStorage.getItem('igyeon:programs:1'))
+    const before = await savedPlans()
+    const films = ['극한직업', '기생충']
+    await p.goto(site + '/demo/night')
+    await p.locator('.demo-actions a[href="/weekend#movie-night"]').click()
+    await p.locator('.movie-night[data-film-order]').waitFor()
+    if (night.family && matchOrder(plans, films)) {
+      assert.equal(await p.locator('.movie-night').getAttribute('data-film-order'), 'available')
+      assert.deepEqual(await names(p), films)
+      assert.match(await p.locator('[data-keep][aria-pressed=true]').innerText(), /한국 명작/)
+      await capture(p, 'film-order')
+      await click(p, 'reverse')
+      assert.deepEqual(await names(p), [...films].reverse())
+      await p.locator('[data-restore-film]').click()
+      assert.deepEqual(await names(p), films)
+      assert.ok(await p.locator('[data-restore-film]').isHidden())
+      await p.locator('[data-film-calendar]').click()
+      assert.equal(await p.locator('.plan-dates [name=day]').count(), 2)
+      await capture(p, 'film-calendar')
+      const ics = await getFile(p, () => p.locator('.plan-dates button[type=submit]').click())
+      assert.equal(ics.match(/BEGIN:VEVENT/g)?.length, 2)
+      assert.ok(ics.includes(films[0]) && ics.indexOf(films[1]) > ics.indexOf(films[0]))
+    } else {
+      assert.equal(await p.locator('.movie-night').getAttribute('data-film-order'), 'unavailable')
+      assert.match(await p.locator('[data-film-week]').innerText(), /같은 조합이 없어/)
+    }
+    assert.equal(await savedPlans(), before)
+    await p.context().close()
+    console.log('FILM order, calendar and saved plans OK')
   }
   if (!part || part === 'order') {
     if (part) await openHome(a)
@@ -367,7 +402,7 @@ try {
     assert.ok(custom.every((n) => resumeTitle.includes(n)))
     assert.equal(await c.locator('.movie-night').isVisible(), false)
     assert.ok(
-      await c.locator('.one-logo').evaluate((el) => el.getBoundingClientRect().top > 5 && el.clientHeight < 46)
+      await c.locator('.arcade-bar .one-logo').evaluate((el) => el.getBoundingClientRect().top > 5 && el.clientHeight < 46)
     )
     await capture(c, 'resume-320')
     console.log('ROOM', custom, 'Different order → unanimous → two shared times → both downloaded')
@@ -1009,6 +1044,7 @@ try {
         'paths',
         'recovery',
         'movie',
+        'filmorder',
       ].includes(part)
     )
   assert.deepEqual(errors, [])

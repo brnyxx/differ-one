@@ -33,7 +33,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = 'GenRank API로 모은 AI 6곳의 4주 추천 기록을 게임으로 즐겨 보세요. 취향 테스트부터 친구와 주말 약속 정하기까지 24가지가 있어요.'
-export const assetVersion = '32'
+export const assetVersion = '33'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -110,7 +110,7 @@ function weekendHome(catalog) {
     path: '/weekend',
     art: 'movie',
     title: night
-      ? '주말 상영표 — 한 번엔 0편, 두 주엔 ' + countPairs(night.plans) + '쌍 · ' + t.week + ' 측정 주'
+      ? '주말 상영표 · 세 사람의 취향을 담은 영화 두 편 · ' + t.week + ' 측정 주'
       : '주말 두 편 상영표 · ' + t.week + ' 측정 주',
     desc: night
       ? `친구나 가족과 볼 영화를 정할 때 세 조건이 한 번에 겹치지 않으면 두 주로 나눠요. ${t.week} 측정 주에 찾은 ${night.total}편과 상영표를 확인하세요.`
@@ -123,11 +123,11 @@ function weekendHome(catalog) {
       ${
         night
           ? firstNight(t, night)
-          : `<section class="hero">
+          : `<section class="hero" id="movie-night">
         <div class="hero-copy">
-          <h1>의견은 달라도,<br>결정은 <span>같이${underline}</span>.</h1>
-          <p>주말에 어디 갈지, 오늘 뭘 볼지 고민될 때.<br>각자의 조건이 겹치는 후보를 찾아요.</p>
-          <div class="hero-actions"><a class="btn solid large" href="/new">${icon('plus', 22)} 모임 만들기</a>
+          <h1>셋이 볼 영화,<br><span>같이 골라요${underline}</span></h1>
+          <p>${t.week} 측정 자료에는 영상과 같은 조건의 상영표가 없어요. 각자 보고 싶은 영화를 제안하고 투표해 보세요.</p>
+          <div class="hero-actions"><a class="btn solid large" href="/new/movie?size=3">${icon('plus', 22)} 영화 모임 만들기</a>
           <a class="btn line large" href="/join">${icon('join', 21)} 초대 코드 입력</a></div>
           <div class="hero-note">가입 없이 2~6명 <span></span><a href="/?zone=6#games" class="watch-link">친구와 한 판 ${icon('right', 17)}</a></div>
         </div>
@@ -396,7 +396,7 @@ const films = [
   },
   {
     video: weekend, path: '/demo/night', label: '가족 영화',
-    actions: [['/weekend#movie-night', '두 주 상영표 짜기'], ['/new/movie?size=3', '셋이 모임 만들기']],
+    actions: [['/weekend#movie-night', '영상 속 상영표 보기'], ['/new/movie?size=3', '셋이 새로 고르기']],
   },
 ]
 
@@ -868,26 +868,25 @@ function tryReasons(t, qs) {
   return '/try/' + t.key + '?' + qs.map((q) => 'p=' + encodeURIComponent(q)).join('&amp;')
 }
 function firstNight(t, night) {
-  const { qs, plans, total, groups } = night
+  const { qs, plans, groups } = night
   const count = countPairs(plans)
   const first = groups[2].rows[0]
-  const add = (key) => first.evidence.reduce((v, e) => v + e[key], 0)
   return `<section class="movie-night" id="movie-night" aria-labelledby="night-title">
     <div class="night-copy">
-      <h1 id="night-title">한 번엔 0편,<br>두 주엔 <span>${count}쌍${underline}</span></h1>
-      <p>토요일 저녁, ${night.family ? '가족' : '친구'} 셋이 볼 영화를 고를 때.<br><strong>두 주 상영표</strong>를 짜고 순서까지 투표해요.</p>
-      <div class="night-fact">${entitySource(first)} · AI 답변에서 ${qs
-        .slice(1)
-        .map((q) => originalQuestion(t, q, h(reasonName(t, q))))
-        .join(
-          '·'
-        )} ${add('n')}/${add('d')}회, ${originalQuestion(t, qs[0], h(reasonName(t, qs[0])))} 0회</div>
+      <h1 id="night-title">취향은 셋,<br>영화는 <span>두 편${underline}</span></h1>
+      <p data-film-week="${filmWeek}">세 조건에 모두 추천된 영화는 없었어요.<br>한 주에 한 편씩 보면 <strong>${count}가지 조합</strong>으로 세 사람의 취향을 다 담을 수 있어요.</p>
+      <div class="night-fact">${entitySource(first)}의 AI 추천 횟수<br>${[...qs.slice(1), qs[0]].map((q) => {
+        const n = first.evidence.find((e) => e.q === q)?.n || 0
+        return originalQuestion(t, q, h(reasonName(t, q)) + ' ' + n + '회')
+      }).join(' · ')}</div>
       <div class="night-sources">${sourceLine(t, 'q', qs[0])}</div>
-      <div class="night-links"><a class="why-link" href="#evidence">둘씩은 ${total}편, 셋이선 0편인 이유 ${icon('down', 15)}</a><a class="vote-jump" href="#offer-order">순서 투표 ${icon('down', 15)}</a></div>
+      <div class="night-links"><a class="why-link" href="#evidence">왜 두 편인가요? ${icon('down', 15)}</a><a class="vote-jump" href="#offer-order">순서 투표 ${icon('down', 15)}</a>
+        <button type="button" class="text-link" data-film-calendar hidden>${icon('calendar', 17)} 일정 파일 받기</button></div>
       <span id="available-count" role="status"></span>
       <img src="/arcade/movie-night.webp" width="1536" height="1024" fetchpriority="high" alt="영화표와 팝콘을 들고 나란히 앉은 고양이 세 친구.">
     </div>
     <div class="bill-wrap">${twoDatePanel(t, qs, plans, true, 3, { family: night.family })}
+      <button type="button" class="text-link" data-restore-film hidden>${icon('reset', 16)} 영상 순서로 되돌리기</button>
       <a class="change-ours" href="${tryReasons(t, qs)}">${icon('edit', 16)} ${night.family ? '우리 집' : '우리'} 취향으로 바꾸기 ${icon('right', 15)}</a>
     </div>
   </section>
@@ -923,7 +922,7 @@ function storyProof(t, night, study) {
       ${sourceLine(t, 'e', outsider.slug)}
     </div>
     <div class="proof-groups">
-      <h3>세 사람의 취향을 둘씩 짝지어 봤어요.</h3>
+      <h3>추천이 겹친 영화, 둘씩은 ${night.total}편, 셋이선 0편</h3>
       ${groups
         .map(
           ({ reasons, rows }) => `<div class="proof-pair">

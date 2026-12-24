@@ -2,11 +2,12 @@ import { icon } from './art.js'
 import { billContents, escapeHtml as h, source, ext, reasonName } from './ui.js'
 import { calendarFile, localValue, download, durations, slotTime } from './appointment.js'
 
-import { selectBill, sameProgram, setSelection, countPairs, planPath, strongestMiss } from './bill.js'
+import { matchOrder, selectBill, sameProgram, setSelection, countPairs, planPath, strongestMiss } from './bill.js'
 
 const storeKey = 'igyeon:programs:1'
 const topics = ['game', 'outing', 'movie', 'trip']
 const progress = ['첫 번째 약속', '다음 약속', '둘 다 완료']
+const filmOrder = ['극한직업', '기생충']
 
 export function currentBill(root) {
   return selectBill(JSON.parse(root.dataset.bill), JSON.parse(root.dataset.selection || '{}'))
@@ -19,6 +20,8 @@ export function redrawBill(root, selection) {
   const change = root.parentElement.querySelector('.change-ours')
   if (change) change.href = setSelection(new URL(change.href), state).href
   if (bill.featured) {
+    const demo = root.closest('[data-film-order]')
+    if (demo) filmPreview(demo, state)
     const jump = document.querySelector('.vote-jump')
     const voting = state.dates.length === 2
     if (jump) {
@@ -192,10 +195,53 @@ function savedLine(p) {
       ${!done ? `<button class="btn solid" data-saved-act="next">${icon('check', 16)} ${p.key === 'movie' ? '봤어요' : p.key === 'game' ? '플레이했어요' : '다녀왔어요'}</button>` : ''}
       ${p.step ? `<button class="text-link" data-saved-act="undo">되돌리기</button>` : ''}
       ${!done && p.schedule && !p.receipt ? `<button class="text-link" data-saved-act="edit-calendar">날짜 변경</button>` : ''}
-      ${!done ? `<button class="text-link" data-saved-act="calendar">${icon('calendar', 16)} ${p.schedule ? (p.step || p.schedule.start ? '일정 받기' : '둘째 일정 받기') : p.receipt ? '내 달력에 담기' : '날짜 잡기'}</button>` : ''}
+      ${!done ? `<button class="text-link" data-saved-act="calendar">${icon('calendar', 16)} ${p.schedule ? (p.step || p.schedule.start ? '일정 파일 받기' : '둘째 일정 받기') : p.receipt ? '내 달력에 담기' : '날짜 정하고 일정 받기'}</button>` : ''}
       <button class="text-link" data-saved-act="share">${p.schedule ? '시간 포함 공유' : '공유'}</button>
       ${p.decided ? '<button class="text-link" data-saved-act="card">결정 카드</button>' : ''}
       <button class="quiet" data-saved-act="remove">삭제</button></div></article>`
+}
+
+function filmPreview(demo, { bill, dates }) {
+  const intro = demo.querySelector('[data-film-week]')
+  const week = intro.dataset.filmWeek
+  demo.querySelector('[data-film-calendar]').hidden = !dates.length
+  if (demo.dataset.filmOrder === 'unavailable') {
+    const alternative = bill.family ? '같은 조건으로 다른 두 편을 골랐어요.' : '다른 세 조건으로 상영표를 짰어요.'
+    intro.textContent = `영상은 ${week} 자료로 만들었어요. ${bill.topic.week} 자료에는 같은 조합이 없어 ${alternative}`
+    return
+  }
+  const original = filmOrder.every((slug, i) => dates[i]?.slug === slug)
+  demo.querySelector('[data-restore-film]').hidden = original
+  if (!dates.length) {
+    intro.textContent = '이 조건으로 남은 두 편이 없어요. 조건을 바꾸거나 영상 순서로 되돌려 보세요.'
+    return
+  }
+  const hint = week === bill.topic.week
+    ? '순서를 바꾸거나 이미 본 영화를 빼 보세요.'
+    : `추천 횟수는 ${h(bill.topic.week)} 측정 자료로 갱신했어요.`
+  intro.innerHTML = `${original ? '영상 속 순서' : '내가 고른 순서'} · <strong>${dates.map((d) => h(d.name)).join(' → ')}</strong><br>${hint}`
+}
+
+// The video QR code and the film page share a fragment. Only pin a pair
+// that still satisfies the three original questions in the live catalogue.
+function openFilmOrder(demo, root) {
+  const state = currentBill(root)
+  const { bill } = state
+  demo.querySelector('.why-link').innerHTML = `왜 ${countPairs(bill.plans)}쌍? ${icon('down', 15)}`
+  if (!bill.family || !matchOrder(bill.plans, filmOrder)) {
+    demo.dataset.filmOrder = 'unavailable'
+    return filmPreview(demo, state)
+  }
+  demo.dataset.filmOrder = 'available'
+  const restore = () => {
+    const skipped = currentBill(root).skipped.filter((slug) => !filmOrder.includes(slug))
+    redrawBill(root, { pin: filmOrder, skipped })
+  }
+  demo.querySelector('[data-restore-film]').onclick = () => {
+    restore()
+    root.querySelector('[data-keep][aria-pressed=true]')?.focus()
+  }
+  restore()
 }
 
 export function showPrograms() {
@@ -221,9 +267,13 @@ export function showPrograms() {
       if (root && root.dataset.watched !== signature) {
         const prior = currentBill(root)
         if (watched.length || root.dataset.watched)
-          redrawBill(root, { keep: prior.keep, reversed: prior.reversed, skipped: watched })
+          redrawBill(root, {
+            keep: prior.keep, reversed: prior.reversed, skipped: watched,
+            pin: prior.pin?.some((slug) => watched.includes(slug)) ? null : prior.pin,
+          })
         root.dataset.watched = signature
       }
+      if (root && location.hash === '#movie-night' && !demo.dataset.filmOrder) openFilmOrder(demo, root)
       open.onclick = () => {
         demo.hidden = !demo.hidden
         open.setAttribute('aria-expanded', String(!demo.hidden))
@@ -240,7 +290,7 @@ export function showPrograms() {
     : ''
 }
 
-export function calendar(p, dialog, toast, shared = null) {
+export function calendar(p, dialog, toast, shared = null, { downloadOnly = false } = {}) {
   const first = new Date()
   first.setHours(20, 0, 0, 0)
   first.setDate(first.getDate() + ((6 - first.getDay() + 7) % 7))
@@ -251,7 +301,14 @@ export function calendar(p, dialog, toast, shared = null) {
   // without making the only remaining input read-only.
   const fixedDuration = !!previous?.start && (p.step > 0 || previous.start <= Date.now())
   const freezeFirst = fixedDuration && !p.step
-  const personalOnly = !shared && !!p.receipt
+  const personalOnly = !shared && (downloadOnly || !!p.receipt)
+  const hint = shared
+    ? shared.local
+      ? '이 탭에서만 두 약속의 날짜와 시간을 확인할 수 있어요.'
+      : '모두에게 각자의 현지 시간으로 보여요. 모임은 합의 후 21일간 유지돼요. 둘째 약속이 더 늦으면 그 약속이 끝난 다음 날까지 연장돼요.'
+    : personalOnly
+      ? '받은 파일을 열어 내 달력에 추가하세요. 모임과 저장한 약속은 바뀌지 않아요.'
+      : '날짜를 이 기기에 저장해요. 받은 파일을 열어 달력에 추가하거나 저장한 약속을 링크로 공유하세요.'
   const earliest = localValue(Date.now() + 60000)
   const labels = items.map((item, i) => {
     const d = new Date(first)
@@ -261,10 +318,10 @@ export function calendar(p, dialog, toast, shared = null) {
     return `<label>${h(item.name)}<input required type="datetime-local" name="day" ${freezeFirst && !i ? 'readonly' : `min="${earliest}"`} value="${localValue(d)}"></label>`
   })
   dialog(
-    '날짜 잡기',
-    `<form class="plan-dates"><p class="hint">이 기기의 시간대를 사용해요. ${shared ? (shared.local ? '두 약속의 시간을 이 탭에 기록해요.' : '두 날짜를 모두에게 보여요. 모임은 합의 후 21일, 둘째 약속이 더 늦으면 그 약속이 끝난 다음 날까지 유지돼요.') : personalOnly ? '내 달력 파일에만 담아요. 모임에서 정한 시간과 저장 기록은 바뀌지 않아요.' : '날짜를 이 기기에 저장하고 일정 파일을 받아요. 저장한 시간은 링크로 함께 보낼 수 있어요.'}</p>
+    downloadOnly ? '두 편을 볼 날짜 정하기' : '날짜 잡기',
+    `<form class="plan-dates"><p class="hint">이 기기의 시간대를 사용해요. ${hint}</p>
     ${fixedDuration ? '<p class="hint">첫 약속의 소요 시간을 유지해요. 둘째 약속의 시작 날짜와 시간만 바꿀 수 있어요.</p>' : ''}
-    ${labels.join('')}<label>한 번에 쓸 시간<select name="minutes" ${fixedDuration ? 'disabled' : ''}>${[
+    ${labels.join('')}<label>약속 한 번당 소요 시간<select name="minutes" ${fixedDuration ? 'disabled' : ''}>${[
       ...durations,
     ]
       .map(
@@ -272,7 +329,7 @@ export function calendar(p, dialog, toast, shared = null) {
           `<option value="${n}" ${n === (previous?.minutes || 120) ? 'selected' : ''}>${title}</option>`
       )
       .join('')}</select></label>
-    <button class="btn solid" type="submit">${shared ? icon('calendar', 17) + (shared.local ? ' 두 시간 저장' : ' 두 시간 공유') : icon('download', 17) + (personalOnly ? ' 일정 ' : ' 저장하고 일정 ') + items.length + '개 받기'}</button>
+    <button class="btn solid" type="submit">${shared ? icon('calendar', 17) + (shared.local ? ' 두 약속 날짜 저장' : ' 두 약속 날짜 공유') : icon('download', 17) + (personalOnly ? ' 일정 ' : ' 저장하고 일정 ') + items.length + '개 받기'}</button>
       ${shared?.saved ? '<button type="button" class="quiet" data-action="unschedule">두 약속 시간 지우기</button>' : ''}</form>`
   )
   const form = document.querySelector('dialog .plan-dates')
@@ -440,11 +497,16 @@ export function enablePrograms({ share, toast, dialog, confirmAction, announce }
   })
   window.addEventListener('pageshow', showPrograms)
   document.addEventListener('click', async (e) => {
-    const button = e.target.closest('[data-keep],[data-bill-act],[data-saved-act]')
+    const button = e.target.closest('[data-keep],[data-bill-act],[data-saved-act],[data-film-calendar]')
     if (!button) return
     const all = read()
     const act = button.dataset.savedAct || button.dataset.billAct
     try {
+      if (button.hasAttribute('data-film-calendar')) {
+        const state = currentBill(button.closest('.movie-night').querySelector('[data-bill]'))
+        if (state.dates.length === 2) calendar(remember(state), dialog, toast, null, { downloadOnly: true })
+        return
+      }
       if (button.dataset.savedAct) {
         const id = button.closest('[data-saved]').dataset.saved
         const entry = all.find((p) => p.id === id)

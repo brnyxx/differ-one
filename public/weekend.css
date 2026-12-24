@@ -13,7 +13,7 @@
   isolation: isolate;
 }
 .night-copy h1 {
-  font-size: clamp(48px, 5.2vw, 75px);
+  font-size: clamp(43px, 4.8vw, 70px);
   font-weight: 900;
   line-height: 1.13;
   font-variant-numeric: tabular-nums;
@@ -658,7 +658,7 @@
     margin-right: -5%;
   }
   .night-copy h1 {
-    font-size: clamp(29px, 9.45vw, 51px);
+    font-size: clamp(27px, 8.7vw, 49px);
     line-height: 1.13;
   }
   .night-copy p,
@@ -1194,6 +1194,15 @@
   grid-column: 1/-1;
   gap: 0 19px;
 }
+.night-links [data-film-calendar],
+.bill-wrap [data-restore-film] {
+  min-height: 44px;
+  color: #2342aa;
+}
+.bill-wrap [data-restore-film] {
+  display: flex;
+  margin-inline: auto;
+}
 .vote-jump {
   color: #2342aa;
   font-weight: 750;
@@ -1293,6 +1302,7 @@
     gap: 5px;
   }
   .vote-jump,
+  .night-links [data-film-calendar],
   .night-links .why-link {
     font-size: 14px;
     min-height: 42px;
@@ -1330,6 +1340,7 @@
     padding: 0 3px;
   }
   .vote-jump,
+  .night-links [data-film-calendar],
   .night-links .why-link {
     font-size: 13px;
   }
