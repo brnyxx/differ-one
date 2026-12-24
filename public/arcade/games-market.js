@@ -6,6 +6,8 @@ const amount = (n) => n.toLocaleString('ko-KR')
 const fmt = (n) => Number(n.toFixed(2))
 const yes = (ok) => ok ? '' : ' disabled'
 const sign = (n) => n > 0 ? '+' : ''
+const balanceText = (net) => `${sign(net)}${amount(net)} NC`
+const shortage = (cost, nc) => cost > nc ? `${amount(cost - nc)} NC 부족` : ''
 const button = (label, key, value = '', kind = 'secondary', enabled = true) =>
   action(label, `data-move="${key}" data-value="${h(value)}"${yes(enabled)}`, kind)
 const choice = (label, key, value, active, enabled = true) =>
@@ -13,9 +15,11 @@ const choice = (label, key, value, active, enabled = true) =>
 const questionName = (data, s) => data.bySlug.get(s.q)?.label || s.label || ''
 const question = (data, s) => h(questionName(data, s))
 const models = (s) => s.by.map(([name]) => h(shortAI(name))).join(' · ')
-const counts = (s) => `<b class="mono bright">${s.n}/${s.d}</b>`
+const counts = (s) => `<b class="mono bright">${s.n}/${s.d}회</b>`
 const labels = ['A', 'B', 'C', 'D']
 const hint = (message) => `<p class="tiny muted">${message}</p>`
+const receipt = (spent, payout, bonus = 0) =>
+  hint(`사용 ${amount(spent)} NC · 총 지급 ${amount(payout + bonus)} NC${bonus ? ' (도장 보너스 ' + bonus + ' NC 포함)' : ''}`)
 const proof = (s) => `<div class="mx-proof">${sourceLinks(s)}${s.otherQ
   ? `<a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(s.otherQ)}" target="_blank" rel="noopener noreferrer">실제 등장 질문</a>` : ''}</div>`
 const slip = (data, s) => `<div class="mx-line">
@@ -24,10 +28,9 @@ const slip = (data, s) => `<div class="mx-line">
 
 function chips(stake, values, available, cap) {
   const max = Math.min(available, cap)
-  return `<div class="mx-chips row">
-    ${[...new Set([...values, ...(max >= values[0] ? [max] : [])])].map((n) =>
-      choice(`${n === max ? '최대 ' : ''}${n}`, 'stake', n, n === stake, n <= available)).join('')}
-    <strong class="gold mono">${amount(stake)} NC</strong>
+  const options = [...new Set([...values, ...(max >= values[0] ? [max] : [])])].sort((a, b) => a - b)
+  return `<div class="mx-chips" role="group" aria-label="사용할 게임 포인트(NC)">
+    ${options.map((n) => choice(`${n} NC`, 'stake', n, n === stake, n <= available)).join('')}
   </div>`
 }
 
@@ -50,29 +53,30 @@ async function toto(ctx) {
     const q = data.bySlug.get(deal.rows[0].q)
     const rareOdds = odds({ n: 1, d: data.byQuestion.get(q.slug)[0].d }, boost && index === deal.special)
     const mode = practice ? '무료 연습' : '오늘의 실전'
+    const payout = Math.round(stake * rareOdds)
     const label = index < 0 ? '위에서 한 장을 골라요' :
-      practice ? `${labels[index]} 선택 · 정답 공개` : `${labels[index]}에 ${stake} NC 걸고 공개`
+      practice ? `${labels[index]} 선택 · 정답 보기` : shortage(stake, ctx.pass.nc) || `${labels[index]} 선택 · ${stake} NC로 확인`
     root.innerHTML = `<div class="stack">
       <section class="mx-tote panel stack">
-        <div class="between"><span class="mx-kicker">${h(topics[q.topic])} · 블라인드 4장</span>
+        <div class="between"><span class="mx-kicker">${h(topics[q.topic])} · 한 장 선택</span>
           <span class="mono gold">${mode}${streak ? ' · ' + streak + '일 연속 적중' : ''}</span></div>
         <h2>${h(q.text)}</h2>
-        <p>한 번이라도 나온 후보를 찾아요. 네 장 중 한 장은 다른 질문에서 온 함정이에요.</p>
+        <p><strong>AI가 실제로 추천한 답</strong>을 하나 고르세요. 네 장 중 딱 한 장만 이 질문에 나오지 않았어요.</p>
         <div class="grid2 mx-targets">${deal.rows.map((s, i) =>
           choice(`<span class="between"><b class="mono">${labels[i]}</b>
-            ${i === deal.special && boost ? '<b class="gold">★ ×1.2</b>' : '<small>?회</small>'}</span>
+            ${i === deal.special && boost ? '<b class="gold">★ ×1.2</b>' : `<small>${i === index ? '내 선택' : '?회'}</small>`}</span>
             <strong>${h(s.name)}</strong>`, 'pick', i, index === i)).join('')}
         </div>
-        ${hint('등장 횟수 1~2회 한 장, 4~11회 한 장, 14회 이상 한 장, 0회 한 장. 드문 후보일수록 배당이 커요.')}
-        ${boost ? hint('어제 실전 적중! 오늘 ★ 카드까지 맞히면 1.2배 보너스가 붙어요. 최대 24배예요.') : ''}
+        ${hint('정답은 1~2회, 4~11회, 14회 이상이 한 장씩 있어요. 드문 답일수록 보상이 커요.')}
+        ${boost ? hint('어제도 맞혔어요! 오늘 ★ 카드로 맞히면 지급액이 1.2배로 늘어요. 최대 24배까지예요.') : ''}
       </section>
       <section class="panel stack">
         ${practice ? `<h3>연습 목표 · 1~2회 후보 찾기</h3>
-          <p>오늘의 실전은 끝났어요. 한국 시간 자정까지 NC와 연승 기록 변화 없이 계속 연습할 수 있어요.</p>` :
-          `<div class="between"><h3>얼마를 걸까요?</h3><span>보유 ${amount(ctx.pass.nc)} NC</span></div>
-          <p><strong class="gold">하루 첫 판만</strong> NC가 오가요. 이후엔 자정까지 무료 연습이에요.</p>
+          <p>오늘의 실전은 끝났어요. 한국 시간 자정까지 포인트와 연승 기록 변화 없이 연습할 수 있어요.</p>` :
+          `<div class="between"><h3>사용할 게임 포인트</h3><span>보유 ${amount(ctx.pass.nc)} NC</span></div>
           ${chips(stake, [10, 30, 50, 100], ctx.pass.nc, 200)}
-          ${hint(`0회면 ${stake} NC를 잃고, 1회면 건 점수를 포함해 ${amount(Math.round(stake * rareOdds))} NC를 받아요.`)}`}
+          <p class="mx-example">0회면 ${stake} NC를 잃어요. 1회면 총 ${amount(payout)} NC를 받아 <strong>${amount(payout - stake)} NC가 늘어요.</strong></p>
+          ${hint('하루 첫 판만 포인트를 써요. 이후엔 한국 시간 자정까지 무료 연습이에요.')}`}
         ${button(label, 'bet', '', 'primary', index >= 0 && (practice || stake <= ctx.pass.nc))}
       </section>
     </div>`
@@ -83,20 +87,22 @@ async function toto(ctx) {
     const actual = data.signal(trap.id, trap.otherQ)
     const bonus = res.award?.bonus || 0
     const net = res.payout - res.stake + bonus
-    const title = (res.practice ? '연습 · ' : '') +
-      (s.n ? `${s.n === 1 ? '딱 한 번! ' : ''}${fmt(res.multiplier)}배 적중` : '앗, 다른 질문이었어요!')
-    const delta = res.practice ? 'NC 변화 없음' : `${sign(net)}${amount(net)} NC`
+    const title = !s.n ? '앗, 다른 질문이었어요!' :
+      res.practice ? s.n <= 2 ? '연습 · 가장 드문 답을 찾았어요!' : `연습 · AI가 ${s.n}번 추천했어요` :
+      `${s.n === 1 ? '딱 한 번! ' : ''}${fmt(res.multiplier)}배 적중`
+    const delta = res.practice ? 'NC 변화 없음' : `순변화 ${balanceText(net)}`
     const result = `${s.name} · ${s.n}/${s.d}회 · ${delta}`
     root.innerHTML = `<div class="panel stack mx-reveal">
       <div class="center"><h2>${title}</h2><p class="big ${s.n ? 'bright' : ''}">${delta}</p>
-        ${res.practice ? '' : hint(`건 점수 ${res.stake} NC × ${fmt(res.multiplier)}배 = ${amount(res.payout)} NC 지급${res.bonus ? ' · 연속 적중 보너스 적용' : ''}${bonus ? ' · 도장 +' + bonus : ''}`)}</div>
+        ${res.practice ? '' : receipt(res.stake, res.payout, bonus)}
+        ${res.bonus ? hint('연속 정답 보너스를 반영한 배수예요.') : ''}</div>
       <p>함정은 <strong>${h(trap.name)}</strong>! ‘${question(data, trap)}’엔 없었지만
         ‘${question(data, { q: trap.otherQ })}’엔 ${actual ? actual.n + '회 ' : ''}나왔어요.</p>
       <div class="grid2">${res.rows.map((row, i) => `<div class="mx-ticket ${i === res.index ? 'mx-highlight' : ''}">
         <div class="between"><strong>${labels[i]}${i === res.index ? ' · 내 선택' : ''}</strong><span class="mono gold">×${fmt(i === res.index ? res.multiplier : odds(row))}</span></div>
         ${slip(data, row)}</div>`).join('')}</div>
       ${hint('다음 실전은 한국 시간 자정에 열려요. 연습은 NC와 연승 기록에 영향을 주지 않아요.')}
-      ${button('새 네 장으로 무료 연습', 'again')}
+      ${button('새 카드로 무료 연습하기', 'again')}
     </div>`
     ctx.finish({ title, subtitle: result, lines: res.rows.map((row, i) =>
       `${i === res.index ? '▶ ' : ''}${row.name}  ${row.n}/${row.d}회`), text: `역배당 토토 · ${title} · ${result}` })
@@ -105,7 +111,11 @@ async function toto(ctx) {
     if (root.querySelector('[data-move="bet"]')) draw()
   })
   onMove(ctx, async (move, value) => {
-    if (move === 'bet') return reveal(await ctx.act('bet', { ticket: deal.ticket, index, stake: deal.practice ? 0 : stake }))
+    if (move === 'bet') {
+      reveal(await ctx.act('bet', { ticket: deal.ticket, index, stake: deal.practice ? 0 : stake }))
+      root.scrollIntoView({ block: 'start' })
+      return
+    }
     if (move === 'again') {
       deal = await ctx.act('start')
       ctx.finish(null)
@@ -115,13 +125,14 @@ async function toto(ctx) {
     if (move === 'pick') index = Number(value)
     if (move === 'stake') stake = Number(value)
     draw()
+    if (move === 'again') root.scrollIntoView({ block: 'start' })
   })
   draw()
 }
 
 const bidders = ['나', 'GPT봇', 'Claude봇', '네이버봇']
 const saleLine = ({ lot, price, buyer, points }) =>
-  `${buyer === null ? '유찰' : bidders[buyer] + ' ' + price + '칩'} · ${lot.name} ${lot.n}/${lot.d}회 · +${points}점`
+  `${buyer === null ? '아무도 사지 않음' : bidders[buyer] + ' ' + price + '칩'} · ${lot.name} ${lot.n}/${lot.d}회 · +${points}점`
 
 async function auction(ctx) {
   const { root, data } = ctx
@@ -129,15 +140,18 @@ async function auction(ctx) {
   function draw() {
     if (!run.ticket && !run.done) {
       root.innerHTML = `<div class="panel stack">
-        <div class="between"><h2>다섯 번의 경매, 세 명의 라이벌</h2>${sprite('auction', 60)}</div>
-        <p>AI가 적게 언급한 후보를 사세요. 언급 수가 1회면 24점, 24회면 1점이에요. 다른 질문에서 들어온 함정은 0점!</p>
-        <div class="mx-rivals">
-          <div><strong>GPT봇</strong>유명한 후보라면 비싸도 사요.</div>
-          <div><strong>Claude봇</strong>낯선 이름에 과감하게 입찰해요.</div>
-          <div><strong>네이버봇</strong>한글 이름과 국내 명소를 좋아해요.</div>
+        <div class="between"><h2>300칩으로 희귀한 카드 사기</h2>${sprite('auction', 60)}</div>
+        <p>경매 봇 셋과 카드 다섯 장을 두고 겨뤄요. 가장 높은 값을 부른 사람이 카드를 사요. <strong>추천 횟수와 점수</strong>는 그때 공개돼요.</p>
+        <div class="mx-values" aria-label="AI 추천 횟수별 점수 예시">
+          <span>1회 추천<b>24점</b></span><span>24회 추천<b>1점</b></span><span>0회 함정<b>0점</b></span>
         </div>
-        ${hint('세 봇은 게임용 캐릭터예요. 입장료를 내면 모두 경매 전용 300칩으로 시작해요. 공동 1위도 120 NC를 받아요.')}
-        ${button('30 NC로 경매 입장', 'start', '', 'primary', ctx.pass.nc >= 30)}
+        ${hint('점수 합계 1위는 120 NC를 받아요. 입장료를 빼면 90 NC가 늘어요. 공동 1위도 인정해요. 단, 모두 0점이면 우승자가 없어요.')}
+        ${button(shortage(30, ctx.pass.nc) || '30 NC로 경매 시작', 'start', '', 'primary', ctx.pass.nc >= 30)}
+        <details class="mx-rivals"><summary>상대 봇은 어떤 카드를 좋아할까요?</summary>
+          <div><strong>GPT봇</strong>자주 추천된 답이라면 비싸도 사요.</div>
+          <div><strong>Claude봇</strong>드물게 나온 답에 높은 값을 불러요.</div>
+          <div><strong>네이버봇</strong>한글 이름과 국내 명소를 좋아해요.</div>
+        </details>
       </div>`
       return
     }
@@ -153,25 +167,26 @@ async function auction(ctx) {
         <b>${scores[i]}점</b><meter value="${budgets[i]}" min="0" max="300" aria-label="${bot} 경매 예산"></meter>
         <small>${budgets[i]}칩</small></div>`).join('')}</div>
       ${done ? `<section class="panel center stack"><h2 class="gold">${result}</h2>
-        <p>내 점수 ${scores[0]}점 · ${sales.filter((s) => s.buyer === 0).length}장 낙찰</p>
+        <p>내 점수 ${scores[0]}점 · 내가 산 카드 ${sales.filter((s) => s.buyer === 0).length}장</p>
         <strong>순변화 ${balanceText(net)}</strong>
-        ${hint(`입장료 −30 · 우승 보상 +${won ? 120 : 0}${bonus ? ' · 도장 +' + bonus : ''} NC`)}
-        ${hint('0회 후보는 함정, 나머지는 25에서 등장 횟수를 뺀 만큼 득점해요.')}</section>` :
+        ${receipt(30, won ? 120 : 0, bonus)}
+        ${hint('25에서 추천 횟수를 뺀 만큼 점수를 얻어요. 한 번도 추천되지 않은 카드는 0점이에요.')}</section>` :
         `<section class="panel mx-lot stack">
-          <div class="between"><span class="mx-kicker">LOT ${shortNumber(sales.length + 1)} / 05</span>
-            <span class="tiny">${question(data, current)}</span></div>
+          <div class="between"><span class="mx-kicker">경매 ${sales.length + 1} / 5</span>
+            <span>내 예산 ${budgets[0]}칩</span></div>
+          <p class="center">${question(data, current)}</p>
           <div class="center"><h2>${h(current.name)}</h2>
-            <p class="gold big">${price}칩</p><span>${leader ? bidders[leader] + ' 입찰 중' : '아직 입찰이 없어요'}</span></div>
+            <p class="gold big">${price}칩</p><span>${leader ? bidders[leader] + '이 부른 값' : '아직 아무도 값을 부르지 않았어요'}</span></div>
           <div class="grid3">
-            ${[10, 30].map((n) => button('+' + n, 'bid', n, 'primary', price + n <= budgets[0])).join('')}
-            ${button('포기', 'bid', 0)}
+            ${[10, 30].map((n) => button(`${price + n}칩 제시`, 'bid', n, 'primary', price + n <= budgets[0])).join('')}
+            ${button('넘기기', 'bid', 0)}
           </div>
-          ${hint(`입찰하면 봇이 10칩을 더 올리거나 내게 낙찰돼요. ${price + 10 > budgets[0] ? '예산이 모자라니 이번에는 포기해요.' : ''}`)}
+          ${hint(price + 10 > budgets[0] ? '남은 칩이 부족해요. 이 카드는 넘겨주세요.' : '봇이 10칩 더 부르면 다시 고를 수 있어요. 내가 카드를 살 때만 칩이 줄어요.')}
         </section>`}
       ${sales.length ? `<section class="panel stack">
-        <h3>낙찰 기록</h3>
+        <h3>누가 몇 점을 얻었을까요?</h3>
         ${sales.slice().reverse().map(({ lot, buyer, price, points }) => `<div class="mx-sale">
-          <div class="between"><strong class="gold">${buyer === null ? '유찰' : bidders[buyer] + ' · ' + price + '칩'}</strong>
+          <div class="between"><strong class="gold">${buyer === null ? '아무도 사지 않음' : bidders[buyer] + ' · ' + price + '칩'}</strong>
           <strong>${lot.n ? '+' + points + '점' : '함정 · 0점'}</strong></div>${slip(data, lot)}</div>`).join('')}
         </section>` : ''}
     </div>`
@@ -196,16 +211,17 @@ function marketFinder(data, select, query = '') {
     <span><strong>${h(s.name)}</strong><small>${question(data, s)}</small></span>
     <span>${counts(s)}<small>AI ${s.by.length}곳</small></span></button>`).join('') || hint('일치하는 후보가 없어요.')
 }
-const tradeText = (p) => `${p.name} · ${p.n}/${p.d}회 → ${directions[p.side]} 예측 · ${p.stake} NC`
+const prediction = (p, side) => side === 'breakout' ? 'AI 2곳 이상' :
+  side === 'long' ? `${p.n + 1}회 이상` : p.n === 1 ? '0회' : `${p.n - 1}회 이하`
+const tradeText = (p) => `${p.name} · ${p.n}/${p.d}회 → ${prediction(p, p.side)} 예상 · ${p.stake} NC`
 const statusLabel = { open: '정산 대기', won: '적중', lost: '빗나감', void: '비교 불가 · 전액 반환' }
-const balanceText = (net) => `${sign(net)}${amount(net)} NC`
 function closingText(p) {
-  if (p.status === 'open') return hint(`${p.due} 측정 자료가 도착하면 자동 정산해요.`)
-  if (p.status === 'void') return hint(`질문이 미집계됐거나 전체 응답 수가 달라 예치한 ${amount(p.stake)} NC를 돌려드렸어요.`)
+  if (p.status === 'open') return hint(`${p.due} 측정 자료가 도착하면 여기서 결과를 확인할 수 있어요. 맞히면 포인트가 자동으로 들어와요.`)
+  if (p.status === 'void') return hint(`질문이 빠졌거나 전체 답변 수가 달라서 사용한 ${amount(p.stake)} NC를 모두 돌려드렸어요.`)
   const same = p.side !== 'breakout' && p.n === p.next.n
-  const result = same ? '언급 수가 그대로여서 빗나갔어요.' : p.next.n === 0 ? '집계한 질문에 이름이 없어 0회예요.' : ''
+  const result = same ? '추천 횟수가 그대로여서 빗나갔어요.' : p.next.n === 0 ? '다음 측정에서 이 답이 빠져 0회예요.' : ''
   return `<strong>순변화 ${balanceText(p.payout - p.stake)}</strong>
-    ${hint(`${result} 예치 ${p.stake} NC × ${fmt(p.multiplier)}배 = ${amount(p.payout)} NC 지급`)}`
+    ${result ? hint(result) : ''}${receipt(p.stake, p.payout)}`
 }
 const tradeTicket = (ctx, p) => ctx.finish({
   title: '다음 주 예측표', subtitle: tradeText(p),
@@ -242,17 +258,19 @@ async function futures(ctx) {
     const blocked = !live ? '' : pending.length >= 16 ? '이번 주 16건을 모두 예측했어요' :
       pending.some((p) => p.id === s.id && p.q === s.q) ? '이미 예측했어요 · 다른 후보 선택' : ''
     const tabs = { live: '다음 주 예측', practice: '무료 연습', history: '내 기록 ' + positions.length }
-    const caption = history ? `지난 측정 비교 · ${history.week} → ${history.due}` : '가상 시뮬레이션 · 다음 주 수치는 가상이에요'
-    const rule = side === 'breakout' ? '언급 수와 상관없이 추천한 AI가 한 곳에서 두 곳 이상으로 늘면 4배예요.' :
-      '상승·하락 적중 시 1.3배에 1회 차이마다 0.25배를 더해요. 같은 횟수면 빗나가요.'
+    const caption = history ? `지난 기록 · ${history.week} → ${history.due}` : '연습 · 다음 주 수치는 가상이에요'
+    const rule = side === 'breakout' ? '추천 횟수와 상관없이 추천한 AI가 한 곳에서 두 곳 이상으로 늘면 4배예요.' :
+      '상승·하락을 맞히면 1.3배에 1회 차이마다 0.25배를 더해요. 같은 횟수면 빗나가요.'
+    const nextCount = s.n + (side === 'long' ? 1 : side === 'short' ? -1 : 0)
+    const example = live && side && forecast({ ...s, stake, side }, { n: nextCount, ais: 2 })
     root.innerHTML = `<div class="stack">
       ${tabStrip(tabs, tab)}
       ${tab === 'history' ? `<section class="stack">
-        ${opened ? '<h2 class="bright">예측을 기록했어요.</h2>' : ''}
+        ${opened ? '<h2 class="bright">내 기록에 예측을 저장했어요.</h2>' : ''}
         ${!opened && summary?.week === data.week ? `<div class="panel stack">
           <h2>이번 주 정산 · 순변화 <span class="bright">${balanceText(summary.payout - summary.stake)}</span></h2>
           <p>${summary.count}건 중 ${summary.won}건 적중 · ${summary.voided}건 반환</p>
-          ${hint(`총 ${amount(summary.stake)} NC 예치 · 반환금 포함 ${amount(summary.payout)} NC 지급 완료`)}
+          ${hint(`총 ${amount(summary.stake)} NC 사용 · 돌려받은 포인트 포함 ${amount(summary.payout)} NC 지급`)}
         </div>` : ''}
         ${positions.length ? positions.map((p, i) => `<article class="panel stack mx-position">
           <div class="between"><small>${p.week} → ${p.due}</small><strong class="gold">${statusLabel[p.status]}</strong></div>
@@ -260,38 +278,40 @@ async function futures(ctx) {
           <p>${h(p.label)} · AI ${p.ais}곳${p.next ? ` → ${p.next.n}/${p.d}회 · AI ${p.next.ais}곳` : ''}</p>
           ${closingText(p)}
           <div class="between">${proof(p)}${p.status === 'open' ? button('예측표 열기', 'ticket', i, 'ghost') : ''}</div>
-        </article>`).join('') : '<p class="panel">열어 둔 예측이 없어요. 연습에서는 NC가 들지 않아요.</p>'}
+        </article>`).join('') : '<p class="panel">아직 예측한 기록이 없어요. 무료 연습에서는 결과를 바로 볼 수 있어요.</p>'}
         ${hint('진행 중인 예측과 최근 4주간 정산한 예측을 최대 40건까지 보여드려요.')}
       </section>` : `<section class="panel stack mx-exchange">
-        <div class="between"><span class="mx-kicker">${live ? '실측 · ' + data.week : caption}</span>
-          <span class="tiny">${question(data, s)}</span></div>
+        <div class="between"><span class="mx-kicker">${live ? data.week + ' 측정 주' : caption}</span>
+          <span>${question(data, s)}</span></div>
         <div class="between">
-          <h2>${h(s.name)}</h2><span>AI ${s.ais}곳</span>
+          <h2>${h(s.name)}</h2><span>AI ${s.ais}곳이 추천</span>
         </div>
         <div class="mx-strip" aria-label="${s.d}회 중 ${s.n}회">
           ${Array.from({ length: Math.min(s.d, 48) }, (_, i) => `<i class="${i < s.n ? 'mx-lit' : ''}"></i>`).join('')}
         </div>
-        <div class="between">${counts(s)}${proof(s)}</div>
-        ${hint('최근 4주를 합한 횟수예요. 바로 다음 집계와는 3주가 겹쳐요.')}
+        <div class="between"><span>답변 ${s.d}개 중 <b class="bright">${s.n}회 추천</b></span>${proof(s)}</div>
+        ${hint('최근 4주 합계예요. 다음 주에는 가장 오래된 한 주가 빠지고 새 기록이 들어와요.')}
         ${outcome ? `<div class="mx-ticket">
           <h3>${outcome.payout ? '예측 적중!' : '아깝게 빗나갔어요'}</h3>
           <p>${directions[side]} 선택 · ${s.n}회에서 ${s.next.n}회로, AI ${s.ais}곳에서 ${s.next.ais}곳으로</p>
           <p>${history ? '과거 실측' : '가상 변동'} · ${fmt(outcome.multiplier)}배 · 실제 NC 변동 없음</p>
-        </div>${button('다른 후보로 연습', 'newPractice', '', 'primary')}` : `<div class="grid3">
+        </div>${button('다른 후보로 연습', 'newPractice', '', 'primary')}` : `<h3>다음 주에는 어떻게 바뀔까요?</h3>
+        <div class="grid3 mx-predictions">
           ${Object.entries(directions).map(([id, label], i) =>
-            choice(`<b>${['↑', '↓', '↗'][i]} ${label}</b>`, 'side', id, side === id,
+            choice(`<b>${['↑', '↓', '↗'][i]} ${label}</b><small>${id === 'long' && s.n === s.d ? '이미 최대' : id === 'breakout' && s.ais > 1 ? '이미 2곳 이상' : prediction(s, id)}</small>`, 'side', id, side === id,
               id === 'long' ? s.n < s.d : id !== 'breakout' || s.ais === 1)).join('')}
         </div>
-        ${hint(rule)}
-        ${!side ? hint('확산은 현재 AI 한 곳만 언급한 후보에서 선택할 수 있어요.') : ''}
-        ${live ? chips(stake, [20, 50, 100, 200], ctx.pass.nc, 300) : ''}
-        ${live ? hint('다음 주에 빗나가면 예치한 NC를 잃어요. 질문 미집계나 전체 응답 수 변경 시 전액 반환해요. 집계한 질문에 없는 후보는 0회예요.') :
-          hint('연습에서는 패스의 NC를 쓰거나 받지 않아요.')}
-        ${button(blocked || (!side ? '방향을 골라요' : live ? `${directions[side]}에 ${stake} NC 예치` :
-          history ? '다음 측정 결과 공개' : '가상 결과 공개'), live ? 'predict' : 'simulate', '', 'primary', !blocked && side && (!live || stake <= ctx.pass.nc))}
+        ${hint(side ? rule : '상승·하락은 추천 횟수를 맞혀요. 확산은 한 곳만 추천하던 답을 다른 AI도 추천할지 맞혀요.')}
+        ${live ? `<div class="between"><h3>사용할 게임 포인트</h3><span>보유 ${amount(ctx.pass.nc)} NC</span></div>
+          ${chips(stake, [20, 50, 100, 200], ctx.pass.nc, 300)}
+          ${example ? `<p class="mx-example">${side === 'breakout' ? 'AI 2곳 이상이 추천하면' : `예를 들어 ${nextCount}회가 되면`} 총 ${example.payout} NC 지급 · <strong>순변화 ${balanceText(example.payout - stake)}</strong></p>` : ''}
+          ${hint('빗나가면 사용한 포인트를 잃어요. 질문 미집계나 전체 답변 수 변경 시 전액 반환해요. 집계한 질문에 없는 답은 0회예요.')}` :
+          hint('연습에서는 포인트를 쓰거나 받지 않아요.')}
+        ${button(blocked || (!side ? '예측을 하나 골라요' : live ? shortage(stake, ctx.pass.nc) || `${stake} NC로 ${directions[side]} 예측하기` :
+          history ? '다음 측정 결과 보기' : '가상 결과 보기'), live ? 'predict' : 'simulate', '', 'primary', !blocked && side && (!live || stake <= ctx.pass.nc))}
         `}
       </section>
-      ${live ? `<details class="panel" open><summary>다른 종목 보기</summary>
+      ${live ? `<details class="panel" open><summary>예측할 후보 바꾸기</summary>
         <label class="mx-search">이름이나 초성으로 검색
           <input type="search" maxlength="48" data-mx-query placeholder="영화, 게임, 여행지…"></label>
         <div class="mx-scroll" data-results>${marketFinder(data, select)}</div>
@@ -344,7 +364,7 @@ async function futures(ctx) {
   draw()
 }
 
-const kinds = { gap: '질문 차이', solo: '단독 추천', early: '초기 신호' }
+const kinds = { gap: '질문별 차이', solo: '한 AI만 추천', early: '2~4회 추천' }
 
 function arbitrage(ctx) {
   const { data, root } = ctx
@@ -362,14 +382,18 @@ function arbitrage(ctx) {
     if (s && !picks.some((p) => p.id === id)) picks.push({ ...s, kind })
   }
   const explain = {
-    solo: '한 AI가 네 번 중 적어도 세 번 추천했지만 다른 AI는 한 번도 고르지 않았어요.',
-    gap: '두 질문에서 같은 후보의 언급률이 얼마나 달라질까요? 앞 질문과 뒤 질문의 차이가 큰 순서예요.',
-    early: '2~4회 등장한 후보 중 단독 집중 추천을 뺀 목록이에요. 여럿이 조금씩 주목한 후보부터 살펴보세요.',
+    solo: '이 질문에서 한 AI는 4번 중 3번 이상 골랐고 다른 AI는 고르지 않았어요.',
+    gap: '같은 후보도 질문에 따라 추천 횟수가 달라져요. 두 질문의 추천 비율 차이가 큰 순서예요.',
+    early: '2~4번 추천된 답 중 옆의 ‘한 AI만 추천’에 해당하는 답을 뺐어요. 여러 AI가 고른 답이 먼저 나와요.',
   }
   let kind = groups.gap.length ? 'gap' : 'solo', page = 0
   const pageSize = 8
-  const summary = (s) => s.other ? `+${(s.gap * 100).toFixed(1)}%p` :
-    s.kind === 'solo' ? `${shortAI(s.by[0][0])} ${s.by[0][1]}/${s.by[0][2]}` : `AI ${s.by.length}곳 · ${s.n}/${s.d}`
+  function summary(s) {
+    if (s.kind === 'solo') return `${shortAI(s.by[0][0])}만 ${s.by[0][1]}회`
+    if (!s.other) return `AI ${s.by.length}곳 · ${s.n}회`
+    if (s.d === s.other.d) return `${s.n - s.other.n}회 차이`
+    return `${Math.round(100 * s.n / s.d)}% 대 ${Math.round(100 * s.other.n / s.other.d)}%`
+  }
   function renderItem(s, index, readOnly = false) {
     const selected = picks.findIndex((p) => p.id === s.id)
     return `<article class="mx-list-row">
@@ -391,7 +415,8 @@ function arbitrage(ctx) {
       <section class="panel">
         <div class="between"><h2>${kinds[kind]} ${amount(list.length)}건</h2>
           <small class="mono">${list.length ? start + 1 : 0}~${end}</small></div>
-        ${hint(explain[kind] + ' 세 탭에서 마음에 드는 다섯 장을 담으세요.')}
+        ${hint(explain[kind])}
+        <p class="mx-example">세 목록에서 마음에 드는 카드를 <strong>총 다섯 장</strong> 담으세요.${ctx.pass.stamps.includes('arbitrage') ? '' : ' 처음 저장하면 40 NC를 받아요.'}</p>
         ${list.slice(start, end).map((s, i) => renderItem({ ...s, kind }, start + i)).join('')}
         <div class="between mx-pager">
           ${button('이전', 'prev', '', 'ghost', page > 0)}
@@ -400,8 +425,8 @@ function arbitrage(ctx) {
         </div>
       </section>
       <div class="mx-basket panel">
-        <div class="between"><strong>내 선점 목록 ${picks.length} / 5</strong>
-          ${button('5선 발행', 'publish', '', 'primary', picks.length === 5)}</div>
+        <div class="between"><strong role="status">내가 담은 카드 ${picks.length}/5</strong>
+          ${button('목록 저장하기', 'publish', '', 'primary', picks.length === 5)}</div>
         <div class="mx-slots">${Array.from({ length: 5 }, (_, i) => picks[i] ?
           `<button type="button" data-move="remove" data-value="${i}" aria-label="${h(picks[i].name)} 빼기">${h(picks[i].name)} ×</button>` :
           `<span>${shortNumber(i + 1)}</span>`).join('')}</div>
@@ -409,12 +434,12 @@ function arbitrage(ctx) {
     </div>`
   }
   function publish(shared, award) {
-    const title = shared ? '공유받은 선점 5선' : '내 선점 포트폴리오 5선'
+    const title = shared ? '친구가 고른 다섯 장' : '내가 고른 다섯 장'
     root.innerHTML = `<section class="panel stack mx-reveal">
-      <h2>${title}</h2><p>${h(data.week)} 측정 주 · 질문에 따라 달라지는 AI의 관심</p>
-      ${award?.nc ? `<strong class="bright">첫 발행 +${award.nc} NC</strong>` : ''}
+      <h2>${title}</h2><p>${h(data.week)} 측정 주 · ${shared ? '마음에 드는 카드를 남기고 나머지를 바꿔 보세요.' : '목록을 저장했어요. 아래에서 친구에게 공유할 수 있어요.'}</p>
+      ${award?.nc ? `<strong class="bright">첫 저장 +${award.nc} NC</strong>` : ''}
       <div>${picks.map((s, i) => renderItem(s, i, true)).join('')}</div>
-      ${button(shared ? '내 목록으로 편집' : '목록 수정', 'edit')}
+      ${button(shared ? '내 취향대로 바꾸기' : '다시 고르기', 'edit')}
     </section>`
     const url = new URL(location.pathname, location.origin)
     url.searchParams.set('w', data.week)
@@ -424,7 +449,7 @@ function arbitrage(ctx) {
         `${questionName(data, s)} · ${summary(s)}`
       return `${i + 1}. ${s.name} · ${comparison}`
     })
-    ctx.finish({ title, subtitle: 'AI가 다르게 본 후보들', lines, url: url.href,
+    ctx.finish({ title, subtitle: '질문별 AI 추천 기록', lines, url: url.href, shareLabel: '다섯 장 공유',
       text: `${title} · ${data.week} 측정 주\n${lines.join('\n')}` })
   }
   onMove(ctx, async (move, value) => {
