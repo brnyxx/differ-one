@@ -30,9 +30,25 @@ async function run(button, fn) {
   finally { button.disabled = false }
 }
 
+function questionArt(round) {
+  // Each question gets one square in the 4 × 3 sheet.
+  const x = ((round - 1) % 4) * 362
+  const y = Math.floor((round - 1) / 4) * 362
+  return `<svg class="quiz-cat" width="100" height="100" viewBox="${x} ${y} 362 362" aria-hidden="true">
+    <image href="/arcade/questions.webp" width="1448" height="1086"/></svg>`
+}
+
 function initQuiz(root) {
   const { rounds, first, totalRounds, week } = JSON.parse($('#quiz-data').textContent)
-  const answers = first === undefined ? [] : [first]
+  // Restore a reload of this exact history entry only. A new invitation, link
+  // or new week always gets its own run, without earlier answers in the URL.
+  const saved = history.state?.quiz
+  const resume = saved?.week === week && saved.invite === invite && Array.isArray(saved.picks) &&
+    saved.picks.length < totalRounds && saved.picks.every((i) => i === 0 || i === 1)
+  const answers = resume ? saved.picks.slice() : first === undefined ? [] : [first]
+  const address = new URL(location.href)
+  address.searchParams.delete('first')
+  address.searchParams.delete('week')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   let submitting = false
   let lastTap = 0
@@ -42,6 +58,9 @@ function initQuiz(root) {
       root.innerHTML = '<p class="panel">이번 주 문제를 준비하고 있어요. <a href="/#games">다른 게임 고르기</a></p>'
       return
     }
+    try {
+      history.replaceState({ quiz: { week, invite, picks: answers } }, '', address)
+    } catch { /* History storage is optional in embedded browsers. */ }
     const step = shortNumber(q.round)
     root.innerHTML = `<div class="quiz-top between">
         <a class="back-lobby" href="${invite ? '/crew/' + invite : '/#games'}">${icon('back', 16)} ${invite ? '취향 보드' : '오락실'}</a>
@@ -52,7 +71,7 @@ function initQuiz(root) {
           <span class="mono"><b>${step}</b> / ${totalRounds}</span></div>
         <progress max="${totalRounds}" value="${q.round}" aria-label="질문 순서"></progress>
         <div class="question-head">
-          ${mascot(q.round, 74)}
+          ${questionArt(q.round)}
           <h1 aria-live="polite" tabindex="-1">${h(q.prompt)}</h1>
         </div>
         <div class="question-options stack">${q.options.map((o, i) =>

@@ -153,15 +153,15 @@ export function closestCodes(catalog, code, mask) {
   return [comparisons[0], comparisons.at(-1)]
 }
 
-// Prefer a new name from the same source question as a characteristic pick.
-// Use the mean mention rate of this code's choices within that topic as a target.
+// Prefer an unseen name from a source question answered by this player
+// (or typical of the code for its public introduction).
 function weekendPick(t, rounds, frequency) {
   const answers = []
   for (const [i, r] of rounds.entries()) {
     for (const option of r.options) {
       if (option.topic !== t.key) continue
       const weight = option.role === 'B' ? frequency[i] : 1 - frequency[i]
-      answers.push({ option, weight })
+      answers.push({ option, weight, round: r.round })
     }
   }
   const weight = sum(answers, (a) => a.weight)
@@ -169,7 +169,7 @@ function weekendPick(t, rounds, frequency) {
   const target = sum(answers, (a) => ratio(a.option) * a.weight) / weight
   const used = new Set(answers.map((a) => a.option.id))
   let pick
-  for (const { option, weight } of answers) {
+  for (const { option, weight, round } of answers) {
     if (weight < .5) continue
     for (const entry of t.byQuestion.get(option.q) || []) {
       if (used.has(entry.id) || !canPropose({ name: entry.name, topic: t.key })) continue
@@ -177,16 +177,17 @@ function weekendPick(t, rounds, frequency) {
       const signal = entry.signals.get(option.q)
       const distance = Math.abs(ratio(signal) - target)
       if (pick && (distance > pick.distance || (distance === pick.distance && weight <= pick.weight))) continue
-      pick = { signal, entry, option, weight, distance }
+      pick = { signal, entry, option, weight, round, distance }
     }
   }
   if (!pick) return null
-  const { entry, option, signal } = pick
+  const { entry, option, signal, round } = pick
   return {
     topic: t.key, topicName: t.name, id: entry.id, name: entry.name, slug: entry.slug,
     q: option.q, qLabel: option.qLabel, qText: option.qText,
     n: signal.n, d: signal.d, by: signal.by, badge: classic.signalBadge(signal, option.qLabel),
-    anchor: aliases.get(option.name) || option.name,
+    anchor: aliases.get(option.name) || option.name, anchorRound: round, anchorId: option.id,
+    anchorN: option.n, anchorD: option.d,
   }
 }
 
@@ -203,6 +204,29 @@ export function typePrescriptions(catalog, slug) {
     ).filter(Boolean)
   }
   return group.weekend
+}
+
+// Share a calculation across all players who made the same choices in one
+// topic. Keep only the topic bits, never the player or their full record.
+const picksByTopic = new WeakMap()
+function personalPrescriptions(catalog, type, mask) {
+  const rounds = buildWeeklyQuiz(catalog)
+  const frequency = rounds.map((_, i) => (mask >> i) & 1)
+  return Object.values(catalog).map((topic) => {
+    let memo = picksByTopic.get(topic)
+    if (!memo) {
+      const bits = rounds.reduce((bits, r, i) =>
+        r.options.some((o) => o.topic === topic.key) ? bits | (1 << i) : bits, 0)
+      memo = { bits, picks: new Map() }
+      picksByTopic.set(topic, memo)
+    }
+    const key = mask & memo.bits
+    if (!memo.picks.has(key)) {
+      const item = weekendPick(topic, rounds, frequency)
+      memo.picks.set(key, item && { ...item, fromChoice: true })
+    }
+    return memo.picks.get(key) || typePrescriptions(catalog, type.slug).find((o) => o.topic === topic.key)
+  }).filter(Boolean)
 }
 
 export function flagshipFor(catalog, slug) {
@@ -301,7 +325,7 @@ function readChoices(catalog, mask, detailed) {
     nichePicks: niche.length, totalRounds: rounds.length, soloCount: report.filter(solo).length,
     deepCount: report.filter((o) => o.n <= 2).length, report, aiAffinity,
     doctorAi: aiAffinity[0] || null, antidoteAi: aiAffinity.at(-1) || null,
-    prescriptions: typePrescriptions(catalog, type.slug),
+    prescriptions: personalPrescriptions(catalog, type, mask),
   }
 }
 export function scoreBitmask(catalog, mask) {

@@ -916,12 +916,13 @@ body:has(#player-pass[open]) { overflow: hidden }
 .question-panel > .between b { color: var(--mint) }
 .question-panel progress { margin-top: 10px; height: 8px }
 .question-head {
-  padding: 36px 0 34px;
+  padding: 28px 0 29px;
   display: grid;
   justify-items: center;
-  gap: 23px;
+  gap: 15px;
   text-align: center;
 }
+.quiz-cat { display: block; overflow: hidden }
 .question-head h1 {
   max-width: 14em;
   min-height: 2.54em;
@@ -1040,6 +1041,9 @@ body:has(#player-pass[open]) { overflow: hidden }
 .duo small { color: var(--dim) }
 .duo .mono { font-size: 14px; color: var(--signal); align-self: end }
 .rx-anchor { font-size: 14px; color: #dad5f2 }
+.rx-anchor b { font-size: 13px; white-space: nowrap }
+.rx-topic { display: flex; align-items: center; gap: 9px }
+.rx-topic .illustration { width: 32px; height: 32px; flex: none; image-rendering: pixelated }
 .duo:hover { border-color: var(--signal) }
 .report-block > .grid2 { margin-block: 13px }
 #explore-page .zone-tabs { margin-block: 32px 19px }
@@ -1054,7 +1058,7 @@ body:has(#player-pass[open]) { overflow: hidden }
 .report-shell .rx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .escape-item { display: flex; flex-direction: column; gap: 10px }
 .escape-item h3 { font-size: 20px; flex: 1 }
-.escape-item h3 a { color: var(--text) }
+.escape-item h3 a { color: var(--text); text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere }
 .escape-item small { font-size: 14px; color: var(--dim) }
 .escape-item .rx-votes { margin-top: auto }
 .rx-votes > small { display: block; margin: 4px 0 7px }
@@ -1312,7 +1316,8 @@ body:has(#player-pass[open]) { overflow: hidden }
   .play-next b { font-size: 17px }
   .play-next small { font-size: 12px }
   .play-next > svg:first-child { width: 44px }
-  .question-head { padding: 29px 0; gap: 15px }
+  .question-head { padding: 19px 0 22px; gap: 12px }
+  .quiz-cat { width: 93px; height: 93px }
   .question-options .opening-pick { padding: 13px; gap: 13px; font-size: 21px }
   .quiz-top { margin-bottom: 6px }
   .quiz-fine { font-size: 13px }

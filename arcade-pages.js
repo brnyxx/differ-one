@@ -3,7 +3,7 @@ import { shortNumber, topics } from './public/arcade/data.js'
 import { mascot, portrait, sprite, tokenIcon, wordmark } from './public/arcade/art.js'
 import { h, sourceLinks } from './public/arcade/common.js'
 import { ext, source, entityUrl } from './public/ui.js'
-import { icon } from './public/art.js'
+import { icon, illustration } from './public/art.js'
 import {
   catalogReport, publicQuiz, TYPE_MAP, TYPES, tiers,
   scoreBitmask, typePrescriptions, exploreItems, closestCodes, canPropose,
@@ -315,10 +315,10 @@ const rxCard = (item, reactions, week, paired) => {
     ${candidateActions(paired)}
     </div>`
   return `<article class="panel escape-item">
-    <small>${h(item.topicName)} · ${h(item.qLabel)}</small>
+    <small class="rx-topic">${item.anchor ? illustration(item.topic) : ''}${h(item.topicName)} · ${h(item.qLabel)}</small>
     <div class="between"><h3><a href="${entityUrl({ key: item.topic }, item)}?week=${week}">${h(item.name)} ${icon('right', 16)}</a></h3>
       <strong class="bright mono">${item.n}/${item.d}</strong></div>
-    ${item.anchor ? `<p class="rx-anchor">‘${h(item.anchor)}’와 같은 질문에서 찾았어요.</p>` : ''}
+    ${item.anchor ? `<p class="rx-anchor">${item.fromChoice ? shortNumber(item.anchorRound) + '번에서 고른 답' : '코드 대표 보기'} · ${h(item.anchor)} <b class="mono">${item.anchorN}/${item.anchorD}</b></p>` : ''}
     <div class="between"><span class="tiny muted">${h(item.badge)}</span>${sourceLinks(item)}</div>
     ${candidateActions(item)}${other || ''}
     <div class="rx-votes">
@@ -345,7 +345,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
     ? scoreBitmask(catalog, Number(params.get('r'))) : null
   const result = score?.type.slug === slug ? score : null
   const code = 'CODE ' + shortNumber(type.code)
-  const rx = typePrescriptions(catalog, slug)
+  const rx = result?.prescriptions || typePrescriptions(catalog, slug)
   const reaction = reactions(rx)
   const total = TYPES.reduce((n, t) => n + (stats.byType[t.slug] || 0), 0)
   const number = stats.byType[slug] || 0
@@ -420,8 +420,10 @@ export function codePage(catalog, slug, params, stats, reactions) {
         <details class="explanation"><summary>검사 기록지 · ${result.totalRounds}개 선택 비교</summary>
           ${result.report.map(comparison).join('')}</details>
       </section>` : ''}
-      <section class="report-block"><h2>이 코드에 어울리는 주말</h2>
-        <p class="muted">${week} 측정 주 · ${rx.some((o) => o.anchor) ? '이 코드가 나오는 조합에서 자주 고른 보기와 같은 질문을 살펴봤어요. ' : ''}저장한 후보는 내 패스에서 다시 볼 수 있어요.</p>
+      <section class="report-block"><h2>${result ? '내가 고른 답으로 짜 본 주말' : '이 코드에 어울리는 주말'}</h2>
+        <p class="muted">${week} 측정 주 · ${rx.some((o) => o.fromChoice)
+          ? '고른 답과 같은 질문에서 새 후보를 찾았어요. '
+          : rx.some((o) => o.anchor) ? '이 코드가 나오는 조합에서 자주 고른 보기와 같은 질문을 살펴봤어요. ' : ''}저장한 후보는 내 패스에서 다시 볼 수 있어요.</p>
         <div class="rx-grid">${rx.map((o) => rxCard(o, reaction, week)).join('')}</div></section>
       <section class="report-block">
         ${related.length ? `<h2>어떤 코드와 답이 겹칠까?</h2>
@@ -432,7 +434,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
               <b class="mono">평균 ${matches.toFixed(1)} / 12</b></a>`).join('')}</div>
           <details class="explanation"><summary>어떻게 비교했나요?</summary>
             <p>이번 주 12문항에서 가능한 4,096가지 조합을 코드별로 나눴어요. ${result ? '이 결과와 다른 코드의 모든 조합을' : '두 코드의 가능한 모든 조합을'} 대조해 같은 답의 개수를 평균 냈어요. 실제 참여자 통계나 친구와의 궁합 점수와는 달라요.</p>
-            <p>주말 후보도 이 코드의 분야별 평균 언급률과 가까운 답부터 찾았어요. 보기와 같은 질문의 다른 답을 우선해요.</p>
+            <p>주말 후보는 ${result ? '고른 답' : '이 코드'}의 분야별 평균 언급률과 가까운 답부터 찾았어요. ${result ? '같은 질문에 맞는 새 후보가 부족하면 이 코드의 대표 후보로 채워요.' : '보기와 같은 질문의 다른 답을 우선해요.'}</p>
           </details>` : ''}
         <div class="grid2"><a class="secondary" href="/quiz">다시 판독</a><a class="secondary" href="/types">코드 도감</a></div></section>
     </div>`,

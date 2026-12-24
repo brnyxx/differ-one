@@ -44,6 +44,19 @@ test('12 ordered choices reach all 24 codes and preserve each question and alter
     assert.ok(result.report.every((s) => s.slug && s.otherQ && s.otherLabel && s.otherSlug))
     assert.ok(result.aiAffinity.every((m) => m.syncPct >= 0 && m.syncPct <= 100))
     assert.equal(result.prescriptions.length, 4)
+    for (const p of result.prescriptions) {
+      if (week === '2026-12-20') assert.ok(p.fromChoice)
+      if (!p.fromChoice) continue
+      const chosen = result.report[p.anchorRound - 1]
+      assert.equal(p.anchorId, chosen.id)
+      assert.equal(p.q, chosen.q)
+      assert.equal(p.anchorN, chosen.n)
+      assert.equal(p.anchorD, chosen.d)
+      assert.notEqual(p.id, chosen.id)
+      const candidate = catalog[p.topic].people.get(p.id)
+      assert.equal(p.n, candidate.signals.get(p.q).n)
+      if (p.topic === 'game') assert.ok(candidate.game?.max >= 2)
+    }
     assert.equal(result.type.slug, TYPES[result.code - 1].slug)
     reached.set(result.code, (reached.get(result.code) || 0) + 1)
   }
