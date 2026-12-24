@@ -26,11 +26,11 @@ export const lead = (left, right) => `<div class="pz-lead"><span>${h(left)}</spa
 
 export function evidenceRow(data, s, prefix = '') {
   return `<li class="pz-proof"><div><strong>${h(prefix)}${h(s.name)}</strong>
-    <small>${h(label(data, s))} · ${h(count(s))}${s.n ? ' · ' + h(models(s)) : ''}</small></div>
+    <small>${h(label(data, s))} · AI 답변 ${h(s.d)}번 중 ${h(s.n)}번${s.n ? ' · ' + h(models(s)) : ''}</small></div>
     <div>${sourceLinks(s)}</div></li>`
 }
 
-export function proof(data, rows, title = '실측 기록과 원문', open = false) {
+export function proof(data, rows, title = 'AI 추천 기록과 출처', open = false) {
   if (!rows.length) return ''
   return `<details class="pz-archive" ${open ? 'open' : ''}>
     <summary>${h(title)} <span>${rows.length}</span></summary>
@@ -49,7 +49,7 @@ export async function leaderboard(ctx, unit) {
   try {
     const rows = await ctx.board()
     target.innerHTML = `<details class="pz-archive">
-      <summary>이번 주 최고 기록 <span>${rows.length ? '1위 ' + h(rows[0].score) + h(unit) : '첫 도전자 모집 중'}</span></summary>
+      <summary>이번 주 최고 기록 <span>${rows.length ? '1위 ' + h(rows[0].score) + h(unit) : '아직 기록이 없어요'}</span></summary>
       <ol>${rows.map((s, i) => `<li class="pz-proof${s.me ? ' bright' : ''}"><b>${i + 1}　${h(s.name)}${s.me ? ' · 나' : ''}</b>
           <strong>${h(s.score)}${h(unit)}</strong></li>`).join('')}</ol>
       ${rows.length ? '' : '<p class="muted tiny">첫 점수를 기록하면 이곳에 이름이 올라가요.</p>'}

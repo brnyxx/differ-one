@@ -21,6 +21,11 @@
   color: var(--yellow);
   font-size: 16px;
 }
+.pz-prompt {
+  font-weight: 760;
+  font-size: clamp(16px, 4vw, 19px);
+  text-wrap: balance;
+}
 .pz-proof {
   border-top: 1px dashed #514b73;
   padding: 11px 0;
@@ -615,6 +620,16 @@
 .pz-side > div {
   min-width: 0;
 }
+.pz-frequency {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.pz-frequency > small {
+  font-size: 13px;
+}
 .pz-vs > span {
   position: absolute;
   top: 50%;
@@ -640,13 +655,14 @@
   border-color: #ef73a4;
 }
 #game-play .pz-updown button {
-  padding-block: 16px;
+  padding: 16px 6px;
+  font-size: clamp(14px, 3.8vw, 17px);
 }
 
 /* Evidence print and suspect avatars. */
 .pz-case {
   position: relative;
-  padding: 28px 17px;
+  padding: 18px 14px;
   text-align: center;
   border: 6px double #d7c9ac;
   border-radius: 4px;
@@ -662,6 +678,9 @@
 .pz-case small {
   color: #604e60;
   font-size: 14px;
+}
+.pz-case:has(.pz-stamp) {
+  padding-top: 35px;
 }
 .pz-stamp {
   position: absolute;
@@ -854,6 +873,8 @@
   height: 100%;
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 6px;
   padding: 8px;
   background: #332c54;
   border: 1px solid #61548e;
@@ -861,6 +882,13 @@
   font-size: clamp(14px, 3.7vw, 18px);
   overflow-wrap: anywhere;
   min-width: 0;
+}
+.pz-link small {
+  font: 700 12px/1.35 One, sans-serif;
+  text-wrap: balance;
+}
+.pz-link b small {
+  color: var(--mint);
 }
 .pz-link i {
   border-top: 3px dashed #776c9a;
@@ -880,6 +908,23 @@
   border: 2px solid var(--mint);
   color: var(--mint);
   animation: pz-reveal .3s ease-out;
+}
+.pz-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--edge-line);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.pz-pair small {
+  color: var(--dim);
+  font-size: 13px;
+}
+.pz-pair b {
+  color: var(--mint);
 }
 .pz-planks {
   display: grid;
@@ -908,6 +953,7 @@
 }
 #game-play .pz-flasks > button {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   text-align: center;
   gap: 6px;
   min-height: 80px;
@@ -921,6 +967,16 @@
 }
 #game-play .pz-flasks > :last-child {
   border-color: var(--pink);
+}
+#game-play .pz-flasks > .pz-waiting {
+  border: 2px dashed var(--mint);
+  color: var(--mint);
+  background: #15383d;
+}
+#game-play .pz-flasks > .pz-waiting:last-child {
+  border-color: var(--pink);
+  background: #422740;
+  color: #ffb2cd;
 }
 #game-play .pz-reagents > button {
   font-size: 14px;
@@ -1052,6 +1108,21 @@
   }
 }
 @media (max-width: 560px) {
+  #game-play .pz-alchemy,
+  #game-play .pz-bridge {
+    gap: 10px;
+  }
+  #game-play .pz-alchemy .panel,
+  #game-play .pz-bridge .panel {
+    padding: 12px;
+    gap: 9px;
+  }
+  .pz-reagents {
+    gap: 6px;
+  }
+  .pz-link > :is(b, strong) {
+    padding-inline: 4px;
+  }
   #game-play button.pz-target {
     min-height: 92px;
     padding: 9px 7px;
