@@ -1056,21 +1056,13 @@ export function exploreItems(catalog, { tier = 'obsess', topic = 'all', model = 
   const activeTier = Object.hasOwn(byTier, tier) ? tier : 'obsess'
   const pred = byTier[activeTier]
 
-  const counts = {
-    obsess: all.filter(byTier.obsess).length,
-    diff: all.filter(byTier.diff).length,
-    deep: all.filter(byTier.deep).length,
-    alert: all.filter(byTier.alert).length,
-    shelter: all.filter(byTier.shelter).length,
-    mainstream: all.filter(byTier.mainstream).length,
-  }
-
-  const filtered = all.filter((x) => {
-    if (!pred(x)) return false
+  const scope = all.filter((x) => {
     if (topic !== 'all' && x.topic !== topic) return false
     if (model !== 'all' && !x.s.by.some(([m]) => m === model)) return false
     return true
   })
+  const counts = Object.fromEntries(Object.entries(byTier).map(([key, filter]) => [key, scope.filter(filter).length]))
+  const filtered = scope.filter(pred)
 
   filtered.sort((a, b) => {
     if (activeTier === 'shelter') return a.s.n - b.s.n || a.e.name.localeCompare(b.e.name, 'ko')

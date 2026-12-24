@@ -233,7 +233,10 @@ export function topicView(topic, ids = []) {
     picks: [...new Set(ids.slice(0, 6))]
       .map((id) => topic.people.get(id))
       .filter(Boolean)
-      .map((e) => ({ id: e.id, name: e.name, slug: e.slug, reasons: [...e.signals.keys()] })),
+      .map((e) => ({
+        id: e.id, name: e.name, slug: e.slug, reasons: [...e.signals.keys()],
+        ...(key === 'game' ? { maxPlayers: e.game?.max || null } : {}),
+      })),
   }
 }
 

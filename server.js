@@ -40,6 +40,8 @@ const assets = new Set([
   'arcade/party.css',
   'arcade/market.css',
   'arcade/cartridges.webp',
+  'arcade/codes-1.webp',
+  'arcade/codes-2.webp',
   ...[1, 2, 3, 4].map((n) => 'arcade/scenes-' + n + '.webp'),
   'arcade/moon.webp',
   'style.css',
@@ -413,6 +415,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           check(Object.hasOwn(catalog, targetTopic), '주제를 찾을 수 없어요.', 404)
           const entity = [...catalog[targetTopic].people.values()].find((e) => e.slug === input.slug)
           check(entity, '후보를 찾을 수 없어요.', 404)
+          if (key) return json(rooms.arcade.react(key, store.snapshot.week, targetTopic, entity.slug, input.vote, rooms))
           return json(rooms.reactItem(store.snapshot.week, targetTopic, entity.slug, input.vote))
         }
         if (post && path === '/api/crews') {

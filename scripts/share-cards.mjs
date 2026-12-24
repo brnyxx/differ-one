@@ -6,7 +6,7 @@ import { createCatalog } from '../match.js'
 import { dataDir, readIndex } from '../sync.js'
 import { illustration } from '../public/art.js'
 import { byGame, games } from '../public/arcade/games.js'
-import { mascot, wordmark, spriteFrame } from '../public/arcade/art.js'
+import { portraitFrame, sceneFrame, wordmark, spriteFrame } from '../public/arcade/art.js'
 import { pageFor, pageMeta, sitemap } from '../pages.js'
 
 const snapshot = await readIndex()
@@ -45,7 +45,7 @@ for (const url of routes) {
   const code = parts[1] === 'type' && /^code-\d{2}$/.test(parts[2]) ? Number(parts[2].slice(-2)) : null
   const tag = game ? `${game.people} · ${game.time}` : code ? '내 취향 코드' : topic?.name || 'AI 통계 오락실'
   cards.push({ title: heading, subtitle, hash, art, topic: tag,
-    code, frame: game && spriteFrame(game.slug), path: url.pathname })
+    pet: code && portraitFrame(code), scene: game && sceneFrame(game.slug), path: url.pathname })
 
 }
 
@@ -76,7 +76,10 @@ try {
     home: await embedded('arcade/moon.webp', 'image/webp'),
     sprites: await embedded('arcade/cartridges.webp', 'image/webp'),
   }
-  for (let n = 1; n <= 24; n++) pictures['pet' + n] = asSvg(mascot(n, 398))
+  for (const kind of ['codes', 'scenes']) {
+    for (let i = 1; i <= (kind === 'codes' ? 2 : 4); i++)
+      pictures[kind + i] = await embedded(`arcade/${kind}-${i}.webp`, 'image/webp')
+  }
   for (const key of Object.keys(catalog)) pictures[key] = svg(illustration(key), 480, 430)
   await tab.setContent('<canvas width="1200" height="630"></canvas>')
   await tab.evaluate(
@@ -112,7 +115,7 @@ try {
         }
         return out.map((v) => v.trim()).filter(Boolean)
       }
-      window.drawCard = ({ title, art, subtitle, topic, code, frame }) => {
+      window.drawCard = ({ title, art, subtitle, topic, pet, scene, frame }) => {
         ctx.fillStyle = { movie: '#322039', trip: '#332445', game: '#1a2740', outing: '#16333b' }[art] || '#181431'
         ctx.fillRect(0, 0, 1200, 630)
         ctx.imageSmoothingEnabled = false
@@ -122,8 +125,20 @@ try {
           ctx.filter = 'contrast(1.43)'
           ctx.drawImage(images.sprites, frame.x, frame.y, 230, 230, 763, 111, 370, 370)
           ctx.restore()
-        } else if (code) {
-          ctx.drawImage(images['pet' + code], 754, 142, 378, 321)
+        } else if (pet) {
+          ctx.save()
+          ctx.beginPath()
+          ctx.roundRect(747, 106, 402, 402, 45)
+          ctx.clip()
+          ctx.drawImage(images['codes' + pet.sheet], pet.x, pet.y, 362, 362, 747, 106, 402, 402)
+          ctx.restore()
+        } else if (scene) {
+          ctx.drawImage(images['scenes' + scene.sheet], scene.x, scene.y, 621, 412, 402, 0, 949, 630)
+          const fade = ctx.createLinearGradient(501, 0, 888, 0)
+          fade.addColorStop(0, '#181431')
+          fade.addColorStop(1, '#18143100')
+          ctx.fillStyle = fade
+          ctx.fillRect(400, 0, 500, 630)
         } else if (art === 'home') {
           ctx.drawImage(images.home, 248, 0, 1120, 630)
           const mask = ctx.createLinearGradient(250, 0, 862, 0)

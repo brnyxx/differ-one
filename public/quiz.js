@@ -1,6 +1,6 @@
 import { icon } from './art.js'
 import { escapeHtml as h } from './ui.js'
-import { mascot } from './arcade/art.js'
+import { mascot, portrait } from './arcade/art.js'
 import { shortNumber, topics } from './arcade/data.js'
 import { act, currentWeek, getPass, notify, passUrl, ready, request } from './arcade/pass.js'
 import { png, share } from './arcade/share.js'
@@ -107,18 +107,76 @@ function initQuiz(root) {
   if (week === currentWeek) show()
 }
 
+function savedCandidates(root, week) {
+  const box = $('#shortlist', root)
+  let openOnReady = location.hash === '#shortlist'
+  function render() {
+    const pass = getPass()
+    if (!pass) return
+    const saved = pass.shortlist || []
+    for (const button of root.querySelectorAll('[data-collect]')) {
+      const { collect: id, q } = button.dataset
+      const active = saved.some((item) => item.id === id && item.q === q)
+      button.setAttribute('aria-pressed', String(active))
+      $('span', button).textContent = active ? '저장됨' : '저장'
+    }
+    if (!box) return
+    $('[data-pick-count]', box).textContent = saved.length
+    $('#shortlist-items', box).innerHTML = saved.length ? saved.map((item) => {
+      const params = new URLSearchParams({ id: item.raw, q: item.q })
+      return `<div class="saved-candidate">
+        <div><b>${h(item.name)}</b>
+          <small>${h(topics[item.topic])} · ${h(item.label)}${week === item.week ? '' : ' · ' + h(item.week) + ' 기록'}</small></div>
+        <a class="propose" href="/new/${h(item.topic)}?${h(params)}">제안 ${icon('right', 14)}</a>
+        <button data-remove="${h(item.id)}" data-q="${h(item.q)}" aria-label="${h(item.name)} 저장 취소">${icon('close', 18)}</button>
+      </div>`
+    }).join('') : '<p class="muted">다시 보고 싶은 후보에 저장을 누르면 내 패스에 최대 24개까지 모을 수 있어요.</p>'
+    if (openOnReady) {
+      box.open = true
+      openOnReady = false
+      box.scrollIntoView()
+    }
+  }
+  if (box) {
+    window.addEventListener('hashchange', () => {
+      openOnReady = location.hash === '#shortlist'
+      render()
+    })
+    document.addEventListener('click', (event) => {
+      if (event.target.closest('.pass-picks')) box.open = true
+    })
+  }
+  render()
+  document.addEventListener('theone:pass', render)
+  root.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-collect],[data-remove]')
+    if (!button) return
+    void run(button, async () => {
+      const { collect, remove, q } = button.dataset
+      const saved = !!collect && button.getAttribute('aria-pressed') !== 'true'
+      if (saved && week !== currentWeek) throw new Error('이번 주 질문에서 같은 후보를 다시 찾아 주세요.')
+      await act('pass', 'shortlist', { id: collect || remove, q, saved })
+      if (remove) $('summary', box).focus({ preventScroll: true })
+      notify(saved ? '내 패스의 약속 후보에 저장했어요.' : '약속 후보에서 뺐어요.')
+    })
+  })
+}
+
 function reactions(root, week) {
+  savedCandidates(root, week)
   function apply() {
     const saved = read(REACT_KEY)
     for (const button of root.querySelectorAll('[data-react-btn]')) {
       const { topic, slug, vote } = button.dataset
-      const value = saved[`${week}:${topic}:${slug}`]
+      const votes = getPass()?.votes
+      const value = (votes?.week === week && votes.items[topic + ':' + slug]) || saved[`${week}:${topic}:${slug}`]
       button.setAttribute('aria-pressed', String(value === vote))
       button.classList.toggle('active-' + vote, value === vote)
       button.disabled = !!value
     }
   }
   apply()
+  document.addEventListener('theone:pass', apply)
   root.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-react-btn]')
     if (!button || button.disabled) return
@@ -128,10 +186,11 @@ function reactions(root, week) {
       .filter((b) => b.dataset.topic === topic && b.dataset.slug === slug)
     for (const b of related) b.disabled = true
     try {
-      const counts = await request('/api/react', { week, topic, slug, vote }, '')
-      store(REACT_KEY, key, vote)
+      await ready()
+      const counts = await request('/api/react', { week, topic, slug, vote })
+      store(REACT_KEY, key, counts.selected)
       for (const b of related) $('[data-count]', b).textContent = counts[b.dataset.vote]
-      notify('이번 주 투표에 한 표를 보탰어요.')
+      notify(counts.selected === vote ? '이번 주 투표에 한 표를 보탰어요.' : '이미 이번 주에 투표한 후보예요.')
     } catch (error) { notify(error.message) }
     finally { apply() }
   })
@@ -197,7 +256,7 @@ async function initReport(root) {
     title: number + cert.name, subtitle: score + cert.score + '%',
     lines: [cert.headline, cert.highlight, cert.topAi && '가장 많이 겹친 AI · ' + cert.topAi,
       '내 주말 후보', ...(cert.picks || cert.prescriptions.map((p) => p.name))].filter(Boolean),
-    code: cert.number, url: url.href, week: cert.week, filename: 'the-one-' + cert.slug,
+    cert, code: cert.number, url: url.pathname, week: cert.week, filename: 'the-one-' + cert.slug,
   }))
   const shareButton = $('[data-cert-share]', root)
   if (shareButton) shareButton.onclick = () =>
@@ -259,7 +318,7 @@ async function initCrew(root) {
         <button class="ghost" type="button" data-refresh>${icon('reset', 14)} 새로고침</button></div>
       <div class="crew-members">${members.map((m) =>
         `<a class="crew-member" href="/type/${h(m.typeSlug)}">
-          ${mascot(Number(m.typeSlug.split('-')[1]) || 1, 46)}
+          ${portrait(Number(m.typeSlug.split('-')[1]) || 1, 46)}
           <div><b>${h(m.nickname)}</b><span>${h(m.typeName)}${m.topAi ? ' · ' + h(m.topAi) : ''}</span></div>
           <strong>${m.score}%</strong>${icon('right', 16)}</a>`).join('')}</div>
       ${pairSummary(report)}

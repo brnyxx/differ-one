@@ -1374,3 +1374,20 @@
 #offer-order[data-bill-act] {
   scroll-margin-top: 32vh;
 }
+
+.preset-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 20px 0 12px;
+  padding: 15px 18px;
+  border: 1px solid #9cdec6;
+  background: #dcf9eb;
+  color: #145441;
+  border-radius: 14px;
+  font-size: 15px;
+}
+.preset-choice svg { flex: none; margin-top: 2px; fill: currentColor }
+.preset-choice strong { display: block; margin: 4px 0; color: var(--ink); font-size: 20px }
+.preset-choice small { font-size: 14px }
+.preset-choice + .size-select { margin-top: 0 }

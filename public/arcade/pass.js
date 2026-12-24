@@ -1,5 +1,5 @@
 import { h } from './common.js'
-import { mascot, sprite, tokenIcon } from './art.js'
+import { portrait, sprite, tokenIcon } from './art.js'
 import { icon } from '../art.js'
 import { games, byGame, stampBonuses } from './games.js'
 import { kstDay, shortNumber } from './data.js'
@@ -63,6 +63,11 @@ function syncUI() {
   }
   for (const tag of document.querySelectorAll('[data-cleared]')) {
     tag.classList.toggle('cleared', stamps.includes(tag.dataset.cleared))
+  }
+  const myResult = $('#my-result')
+  if (myResult && code) {
+    myResult.href = passUrl(code)
+    myResult.innerHTML = '내 코드 다시 보기 ' + icon('right', 17)
   }
   for (const tile of document.querySelectorAll('.code-tile')) {
     const active = tile.getAttribute('href') === '/type/' + code?.slug
@@ -216,7 +221,7 @@ function renderPass() {
   const remaining = next ? `${next[0] - stamps.length}개 더 모으면 ${next[1]} · ${next[2] ? '+' + display(next[2]) + ' NC' : '빨간 약 팩 1개'}` : '24종 정복 완료 · 황금 프레임 장착'
   holder.innerHTML = `<div class="passport">
       <div class="between">
-        <div class="row">${mascot(code?.number, 60)}
+        <div class="row">${portrait(code?.number, 60)}
           <div><strong>${h(name)}</strong><br><a class="bright" href="${code ? passUrl(code) : '/quiz'}">${code ? 'CODE ' + shortNumber(code.number) + ' · ' + h(code.name) : '첫 취향 코드 받기'} ${icon('right', 14)}</a></div>
         </div>
         <button type="button" class="ghost" id="rename">${icon('edit', 15)} 이름</button>
@@ -236,6 +241,7 @@ function renderPass() {
       <a href="/?saved=1#games">${icon('bookmark', 16)} 저장한 게임 <b data-saved-total>${savedGames().size}</b> ${icon('right', 14)}</a>
       <a href="/?zone=6#games">${icon('join', 17)} 게임방 찾기</a>
     </div>
+    ${player.shortlist?.length ? `<a class="pass-picks" href="/explore#shortlist">${icon('calendar', 17)} 저장한 약속 후보 ${player.shortlist.length}개 ${icon('right', 15)}</a>` : ''}
     <section><div class="between"><h3>스탬프 ${stamps.length} / 24</h3><a href="/types">코드 도감 ${icon('right', 15)}</a></div>
       <p class="tiny muted">${remaining}</p>
       ${suggested ? `<a class="stamp-suggest" href="${suggested.href}">다음 도장 · ${suggested.name} ${icon('right', 14)}</a>` : ''}

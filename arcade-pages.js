@@ -1,6 +1,6 @@
 import { games, byGame, parties, zones } from './public/arcade/games.js'
 import { shortNumber, topics } from './public/arcade/data.js'
-import { mascot, sprite, tokenIcon, wordmark } from './public/arcade/art.js'
+import { mascot, portrait, sprite, tokenIcon, wordmark } from './public/arcade/art.js'
 import { h, sourceLinks } from './public/arcade/common.js'
 import { ext, source, entityUrl } from './public/ui.js'
 import { icon } from './public/art.js'
@@ -161,7 +161,7 @@ export function lobby(catalog) {
       </div>
       <section class="library" id="games" aria-labelledby="library-label">
         <div class="between">
-          <h2 id="library-label">게임 고르기 <span id="game-count" aria-live="polite">24</span></h2>
+          <h2 id="library-label">게임 고르기 <span class="game-total"><span id="game-count" aria-live="polite">24</span>개</span></h2>
           <div class="library-tools">
             <button type="button" class="saved-filter" aria-pressed="false" id="saved-filter">${icon('bookmark', 16)} 저장 <span data-saved-total>0</span></button>
             <button type="button" class="unplayed" aria-pressed="false" id="unplayed">${icon('check', 15)} 도장 없는 게임</button>
@@ -272,33 +272,47 @@ export function typesPage(catalog, stats) {
     desc: '아키텍트의 모범 답안부터 유일한 그까지, 내 취향을 설명하는 스물네 가지 코드와 이번 주 어울리는 후보를 확인하세요.',
     body: `<div class="arcade-wrap sub-page">
       <div class="between"><div><h1>24가지 취향 코드</h1><p class="muted">${week} 측정 주 · ${total ? '누적 판독 ' + count(total) + '회' : '12번의 선택으로 내 코드를 찾아요.'}</p></div>
-        ${link(games[0], '내 코드 받기')}</div>
-      ${tiers.map((tier, index) => `<section class="code-family">
+        <a class="primary" id="my-result" href="/quiz">내 코드 받기 ${icon('arrow', 17)}</a></div>
+      <nav class="code-index" aria-label="코드 번호로 이동">${tiers.map((name, i) =>
+        `<a class="tier-${i}" href="#codes-${i + 1}">${portrait(i * 6 + 1, 31)} ${shortNumber(6 * i + 1)}~${shortNumber(i * 6 + 6)}</a>`).join('')}</nav>
+      ${tiers.map((tier, index) => `<section class="code-family" id="codes-${index + 1}">
         <h2>${tier}</h2>
         <div class="codes">${TYPES.filter((t) => t.tier === index).map((t) =>
           `<a href="/type/${t.slug}" class="code-tile tier-${index}">
-            ${mascot(t.code, 54)}<div><span>CODE ${shortNumber(t.code)}</span>
+            ${portrait(t.code, 75)}<div><span>CODE ${shortNumber(t.code)}</span>
             <h3>${h(t.name)}</h3><p>${t.headline}</p>
-            ${total ? `<small>이번 주 ${count(stats.byType[t.slug] || 0)}회 판독</small>` : ''}</div>
+            ${stats.byType[t.slug] ? `<small>이번 주 ${count(stats.byType[t.slug])}회 판독</small>` : ''}</div>
           </a>`).join('')}</div></section>`).join('')}
     </div>`,
   }
 }
 
+function candidateActions(item) {
+  const params = new URLSearchParams({ id: item.id, q: item.q })
+  return `<div class="candidate-actions">
+    <button type="button" data-collect="${h(item.topic + ':' + item.id)}" data-q="${h(item.q)}"
+      aria-pressed="false" aria-label="${h(item.name)} 약속 후보에 저장">${icon('bookmark', 16)} <span>저장</span></button>
+    <a class="propose" aria-label="${h(item.name)} 약속에 제안" href="/new/${item.topic}?${h(params)}">약속에 제안 ${icon('right', 14)}</a>
+  </div>`
+}
 const rxCard = (item, reactions, week, paired) => {
   const rc = reactions[item.topic + ':' + item.slug] || { keep: 0, pass: 0 }
   const other = paired && `<div class="other-route">
-    <span>같은 질문 · ${paired.n >= 20 ? 'AI가 자주 고른 답' : '덜 나온 답'}</span>
-    <a href="${source('e', paired.slug)}" ${ext}>${h(paired.name)}　${paired.n}/${paired.d} ${icon('open', 12)}</a>
+    <small>같은 질문 · ${paired.n >= 20 ? 'AI가 자주 고른 답' : '덜 나온 답'}</small>
+    <div class="between"><a href="${source('e', paired.slug)}" ${ext}>${h(paired.name)} ${icon('open', 12)}</a>
+      <strong class="bright mono">${paired.n}/${paired.d}</strong></div>
+    ${candidateActions(paired)}
     </div>`
   return `<article class="panel escape-item">
     <small>${h(item.topicName)} · ${h(item.qLabel)}</small>
     <div class="between"><h3><a href="${entityUrl({ key: item.topic }, item)}?week=${week}">${h(item.name)} ${icon('right', 16)}</a></h3>
       <strong class="bright mono">${item.n}/${item.d}</strong></div>
-    <p class="tiny muted">${h(item.badge)}</p>${other || ''}
-    <div class="between">${sourceLinks(item)}<a class="propose" href="/new/${item.topic}?id=${encodeURIComponent(item.id)}&amp;q=${item.q}">약속에 제안 ${icon('right', 14)}</a></div>
+    <div class="between"><span class="tiny muted">${h(item.badge)}</span>${sourceLinks(item)}</div>
+    ${candidateActions(item)}${other || ''}
+    <div class="rx-votes">
+    ${paired ? `<small>‘${h(item.name)}’에 한 표</small>` : ''}
     <div class="grid2">${[['keep', '나만 알기'], ['pass', '이건 좀']].map(([vote, label]) =>
-      `<button class="secondary" type="button" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="${vote}" aria-pressed="false">${label} <b data-count="${vote}">${count(rc[vote])}</b></button>`).join('')}</div>
+      `<button class="secondary" type="button" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="${vote}" aria-pressed="false">${label} <b data-count="${vote}">${count(rc[vote])}</b></button>`).join('')}</div></div>
   </article>`
 }
 
@@ -333,10 +347,12 @@ export function codePage(catalog, slug, params, stats, reactions) {
     headline: type.headline, score: result?.deviation, topAi: result?.doctorAi?.name,
     niche: result?.nichePicks, highlight: shared ? `${shared.qLabel} · ${shared.name}  ${shared.n}/${shared.d}` : '',
     picks: rx.map((o) => o.name),
+    suggestions: rx.map((o) => ({ name: o.name, topic: topics[o.topic] })),
   }
   const saved = result ? `?r=${result.mask}&w=${week}` : ''
   return {
     path: '/type/' + slug + saved, private: own || params.has('crew'), arcade: true, script: 'quiz',
+    preview: own ? { path: '/type/' + slug, title: fullTitle + ' · ' + type.stageLabel } : null,
     title: fullTitle + (result ? ' · 이탈률 ' + result.deviation + '%' : ' · ' + type.stageLabel),
     desc: type.headline + ' ' + week + ' 측정 주 AI 추천을 바탕으로 한 취향 코드와 어울리는 네 가지 후보를 만나요.',
     body: `<div id="diagnosis-page" class="play-shell report-shell tier-${type.tier}">
@@ -345,7 +361,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
       <div id="crew-invite-slot"></div>
       <article class="identity-ticket">
         <div class="between"><b>THE ONE</b><small>${week} 측정 주</small></div>
-        <div class="ticket-face">${mascot(type.code, 98)}</div>
+        <div class="ticket-face">${portrait(type.code, 132)}</div>
         <strong class="id-number">${code}</strong>
         <h1>${h(heading)}</h1>
         <p>${h(type.headline)}</p>
@@ -374,7 +390,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
             <button type="button" class="secondary" data-cert-save>${icon('download', 17)} 카드 저장</button>
             <button type="button" class="secondary" data-cert-share>${icon('share', 17)} 12개 선택 공유</button>
           </div>
-          <p class="tiny muted center">결과 링크에는 12개 선택이 포함돼요.</p>` : link(games[0], '내 취향도 확인하기')}
+          <p class="tiny muted center">저장 카드의 QR은 코드 소개만 열어요. 공유 링크에는 12개 선택이 포함돼요.</p>` : link(games[0], '내 취향도 확인하기')}
         <a class="play-next" href="/arcade/sniper">${sprite('sniper', 54)}<span><small>다음 게임 · 1인 · 45초 · 무료</small><b>1/24 스나이퍼</b>이제 AI가 가장 드물게 고른 답을 맞혀 볼까요?</span>${icon('right')}</a>
       </div>
       ${result ? `<section class="report-block">
@@ -392,29 +408,37 @@ export function codePage(catalog, slug, params, stats, reactions) {
           ${result.report.map(comparison).join('')}</details>
       </section>` : ''}
       <section class="report-block"><h2>이 코드에 어울리는 주말</h2>
-        <p class="muted">${week} 측정 주 · 마음에 드는 후보를 바로 약속으로 제안하세요.</p>
+        <p class="muted">${week} 측정 주 · 마음에 드는 후보를 바로 약속으로 제안하세요. 저장한 후보는 내 패스에서 다시 볼 수 있어요.</p>
         <div class="rx-grid">${rx.map((o) => rxCard(o, reaction, week)).join('')}</div></section>
       <section class="report-block"><h2>다른 코드와의 궁합</h2>
         <div class="grid2">${[type.ally, type.rival].map((id, i) => {
           const other = TYPE_MAP.get(id)
           return `<a href="/type/${id}" class="panel duo"><small>${i ? '정반대 취향' : '비슷한 취향'}</small>
-            ${mascot(other.code, 52)}<strong>${h(other.name)}</strong></a>`
+            ${portrait(other.code, 65)}<strong>${h(other.name)}</strong></a>`
         }).join('')}</div>
         <div class="grid2"><a class="secondary" href="/quiz">다시 판독</a><a class="secondary" href="/types">코드 도감</a></div></section>
     </div>`,
   }
 }
 
+// Source records include related services. Avoid volunteering those as a destination.
+function canPropose(item) {
+  if (/예약|서비스|플랫폼|시리즈|게임기|Steam Deck|게임 캐논|티켓|홈페이지|웹사이트|트립어드바이저/i.test(item.name)) return false
+  if (item.topic !== 'outing') return true
+  return /공원|정원|수목원|식물원|동물원|랜드|전망대|도서관|과학관|박물관|미술관|기념관|전시관|체험관|아쿠아리움|해수욕장|해변|마을|거리|둘레길|생태원|농원|목장|파크|갤러리|카페|타워|광장|숲|호수|궁$/.test(item.name)
+}
+
 export function explorePage(catalog, params, getReactions) {
   const topic = params.get('topic')
   const tier = params.get('tier') || 'alert'
-  const model = params.get('model') || 'all'
+  const selected = params.get('model')
+  const model = catalogReport(catalog).models.some((m) => m.name === selected) ? selected : 'all'
   const page = Math.min(100, Math.max(1, Number.parseInt(params.get('page'), 10) || 1))
   const data = exploreItems(catalog, { tier, topic: Object.hasOwn(topics, topic) ? topic : 'all', model, limit: page * 24 })
   const items = data.items.slice((page - 1) * 24)
   const reactions = getReactions(items)
   const url = (params) => '/explore?' + new URLSearchParams({ topic: data.topic, model, tier: data.tier, ...params })
-  const names = { alert: '20표 이상', shelter: '한산한 답', diff: '차집합', deep: '한 번만 등장', obsess: '한 AI만 고집', mainstream: '5곳 이상 합의' }
+  const names = { alert: '20회 이상', shelter: '대안 1~4회', diff: '차집합', deep: '한 번만 등장', obsess: '한 AI만 고집', mainstream: '5곳 이상 합의' }
   const options = (rows, current, label) => `<option value="all">${label}</option>` +
     rows.map(([k, v]) => `<option value="${h(k)}" ${k === current ? 'selected' : ''}>${h(v)}</option>`).join('')
   return {
@@ -426,6 +450,10 @@ export function explorePage(catalog, params, getReactions) {
         <p class="muted">AI가 자주 추천한 답 옆에 같은 질문의 숨은 후보를 붙였어요.</p></div>
         <div class="row"><a href="/new" class="primary">약속 만들기 ${icon('arrow', 18)}</a>
         <a href="/weekend" class="secondary">두 주로 나누기</a></div></div>
+      <details id="shortlist" class="explanation">
+        <summary>${icon('bookmark', 17)} 저장한 약속 후보 <b data-pick-count>0</b></summary>
+        <div id="shortlist-items"></div>
+      </details>
       <nav class="zone-tabs" aria-label="통계 필터">${Object.entries(names).map(([k, v]) =>
         `<a href="${h(url({ tier: k }))}" ${data.tier === k ? 'aria-current="true"' : ''}>${v} ${data.counts[k]}</a>`).join('')}</nav>
       <form method="get" action="/explore" class="filter-form">
@@ -436,13 +464,13 @@ export function explorePage(catalog, params, getReactions) {
       </form>
       <p class="tiny muted">${data.week} 측정 주 · ${count(data.total)}건 · ${data.tier === 'diff' ?
         '주말 나들이에서 핫플을, 한국 명작에서 천만 영화를, 협동 게임에서 PC방 인기작을 뺐어요.' :
-        '언급 횟수와 실제 혼잡도는 다를 수 있어요.'}</p>
+        '숫자는 AI 답변에 등장한 횟수예요. 실제 혼잡도와는 달라요.'}</p>
       <div class="rx-grid">${items.map((o) => {
         const t = catalog[o.topic]
         const alternatives = t.byQuestion.get(o.q).filter((e) => e.id !== o.id)
-          .map((e) => ({ ...e.signals.get(o.q), name: e.name, slug: e.slug }))
+          .map((e) => ({ ...e.signals.get(o.q), id: e.id, topic: o.topic, q: o.q, name: e.name, slug: e.slug }))
           .sort((a, b) => a.n - b.n)
-        const other = o.n >= 20 ? alternatives.find((s) => s.n <= 4) :
+        const other = o.n >= 20 ? alternatives.find((s) => s.n <= 4 && canPropose(s)) :
           o.n <= 4 && alternatives.at(-1)?.n >= 20 ? alternatives.at(-1) : null
         return rxCard(o, reactions, data.week, other)
       }).join('')}</div>

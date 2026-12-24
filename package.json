@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "GenRank 6개 AI 실측 데이터로 판별하는 홍대병 정밀 진단과 단톡방 약속 · 이견일치",
+  "description": "THE ONE · GenRank AI 6곳의 4주 추천으로 즐기는 취향 판독과 미니게임 24종, 친구와 주말 약속",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "sync": "node sync.js",

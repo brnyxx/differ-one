@@ -268,7 +268,7 @@ async function loadTopic(key, ids = []) {
 const stepHeader = (...args) => formHeader(t, ...args)
 function chooseSize() {
   currentView = 2
-  flow.innerHTML = sizeForm(t, people, draftTitle)
+  flow.innerHTML = sizeForm(t, people, draftTitle, params)
 }
 function updateSize(delta) {
   const min = page === 'r' ? Math.max(room.joined, 2) : 2
@@ -334,7 +334,7 @@ function showStep() {
         3,
         `${round.index + 1}번째 차례예요`,
         `${people}명 중 한 사람씩 조건을 골라 주세요. 의견은 결과 주소에 남아요.`
-      ) + makePicker(round.items[round.index] || null, 'round')
+      ) + makePicker(round.items[round.index] || (round.index === 0 ? initial : null), 'round')
   } else {
     flow.innerHTML =
       stepHeader(

@@ -42,7 +42,7 @@ export function pageMeta(page) {
     : page.title + ' · THE ONE'
   const desc = page.desc || homeDesc
   const art = page.art || 'home'
-  // Private pages get no public image. A shared plan can preview the two catalog titles.
+  // Private links may show a public code or two public titles, never member names or choices.
   const fixed = page.video || page.private || page.status
   const hash = fixed
     ? ''
@@ -51,7 +51,7 @@ export function pageMeta(page) {
         .digest('hex')
         .slice(0, 24)
   const share =
-    page.planImage ||
+    page.planImage || (page.preview && pageMeta(page.preview).share) ||
     (fixed
       ? '/share/' + art + '.png' + (page.video ? '?v=' + assetVersion : '')
       : '/social/' + art + '/' + hash + '.png')
@@ -75,8 +75,8 @@ ${video ? `<meta property="og:type" content="video.other"><meta property="og:vid
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${h(title)}">
 <meta name="twitter:description" content="${h(desc)}"><meta name="twitter:image" content="${h(origin + share)}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
-${page.arcade ? '<link rel="preload" href="/pretendard.woff2" as="font" type="font/woff2" crossorigin>' :
-  `<link rel="preload" href="/differ-ui.woff2?v=7" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/differ-ui.woff2?v=24" as="font" type="font/woff2" crossorigin>
+${page.arcade ? '' : `
 <link rel="stylesheet" href="/style.css?v=${assetVersion}">
 <link rel="stylesheet" href="/weekend.css?v=${assetVersion}">
 <link rel="stylesheet" href="/quiz.css?v=${assetVersion}">
@@ -764,14 +764,16 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
       join: '친구에게 받은 아홉 자리 초대 코드를 입력하세요.',
       r: '원하는 걸 하나만 골라주세요. 모두의 의견이 모이면 함께 결정해요.',
     }[route]
+    const prepared = route === 'new' && t ? topicView(t, [params.get('id')]) : null
+    const size = [2, 3, 4, 5, 6].includes(+params.get('size')) ? +params.get('size') : 3
     return {
       path,
       title: name,
       desc,
       art: route === 'r' ? 'room' : t?.key,
       private: route === 'mine' || route === 'r',
-      body: `<div class="narrow" id="flow" data-page="${route}" data-topic="${t?.key || ''}">${route === 'join' ? joinForm() : route === 'new' ? sizeForm(t, [2, 3, 4, 5, 6].includes(+params.get('size')) ? +params.get('size') : 3) : secondaryHeader(t, name, desc) + '<div class="loader" role="status">불러오는 중…</div>'}
-      ${route === 'new' && t ? stateFor('new-data', topicView(t, [params.get('id')])) : ''}
+      body: `<div class="narrow" id="flow" data-page="${route}" data-topic="${t?.key || ''}">${route === 'join' ? joinForm() : route === 'new' ? sizeForm(prepared, size, '', params) : secondaryHeader(t, name, desc) + '<div class="loader" role="status">불러오는 중…</div>'}
+      ${prepared ? stateFor('new-data', prepared) : ''}
       <noscript>모임 참여를 위해 자바스크립트를 켜주세요.</noscript></div>`,
     }
   }

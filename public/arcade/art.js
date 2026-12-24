@@ -45,6 +45,25 @@ export function mascot(code = 1, size = 36) {
     </svg>`
 }
 
+// The same square is used for player IDs, the directory and exported cards.
+export function portraitFrame(code) {
+  const index = code - 1
+  const sheet = Math.floor(index / 12) + 1
+  return { sheet, x: (index % 4) * 362, y: Math.floor((index % 12) / 4) * 362 }
+}
+export function portrait(code, size = 60) {
+  if (!Number.isInteger(code) || code < 1 || code > 24) return mascot(1, size)
+  const { sheet, x, y } = portraitFrame(code)
+  return `<svg aria-hidden="true" class="portrait" width="${size}" height="${size}" viewBox="${x} ${y} 362 362">
+    <image href="/arcade/codes-${sheet}.webp" width="1448" height="1086"/></svg>`
+}
+
+export function sceneFrame(slug) {
+  const index = (byGame.get(slug)?.id || 1) - 1
+  const sheet = Math.floor(index / 6) + 1
+  return { sheet, x: (index % 2) * 627 + 3, y: Math.floor((index % 6) / 2) * 418 + 3 }
+}
+
 // Stable 6 × 4 atlas. Leave enough margin for each pixel highlight.
 export function spriteFrame(slug) {
   const index = (byGame.get(slug)?.id || 1) - 1

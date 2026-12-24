@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { makeServer } from '../server.js'
 import { createCatalog } from '../match.js'
 import { pageFor, frame, pageMeta, sitemap } from '../pages.js'
-import { TYPES, buildWeeklyQuiz, publicQuiz, scoreQuiz, scoreBitmask, crewReport } from '../diagnosis.js'
+import { TYPES, buildWeeklyQuiz, exploreItems, publicQuiz, scoreQuiz, scoreBitmask, crewReport } from '../diagnosis.js'
 import { TYPES as formerTypes } from '../diagnosis-classic.js'
 import { openArcade } from '../arcade-store.js'
 import { openRooms, check } from '../rooms.js'
@@ -125,6 +125,33 @@ test('the first completion, milestone bonuses and low balance claim are atomic, 
   assert.equal(store.read(key).nc, 1)
 })
 
+test('filtered alternatives, matching appointment and private shortlist keep the question that gave the candidate', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = openArcade(db, check)
+    const { key } = store.issue()
+    const all = exploreItems(catalog, { tier: 'deep' })
+    const movie = exploreItems(catalog, { topic: 'movie', tier: 'deep' })
+    assert.equal(movie.total, movie.counts.deep)
+    assert.ok(movie.total && movie.total < all.counts.deep)
+    for (const [tier, count] of Object.entries(movie.counts))
+      assert.equal(exploreItems(catalog, { topic: 'movie', tier }).total, count)
+    const item = movie.items[0]
+    const action = { game: 'pass', action: 'shortlist', week, id: 'movie:' + item.id, q: item.q, saved: true }
+    const update = (input) => store.play(key, { ...action, requestId: randomUUID(), ...input }, catalog)
+    const list = update().pass.shortlist
+    assert.equal(list[0].name, item.name)
+    assert.equal(list[0].raw, item.id)
+    assert.equal(update().pass.shortlist.length, 1)
+    assert.equal(store.issue().pass.shortlist, undefined)
+    assert.throws(() => update({ q: 'fake' }), /찾지 못했어요/)
+    assert.equal(update({ saved: false }).pass.shortlist.length, 0)
+    const params = new URLSearchParams({ id: item.id, q: item.q })
+    const page = pageFor(catalog, new URL('/new/movie?' + params, site))
+    assert.ok(page.body.includes('class="preset-choice"') && page.body.includes(item.name))
+  } finally { db.close() }
+})
+
 test('HTTP pass, compact pack, quiz, archived result, request replay and crew membership', async (t) => {
   const rooms = openRooms(':memory:')
   const previous = createCatalog({ ...snapshot, week: '2026-10-25' })
@@ -142,6 +169,11 @@ test('HTTP pass, compact pack, quiz, archived result, request replay and crew me
   assert.equal((await call(pass, {}, null, 'https://other.example.org')).status, 403)
   const { key, pass: fresh } = await (await call(pass, {})).json()
   assert.equal(fresh.nc, 500)
+  const pick = exploreItems(catalog, { tier: 'deep' }).items[0]
+  const ballot = { week, topic: pick.topic, slug: pick.slug, vote: 'keep' }
+  assert.deepEqual(await (await call('/api/react', ballot, key)).json(), { keep: 1, pass: 0, selected: 'keep' })
+  assert.deepEqual(await (await call('/api/react', { ...ballot, vote: 'pass' }, key)).json(),
+    { keep: 1, pass: 0, selected: 'keep' })
   const joinPath = '/api/arcade/invite'
   assert.equal((await call(joinPath, { code: '123' })).status, 401)
   assert.equal((await call(joinPath, { code: 'bad' }, key)).status, 400)

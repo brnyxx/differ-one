@@ -511,15 +511,25 @@ export function partyCounter(value, minimum = 2) {
     <b aria-live="polite">${value}명</b>
     <button type="button" data-action="more" aria-label="한 명 더하기" ${value === 6 ? 'disabled' : ''}>${icon('plus', 22)}</button></div>`
 }
-export function sizeForm(t, people, draftTitle = '') {
+export function sizeForm(t, people, draftTitle = '', params) {
+  const id = params?.get('id')
+  const question = params && qFor(t, params.get('q'))
+  const picked = id && question && t.picks?.find((item) => item.id === id && item.reasons.includes(question.slug))
+  const preset = picked ? `<aside class="preset-choice">
+    ${icon('bookmark', 19)}<div><span>내가 제안할 후보 · ${h(question.label)}</span>
+      <strong>${h(picked.name)}</strong><small>${t.key === 'game' ?
+        (picked.maxPlayers ? '최대 ' + picked.maxPlayers + '명이 함께할 수 있어요. 더 많다면 같은 조건의 다른 게임을 찾아요.' :
+          '동시 플레이 인원이 확인되지 않아 같은 조건에서 모두 할 수 있는 다른 게임을 찾아요.') :
+        '다음 화면에서 바꿀 수 있어요.'}</small></div></aside>`
+    : id ? '<p class="preset-choice">이번 주 목록에서 같은 후보와 질문을 찾지 못했어요. 다음 화면에서 다시 골라 주세요.</p>' : ''
   return `${formHeader(t, 2, '몇 명이 함께 정하나요?', '나를 포함한 인원을 골라 주세요. 나중에 바꿀 수 있어요.')}
-    <div class="paper size-select">${faces(people)}${partyCounter(people)}
+    ${preset}<div class="paper size-select">${faces(people)}${partyCounter(people)}
     <p class="hint">모두의 의견이 모이면 함께 볼 후보가 열려요.</p>
     <div class="name-field"><label for="room-title">모임 이름 <small>선택</small></label>
       <input type="text" maxlength="30" id="room-title" value="${h(draftTitle)}" autocomplete="off" placeholder="예) 금요일 퇴근 모임" aria-describedby="title-note">
       <p id="title-note" class="hint">초대할 때만 쓰는 이름이에요. 개인 정보는 적지 마세요.</p></div>
     </div>
-    <div class="continue"><button type="button" data-action="next" class="btn solid large">내 의견 고르기 ${icon('arrow')}</button>
+    <div class="continue"><button type="button" data-action="next" class="btn solid large">${picked ? '내 제안 확인하기' : '내 의견 고르기'} ${icon('arrow')}</button>
     <button type="button" data-action="together" class="quiet">${icon('phone', 17)} 한 기기로 돌아가며 고르기</button></div>`
 }
 export function joinForm() {

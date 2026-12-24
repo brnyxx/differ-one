@@ -23,6 +23,22 @@ function initialPass() {
   }
 }
 
+// Save the exact question as well as the entity. A movie can be recommended
+// for several different reasons, and the appointment should use the chosen one.
+function shortlist({ check, pass, input, data, week }) {
+  const { id, q, saved } = input
+  check(typeof id === 'string' && typeof q === 'string' && typeof saved === 'boolean', '후보와 질문을 다시 확인해 주세요.')
+  const list = (pass.shortlist || []).filter((item) => item.id !== id || item.q !== q)
+  if (saved) {
+    const item = data.byId.get(id)
+    check(item && item.signals.some((s) => s.q === q), '이번 주 질문에서 이 후보를 찾지 못했어요.', 404)
+    check(list.length < 24, '약속 후보 24개를 모았어요. 목록에서 하나를 뺀 뒤 저장해 주세요.', 409)
+    list.unshift({ id, raw: item.raw, topic: item.topic, name: item.name, q, label: data.bySlug.get(q).label, week })
+  }
+  pass.shortlist = list
+  return { saved }
+}
+
 function stamp(pass, game, nc, day) {
   const first = !pass.stamps.includes(game)
   let bonus = 0, badge
@@ -148,7 +164,8 @@ export function openArcade(db, check) {
       }
       let result
       if (game === 'pass') {
-        if (action === 'rescue') {
+        if (action === 'shortlist') result = shortlist(ctx)
+        else if (action === 'rescue') {
           check(pass.nc < 50 && pass.rescueDay !== day, '50 NC 미만일 때 하루 한 번만 받을 수 있어요.', 409)
           pass.nc += 300
           pass.rescueDay = day
@@ -207,5 +224,18 @@ export function openArcade(db, check) {
     check(room && !room.practice && parties.includes(room.game), '방을 찾지 못했어요. 초대 코드와 남은 시간을 확인해 주세요.', 404)
     return { game: room.game }
   }
-  return { issue, play, board, settle, clean, invite, read: (key) => authenticate(key).pass }
+  function react(key, week, topic, slug, vote, rooms) {
+    return atomic(() => {
+      const { player, pass } = authenticate(key)
+      if (pass.votes?.week !== week) pass.votes = { week, items: {} }
+      const id = topic + ':' + slug
+      const selected = pass.votes.items[id]
+      if (selected) return { ...rooms.getReactions(week, [{ topic, slug }])[id], selected }
+      const counts = rooms.reactItem(week, topic, slug, vote)
+      pass.votes.items[id] = vote
+      savePass(player, pass)
+      return { ...counts, selected: vote }
+    })
+  }
+  return { issue, play, board, settle, clean, invite, react, read: (key) => authenticate(key).pass }
 }
