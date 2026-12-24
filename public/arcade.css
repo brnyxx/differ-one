@@ -139,7 +139,7 @@
   background: #393553;
 }
 .arcade progress::-webkit-progress-bar { background: #393553 }
-.arcade progress::-webkit-progress-value { background: var(--mint); border-radius: 12px; transition: width .18s ease-out }
+.arcade progress::-webkit-progress-value { background: var(--mint); border-radius: 12px }
 .arcade meter::-webkit-meter-bar { background: #393553; border: 0; height: 100% }
 .arcade meter::-webkit-meter-optimum-value { background: var(--violet) }
 .arcade a.skip:not(:focus), .arcade .sr-only {
@@ -674,8 +674,9 @@ body:has(#player-pass[open]) { overflow: hidden }
   width: 202%;
   height: auto;
   max-width: none;
-  transform: translate(var(--x, -25%), var(--y, -50%));
-  transition: width .18s ease-out;
+  transform-origin: top left;
+  transform: scale(var(--zoom, 1)) translate(var(--x, -25%), var(--y, -50%));
+  transition: transform .18s ease-out;
 }
 .tile-cover :is(.cover-1,.cover-3,.cover-5) { --x: -75% }
 .tile-cover :is(.cover-0,.cover-1) { --y: -16.66667% }
@@ -732,7 +733,7 @@ body:has(#player-pass[open]) { overflow: hidden }
 .nothing p { margin: 16px 0 }
 @media (hover: hover) {
   .opening-pick:hover { transform: translateY(-2px); filter: brightness(1.06) }
-  .tile > a:hover img { width: 212% }
+  .tile > a:hover img { --zoom: 1.05 }
   .tile [data-save-game]:hover, .game-trail [data-save-game]:hover, .saved-filter:hover { color: var(--yellow) }
   .quick:hover .cartridge-art { transform: scale(1.065) rotate(-4deg) }
   .quick:hover { border-color: var(--quick-accent) }
@@ -762,7 +763,7 @@ body:has(#player-pass[open]) { overflow: hidden }
 .measure p { margin: 10px 0; color: var(--dim) }
 .measure strong { color: var(--mint) }
 .measure a { color: #e0dcff; font-size: 15px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px }
-.proof-demo { padding: 21px; border-left: 3px solid var(--mint); background: #1c1a33 }
+.proof-demo { padding: 21px; border: 1px solid var(--edge-line); border-radius: 16px; background: #1c1a33 }
 .proof-example {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(80px, 1.6fr) 52px;
@@ -961,7 +962,25 @@ body:has(#player-pass[open]) { overflow: hidden }
 }
 .report-shell { margin-top: 27px }
 #crew-invite-slot:not(:empty) { margin-bottom: 14px }
-.shared-code { font-size: 15px }
+.shared-code { font-size: 15px; gap: 8px; padding-bottom: 9px }
+.shared-code small, .friend-answers small { color: var(--dim); font-size: 14px }
+.friend-answers { border-color: var(--mint); margin-bottom: 24px }
+.friend-answers h2 { font-size: clamp(17px, 4.85vw, 22px) }
+.friend-answers [data-common] { color: var(--mint); font-size: clamp(22px, 6vw, 26px) }
+.friend-answers .explanation { padding: 0; border-block: 1px solid var(--edge-line) }
+.friend-answers p b { display: block; font-size: 20px; margin-top: 4px; color: var(--yellow) }
+.answer-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px }
+.answer-strip span {
+  display: grid;
+  place-content: center;
+  height: 30px;
+  background: #35324e;
+  color: #e2dafc;
+  font-size: 13px;
+  border-radius: 6px;
+}
+.answer-strip .equal { background: var(--mint); color: var(--bg); font-weight: 810 }
+.friend-row { display: grid; gap: 4px; padding: 10px 0; border-top: 1px dashed var(--edge-line) }
 .identity-ticket {
   --ticket: #211f3b;
   border-radius: 23px;
@@ -1065,10 +1084,10 @@ body:has(#player-pass[open]) { overflow: hidden }
 .escape-item .secondary { font-size: 14px; padding: 10px 5px; min-height: 44px; gap: 6px }
 .escape-item .secondary:disabled[aria-pressed="true"] { opacity: 1; color: var(--mint); border-color: var(--mint) }
 .other-route {
-  border-left: 3px solid var(--mint);
+  border: 1px solid #386061;
   background: #192c38;
   padding: 12px 14px 3px;
-  border-radius: 2px 12px 12px 2px;
+  border-radius: 12px;
 }
 .other-route small { display: block; font-size: 13px; color: #accfcb; margin-bottom: 4px }
 .other-route .between a { color: white; font-weight: 740; flex: 1; font-size: 17px }
@@ -1349,6 +1368,8 @@ body:has(#player-pass[open]) { overflow: hidden }
   #player-pass > div { padding: 16px; gap: 15px }
 }
 @media (max-width: 389px) {
+  .answer-strip { gap: 3px; grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  .shared-code .primary { width: 100% }
   :where(.arcade,.arcade-bar,#player-pass,#player-rescue,.one-footer) { --gutter: 12px }
   .library-tools { gap: 9px }
   .game-search { padding-inline: 8px }

@@ -6,7 +6,7 @@ import { kstDay, shortNumber } from './data.js'
 
 const storage = 'theone:pass:1'
 const $ = (selector) => document.querySelector(selector)
-export const currentWeek = document.body.dataset.week
+export const currentWeek = document.body.dataset.liveWeek || document.body.dataset.week
 const display = (n) => n.toLocaleString('ko-KR')
 const dialog = $('#player-pass')
 const holder = $('#pass-body')

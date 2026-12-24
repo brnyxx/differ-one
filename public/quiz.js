@@ -32,6 +32,51 @@ async function run(button, fn) {
   finally { button.disabled = false }
 }
 
+// A comparison moves between two history entries in this tab only. Consume
+// the transient fragment immediately. Shared tickets contain just one result.
+const otherHash = ({ mask, week }) => '#against=' + mask + '&w=' + week
+function readOther(week) {
+  const fragment = new URLSearchParams(location.hash.slice(1))
+  let other = history.state?.other
+  if (fragment.has('against')) {
+    const value = fragment.get('against')
+    other = /^\d{1,4}$/.test(value) ? { mask: Number(value), week: fragment.get('w') } : null
+    history.replaceState({ ...history.state, other }, '', location.pathname + location.search)
+  }
+  if (!other || other.week !== week || !Number.isInteger(other.mask) || other.mask < 0 || other.mask > 4095)
+    return null
+  return other
+}
+
+function compareAnswers(cert, otherMask, mine) {
+  const rows = cert.pairs.map((p, i) => {
+    const same = ((cert.mask ^ otherMask) & (1 << i)) === 0
+    const theirs = same ? p.choice : p.opposite
+    return { ...p, same, me: mine ? p.choice : theirs, friend: mine ? theirs : p.choice }
+  })
+  const both = rows.filter((r) => r.same)
+  const best = both.filter((r) => r.propose).sort((a, b) => a.n / a.d - b.n / b.d)[0]
+  const link = best
+    ? `<p>함께 고른 약속 후보 · AI 언급 횟수<br><b>${h(best.choice)} · ${best.n}/${best.d}</b></p>
+      <a class="primary" data-pair-proposal href="${h(best.propose)}">둘이 약속 잡기 ${icon('arrow', 17)}</a>`
+    : `<p>${both.length ? '이번엔 같은 카드를 맞혀볼까요?' : '열두 번 전부 다르게 골랐어요. 말없이 같은 카드 한 장을 맞힐 수 있을까요?'}</p>
+      <a class="primary" href="/arcade/telepathy">텔레파시로 한 판 더 ${icon('arrow', 17)}</a>`
+  return `<section class="panel stack friend-answers" aria-label="친구와 선택 비교">
+    <div class="between"><h2>둘이 같은 답을 고른 횟수</h2><strong data-common>${both.length}/12</strong></div>
+    <div class="answer-strip" aria-hidden="true">${rows.map((r, i) =>
+      `<span class="${r.same ? 'equal' : ''}">${i + 1}</span>`).join('')}</div>
+    <details class="explanation">
+      <summary>같은 답 ${both.length}개 · 다른 답 ${12 - both.length}개 보기</summary>
+      ${rows.map((r,i) => `<div class="friend-row">
+        <small>${shortNumber(i + 1)} · ${h(r.prompt)}</small>${r.same
+          ? `<b class="bright">둘 다 · ${h(r.me)}</b>`
+          : `<b>나 · ${h(r.me)}</b><b>친구 · ${h(r.friend)}</b>`}
+      </div>`).join('')}
+    </details>${link}
+    <small>이 화면에서만 비교해요. 친구에게 내 답을 보내지 않아요.</small>
+  </section>`
+}
+
 function questionArt(round) {
   // Each question gets one square in the 4 × 3 sheet.
   const x = ((round - 1) % 4) * 362
@@ -42,6 +87,7 @@ function questionArt(round) {
 
 function initQuiz(root) {
   const { rounds, first, totalRounds, week } = JSON.parse($('#quiz-data').textContent)
+  const other = invite ? null : readOther(week)
   // Restore a reload of this exact history entry only. A new invitation, link
   // or new week always gets its own run, without earlier answers in the URL.
   const saved = history.state?.quiz
@@ -61,12 +107,12 @@ function initQuiz(root) {
       return
     }
     try {
-      history.replaceState({ quiz: { week, invite, picks: answers } }, '', address)
+      history.replaceState({ quiz: { week, invite, picks: answers }, other }, '', address)
     } catch { /* History storage is optional in embedded browsers. */ }
     const step = shortNumber(q.round)
     root.innerHTML = `<div class="quiz-top between">
         <a class="back-lobby" href="${invite ? '/crew/' + invite : '/#games'}">${icon('back', 16)} ${invite ? '취향 보드' : '오락실'}</a>
-        <span>CODE 24 판독기</span>
+        <span>${other ? '친구와 비교 중' : 'CODE 24 판독기'}</span>
       </div>
       <div class="question-panel">
         <div class="between"><span>${h(q.topicName)}</span>
@@ -95,7 +141,7 @@ function initQuiz(root) {
         new Promise((resolve) => setTimeout(resolve, reduce.matches ? 0 : 1200)),
       ])
       const code = res.pass.code
-      const url = passUrl(code) + (invite ? '&crew=' + invite : '')
+      const url = passUrl(code) + (invite ? '&crew=' + invite : other ? otherHash(other) : '')
       location.replace(url)
     } catch (error) {
       submitting = false
@@ -265,7 +311,7 @@ function reactions(root, week) {
       const value = (votes?.week === week && votes.items[topic + ':' + slug]) || saved[`${week}:${topic}:${slug}`]
       button.setAttribute('aria-pressed', String(value === vote))
       button.classList.toggle('active-' + vote, value === vote)
-      button.disabled = !!value
+      button.disabled = !!value || week !== currentWeek
     }
   }
   apply()
@@ -317,16 +363,26 @@ function bindJoin(root, code, saved) {
 async function initReport(root) {
   const cert = JSON.parse($('#cert-data').textContent)
   reactions(root, cert.week)
+  const archived = cert.week !== currentWeek
+  if (archived) {
+    for (const button of root.querySelectorAll('[data-collect]')) button.hidden = true
+    const source = $('[data-weekend-source]', root)
+    if (source) source.textContent =
+      cert.week + ' 측정 주의 후보예요. 이 주의 투표와 저장은 닫혔어요. 약속을 제안하면 이번 주 목록에서 다시 확인해요.'
+  }
   const classic = !cert.number
   const number = classic ? '' : 'CODE ' + shortNumber(cert.number) + ' · '
   const score = classic ? '홍대병 ' : 'AI 추천 이탈률 '
   const own = Number.isSafeInteger(cert.mask)
+  const received = location.hash === '#compare'
+  const other = !classic && own && !invite ? readOther(cert.week) : null
   const url = new URL('/type/' + cert.slug, location.origin)
   if (own) url.search = `?r=${cert.mask}&w=${cert.week}`
+  if (own && !classic) url.hash = 'compare'
   const form = $('#crew-create-form', root)
   const toggle = $('[data-crew-toggle]', root)
-  if (toggle && !own) toggle.hidden = true
-  if (form && toggle && own) {
+  if (toggle && (!own || archived)) toggle.hidden = true
+  if (form && toggle && own && !archived) {
     toggle.onclick = () => {
       form.hidden = !form.hidden
       toggle.setAttribute('aria-expanded', String(!form.hidden))
@@ -355,16 +411,46 @@ async function initReport(root) {
   if (shareButton) shareButton.onclick = () =>
     run(shareButton, () => share(`${number}${cert.name} · ${score}${cert.score}%\n너는 어떤 코드가 나올까?`, url.href))
   if (classic) return
+  // Two people can have exactly the same answers. Opening one's own ticket
+  // from the received version then changes only the fragment.
+  window.addEventListener('hashchange', () => {
+    if (received !== (location.hash === '#compare')) location.reload()
+  })
   const slot = $('#crew-invite-slot')
   const saved = (await ready()).code
   const same = saved && saved.slug === cert.slug && saved.mask === cert.mask && saved.week === cert.week
-  if (invite && own && same) {
+  if (toggle) toggle.disabled = false
+  if (shareButton) shareButton.disabled = false
+  const target = invite ? '/quiz?crew=' + invite : archived ? '/quiz' : '/quiz' + otherHash(cert)
+  if (own && (!same || received)) {
+    $('[data-ticket-owner]', root).textContent = '링크 속 결과'
+    const myLink = document.createElement('a')
+    myLink.className = 'primary'
+    myLink.href = saved ? passUrl(saved) : target
+    myLink.textContent = saved ? '내 결과 보기' : '내 코드 받기'
+    shareButton.replaceWith(myLink)
+    $('[data-link-note]', root).textContent =
+      '저장하면 이 링크의 결과가 이미지로 남아요. QR은 코드 소개만 열어요.'
+  }
+  if (archived) {
+    slot.innerHTML = '<a class="primary full" href="/quiz">이번 주 다시 판독하기</a>'
+  } else if (invite && own && same) {
     slot.innerHTML = joinForm(invite, saved)
     bindJoin(slot, invite, saved)
-  } else if (own && !same) {
+  } else if (own && other && same) {
+    slot.innerHTML = compareAnswers(cert, other.mask, true)
+  } else if (own && (!same || received)) {
     if (toggle) toggle.hidden = true
-    slot.innerHTML = `<div class="shared-code between">공유받은 코드예요.
-      <a href="/quiz${invite ? '?crew=' + invite : ''}" class="primary">내 코드 받기 ${icon('arrow', 18)}</a></div>`
+    const play = !invite
+    const readyToCompare = play && saved?.week === cert.week
+    slot.innerHTML = `<div class="shared-code stack"><div class="between"><b>공유받은 코드예요.</b>
+      ${readyToCompare ? '<button type="button" class="primary" data-compare>내 답과 비교하기</button>'
+        : `<a class="primary" href="${h(target)}">${play ? '나도 풀고 비교하기' : '내 코드 받기'} ${icon('arrow', 18)}</a>`}
+      </div>${play ? '<small>같은 질문 12개로 비교해요. 내 답은 친구에게 보내지 않아요.</small>' : ''}</div>`
+    if (readyToCompare) $('[data-compare]', slot).onclick = () => {
+      slot.innerHTML = compareAnswers(cert, saved.mask, false)
+      slot.querySelector('summary').focus({ preventScroll: true })
+    }
   } else if (saved?.slug === cert.slug && !own) {
     slot.innerHTML = `<a class="secondary full" href="${h(passUrl(saved))}">내가 고른 12개 선택 보기</a>`
   }

@@ -9,6 +9,7 @@ import { readIndex } from '../sync.js'
 import { makeServer } from '../server.js'
 import { createCatalog } from '../match.js'
 import { games } from '../public/arcade/games.js'
+import { scoreBitmask } from '../diagnosis.js'
 import { checkPuzzles } from './check-puzzles.mjs'
 import { checkMarket } from './check-market.mjs'
 import { checkParty } from './check-party.mjs'
@@ -23,8 +24,11 @@ const site = 'http://127.0.0.1:' + port
 const snapshot = await readIndex()
 if (!snapshot) throw new Error('Run npm run sync first.')
 const catalog = createCatalog(snapshot)
+const older = createCatalog({ ...snapshot, week: '2020-01-05' })
 const rooms = openRooms(':memory:')
-const server = makeServer({ catalog: () => catalog, snapshot }, rooms, site)
+const server = makeServer({ catalog: () => catalog, snapshot,
+  programme: (week) => week === older.movie.week ? older : week === snapshot.week ? catalog : undefined,
+}, rooms, site)
 const errors = []
 const checkedViews = []
 let browser
@@ -202,6 +206,73 @@ async function library({ page }) {
   assert.equal(await page.locator('.tile:visible').count(), 1)
 }
 
+async function compare({ page }) {
+  const link = (mask) => {
+    const { type } = scoreBitmask(catalog, mask)
+    return site + '/type/' + type.slug + '?r=' + mask + '&w=' + snapshot.week + '#compare'
+  }
+  const requests = []
+  page.on('request', (req) => requests.push([req.method(), req.url()]))
+  await page.goto(link(0))
+  await page.locator('.shared-code a').click()
+  await page.locator('.question-panel').waitFor()
+  assert.equal(page.url(), site + '/quiz')
+  for (let n = 1; n <= 12; n++) {
+    await page.locator(`.question-panel progress[value="${n}"]`).waitFor()
+    if (n === 4) {
+      await page.reload()
+      await page.locator(`.question-panel progress[value="${n}"]`).waitFor()
+      assert.match(await page.locator('.quiz-top').innerText(), /친구와 비교 중/)
+    }
+    await page.waitForTimeout(210)
+    const left = (n + 1) % 2
+    await page.locator(`[data-pick="${n <= 2 ? 1 - left : left}"]`).click()
+  }
+  const count = page.locator('[data-common]')
+  await count.waitFor()
+  assert.equal(await count.textContent(), '10/12')
+  assert.equal(await page.locator('.answer-strip .equal').count(), 10)
+  assert.equal(page.url(), link(3).split('#')[0])
+  await page.locator('.friend-answers summary').click()
+  assert.equal(await page.locator('.friend-row').count(), 12)
+  await capture(page, 'answer-list')
+  await page.locator('.friend-answers summary').click()
+  await capture(page, 'answer-match')
+  await page.locator('[data-cert-share]').click()
+  assert.equal(await page.evaluate(() => window.lastShare.url), link(3))
+  assert.ok(!requests.some(([method,url]) => url.includes('against=') || (method === 'POST' && url.includes('/api/crews'))))
+  await page.locator('[data-pair-proposal]').click()
+  await page.waitForURL(/\/new\//)
+  assert.equal(new URL(page.url()).searchParams.get('size'), '2')
+  assert.ok(await page.locator('#flow .preset-choice strong').textContent())
+  for (const [mask,expected] of [[3,'12/12'],[4092,'0/12'],[0,'10/12']]) {
+    await page.setViewportSize({width:320,height:640})
+    await page.goto(link(mask))
+    await page.locator('[data-compare]').click()
+    assert.equal(await page.locator('[data-ticket-owner]').textContent(), '링크 속 결과')
+    assert.equal(await page.locator('[data-cert-share]').count(), 0)
+    assert.equal(await page.locator('.report-actions a.primary').first().getAttribute('href'), link(3).split('#')[0].slice(site.length))
+    assert.equal(await count.textContent(), expected)
+    await capture(page, 'compare-' + mask)
+    if (mask === 4092) assert.ok(await page.locator('.friend-answers a[href="/arcade/telepathy"]').isVisible())
+    if (mask === 3) {
+      await page.locator('.report-actions a.primary').first().click()
+      await page.locator('[data-cert-share]:enabled').waitFor()
+      assert.equal(await page.locator('[data-ticket-owner]').textContent(), 'THE ONE')
+    }
+  }
+  await page.goto(site + '/quiz#against=7&w=2020-01-01')
+  await page.locator('.question-panel').waitFor()
+  assert.equal(page.url(), site + '/quiz')
+  assert.doesNotMatch(await page.locator('.quiz-top').innerText(), /친구와 비교 중/)
+  await page.goto(link(0).replace(snapshot.week, older.movie.week))
+  await page.locator('#crew-invite-slot a[href="/quiz"]').waitFor()
+  assert.equal(await page.locator('[data-compare],[data-collect]:visible,[data-crew-toggle]:visible').count(), 0)
+  assert.ok(await page.locator('[data-react-btn]').first().isDisabled())
+  assert.ok((await page.locator('[data-weekend-source]').innerText()).includes('이번 주 목록'))
+  await capture(page, 'archived-report')
+}
+
 async function onboarding({ page }) {
   const pass = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('theone:pass:1')))
   const pickAll = async (p, start, parity) => {
@@ -245,7 +316,7 @@ async function onboarding({ page }) {
   await page.locator('.duo').first().evaluate((el) => el.closest('section').scrollIntoView())
   await capture(page, 'code-overlap')
   await page.locator('[data-cert-share]').click()
-  assert.equal((await page.evaluate(() => window.lastShare.url)), page.url())
+  assert.equal((await page.evaluate(() => window.lastShare.url)), page.url() + '#compare')
   const pending = page.waitForEvent('download')
   await page.locator('[data-cert-save]').click()
   const image = await readFile(await (await pending).path())
@@ -345,7 +416,7 @@ try {
       executablePath: process.env.CHROME, args: ['--disable-background-networking','--disable-gpu','--mute-audio'],
     } : {}),
   })
-  const checks = { covers, library, onboarding, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
+  const checks = { covers, library, onboarding, compare, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
   for (const [name, check] of Object.entries(checks)) {
     if (groups && !groups.includes(name)) continue
     const page = await newPage()

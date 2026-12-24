@@ -579,7 +579,8 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       }
       return send(
         page.status || 200,
-        frame({ ...page, week: activeWeek, cardCount: Object.values(catalog).reduce((n, t) => n + t.people.size, 0), delayed: store.delayed }, site),
+        frame({ ...page, week: activeWeek, liveWeek: store.snapshot.week,
+          cardCount: Object.values(catalog).reduce((n, t) => n + t.people.size, 0), delayed: store.delayed }, site),
         'text/html; charset=utf-8',
         page.private || url.search ? 'no-store' : 'public, max-age=60, must-revalidate'
       )

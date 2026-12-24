@@ -105,7 +105,7 @@ export async function png({ title, subtitle, lines = [], draw, filename, game = 
   const cover = game !== 'quiz' && byGame.has(game) ? sceneFrame(game) : null
   const face = code && portraitFrame(code)
   const [scene, character] = await Promise.all([
-    loadImage(cover ? '/arcade/scenes-' + cover.sheet + '.webp' : '/arcade/moon.webp'),
+    face && cert ? null : loadImage(cover ? '/arcade/scenes-' + cover.sheet + '.webp' : '/arcade/moon.webp'),
     face && loadImage('/arcade/codes-' + face.sheet + '.webp'),
     document.fonts.load(font(850, 64), '나의 취향'),
   ])

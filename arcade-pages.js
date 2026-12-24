@@ -353,6 +353,13 @@ export function codePage(catalog, slug, params, stats, reactions) {
     niche: result?.nichePicks, highlight: shared ? `${shared.qLabel} · ${shared.name}  ${shared.n}/${shared.d}` : '',
     picks: rx.map((o) => o.name),
     suggestions: rx.map((o) => ({ name: o.name, topic: topics[o.topic] })),
+    // A shared result can be compared locally, without submitting the other
+    // player's answers or needing an invitation to a group.
+    pairs: result?.report.map((o) => ({
+      prompt: o.prompt, choice: o.name, opposite: o.otherName, n: o.n, d: o.d,
+      propose: canPropose(o) && (o.topic !== 'game' || catalog.game.people.get(o.id)?.game?.max >= 2)
+        ? '/new/' + o.topic + '?' + new URLSearchParams({ id: o.id, q: o.q, size: 2 }) : undefined,
+    })),
   }
   const saved = result ? `?r=${result.mask}&w=${week}` : ''
   return {
@@ -365,7 +372,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
       ${own && !result ? '<p class="panel">해당 주차의 선택 기록을 확인할 수 없어 코드 설명을 보여드려요. <a href="/quiz">이번 주 다시 판독하기</a></p>' : ''}
       <div id="crew-invite-slot"></div>
       <article class="identity-ticket">
-        <div class="between"><b>THE ONE</b><small>${week} 측정 주</small></div>
+        <div class="between"><b data-ticket-owner>THE ONE</b><small>${week} 측정 주</small></div>
         <div class="ticket-face">${portrait(type.code, 132)}</div>
         <strong class="id-number">${code}</strong>
         <h1>${h(heading)}</h1>
@@ -384,7 +391,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
         ${total >= 10 && number ? `<small>이번 주 판독 ${count(total)}회 중 ${count(number)}회가 이 코드예요.</small>` : ''}
       </article>
       <div class="report-actions stack">
-        ${result ? `<button type="button" class="primary" data-crew-toggle>${icon('users', 20)} 친구와 취향 비교하기</button>
+        ${result ? `<button type="button" class="primary" data-crew-toggle aria-expanded="false" aria-controls="crew-create-form" disabled>${icon('users', 20)} 친구와 취향 비교하기</button>
           <form id="crew-create-form" class="stack panel" hidden>
             <label>단톡방에 표시할 이름<input name="nickname" maxlength="12" required placeholder="예: 우주냥"></label>
             <label>방 이름 (선택)<input name="title" maxlength="30" placeholder="이번 주 취향 모임"></label>
@@ -393,14 +400,14 @@ export function codePage(catalog, slug, params, stats, reactions) {
           </form>
           <div class="grid2">
             <button type="button" class="secondary" data-cert-save>${icon('download', 17)} 카드 저장</button>
-            <button type="button" class="secondary" data-cert-share>${icon('share', 17)} 12개 선택 공유</button>
+            <button type="button" class="secondary" data-cert-share disabled>${icon('share', 17)} 12개 선택 공유</button>
           </div>
-          <p class="tiny muted center">저장 카드의 QR은 코드 소개만 열어요. 공유 링크에는 12개 선택이 포함돼요.</p>` : link(games[0], '내 취향도 확인하기')}
+          <p class="tiny muted center" data-link-note>저장 카드의 QR은 코드 소개만 열어요. 공유 링크에는 12개 선택이 포함돼요.</p>` : link(games[0], '내 취향도 확인하기')}
         <a class="play-next" href="/arcade/sniper">${sprite('sniper', 54)}<span><small>다음 게임 · 1인 · 45초 · 무료</small><b>1/24 스나이퍼</b>이제 AI가 가장 드물게 고른 답을 맞혀 볼까요?</span>${icon('right')}</a>
       </div>
       ${result ? `<section class="report-block">
-        <h2>나와 가장 많이 겹친 AI</h2>
-        <p class="muted">내가 고른 답을 각 AI가 얼마나 자주 추천했는지 세었어요.</p>
+        <h2>선택이 가장 많이 겹친 AI</h2>
+        <p class="muted">고른 답을 각 AI가 얼마나 자주 추천했는지 세었어요.</p>
         <div class="affinity">${result.aiAffinity.map((m) => `<div>
           <div class="between"><b>${h(m.name)}</b><span>${m.mentions}/${Math.round(m.trials)}회 · ${m.syncPct}%</span></div>
           <meter min="0" max="100" value="${m.syncPct}" aria-label="${h(m.name)} 일치율"></meter></div>`).join('')}</div>
@@ -412,8 +419,8 @@ export function codePage(catalog, slug, params, stats, reactions) {
         <details class="explanation"><summary>검사 기록지 · ${result.totalRounds}개 선택 비교</summary>
           ${result.report.map(comparison).join('')}</details>
       </section>` : ''}
-      <section class="report-block"><h2>${result ? '내가 고른 답으로 짜 본 주말' : '이 코드에 어울리는 주말'}</h2>
-        <p class="muted">${week} 측정 주 · ${rx.some((o) => o.fromChoice)
+      <section class="report-block"><h2>${result ? '고른 답으로 짜 본 주말' : '이 코드에 어울리는 주말'}</h2>
+        <p class="muted" data-weekend-source>${week} 측정 주 · ${rx.some((o) => o.fromChoice)
           ? '고른 답과 같은 질문에서 새 후보를 찾았어요. '
           : rx.some((o) => o.anchor) ? '이 코드가 나오는 조합에서 자주 고른 보기와 같은 질문을 살펴봤어요. ' : ''}저장한 후보는 내 패스에서 다시 볼 수 있어요.</p>
         <div class="rx-grid">${rx.map((o) => rxCard(o, reaction, week)).join('')}</div></section>
