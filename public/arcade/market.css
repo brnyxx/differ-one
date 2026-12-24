@@ -1,799 +1,750 @@
-/* Question slips and the live exchange */
-#game-play :is(.mx-tabs, .mx-list-row, .mx-basket, .tcg-grid, .tcg-slots, .tcg-poker, .tcg-progress, .tcg-boss, .tcg-steps) > * {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.mx-kicker,
-.mx-budget b,
-.mx-find-row b {
+/* The game frame provides the page title and the point balance. Keep the
+   play surface open. Only the things you can actually play are cards. */
+#game-play {
+  --rule: 1px solid var(--edge-line);
+  --gap: clamp(16px, 3vw, 24px);
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  color: var(--mint);
+  color: var(--text);
 }
-.mx-kicker {
-  font-size: 14px;
-  letter-spacing: 0.03em;
+#game-play .panel {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
-.mx-proof {
+#game-play > .stack { gap: var(--gap) }
+#game-play .stack > * { min-width: 0 }
+#game-play :is(.between, .grid2, .grid3) > * { min-width: 0; overflow-wrap: anywhere }
+#game-play .tiny { color: var(--dim); font-size: 14px }
+#game-play .between > small { color: var(--dim); font-size: 14px }
+#game-play .mx-kicker { font-size: 14px; font-weight: 720; color: var(--accent) }
+#game-play .mx-proof, #game-play .mx-proof .source-links {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 3px 12px;
-  font-size: 13px;
+  gap: 0 12px;
 }
 #game-play .mx-proof a {
-  display: inline-block;
-  padding-block: 3px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 530;
   text-decoration: underline;
-  text-underline-offset: 4px;
-  color: #c6c0ef;
+  text-underline-offset: 3px;
 }
-.mx-line,
-.mx-sale,
-.tcg-source,
-.mx-list-row > div {
-  display: grid;
-  gap: 5px;
-}
-.mx-sale + .mx-sale,
-.tcg-source + .tcg-source,
-.mx-list-row + .mx-list-row {
-  border-top: 1px solid var(--edge-line);
-  padding-top: 12px;
-}
+#game-play .mx-proof a:hover { color: var(--accent) }
 #game-play .mx-ticket {
   min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--edge-line);
+  padding: 14px;
   border-radius: 10px;
-  background: #16152b;
+  background: var(--surface);
 }
-#game-play .mx-ticket.mx-highlight {
-  border-color: var(--mint);
-  box-shadow: inset 0 0 0 1px var(--mint);
+.mx-line, .mx-sale, .tcg-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
 }
-.mx-ticket > .between + .mx-line {
-  margin-top: 9px;
+#game-play :is(.mx-sale, .tcg-source, .mx-position) + :is(.mx-sale, .tcg-source, .mx-position),
+#game-play :is(.mx-rivals, .mx-finder, .tcg-info, [data-tcg-focus]) {
+  padding-top: 14px;
+  border-top: var(--rule);
 }
-.mx-tabs {
+#game-play summary { font-size: 15px; color: var(--text) }
+#game-play .mx-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  border-bottom: var(--rule);
 }
-#game-play .mx-tabs button,
-#game-play .mx-chips .choice {
-  min-height: 44px;
+#game-play .mx-tabs button {
   justify-content: center;
+  padding: 9px 2px;
+  min-height: 46px;
+  font-size: clamp(14px, 3vw, 16px);
   text-align: center;
-  font-size: 14px;
-  font-weight: 760;
-  padding: 8px 6px;
+  font-weight: 620;
+  margin-bottom: -1px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--dim);
+}
+#game-play .mx-tabs button[aria-pressed=true] {
+  color: var(--text);
+  border-color: var(--accent);
+  font-weight: 780;
+}
+#game-play .mx-tabs button:hover { color: var(--accent) }
+#game-play meter {
+  display: block;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 6px;
+  background: var(--edge-line);
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+}
+#game-play meter::-webkit-meter-bar { background: var(--edge-line); border: 0; height: 100% }
+#game-play meter::-webkit-meter-optimum-value { background: var(--bar, var(--accent)); border-radius: inherit }
+#game-play meter::-moz-meter-bar { background: var(--bar, var(--accent)); border-radius: inherit }
+
+/* Pick a recommendation, then choose the stake. */
+#game-play .mx-tote { gap: 10px }
+#game-play .mx-tote h2 { font-size: clamp(22px, 4.1vw, 30px); letter-spacing: -.045em }
+#game-play .mx-targets { margin-top: 6px; gap: 10px }
+#game-play .mx-targets button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  padding: clamp(12px, 2.6vw, 19px);
+  gap: 11px;
+  min-height: 102px;
+  text-align: left;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--surface);
+  color: var(--text);
+}
+.mx-targets .between { color: var(--dim); height: 19px; font-size: 14px; flex-wrap: nowrap }
+.mx-targets strong { font-size: clamp(16px, 3vw, 21px); line-height: 1.3; letter-spacing: -.035em }
+#game-play .mx-targets [aria-pressed=true] {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+}
+.mx-targets [aria-pressed=true] .between { color: var(--accent) }
+#game-play .mx-spend {
+  border-top: var(--rule);
+  padding-top: var(--gap);
+  gap: 12px;
 }
 .mx-chips {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
+  padding: 4px;
+  background: var(--surface);
+  border-radius: 11px;
+  gap: 3px;
 }
 #game-play .mx-chips .choice {
-  border-radius: 9px;
-  padding-inline: 2px;
-  font-variant-numeric: tabular-nums;
-}
-.mx-example {
-  padding: 10px 12px;
-  background: #16152b;
-  border-left: 3px solid var(--mint);
-  border-radius: 4px 9px 9px 4px;
-  color: #e3e0f8;
-  font-size: 14px;
-}
-.mx-example strong {
-  color: var(--mint);
-}
-.panel > .muted + .mx-example {
-  margin-top: 8px;
-}
-#game-play .mx-tote {
-  background-color: #211e41;
-  background-image: radial-gradient(#b8a2ef18 1px, transparent 1px);
-  background-size: 11px 11px;
-  border-top: 4px solid #af95ff;
-}
-#game-play .mx-targets button {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  width: 100%;
-  min-height: 108px;
-  padding: 14px;
-  text-align: left;
-  border-block-end-width: 4px;
-}
-#game-play .mx-targets button > strong {
-  font-size: clamp(17px, 3.2vw, 22px);
-}
-.mx-targets button > span {
-  width: 100%;
-  font-size: 14px;
-}
-#game-play .mx-targets [aria-pressed=true] .gold {
-  color: inherit;
-}
-.mx-budget {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  font-size: 13px;
-}
-.mx-budget > div {
-  display: grid;
-  justify-items: center;
-  align-content: end;
-  padding: 12px 5px;
-  gap: 5px;
-  text-align: center;
-  border-radius: 10px;
-  background: var(--panel);
-  border: 1px solid var(--edge-line);
-}
-.mx-budget b {
-  font-size: 21px;
-}
-.mx-budget small {
+  justify-content: center;
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 1px;
+  background: transparent;
   color: var(--dim);
-  font-size: 12px;
+  text-align: center;
+  font-size: clamp(13px, 3vw, 15px);
 }
-.mx-budget .mx-leading {
-  background: #3d302a;
-  border-color: var(--yellow);
+#game-play .mx-chips [aria-pressed=true] { background: var(--accent); color: #fff }
+.mx-example { font-size: 14px; color: var(--dim) }
+.mx-example strong { color: var(--positive) }
+.mx-results { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+#game-play .mx-ticket.mx-highlight { background: var(--soft) }
+#game-play .mx-highlight > .between:first-child { color: var(--accent) }
+.mx-ticket > .between + .mx-line { margin-top: 9px }
+.mx-reveal .big { margin: 6px 0; font-size: clamp(25px, 5vw, 36px) }
+
+/* One auction lot at a time. Scores stay in a single strip above the lot. */
+#game-play .mx-auction { gap: 20px }
+.mx-auction-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: center;
 }
-.mx-values {
+.mx-auction-cover svg { width: 100%; overflow: hidden; border-radius: 12px; grid-column: 2; grid-row: 1 }
+.mx-auction-cover p { margin-top: 9px; font-size: 15px; color: var(--dim) }
+#game-play .mx-auction-cover h2 { font-size: clamp(23px, 4vw, 32px); margin-top: 8px }
+.mx-values, .mx-budget {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.mx-values span {
-  display: grid;
-  gap: 3px;
-  padding: 9px 3px;
-  border-radius: 10px;
-  background: #16152b;
+  border-block: var(--rule);
+  padding-block: 18px;
   text-align: center;
+}
+.mx-values > span, .mx-budget > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  min-width: 0;
+  gap: 4px;
+  padding: 0 4px;
   color: var(--dim);
   font-size: 14px;
 }
-.mx-values b {
-  font-size: 20px;
-  color: var(--mint);
+.mx-values > span + span, .mx-budget > div + div { border-left: var(--rule) }
+.mx-values b, .mx-budget b {
+  font-size: clamp(19px, 3.6vw, 26px);
+  letter-spacing: -.04em;
+  color: var(--text);
 }
-.mx-values span:last-child b {
-  color: var(--pink);
-}
-#game-play .mx-lot {
-  background: linear-gradient(145deg, #423149, #201e39 70%);
-  border-top: 3px solid var(--yellow);
-}
-#game-play .mx-lot .grid3 button,
-#game-play .mx-exchange .grid3 button {
-  padding-inline: 4px;
-  justify-content: center;
-  text-align: center;
-}
-#game-play .mx-predictions button {
-  flex-direction: column;
-  gap: 3px;
-}
-.mx-predictions small {
-  font-weight: 580;
-}
-#game-play .mx-exchange,
-#game-play .mx-lot {
-  gap: 11px;
-}
-.mx-rivals > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--edge-line);
-  font-size: 15px;
-}
-.mx-rivals strong {
-  color: var(--yellow);
-  min-width: 5em;
-}
-.mx-strip {
-  display: flex;
-  gap: clamp(2px, 0.8vw, 5px);
-}
-.mx-strip i {
-  flex: 1 1 0;
-  height: 29px;
-  border-radius: 2px;
-  background: #423d67;
-}
-.mx-strip .mx-lit {
-  background: var(--mint);
-  box-shadow: inset 0 -4px #229975;
-}
-#game-play .mx-search {
+.mx-values span:first-child b, .mx-budget > div:first-child b { color: var(--accent) }
+.mx-values span:last-child b { color: var(--negative) }
+.mx-budget { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: 12px }
+.mx-budget .mx-leading { --bar: var(--yellow); color: var(--yellow) }
+#game-play .mx-budget meter { width: 72%; margin: 3px auto; height: 4px }
+#game-play .mx-lot { gap: 12px }
+.mx-lot-name {
   display: grid;
-  gap: 8px;
-  margin-block: 10px;
+  grid-template-columns: minmax(50px, 14%) minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+  background: #fff7ec;
+  border-radius: 13px;
+  padding: var(--gap);
 }
-#game-play .mx-search input {
-  width: 100%;
-  min-width: 0;
+.mx-lot-name svg { width: 100%; overflow: hidden }
+.mx-lot-name small, .mx-price > span { font-size: 14px; color: #735026 }
+#game-play .mx-lot-name h2 { font-size: clamp(23px, 4vw, 30px) }
+.mx-price { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.mx-price strong { font-size: 28px; letter-spacing: -.04em }
+#game-play .mx-lot .grid3 { grid-template-columns: 1.25fr 1.25fr 1fr }
+#game-play :is(.mx-lot, .mx-exchange) .grid3 button { justify-content: center; text-align: center; padding-inline: 3px }
+.mx-rivals > div { display: flex; flex-wrap: wrap; column-gap: 12px; padding-block: 8px; font-size: 15px }
+.mx-rivals strong { min-width: 5em }
+.mx-rivals p { margin-bottom: 8px }
+
+/* The strip is a count of responses, not a time series. */
+#game-play .mx-exchange { gap: 12px }
+.mx-quote { display: grid; gap: 7px; padding-bottom: 13px; border-bottom: var(--rule) }
+.mx-quote .between:first-child { font-size: 15px; color: var(--dim) }
+#game-play .mx-quote .ghost, #game-play .tcg-count .ghost, #game-play .tcg-switch .ghost {
+  min-height: 40px;
+  padding: 6px 0;
+  font-size: 14px;
+  font-weight: 690;
+  color: var(--accent);
 }
-.mx-scroll {
-  max-height: 300px;
-  overflow: auto;
-}
-#game-play .mx-find-row {
+#game-play .mx-quote h2 { flex: 1; font-size: clamp(23px, 4vw, 32px) }
+.mx-count { white-space: nowrap; color: var(--dim); font-size: 15px }
+.mx-count b { color: var(--accent); font-size: 36px; letter-spacing: -.055em }
+.mx-strip { display: flex; gap: clamp(2px, .8vw, 5px); padding-block: 4px }
+.mx-strip i { flex: 1 1 0; height: 26px; border-radius: 3px; background: #e7ebf2 }
+.mx-strip .mx-lit { background: var(--accent) }
+#game-play .mx-predictions button { flex-direction: column; gap: 3px; min-height: 70px }
+#game-play .mx-predictions b { font-size: 17px }
+.mx-predictions small { font-weight: 560 }
+.mx-predictions [aria-pressed=false]:enabled small { color: var(--dim) }
+#game-play .mx-position { gap: 7px }
+.mx-position p { font-size: 14px; color: var(--dim) }
+.mx-position p b { color: var(--text) }
+.mx-position [data-state=open] { color: var(--accent) }
+.mx-position [data-state=won] { color: var(--positive) }
+.mx-position [data-state=lost] { color: var(--negative) }
+#game-play .mx-search { display: grid; gap: 8px; margin-block: 12px; color: var(--dim); font-size: 14px }
+.mx-scroll { max-height: 340px; overflow: auto }
+#game-play .mx-find-row, #game-play .tcg-search-results button {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  padding: 13px 6px;
-  background: transparent;
-  border: none;
-  border-top: 1px solid var(--edge-line);
+  min-width: 0;
+  padding: 12px 2px;
+  background: none;
+  border: 0;
+  border-bottom: var(--rule);
   border-radius: 0;
   text-align: left;
 }
-#game-play .mx-find-row:is(:hover, :focus-visible) {
-  background: #352f58;
+#game-play :is(.mx-find-row, .tcg-search-results button):is(:hover, :focus-visible) {
+  background: var(--surface);
+  outline-offset: -2px;
 }
-.mx-find-row span {
-  display: grid;
-  gap: 3px;
-}
-.mx-find-row span + span {
-  text-align: right;
-  flex: none;
-}
-.mx-find-row small {
-  color: var(--dim);
-}
+.mx-find-row span, .tcg-search-results span { display: grid; min-width: 0; gap: 3px }
+.mx-find-row span + span { text-align: right; flex: none }
+.mx-find-row small, .tcg-search-results small { color: var(--dim); font-weight: 510 }
+
+/* Five recommendations: a ranked list and a pinned selection tray. */
+.mx-list > .between + p { margin: 5px 0 8px }
 .mx-list-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: minmax(24px, auto) minmax(0, 1fr) auto;
   align-items: center;
-  padding-block: 15px;
+  gap: 14px;
+  padding: 16px 0 11px;
+  border-bottom: var(--rule);
 }
+.mx-rank { min-width: 1.5em; text-align: center; font-size: 18px; font-weight: 760; color: var(--dim) }
+.mx-list-row:nth-of-type(-n+3) .mx-rank { color: var(--accent) }
+.mx-list-row > div:last-child { grid-column: 2 / -1 }
+.mx-list-row .between { gap: 3px 10px }
+.mx-list-row .between strong { font-size: 17px }
+.mx-list-row .between b { font-size: 14px; color: var(--accent) }
+.mx-list-row p { margin-top: 4px }
 #game-play .mx-list-row button {
-  padding: 10px;
-  min-width: 64px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 9px 12px;
   font-size: 14px;
+  font-weight: 710;
+  border-radius: 9px;
+  color: var(--accent);
+  background: var(--soft);
 }
-.mx-list-row > div:only-child {
-  grid-column: 1 / -1;
-}
+#game-play .mx-list-row [aria-pressed=true] { color: var(--positive); background: #edf8f3 }
+.mx-pager { padding-top: 12px }
 #game-play .mx-basket {
   position: sticky;
+  bottom: 0;
   z-index: 3;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  padding: 11px;
-  background: #272344;
-  border: 1px solid #8073be;
-  box-shadow: 0 -8px 20px #08071a70;
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid #c3cbd6;
 }
-.mx-slots,
-.tcg-slots {
+.mx-basket strong { color: var(--dim); font-size: 16px }
+.mx-basket b { color: var(--accent); font-size: 22px }
+.mx-slots, .tcg-slots, .tcg-team, .tcg-progress, .tcg-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  gap: 9px;
 }
-.mx-slots {
-  margin-top: 9px;
-}
-#game-play .mx-slots > *,
-.tcg-slots span {
+.mx-slots { margin-top: 10px }
+#game-play .mx-slots > * {
   display: grid;
-  align-items: center;
-  text-align: center;
-  padding: 6px 3px;
-  min-height: 42px;
-  line-height: 1.25;
-  border: 1px dashed #6e659b;
-  border-radius: 6px;
+  place-items: center;
+  min-width: 0;
+  height: 45px;
+  padding-inline: 4px;
+  background: var(--surface);
+  border-radius: 7px;
   color: var(--dim);
-  font: 700 13px/1.3 var(--mono);
+  font-size: 13px;
+  font-weight: 660;
+  text-align: center;
 }
 #game-play .mx-slots button {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  border-style: solid;
-  background: #36305d;
-  color: var(--text);
-  font-family: inherit;
+  color: var(--accent);
+  background: var(--soft);
+  line-height: 1.25;
 }
 
-/* Sealed boosters. The ridged ends tear away when a pack opens. */
+/* Sealed packs use the same illustrated characters as the collection. */
+.tcg-figure { width: 72px; max-width: 100%; height: auto; overflow: hidden; flex-shrink: 0 }
+#game-play .tcg-shop { gap: 12px }
+#game-play .tcg-shop .between b { color: var(--text); font-size: 16px }
 #game-play .tcg-packs {
-  max-width: 512px;
-  width: 100%;
-  margin-inline: auto;
-  gap: clamp(10px, 3vw, 24px);
+  gap: clamp(14px, 5vw, 46px);
+  width: min(100%, 510px);
+  margin: 12px auto 6px;
 }
 #game-play .tcg-sealed {
-  --foil: #86ffda;
-  --seam: #348e89;
-  --shadow: #172c46;
-  --shine: #ecffff;
+  --pack: #2052cc;
   display: grid;
+  align-items: start;
   justify-items: center;
-  gap: 6px;
-  background: transparent;
-  border: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto auto;
+  gap: 8px;
   padding: 0;
-  isolation: isolate;
+  border: 0;
+  color: var(--text);
+  background: transparent;
   text-align: center;
 }
-#game-play .tcg-red {
-  --foil: #ff84a5;
-  --seam: #ba3f73;
-  --shadow: #471e43;
-  --shine: #ffe8c7;
-}
+#game-play .tcg-red { --pack: #ba2842 }
 .tcg-wrapper {
   display: grid;
-  gap: 9px;
-  width: min(calc(100% - 18px), 190px);
-  min-height: 216px;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  gap: 5px;
+  width: min(100% - 8px, 186px);
+  padding: 24px 5px;
   justify-items: center;
   align-content: center;
-  position: relative;
-  padding: 29px 6px;
-  margin-block: 4px 14px;
-  background:
-    linear-gradient(110deg, transparent 30%, #ffffff32 30% 32%, transparent 32% 35%, #ffffff17 35% 50%, transparent 50%),
-    linear-gradient(145deg, var(--shadow) 10%, var(--seam) 51%, var(--shadow) 51%);
-  border: 2px solid var(--foil);
-  color: #fff;
-  transform: rotate(-3deg);
-  transition: transform 180ms ease-out;
+  color: white;
+  background: var(--pack);
+  margin-bottom: 5px;
 }
-.tcg-wrapper::before,
-.tcg-wrapper::after {
+.tcg-wrapper::before, .tcg-wrapper::after {
   content: "";
   position: absolute;
-  inset-inline: -3px;
-  height: 14px;
-  background: repeating-linear-gradient(90deg, var(--foil) 0 3px, var(--seam) 3px 5px, var(--shine) 5px 6px);
+  inset-inline: -2px;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, #ffffff30 0 2px, transparent 2px 4px), var(--pack);
+  border-block: 2px solid #ffffff30;
 }
-.tcg-wrapper::before { top: 0; }
-.tcg-wrapper::after { bottom: 0; }
-.tcg-red .tcg-wrapper {
-  transform: rotate(3deg);
-}
-.tcg-wrapper > b {
-  font: 900 clamp(16px, 4vw, 24px)/1 var(--mono);
-  letter-spacing: 0.08em;
-  color: var(--shine);
-  text-shadow: 0 2px var(--shadow);
-}
-.tcg-wrapper > span {
-  font-size: clamp(16px, 3.5vw, 22px);
-  font-weight: 840;
-}
-.tcg-wrapper > small {
-  font-size: 13px;
-  color: var(--shine);
-}
+.tcg-wrapper::before { top: 0 }
+.tcg-wrapper::after { bottom: 0 }
+.tcg-wrapper b { font-size: clamp(14px, 3.1vw, 19px); letter-spacing: .04em; font-weight: 900 }
+.tcg-wrapper .tcg-figure { width: 79%; margin-block: 5px }
+.tcg-wrapper > span { font-size: clamp(18px, 3vw, 23px); font-weight: 810; line-height: 1.2 }
+.tcg-wrapper small { color: #fff; font-weight: 550 }
+.tcg-rate, .tcg-sealed > small { font-size: 14px; color: var(--dim) }
+.tcg-rate b { color: var(--text); margin-left: 3px }
 .tcg-sealed > strong {
-  color: var(--foil);
-}
-.tcg-sealed > small {
-  color: var(--dim);
-  font-size: 13px;
-}
-.tcg-sealed:is(:hover, :focus-visible):enabled .tcg-wrapper {
-  transform: translateY(-5px) rotate(0);
-}
-#game-play .tcg-info > * + * {
-  margin-top: 10px;
-}
-.tcg-info table {
-  width: 100%;
-  text-align: right;
-  border-collapse: collapse;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.tcg-info :is(th, td) {
-  padding: 7px 0;
-  border-bottom: 1px solid var(--edge-line);
-}
-.tcg-info th:first-child {
-  text-align: left;
-}
-.tcg-progress,
-.tcg-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  place-items: center;
+  width: min(100%, 198px);
+  min-height: 46px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: white;
+  font-size: clamp(14px, 3vw, 16px);
 }
+.tcg-red > strong { background: var(--surface); color: var(--text) }
+#game-play .tcg-sealed:disabled { opacity: 1 }
+.tcg-sealed:disabled :is(.tcg-wrapper, .tcg-rate) { opacity: .65 }
+#game-play .tcg-sealed:disabled > strong { color: var(--dim); background: var(--surface) }
+#game-play .tcg-sealed:disabled > small { color: var(--negative) }
+.tcg-rarity {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding-top: var(--gap);
+  border-top: var(--rule);
+  color: var(--text);
+  font-size: 15px;
+}
+.tcg-rarity strong { font-size: 29px; color: var(--yellow); line-height: 1.1 }
+#game-play .tcg-info > * + * { margin-top: 12px }
+.tcg-info table { width: 100%; border-collapse: collapse; text-align: right; font-size: 14px }
+.tcg-info :is(th, td) { padding-block: 8px; border-bottom: var(--rule) }
+.tcg-info th:first-child { text-align: left }
+.tcg-N { --card: #49556c; --paper: #f3f5f8 }
+.tcg-R { --card: #2455df; --paper: #edf3ff }
+.tcg-SR { --card: #037954; --paper: #ebf8f2 }
+.tcg-SSR { --card: #6448bb; --paper: #f3efff }
+.tcg-UR { --card: #925400; --paper: #fff5d7 }
 #game-play .tcg-progress button {
+  --bar: var(--card);
   display: grid;
-  width: 100%;
-  gap: 6px;
-  padding: 9px 4px;
-  font-size: 14px;
-  color: var(--card);
-  border: 1px solid var(--edge-line);
-  border-radius: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding: 8px 5px;
   text-align: center;
+  color: var(--card);
+  border-radius: 9px;
+  background: transparent;
 }
-#game-play .tcg-progress button[aria-pressed=true] {
-  color: #151532;
-  background: var(--card);
-}
-.tcg-progress button small {
-  font-family: var(--mono);
-}
-.tcg-find {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(108px, 32%);
-  gap: 8px;
-}
-.tcg-count {
-  min-height: 36px;
-  flex-wrap: wrap;
-  font-size: 14px;
-}
-#game-play .tcg-count .ghost {
-  min-height: 36px;
-  padding: 4px 0;
-  font-size: 14px;
-  color: var(--mint);
-}
-#game-play :is(.tcg-progress, .tcg-clash, .tcg-boss, .tcg-ais, .mx-budget) meter {
-  width: 100%;
-  min-width: 0;
-  height: 10px;
-}
-.tcg-N { --card: #d8ddf4; }
-.tcg-R { --card: #8be4ff; }
-.tcg-SR { --card: #75f6c3; }
-.tcg-SSR { --card: #ffd56e; }
-.tcg-UR { --card: #ffb2ee; }
+#game-play .tcg-progress button[aria-pressed=true] { background: var(--paper) }
+.tcg-progress button small { color: var(--dim); font-size: 12px }
+.tcg-find { display: grid; grid-template-columns: minmax(0, 1fr) minmax(112px, 33%); gap: 8px }
+.tcg-count { font-size: 14px; min-height: 38px }
 #game-play .tcg-card {
   display: flex;
-  position: relative;
-  overflow: hidden;
+  width: 100%;
+  min-width: 0;
   flex-direction: column;
   justify-content: space-between;
-  gap: 6px;
-  text-align: center;
-  min-height: 165px;
-  width: 100%;
-  padding: 8px;
-  isolation: isolate;
-  border-radius: 11px;
-  border: 2px solid var(--card);
-  box-shadow: inset 0 0 0 3px #16142b;
+  gap: 7px;
+  padding: 10px;
+  background: var(--paper);
   color: var(--text);
-  background: #292644;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--card) 16%, #292644), #1b1931 72%);
+  border-radius: 11px;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
-#game-play .tcg-card.tcg-UR {
-  background: conic-gradient(from 45deg at 10% 75%, #46305f, #3c4574, #314f52, #662f69, #46305f);
-}
-#game-play .tcg-card:is(:focus-visible, :enabled:hover, [aria-pressed=true]) {
-  box-shadow: inset 0 0 0 3px #16142b, 0 0 0 2px #fff;
-}
-#game-play .tcg-card[aria-pressed=true] .tcg-foot {
-  color: var(--bg);
-  background: var(--card);
-  border-radius: 4px;
-}
-.tcg-card.tcg-UR::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(115deg, transparent 30%, #ffffff55 48%, transparent 64%);
-  transform: translateX(-125%);
-}
+#game-play .tcg-card[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent) }
 .tcg-card .tcg-head {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--card);
-}
-.tcg-card .tcg-head b {
-  font-family: var(--mono);
-  font-weight: 900;
-}
-.tcg-mark .illustration {
-  width: 52px;
-  height: 52px;
-  margin: auto;
-  display: block;
-}
-.tcg-card > strong {
-  overflow-wrap: anywhere;
-  font-size: 15px;
-  line-height: 1.28;
-}
-.tcg-foot {
-  color: var(--card);
-  font-weight: 780;
-  font-size: 13px;
-  line-height: 1.4;
-  padding: 4px 0;
-}
-.tcg-grid.tcg-single {
-  grid-template-columns: minmax(0, 180px);
-  justify-content: center;
-}
-.tcg-draft .tcg-mark,
-.tcg-hand .tcg-mark {
-  display: none;
-}
-.tcg-team {
-  gap: 6px;
-}
-#game-play .tcg-team .ghost {
-  min-height: 40px;
-  padding: 7px 11px;
-  font-size: 14px;
-  background: #17353b;
-  border-color: #407267;
-  color: var(--mint);
-}
-.tcg-power {
-  display: flex;
   flex-wrap: wrap;
-  gap: 0 7px;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  line-height: 1;
 }
-.tcg-boss .tcg-power {
+.tcg-card .tcg-head b { color: var(--card); font-size: 15px; font-weight: 860 }
+.tcg-mark { display: inline-flex; align-items: center; gap: 3px; color: var(--dim) }
+.tcg-mark small { font-weight: 600 }
+.tcg-mark .illustration { width: 17px; height: 17px; overflow: hidden }
+.tcg-card .tcg-figure { margin: auto; width: min(74%, 87px) }
+.tcg-card > strong { font-size: 15px; line-height: 1.3 }
+.tcg-card .tcg-foot { color: var(--card); font-size: 13px; font-weight: 690; line-height: 1.35 }
+.tcg-grid.tcg-single { grid-template-columns: minmax(0, 167px); justify-content: center }
+#game-play [data-tcg-focus] { scroll-margin-block: 16px }
+#game-play [data-tcg-focus] .between > * { overflow-wrap: anywhere }
+
+/* Starting lineup, substitutions, then a single opponent across the table. */
+#game-play .tcg-team {
+  align-items: stretch;
+  padding-block: 8px;
+  gap: 8px;
+}
+#game-play .tcg-team > * {
+  display: flex;
+  flex-direction: column;
   justify-content: flex-start;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  position: relative;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
+#game-play .tcg-team > span { padding-block: 20px; background: var(--surface); color: var(--dim); border-radius: 9px }
+.tcg-team .tcg-figure { width: min(76px, 92%); margin-top: 6px }
+.tcg-team .ico { color: var(--dim) }
+.tcg-team button .ico { position: absolute; right: 0; top: 0; background: var(--surface); border-radius: 50%; width: 20px; height: 20px; padding: 3px }
+.tcg-switch { border-top: var(--rule); margin-top: 5px; padding-top: 17px }
+.tcg-switch .row { gap: 14px }
+#game-play .tcg-draft button:disabled { opacity: .7 }
+#game-play .tcg-draft .tcg-figure { width: min(50%, 56px) }
+.tcg-draft [data-rental]::after {
+  content: "무료 대여";
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 550;
+}
+.tcg-power { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 8px; font-weight: 740; color: var(--text) }
+.tcg-power span { white-space: nowrap }
+.tcg-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; text-align: center }
+.tcg-steps div { color: var(--dim); border-top: 3px solid var(--edge-line); padding-top: 8px; font-size: 14px }
+.tcg-steps .tcg-here { color: var(--accent); border-color: currentColor; font-weight: 730 }
+.tcg-boss {
+  --bar: #bb424b;
+  display: grid;
+  grid-template-columns: minmax(0, 17%) minmax(0, 1fr) auto;
+  gap: 9px 18px;
+  align-items: center;
+  background: #fff1ed;
+  border-radius: 13px;
+  padding: var(--gap);
+}
+.tcg-boss .tcg-figure { width: 100% }
+.tcg-boss small { color: #9e343f; font-weight: 680 }
+.tcg-boss h3 { margin: 2px 0 7px; overflow-wrap: anywhere }
+.tcg-boss .tcg-power { justify-content: flex-start; font-size: 14px }
+#game-play .tcg-boss meter { margin-top: 8px; background: #f5d8ce }
+#game-play .tcg-hand .tcg-figure { width: min(65%, 72px) }
 .tcg-hand [data-boost]::after {
   content: "공격 ×1.3";
-  border-radius: 5px;
-  background: var(--mint);
-  color: var(--bg);
+  color: var(--positive);
+  font-weight: 730;
   font-size: 13px;
-  font-weight: 790;
 }
-#game-play .tcg-team:empty {
-  display: none;
-}
-.tcg-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  text-align: center;
-  gap: 5px;
-}
-.tcg-steps div {
-  color: var(--dim);
-  padding: 6px 0;
-  font-size: 13px;
-  border-top: 3px solid #635b91;
-}
-.tcg-steps .tcg-here {
-  color: var(--mint);
-  border-color: currentColor;
-}
-.tcg-boss {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px 15px;
-  padding: 13px;
-  color: #fff6eb;
-  background: #422840;
-  border-radius: 10px;
-}
-.tcg-boss > div:nth-child(2) {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 11px;
-  flex: 1 1 auto;
-}
-.tcg-boss meter {
-  grid-column: 1 / -1;
-}
-#game-play .tcg-boss .mx-proof a {
-  color: #ffcede;
-}
-#game-play .tcg-felt {
-  background-color: #162e39;
-  border-color: #346057;
-  box-shadow: inset 0 0 0 4px #1c403e;
-}
+#game-play .tcg-clash { padding-top: 14px; border-top: var(--rule) }
+#game-play .tcg-clash meter { margin-top: 8px }
+
+/* Poker is the only full table: light paper against green felt. */
+.tcg-demo, #game-play .panel.tcg-felt { border-radius: 14px; background: #124e44; color: #fff }
 .tcg-demo {
   display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
+  justify-content: center;
   align-items: center;
+  gap: clamp(16px, 6vw, 58px);
+  padding: clamp(20px, 5vw, 40px) 8px;
 }
-.tcg-demo span,
-#game-play .tcg-pip {
-  display: grid;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background: #fff7e6;
-  color: #241e3a;
-  text-align: center;
-}
-.tcg-demo span {
-  padding: 12px 6px;
-  font-size: 20px;
+.tcg-demo > div:first-child { display: flex }
+.tcg-demo > div:first-child span {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  width: clamp(54px, 11vw, 88px);
+  aspect-ratio: 2 / 3;
+  padding-top: 20%;
+  color: #1a2832;
+  font-size: clamp(28px, 6vw, 44px);
+  line-height: 1;
   font-weight: 850;
+  background: #fffdf7;
+  border-radius: 7px;
+  transform: rotate(-9deg);
 }
-.tcg-demo > strong {
-  font-size: 16px;
-  margin-left: 5px;
-}
-.tcg-preview {
-  display: grid;
-  gap: 8px;
-  text-align: center;
-  min-height: 84px;
-}
-.tcg-slots {
-  max-width: 350px;
-  width: 100%;
-  margin-inline: auto;
-}
+.tcg-demo > div:first-child span + span { transform: rotate(9deg); margin-left: -7px; border-left: 1px solid #cee0d7 }
+.tcg-demo > div:last-child { display: grid; gap: 4px; font-size: 14px }
+.tcg-demo > div:last-child strong { color: #ffe49b; font-size: clamp(28px, 5vw, 42px); letter-spacing: -.04em }
+.tcg-poker-start .tcg-steps b { display: block; margin-top: 4px; font-size: 20px }
+#game-play .panel.tcg-felt { padding: clamp(12px, 2.7vw, 23px) }
+#game-play .tcg-felt :is(.gold, .bright, .tcg-selected b) { color: #ffe49b }
+#game-play .tcg-felt :is(.muted, summary, .tcg-selected) { color: #d6efe9 }
+#game-play .tcg-felt :is(.tcg-info, .tcg-source) { border-color: #ffffff40 }
+.tcg-preview { display: grid; align-content: center; gap: 10px; text-align: center; font-size: 15px }
+.tcg-slots { width: min(100%, 295px); margin-inline: auto }
 .tcg-slots span {
-  border-color: #9fc7c0;
-  color: var(--mint);
+  padding: 7px 0;
+  border-radius: 6px;
+  background: #0c3d35;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 720;
 }
 .tcg-poker {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 9px;
-  padding-block: 4px;
+  gap: 10px;
+  padding: 7px 0 3px;
 }
 #game-play .tcg-pip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr auto;
+  min-width: 0;
+  min-height: 148px;
+  padding: 12px 6px;
   gap: 4px;
-  padding: 10px 5px;
-  transition: transform 140ms ease-out;
-}
-#game-play .tcg-pip > b {
-  font: 850 30px/1.05 var(--mono);
-}
-#game-play .tcg-pip :is(small, span) {
-  font-size: 12px;
-  font-weight: 680;
-}
-#game-play .tcg-pip > strong {
-  align-self: center;
-  font-size: 15px;
-}
-#game-play .tcg-pip[aria-pressed=true] {
-  border-color: #a8ffda;
-  background: #8bffd1;
-  transform: translateY(-5px);
-  box-shadow: 0 3px #409d8c;
-}
-#game-play .tcg-pip:disabled {
-  opacity: 0.72;
-}
-#game-play .tcg-certificate {
-  border: 2px solid #e9bf6b;
-  background: #2d2442;
-  box-shadow: inset 0 0 0 4px #201d34, inset 0 0 0 5px #9d7d54;
-}
-#game-play .tcg-certificate > h2 {
-  color: #ffe6af;
+  color: #1a2832;
+  background: #fffdf8;
+  border-radius: 8px;
   text-align: center;
-  font-size: clamp(26px, 5vw, 42px);
+  overflow-wrap: anywhere;
 }
-.tcg-ais {
+#game-play .tcg-pip b { font: 870 clamp(25px, 5vw, 36px)/1.15 var(--mono); letter-spacing: -.04em }
+#game-play .tcg-pip :is(span, small) { color: #56616c; font-size: 12px; font-weight: 630 }
+#game-play .tcg-pip strong { font-size: 15px; align-self: center }
+#game-play .tcg-pip[aria-pressed=true] { transform: translateY(-6px); background: #ffe49b }
+#game-play .tcg-pip:disabled { opacity: .68 }
+#game-play .tcg-felt .danger { background: #843239; color: #fff; border-color: #b2515b }
+#game-play .tcg-felt button:focus-visible { outline-color: white }
+.tcg-selected { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 13px }
+.tcg-finish > div > p { margin-top: 6px }
+
+/* The fan report starts at the search field and ends in a comparison chart. */
+#game-play .tcg-lookup {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  padding-inline: 14px;
+  gap: 9px;
+  border-radius: 12px;
+  color: var(--dim);
+  background: var(--surface);
+}
+#game-play .tcg-lookup:focus-within { outline: 2px solid var(--accent); color: var(--accent) }
+#game-play .tcg-lookup input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+  padding: 14px 0;
+  border: 0;
+  outline: none;
+}
+#game-play .tcg-fandom [data-results] { gap: 8px; margin-top: 10px }
+.tcg-search-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gap) }
+.tcg-search-results .tcg-figure { width: 43px }
+.tcg-search-results span { flex: 1 }
+.tcg-search-results .ico { color: var(--dim) }
+.tcg-profile {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: minmax(0, 20%) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gap);
+  padding-block: 7px 20px;
+  margin-bottom: 6px;
+  border-bottom: var(--rule);
 }
-.tcg-ais strong {
-  font-size: 14px;
-}
-#game-play .tcg-search-results button {
-  display: grid;
-  gap: 4px;
-  text-align: left;
-}
-#game-play .tcg-search-results small {
-  font-size: 13px;
-}
+.tcg-profile .tcg-figure { width: 100% }
+.tcg-profile small { font-size: 14px; color: var(--dim) }
+#game-play .tcg-profile h2 { margin: 3px 0 5px; font-size: clamp(24px, 4.6vw, 34px); overflow-wrap: anywhere }
+.tcg-profile [data-tcg-leaders] { font-weight: 730; color: var(--accent) }
+.tcg-ais { --bar: #8f9eb4; display: grid; gap: 14px }
+.tcg-ais > div { display: grid; grid-template-columns: minmax(0, 35%) 1fr 54px; gap: 14px; align-items: center }
+.tcg-ais strong { font-size: 14px; font-weight: 620 }
+.tcg-ais b { text-align: right }
+.tcg-ais .tcg-leader { --bar: var(--accent); color: var(--accent) }
+#game-play .tcg-ais meter { height: 10px }
+
 @keyframes tcg-tear {
-  to { transform: translate(8%, -28px) rotate(10deg); opacity: 0; }
+  to { transform: translateY(-19px) rotate(7deg); opacity: 0 }
 }
-@keyframes tcg-card-flip {
-  0% { transform: perspective(500px) rotateY(-90deg); opacity: 0; }
-  100% { transform: perspective(500px) rotateY(0); opacity: 1; }
-}
-@keyframes tcg-shine {
-  to { transform: translateX(125%); }
-}
-@keyframes mx-reveal {
-  0% { transform: translateY(9px); opacity: 0.2; }
-  100% { transform: translateY(0); opacity: 1; }
+@keyframes tcg-deal {
+  from { transform: perspective(560px) rotateY(76deg); opacity: 0 }
+  to { transform: perspective(560px) rotateY(0); opacity: 1 }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tcg-tearing .tcg-wrapper::before { animation: tcg-tear 300ms ease-out forwards; }
-  .tcg-flip .tcg-card { animation: tcg-card-flip 340ms ease-out both; }
-  .tcg-flip .tcg-card:nth-child(2) { animation-delay: 90ms; }
-  .tcg-flip .tcg-card:nth-child(3) { animation-delay: 180ms; }
-  .tcg-flip .tcg-card:nth-child(4) { animation-delay: 270ms; }
-  .tcg-flip .tcg-card:nth-child(5) { animation-delay: 360ms; }
-  .tcg-card.tcg-UR::before { animation: tcg-shine 1000ms 620ms ease-out; }
-  .mx-reveal, .tcg-clash { animation: mx-reveal 220ms ease-out; }
+  .tcg-tearing .tcg-wrapper::before { animation: tcg-tear .29s ease-out forwards }
+  .tcg-flip .tcg-card { animation: tcg-deal .32s ease-out both }
+  .tcg-flip .tcg-card:nth-child(2) { animation-delay: .065s }
+  .tcg-flip .tcg-card:nth-child(3) { animation-delay: .13s }
+  .tcg-flip .tcg-card:nth-child(4) { animation-delay: .195s }
+  .tcg-flip .tcg-card:nth-child(5) { animation-delay: .26s }
+  .tcg-pip, .tcg-wrapper { transition: transform .16s ease-out }
 }
-@media (max-width: 640px) {
-  .tcg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #game-play .tcg-card { min-height: 145px; }
-  #game-play .tcg-draft .tcg-card,
-  #game-play .tcg-hand .tcg-card { min-height: 126px; }
-  .tcg-poker { gap: 6px; }
-  #game-play .tcg-pip > strong { font-size: 14px; }
-  #game-play .tcg-progress, #game-play .tcg-slots { gap: 4px; }
+@media (hover: hover) {
+  #game-play .mx-targets button:hover { border-color: var(--accent) }
+  #game-play .tcg-card:enabled:hover { outline: 2px solid var(--accent); outline-offset: 1px }
+  .tcg-sealed:enabled:hover .tcg-wrapper { transform: translateY(-4px) }
+}
+@media (max-width: 620px) {
+  .tcg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .tcg-grid[data-flips]:not(.tcg-single), .tcg-hand { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  .tcg-grid[data-flips]:not(.tcg-single) > button, .tcg-hand > button { grid-column: span 2 }
+  .tcg-grid[data-flips] > button:nth-child(4):nth-last-child(2), .tcg-hand > button:nth-child(4):nth-last-child(2) {
+    grid-column: 2 / span 2;
+  }
+  .tcg-search-results { grid-template-columns: minmax(0, 1fr) }
+  .tcg-poker, .mx-slots, .tcg-slots, .tcg-progress, .tcg-team { gap: 5px }
+  #game-play .tcg-pip { min-height: 128px; padding: 7px 4px }
+  #game-play .tcg-pip strong { font-size: 13px }
+  .tcg-boss { grid-template-columns: minmax(0, 24%) minmax(0, 1fr); gap: 5px 14px; padding: 12px 15px 7px }
+  .tcg-boss .mx-proof { grid-column: 2 }
+  .tcg-ais > div { grid-template-columns: minmax(0, 41%) 1fr 43px; gap: 9px }
+  .mx-budget > div { font-size: 13px }
+  .mx-list-row { gap: 8px }
+  #game-play .mx-list-row button { padding: 8px 7px }
+  #game-play .mx-list-row button .ico { display: none }
+  .mx-rank { font-size: 15px }
+  .mx-auction-cover { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) }
 }
 @media (max-width: 460px) {
-  #game-play .mx-lot .grid3 button,
-  #game-play .tcg-felt .grid2 button,
-  #game-play .mx-basket .primary { padding-inline: 4px; font-size: 14px; }
-  .mx-chips, .mx-predictions { gap: 5px; }
-  #game-play .tcg-boss > div:nth-child(2) { grid-template-columns: minmax(0, 1fr); }
-  .tcg-hand [data-boost]::after { font-size: 12px; }
-  .tcg-ais { grid-template-columns: minmax(0, 1fr); }
-  #game-play .tcg-card { padding: 7px 5px; }
-  .tcg-card .tcg-head { font-size: 12px; }
-  .tcg-card > strong { font-size: 14px; }
-  #game-play .tcg-pip { padding: 8px 3px; }
-  #game-play .tcg-pip > b { font-size: 24px; }
-  #game-play .tcg-pip > strong { font-size: 13px; line-height: 1.27; }
-  #game-play .tcg-boss { padding: 10px; }
-  #game-play .tcg-progress button { padding-inline: 2px; font-size: 13px; }
-  .tcg-progress small { font-size: 11px; }
-  .mx-budget { font-size: 12px; }
-  .mx-list-row { gap: 6px; }
-  #game-play .mx-targets button { padding: 12px; }
+  #game-play .tiny { font-size: 13px }
+  #game-play .grid3 { gap: 6px }
+  #game-play :is(.mx-lot .grid3, .tcg-felt .grid2, .tcg-grid + .grid2, .mx-basket) :is(button, .primary, .secondary) {
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+  .mx-auction-cover { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 10px }
+  .mx-auction-cover p { font-size: 14px }
+  .mx-auction-cover svg { align-self: start }
+  #game-play .mx-auction-cover h2 { font-size: 22px }
+  .mx-budget > div { padding-inline: 2px }
+  .mx-results { grid-template-columns: minmax(0, 1fr) }
+  #game-play .mx-results .mx-ticket { padding: 10px 12px 5px }
+  #game-play .mx-results .mx-line { margin-top: 3px; gap: 0 }
+  #game-play .mx-quote .between { gap: 2px 10px }
+  .mx-count b { font-size: 31px }
+  .mx-price strong { font-size: 24px }
+  .tcg-grid, #game-play .tcg-team { gap: 7px }
+  #game-play .tcg-card { padding: 8px 6px; gap: 6px }
+  .tcg-card > strong { font-size: 14px }
+  .tcg-card .tcg-head b { font-size: 13px }
+  .tcg-mark small, .tcg-card .tcg-foot { font-size: 12px }
+  .tcg-power { gap: 0 5px; margin-top: 3px }
+  #game-play .tcg-progress button { padding-inline: 2px }
+  .tcg-progress button small { font-size: 11px }
+  .tcg-team button .ico { right: -2px; width: 17px; height: 17px }
+  #game-play .tcg-team > * { font-size: 12px }
+  .tcg-steps div { font-size: 13px }
+  #game-play .tcg-felt h2 { font-size: 17px }
+  #game-play .tcg-felt .between > strong { font-size: 14px }
+  #game-play .tcg-felt .grid2 { gap: 7px }
+  .tcg-preview { font-size: 14px }
 }
 @media (max-width: 359px) {
-  .tcg-find { grid-template-columns: minmax(0, 1fr); }
-  #game-play .mx-tabs button { font-size: 13px; }
-  .tcg-grid { gap: 5px; }
-  .tcg-card .tcg-head { flex-wrap: wrap; }
-  .tcg-wrapper { min-height: 194px; }
-  #game-play .mx-targets button { padding: 9px; }
-  #game-play .mx-ticket { padding: 8px; }
-  #game-play .mx-chips .choice { font-size: 12px; padding-inline: 1px; }
-  #game-play .mx-predictions small { font-size: 12px; }
-  #game-play .mx-predictions b { font-size: 14px; }
-}
-
-#game-play .tcg-card[data-rental]::after {
-  content: "대여";
-  order: -1;
-  color: var(--dim);
-  text-align: left;
-  font: 700 12px/1.15 var(--mono);
-}
-.tcg-selected {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 13px;
-  color: #d9f3ec;
-}
-.tcg-selected b {
-  color: var(--mint);
+  #game-play .mx-chips .choice, #game-play .mx-predictions small, .mx-budget > div { font-size: 12px }
+  .mx-chips { gap: 1px }
+  #game-play .mx-tabs button { font-size: 13px }
+  #game-play .mx-predictions b { font-size: 14px }
+  #game-play .mx-basket .primary { font-size: 13px }
+  #game-play .tcg-felt { padding-inline: 9px }
+  .tcg-mark small { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  .tcg-steps div { font-size: 12px }
+  .tcg-find { grid-template-columns: minmax(0, 1fr) }
+  #game-play .tcg-felt .grid2 button { font-size: 13px }
+  #game-play .tcg-pip { padding-inline: 2px }
+  #game-play .tcg-pip strong { font-size: 12px }
+  #game-play .tcg-pip :is(span, small) { font-size: 11px }
+  #game-play .mx-proof a { font-size: 12px }
 }
