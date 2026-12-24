@@ -1,0 +1,134 @@
+/* Keep the contents easy to scan even on a narrow screen, with native anchors
+   and disclosure controls for readers who navigate without scripts. */
+.help-page {
+  display: grid;
+  grid-template-columns: 194px minmax(0, 666px);
+  align-items: start;
+  justify-content: center;
+  gap: clamp(36px, 7vw, 112px);
+  padding: 48px 0 84px;
+}
+.help-page aside { position: sticky; top: 24px }
+.help-page h1 { margin: 8px 0 20px; font-size: 34px }
+.help-page nav { display: grid }
+.help-page nav a {
+  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  font-weight: 650;
+  color: #47556c;
+  min-height: 46px;
+}
+.help-page nav a:hover,
+.help-page :is(summary, .help-route):hover { color: var(--accent) }
+.help-content section { scroll-margin-top: 32px }
+.help-content section + section {
+  margin-top: 42px;
+  border-top: 1px solid var(--edge-line);
+  padding-top: 40px;
+}
+.help-content p {
+  margin-top: 12px;
+  line-height: 1.72;
+  color: #414d60;
+  text-wrap: pretty;
+}
+.help-content .text-link, .help-welcome a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 650;
+  margin-top: 6px;
+}
+.help-welcome {
+  background: #e2f4ff;
+  color: #112e50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 18px;
+  padding: 24px 28px 14px;
+  margin-bottom: 9px;
+}
+.help-welcome img { width: 24%; height: auto; flex: none }
+.help-welcome p { margin-top: 8px; line-height: 1.5; color: #2b4663 }
+.help-route {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--edge-line);
+}
+.help-route .tile-cover { width: 68px; aspect-ratio: 1 }
+.help-route b { font-size: 18px }
+.help-route .ico { color: var(--dim) }
+.help-route small { display: block; font-size: 15px; margin-top: 3px; color: #505e73 }
+.help-content details { border-bottom: 1px solid var(--edge-line) }
+.help-content details[open] { padding-bottom: 19px }
+.help-content :is(h2, .row) + details { margin-top: 12px }
+.help-content summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 690;
+  font-size: 17px;
+  padding: 18px 4px 18px 0;
+  gap: 12px;
+}
+.help-content summary::-webkit-details-marker { display: none }
+.help-content summary::after {
+  content: '';
+  transform: rotate(45deg);
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+  width: 9px;
+  height: 9px;
+  flex: none;
+}
+.help-content details[open] summary { color: var(--accent) }
+.help-content details[open] summary::after { transform: rotate(225deg) }
+.help-content summary + p { margin-top: 0 }
+.help-rewards { margin: 15px 0 }
+.help-rewards > div {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr auto;
+  gap: 8px;
+  align-items: center;
+  padding-block: 13px;
+  border-bottom: 1px solid var(--edge-line);
+}
+.help-rewards dt { font-weight: 720 }
+.help-rewards dd:last-child { font-weight: 710; color: var(--accent); font-variant-numeric: tabular-nums }
+.help-steps li { display: flex; align-items: start; gap: 14px; margin: 24px 0 }
+.help-steps p { margin-top: 6px }
+.help-page #credits p { font-size: 15px }
+@media (max-width: 840px) {
+  .help-page { grid-template-columns: minmax(0, 642px); padding: 12px 0 44px; gap: 19px }
+  .help-page aside { position: static }
+  .help-page h1 { margin: 1px 0 12px; font-size: 29px }
+  .help-page nav { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px }
+  .help-page nav a { min-height: 44px; padding: 4px; justify-content: center; font-size: 14px; border-radius: 8px; background: var(--surface) }
+  .help-content section + section { margin-top: 25px; padding-top: 27px }
+  .help-welcome { padding: 20px 18px 11px }
+  .help-welcome h2 { font-size: 20px }
+  .help-welcome p, .help-welcome a { font-size: 15px }
+  .help-route { gap: 12px }
+  .help-route small { font-size: 14px }
+  .help-route b { font-size: 17px }
+  .help-route .tile-cover { width: 59px }
+  .help-content summary { font-size: 16px }
+  .help-rewards { font-size: 15px }
+  .help-steps li { gap: 11px }
+  .help-steps .face { width: 33px }
+}
+@media (max-width: 360px) {
+  .help-page nav a { font-size: 13px }
+  .help-welcome h2 { font-size: 18px }
+  .help-welcome img { width: 22% }
+  .help-rewards { font-size: 14px }
+}

@@ -443,6 +443,22 @@ test('searchable pages own public images, while a missing or new card falls back
   assert.ok(privatePage.includes('noindex') && !privatePage.includes('/social/'))
 })
 
+test('help page includes the guide, data sources and privacy links before hydration', async (t) => {
+  const { get } = await setup(t)
+  const page = await get('/about')
+  assert.equal(page.status, 200)
+  const html = await page.text()
+  for (const topic of ['start', 'method', 'points', 'plan', 'privacy', 'credits']) {
+    assert.ok(html.includes('id="' + topic + '"') && html.includes('href="#' + topic + '"'), topic)
+  }
+  assert.equal(html.match(/class="help-route"/g)?.length, 3)
+  assert.match(html, /data-open-pass/)
+  assert.match(html, /href="\/join"/)
+  const css = await get('/arcade/help.css')
+  assert.equal(css.status, 200)
+  assert.match(css.headers.get('content-type'), /^text\/css/)
+})
+
 test('public forms include working controls before hydration, and stale tabs cannot mislabel fresh results', async (t) => {
   const { get, post } = await setup(t)
   const join = await (await get('/join')).text()

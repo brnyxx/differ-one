@@ -48,6 +48,7 @@ const assets = new Set([
   'arcade/party.css',
   'arcade/taste.css',
   'arcade/home.css',
+  'arcade/help.css',
   'arcade/market.css',
   'arcade/cartridges.webp',
   'arcade/codes-1.webp',

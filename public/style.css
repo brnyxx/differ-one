@@ -1100,8 +1100,7 @@ label {
   padding-top: 12px;
 }
 .suggestion a,
-.extra a,
-.guide p a {
+.extra a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -1469,31 +1468,8 @@ details.candidate > div {
 .my-list small {
   font-size: 15px;
 }
-.guide section + section {
-  border-top: 1px solid var(--line);
-  margin-top: 35px;
-  padding-top: 35px;
-}
-.guide h2,
 .list b {
   font-size: 22px;
-}
-.guide section p {
-  line-height: 1.78;
-  margin-top: 11px;
-  font-size: 17px;
-  color: #514f49;
-}
-.instructions {
-  list-style: none;
-}
-.instructions li {
-  display: flex;
-  gap: 18px;
-  margin: 28px 0;
-}
-.guide .text-link {
-  margin-top: 12px;
 }
 .narrow > .source {
   margin-top: -15px;
@@ -2008,18 +1984,6 @@ details.candidate > div {
   }
   .invitation .btn {
     padding-inline: 11px;
-  }
-  .guide .face {
-    width: 35px;
-  }
-  .guide h2 {
-    font-size: 20px;
-  }
-  .guide section p {
-    font-size: 16px;
-  }
-  .instructions li {
-    gap: 10px;
   }
 }
 @media (max-width: 500px) {
