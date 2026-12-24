@@ -337,88 +337,171 @@
 }
 
 /* Sealed packs use the same illustrated characters as the collection. */
-.tcg-figure { width: 72px; max-width: 100%; height: auto; overflow: hidden; flex-shrink: 0 }
+.tcg-figure { width: 72px; max-width: 100%; height: auto; overflow: hidden; flex-shrink: 0; image-rendering: pixelated }
+.tcg-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+#game-play .tcg-collection { gap: 18px }
 #game-play .tcg-shop { gap: 12px }
+#game-play .tcg-shop .between { gap: 4px 10px }
+#game-play .tcg-shop .between + p { margin-top: 6px }
 #game-play .tcg-shop .between b { color: var(--text); font-size: 16px }
 #game-play .tcg-packs {
-  gap: clamp(14px, 5vw, 46px);
-  width: min(100%, 510px);
-  margin: 12px auto 6px;
+  gap: clamp(12px, 4vw, 42px);
+  width: min(100%, 504px);
+  margin: 7px auto 4px;
 }
 #game-play .tcg-sealed {
   --pack: #2052cc;
+  --seal: #1741ae;
   display: grid;
   align-items: start;
   justify-items: center;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto auto auto;
-  gap: 8px;
+  gap: 7px;
   padding: 0;
   border: 0;
   color: var(--text);
   background: transparent;
   text-align: center;
 }
-#game-play .tcg-red { --pack: #ba2842 }
+#game-play .tcg-red { --pack: #ba2842; --seal: #a01936 }
 .tcg-wrapper {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   position: relative;
-  gap: 5px;
-  width: min(100% - 8px, 186px);
-  padding: 24px 5px;
+  gap: 4px;
+  width: min(100% - 9px, 172px);
+  padding: 23px 5px;
   justify-items: center;
   align-content: center;
   color: white;
-  background: var(--pack);
-  margin-bottom: 5px;
+  background:
+    linear-gradient(131deg, transparent 29%, #ffffff14 29% 43%, transparent 43% 47%, #ffffff0f 47% 52%, transparent 52%),
+    linear-gradient(90deg, #0002, transparent 5%, transparent 94%, #0002), var(--pack);
+  margin-bottom: 3px;
 }
 .tcg-wrapper::before, .tcg-wrapper::after {
   content: "";
   position: absolute;
   inset-inline: -2px;
-  height: 12px;
-  background: repeating-linear-gradient(90deg, #ffffff30 0 2px, transparent 2px 4px), var(--pack);
-  border-block: 2px solid #ffffff30;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, #ffffff30 0 2px, transparent 2px 4px), var(--seal);
+  border-block: 1px solid #ffffff42;
 }
 .tcg-wrapper::before { top: 0 }
 .tcg-wrapper::after { bottom: 0 }
-.tcg-wrapper b { font-size: clamp(14px, 3.1vw, 19px); letter-spacing: .04em; font-weight: 900 }
-.tcg-wrapper .tcg-figure { width: 79%; margin-block: 5px }
-.tcg-wrapper > span { font-size: clamp(18px, 3vw, 23px); font-weight: 810; line-height: 1.2 }
+.tcg-wrapper > svg:first-child { display: block; width: 48%; height: auto }
+.tcg-wrapper .tcg-figure { width: min(68%, 112px); margin-block: 3px }
+.tcg-wrapper > span { font-size: clamp(18px, 3vw, 21px); font-weight: 810; line-height: 1.2 }
 .tcg-wrapper small { color: #fff; font-weight: 550 }
-.tcg-rate, .tcg-sealed > small { font-size: 14px; color: var(--dim) }
+.tcg-sealed .tcg-rate, .tcg-sealed > small { font-size: 13px; color: var(--dim) }
+.tcg-sealed .tcg-rate { font-size: 14px }
 .tcg-rate b { color: var(--text); margin-left: 3px }
 .tcg-sealed > strong {
   display: grid;
   place-items: center;
   width: min(100%, 198px);
-  min-height: 46px;
+  min-height: 48px;
   padding: 8px 4px;
   border-radius: 10px;
   background: var(--accent);
   color: white;
   font-size: clamp(14px, 3vw, 16px);
 }
-.tcg-red > strong { background: var(--surface); color: var(--text) }
+#game-play .tcg-sealed[data-tcg="review"] > strong {
+  color: var(--accent);
+  background: var(--soft);
+}
 #game-play .tcg-sealed:disabled { opacity: 1 }
 .tcg-sealed:disabled :is(.tcg-wrapper, .tcg-rate) { opacity: .65 }
-#game-play .tcg-sealed:disabled > strong { color: var(--dim); background: var(--surface) }
+#game-play .tcg-sealed[data-tcg]:disabled > strong { color: var(--dim); background: var(--surface) }
 #game-play .tcg-sealed:disabled > small { color: var(--negative) }
+#game-play .tcg-sealed[aria-busy] { cursor: progress }
 .tcg-rarity {
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding-top: var(--gap);
+  gap: 13px;
+  padding-top: 14px;
   border-top: var(--rule);
   color: var(--text);
-  font-size: 15px;
+  font-size: 14px;
 }
-.tcg-rarity strong { font-size: 29px; color: var(--yellow); line-height: 1.1 }
+.tcg-rarity strong { flex: none; white-space: nowrap; font-size: 23px; color: var(--yellow); line-height: 1.1 }
+.tcg-shop .tcg-info th[scope="row"] { color: var(--card) }
 #game-play .tcg-info > * + * { margin-top: 12px }
 .tcg-info table { width: 100%; border-collapse: collapse; text-align: right; font-size: 14px }
 .tcg-info :is(th, td) { padding-block: 8px; border-bottom: var(--rule) }
 .tcg-info th:first-child { text-align: left }
+/* A paid pack, voucher or piece trade always has a separate confirmation. */
+#game-play dialog.tcg-confirm {
+  width: min(380px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: clamp(16px, 5vw, 24px);
+  border: 0;
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tcg-confirm::backdrop { background: #111b37a6 }
+#game-play .tcg-confirm h2 { font-size: 21px }
+.tcg-confirm p { margin-top: 9px; color: var(--dim); font-size: 15px }
+#tcg-balance {
+  margin-block: 17px;
+  padding: 15px 12px;
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#tcg-balance b { color: var(--accent); text-align: right }
+#tcg-balance small { display: block; color: var(--dim); font-size: 12px; font-weight: 550 }
+#game-play .tcg-confirm .grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) }
+#game-play .tcg-confirm button { padding-inline: 4px }
+.tcg-bank { display: grid; gap: 8px }
+.tcg-bank strong { color: var(--accent) }
+#game-play .tcg-exchange .choice {
+  display: flex;
+  gap: 10px;
+  padding: 14px;
+}
+.tcg-exchange .choice .illustration {
+  overflow: hidden;
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+.tcg-exchange .choice small { display: block; font-weight: 500; color: var(--dim) }
+#game-play .tcg-exchange .choice:disabled {
+  color: var(--dim);
+  background: var(--surface);
+  border-color: transparent;
+  opacity: 1;
+}
+.tcg-exchange .choice:disabled .illustration { opacity: .6 }
+.tcg-empty {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+  padding-block: 18px;
+}
+.tcg-empty .tcg-figure { width: 94px }
+.tcg-empty p { font-size: 15px; color: var(--dim) }
+.tcg-empty button { margin-top: 6px }
 .tcg-N { --card: #49556c; --paper: #f3f5f8 }
 .tcg-R { --card: #2455df; --paper: #edf3ff }
 .tcg-SR { --card: #037954; --paper: #ebf8f2 }
@@ -428,15 +511,23 @@
   --bar: var(--card);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 7px;
+  gap: 4px;
   padding: 8px 5px;
   text-align: center;
   color: var(--card);
   border-radius: 9px;
   background: transparent;
 }
-#game-play .tcg-progress button[aria-pressed=true] { background: var(--paper) }
+#game-play .tcg-progress button[aria-pressed=true] {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--card);
+}
+#game-play .tcg-progress button:disabled { opacity: 1 }
+.tcg-progress button > span { font-size: 12px }
+.tcg-progress button > meter { margin-block: 2px }
 .tcg-progress button small { color: var(--dim); font-size: 12px }
+.tcg-attributes { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 7px }
+.tcg-attributes > span { white-space: nowrap }
 .tcg-find { display: grid; grid-template-columns: minmax(0, 1fr) minmax(112px, 33%); gap: 8px }
 .tcg-count { font-size: 14px; min-height: 38px }
 #game-play .tcg-card {
@@ -472,6 +563,61 @@
 .tcg-grid.tcg-single { grid-template-columns: minmax(0, 167px); justify-content: center }
 #game-play [data-tcg-focus] { scroll-margin-block: 16px }
 #game-play [data-tcg-focus] .between > * { overflow-wrap: anywhere }
+#game-play .tcg-collection .tcg-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid transparent;
+}
+#game-play .tcg-collection .tcg-card[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px var(--accent);
+  border-color: var(--accent);
+}
+#game-play .tcg-collection .tcg-card[aria-pressed="true"] .tcg-foot {
+  color: var(--accent);
+}
+.tcg-collection .tcg-card .tcg-figure { width: min(73%, 93px) }
+.tcg-collection .tcg-card .tcg-foot { margin-top: auto }
+.tcg-collection .tcg-head { align-items: baseline }
+.tcg-collection .tcg-head .tcg-mark { align-self: center }
+#game-play .tcg-opened { gap: 12px }
+#game-play .tcg-opened .between { gap: 4px 10px }
+#game-play .tcg-opened .tcg-again { margin-block: -6px -12px }
+#game-play .tcg-again button { padding: 5px 0; min-height: 42px; font-size: 14px; color: var(--accent) }
+.tcg-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 15px;
+  align-items: center;
+}
+.tcg-summary .tcg-figure {
+  width: clamp(68px, 15vw, 94px);
+  padding: 6px;
+  background: var(--paper);
+  border-radius: 12px;
+}
+.tcg-summary > div > span { color: var(--card); font-weight: 750; font-size: 14px }
+.tcg-summary h3 { font-size: clamp(19px, 3vw, 25px); overflow-wrap: anywhere; margin-block: 2px 4px }
+.tcg-summary p { font-size: 14px; color: var(--dim) }
+.tcg-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr;
+  align-items: center;
+  background: var(--surface);
+  border-radius: 11px;
+  padding-block: 12px;
+  text-align: center;
+}
+.tcg-stats > div { min-width: 0; padding-inline: 4px }
+.tcg-stats > div + div { border-left: var(--rule) }
+.tcg-stats dt { font-size: 13px; color: var(--dim) }
+.tcg-stats dd { font-size: 20px; font-weight: 790; line-height: 1.3 }
+.tcg-stats .ai-name { font-size: 15px; line-height: 1.35; white-space: normal }
+#game-play [data-tcg-focus] .tcg-info { padding-top: 0; border: 0; font-size: 15px }
+#game-play [data-tcg-focus] .tcg-info + .tcg-info { margin-top: -8px; border-top: var(--rule) }
+#game-play [data-tcg-focus] summary { min-height: 42px; padding-block: 8px }
+#game-play [data-tcg-focus] .tcg-info > p { color: var(--dim) }
+#game-play [data-tcg-focus] .tcg-info b { color: var(--text) }
+#game-play .tcg-use { margin-top: -5px }
 
 /* Starting lineup, substitutions, then a single opponent across the table. */
 #game-play .tcg-team {
@@ -661,12 +807,26 @@
   to { transform: translateY(-19px) rotate(7deg); opacity: 0 }
 }
 @keyframes tcg-deal {
-  from { transform: perspective(560px) rotateY(76deg); opacity: 0 }
-  to { transform: perspective(560px) rotateY(0); opacity: 1 }
+  from { transform: perspective(580px) translateY(9px) rotateY(78deg); opacity: 0 }
+  65% { transform: perspective(580px) translateY(-3px) rotateY(-6deg); opacity: 1 }
+  to { transform: perspective(580px) translateY(0) rotateY(0); opacity: 1 }
+}
+@keyframes tcg-foil {
+  from { background-position: 100% 50% }
+  to { background-position: 0 50% }
 }
 @media (prefers-reduced-motion: no-preference) {
   .tcg-tearing .tcg-wrapper::before { animation: tcg-tear .29s ease-out forwards }
-  .tcg-flip .tcg-card { animation: tcg-deal .32s ease-out both }
+  .tcg-flip .tcg-card { animation: tcg-deal .38s ease-out both }
+  .tcg-flip :is(.tcg-UR, .tcg-SSR)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(113deg, transparent 35%, #ffffff90 47%, transparent 55%) no-repeat;
+    background-size: 360% 100%;
+    animation: tcg-foil .64s .62s ease-out both;
+  }
   .tcg-flip .tcg-card:nth-child(2) { animation-delay: .065s }
   .tcg-flip .tcg-card:nth-child(3) { animation-delay: .13s }
   .tcg-flip .tcg-card:nth-child(4) { animation-delay: .195s }
@@ -676,6 +836,8 @@
 @media (hover: hover) {
   #game-play .mx-targets button:hover { border-color: var(--accent) }
   #game-play .tcg-card:enabled:hover { outline: 2px solid var(--accent); outline-offset: 1px }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .tcg-sealed:enabled:hover .tcg-wrapper { transform: translateY(-4px) }
 }
 @media (max-width: 620px) {
@@ -701,6 +863,17 @@
   .mx-auction-cover { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) }
 }
 @media (max-width: 460px) {
+  #game-play .tcg-collection { gap: 14px }
+  #game-play .tcg-exchange .choice { padding: 10px 6px; gap: 7px }
+  .tcg-exchange .choice small { font-size: 12px }
+  .tcg-exchange .choice .illustration { width: 35px; height: 35px }
+  .tcg-wrapper { width: min(100% - 8px, 149px); padding-block: 19px }
+  .tcg-wrapper .tcg-figure { width: 64%; margin-block: 2px }
+  .tcg-wrapper small { font-size: 12px }
+  #game-play .tcg-progress button > span { font-size: 11px }
+  #game-play .tcg-opened h2 { font-size: 19px }
+  .tcg-summary { gap: 11px }
+  #game-play .tcg-use a { padding-inline: 6px; gap: 3px }
   #game-play .tiny { font-size: 13px }
   #game-play .grid3 { gap: 6px }
   #game-play :is(.mx-lot .grid3, .tcg-felt .grid2, .tcg-grid + .grid2, .mx-basket) :is(button, .primary, .secondary) {
@@ -736,6 +909,22 @@
   .tcg-preview { font-size: 14px }
 }
 @media (max-width: 359px) {
+  #game-play .tcg-collection { gap: 11px }
+  #game-play .tcg-shop { gap: 10px }
+  #game-play .tcg-packs { margin-block: 0 }
+  #game-play .tcg-sealed { gap: 5px }
+  #game-play .tcg-shop .between h2 { font-size: 17px }
+  #game-play .tcg-shop .between b { font-size: 14px }
+  .tcg-wrapper { width: min(100% - 8px, 125px); padding-block: 16px; gap: 3px }
+  .tcg-wrapper .tcg-figure { width: 61%; margin-block: 1px }
+  .tcg-wrapper > span { font-size: 16px }
+  .tcg-sealed .tcg-rate, .tcg-sealed > small { font-size: 12px }
+  .tcg-sealed .tcg-rate b { margin-left: 0 }
+  #game-play .tcg-exchange .choice { flex-direction: column; justify-content: center; text-align: center }
+  #game-play .tcg-exchange .choice .illustration { width: 48px; height: 48px }
+  #game-play .tcg-use :is(button, a) { padding-inline: 4px; font-size: 14px }
+  .tcg-stats .ai-name { font-size: 13px }
+  .tcg-summary .tcg-figure { width: 56px; padding: 4px }
   #game-play .mx-chips .choice, #game-play .mx-predictions small, .mx-budget > div { font-size: 12px }
   .mx-chips { gap: 1px }
   #game-play .mx-tabs button { font-size: 13px }

@@ -1,6 +1,7 @@
 import { h, sourceLinks, action, aiBadge } from './common.js'
 import { aiIcon, aiMark, aiName } from '../ai.js'
 import { icon, illustration } from '../art.js'
+import { tokenIcon, wordmark } from './art.js'
 import { byGame } from './games.js'
 import { loadImage } from './share.js'
 import { grades, kstDay, obsessed, searchCards, shortAI, shuffle, topics, unique } from './data.js'
@@ -56,10 +57,50 @@ function recorded(data, s) {
     ${sub(s.by.map(([name, n, d]) => aiBadge(name, 16, `${aiName(name)} ${n}/${d}`)).join(' · '))}${proof(s)}
   </div>`
 }
-const overview = (data, card) => `<div class="stack">
-  <div class="between"><h3>${h(card.name)}</h3><strong class="gold">${card.grade} · ${h(topics[card.topic])}</strong></div>
-  ${sub(`${card.signals.length}개 질문에서 총 ${card.total}회 추천 · 가장 많이 고른 AI ${affinity(card)}`)}
-  ${card.signals.map((s) => recorded(data, s)).join('')}</div>`
+
+const gradeName = { N: '12회 이상', R: '4~11회', SR: '2~3회', SSR: '한 AI 3+', UR: '딱 1회' }
+function rarityNote(data, card) {
+  const solo = card.signals.find(obsessed)
+  if (solo) return `‘${q(data, solo)}’에서 ${aiBadge(solo.by[0][0])}만 ${solo.n}회 추천해 SSR이에요.`
+  if (card.grade === 'UR') return card.signals.length === 1
+    ? `‘${q(data, card)}’ AI 답변 ${card.d}회 중 단 한 번 나와 UR이에요.`
+    : `등장한 ${card.signals.length}개 질문에서 딱 한 번씩만 추천돼 UR이에요.`
+  const top = card.signals.find((s) => s.n === card.max)
+  return `‘${q(data, top)}’에서 ${top.d}회 중 ${top.n}회로 가장 많이 추천돼 ${card.grade} 등급이에요.`
+}
+
+function overview(data, card, probability, fromPack) {
+  const { attack, hp } = power(card)
+  const index = attributes.indexOf(shortAI(card.ai))
+  const target = attributes[(index + 1) % attributes.length]
+  return `<div class="tcg-summary tcg-${card.grade}">
+      ${artist(cardFigure(card))}
+      <div><span>${card.grade} · ${topics[card.topic]}</span>
+        <h3 id="tcg-card-name">${h(card.name)}</h3>
+        <p>${rarityNote(data, card)}</p></div>
+    </div>
+    <dl class="tcg-stats">
+      <div><dt>공격력</dt><dd>${attack}</dd></div>
+      <div><dt>체력</dt><dd>${hp}</dd></div>
+      <div><dt>대표 AI</dt><dd>${affinity(card)}</dd></div>
+    </dl>
+    <div class="grid2 tcg-use">
+      ${fromPack ? '<a class="secondary" href="/arcade/gacha?dex=1">내 도감 보기</a>' :
+        button('← 도감으로', 'return')}
+      <a class="primary" href="${withPick('battle', card.id)}" aria-label="${h(card.name)} 카드로 AI와 대결">이 카드로 대결 ${icon('right', 16)}</a>
+    </div>
+    <details class="tcg-info"><summary>이 카드는 대결에서 어떻게 쓰나요?</summary>
+      <p><b>공격력 ${attack}</b> · 한 번에 상대 체력을 ${attack}만큼 깎아요. 25에서 이 카드가 가장 드물게 나온 질문의 추천 횟수(${card.min}회)를 뺀 값이에요.</p>
+      <p><b>체력 ${hp}</b> · 0이 되면 쓰러져요. 기본 6에 등장한 질문 하나당 4씩 더해요. <b>6 + ${card.signals.length} × 4 = ${hp}</b></p>
+      <p><b>대표 AI</b> · 이 카드를 가장 많이 추천한 AI예요.${index >= 0 ?
+        ` ${aiBadge(target)} 카드와 맞붙으면 공격력이 1.3배로 올라요. <b>${attack} → ${Math.round(attack * 1.3)}</b>` : ''}</p>
+    </details>
+    <details class="tcg-info tcg-recordings">
+      <summary>질문 ${card.signals.length}개에서 총 ${card.total}회 추천</summary>
+      ${probability ? sub(probability) : ''}
+      ${card.signals.map((s) => recorded(data, s)).join('')}
+    </details>`
+}
 
 function cardAttribution(pen, card, mark) {
   const topic = topics[card.topic] + '   /   '
@@ -119,50 +160,68 @@ function gacha(ctx) {
   const { data, root } = ctx
   let tab = new URLSearchParams(location.search).has('dex') || location.hash === '#dex' ? 'dex' : 'pack'
   let filter = '', topic = '', query = '', page = 0, latest = null, focus
+  let selectedSlot = 0, replay = false, refill
   const packRates = [drawRates(data.cards, false), drawRates(data.cards, true)]
   let openings
   const owned = () => ctx.pass.cards.map((id) => data.byId.get(id)).filter(Boolean)
   const status = () => {
     const daily = ctx.pass.market?.daily
-    const free = daily?.day === kstDay() ? 3 - daily.opened : 3
+    const free = daily?.day === kstDay() ? Math.max(0, 3 - (daily.opened || 0)) : 3
     return { free, booster: ctx.pass.boosters, shards: ctx.pass.shards }
   }
-  const packTile = (red) => {
+  const dailyLabel = () => {
+    const { free } = status()
+    return free ? `오늘 무료 ${free}팩 남음` : '오늘 무료 팩 소진'
+  }
+  const price = (red) => {
     const { free, booster } = status()
-    const cost = red ? booster ? 0 : packPrice.red : free ? 0 : packPrice.normal
-    const ur = packRates[red ? 1 : 0].find((r) => r.grade === 'UR')
-    return `<button type="button" class="tcg-sealed ${red ? 'tcg-red' : ''}" data-tcg="open" data-cost="${cost}" data-value="${red ? 'red' : 'normal'}"${yes(ctx.pass.nc >= cost)}>
+    if (red) return booster ? 0 : packPrice.red
+    return free ? 0 : packPrice.normal
+  }
+  const urRate = (red) => oddsText(packRates[red ? 1 : 0].find((r) => r.grade === 'UR').pct)
+  const packTile = (red) => {
+    const cost = price(red)
+    const needsReview = cost > 0 || red
+    const label = cost ? `${cost} NC로 열기` : red ? '교환권 1개로 열기' : '무료로 5장 뽑기'
+    return `<button type="button" class="tcg-sealed ${red ? 'tcg-red' : ''}"
+      data-tcg="${needsReview ? 'review' : 'open'}" data-cost="${cost}" data-value="${red ? 'red' : 'normal'}"
+      ${needsReview ? 'aria-haspopup="dialog"' : ''}${yes(ctx.pass.nc >= cost)}>
       <span class="tcg-wrapper">
-        <b>THE ONE</b>
+        ${wordmark}
         ${artist(red ? 5 : 9)}
         <span>${red ? '희귀 팩' : '일반 팩'}</span>
         <small>${red ? 'N 등급 제외' : '모든 등급'} · 5장</small>
       </span>
-      <span class="tcg-rate">UR 확률 <b>${h(oddsText(ur.pct))}</b></span>
-      <strong>${cost ? cost + ' NC로 열기' : red ? '부스터권 1개로 열기' : '무료로 열기'}</strong>
-      <small>${ctx.pass.nc < cost ? `${cost - ctx.pass.nc} NC 부족` : red ? `보유 부스터권 ${booster}개` : `오늘 무료 ${free}팩 남음`}</small>
+      <span class="tcg-rate">한 장당 UR <b>${h(urRate(red))}</b></span>
+      <strong>${label}</strong>
+      <small>${ctx.pass.nc < cost ? `${cost - ctx.pass.nc} NC 부족` :
+        !red ? '무료 팩은 자정에 충전' : cost ? '사용 전 금액 확인' : `교환권 ${status().booster}개 보유`}</small>
     </button>`
   }
-  const tabs = () => `<div class="mx-tabs">
-    ${[['pack', '팩 열기'], ['dex', '내 도감 ' + count(owned().length)], ['trade', '파편 교환']].map(([id, label]) =>
-      `<button class="choice" type="button" data-tcg="tab" data-value="${id}" aria-pressed="${id === tab}">${label}</button>`).join('')}</div>`
+  const tabs = () => `<div class="mx-tabs tcg-tabs" role="group" aria-label="카드 수집">
+    ${[['pack', latest ? '팩 고르기' : '팩 열기'], ['dex', '내 도감 ' + count(owned().length)], ['trade', '조각 교환']].map(([id, label]) =>
+      `<button class="choice" type="button" data-tcg="tab" data-value="${id}" aria-pressed="${!latest && id === tab}">${label}${id === 'trade' && ctx.pass.shards >= packPrice.redeem ?
+        '<span class="tcg-dot"><span class="sr-only">교환 가능</span></span>' : ''}</button>`).join('')}</div>`
   function packPanel() {
     const last = ctx.pass.market?.latest
     return `<section class="panel stack tcg-shop">
-      <div class="between"><h2>열고 싶은 팩을 고르세요</h2><small>보유 <b>${count(ctx.pass.nc)} NC</b></small></div>
-      ${sub('팩을 누르면 바로 다섯 장을 뽑아요. UR 확률은 한 장 기준이에요.')}
+      <div>
+        <div class="between"><h2>${dailyLabel()}</h2><small>보유 <b>${count(ctx.pass.nc)} NC</b></small></div>
+        ${sub(`일반 팩은 하루 3팩 무료 · 이후 한 팩 ${packPrice.normal} NC`)}
+      </div>
       <div class="grid2 tcg-packs">${packTile(false)}${packTile(true)}</div>
-      <p class="tcg-rarity"><strong>UR</strong><span>등장한 질문마다 AI 답변 24개 중 딱 한 번씩만 나온 카드예요. 두 질문에서 각각 1/24씩 나와도 UR이에요.</span></p>
-      ${sub(`일반 팩은 하루 3팩까지 무료, 이후 한 팩에 ${packPrice.normal} NC예요. 한국 시간 자정에 다시 채워져요.`)}
-      <details class="tcg-info"><summary>등급과 한 장당 뽑기 확률</summary>
-        <table><thead><tr><th>등급</th><th>일반 팩</th><th>희귀 팩</th><th>중복 파편</th></tr></thead>
-          <tbody>${grades.map((g, i) => `<tr><th>${g}</th>${packRates.map((r) =>
+      <p class="tcg-rarity"><strong>UR</strong><span>등장한 모든 질문에서 딱 한 번씩만 추천된 카드예요. 두 질문에서 각각 1/24씩 나와도 UR이에요.</span></p>
+      <details class="tcg-info"><summary>등급별 확률과 중복 카드 교환 기준</summary>
+        ${sub('카드 한 장을 뽑을 때의 확률이에요. 한 팩 안에서도 같은 카드가 나올 수 있어요. 이미 가진 카드는 조각으로 바뀌어요.')}
+        <table aria-label="한 장당 등급별 확률과 중복 카드 조각 수"><thead><tr><th>등급</th><th>일반 팩</th><th>희귀 팩</th><th>조각</th></tr></thead>
+          <tbody>${grades.map((g, i) => `<tr><th scope="row" class="tcg-${g}">${g}</th>${packRates.map((r) =>
             `<td>${h(oddsText(r[i].pct))}</td>`).join('')}<td>+${shards[g]}</td></tr>`).join('')}</tbody>
         </table>
-        ${sub('어떤 질문에서 한 AI가 3회 이상, 나머지 AI가 0회 추천한 카드는 SSR이에요. 그 외에는 가장 많이 나온 질문을 기준으로 1회는 UR, 2~3회는 SR, 4~11회는 R, 12회 이상은 N이에요.')}
-        ${sub('일반 팩은 여러 질문의 추천 횟수 합이 클수록 잘 나와요. 희귀 팩은 N을 빼고, 가장 많이 나온 질문의 추천 횟수가 작을수록 잘 나와요. 같은 팩에서도 같은 카드가 나올 수 있어요.')}
-        ${sub(`희귀 팩은 부스터권 한 개를 먼저 써요. 부스터권이 없으면 한 팩에 ${packPrice.red} NC예요.`)}
-        ${sub(`같은 카드를 또 뽑으면 파편이 돼요. 파편 ${packPrice.redeem}개로 새 UR 한 장을 받을 수 있어요.`)}
+        ${sub('한 질문에서 AI 한 곳만 3회 이상 추천하고 나머지는 한 번도 추천하지 않았다면 SSR이에요. 그 외에는 가장 많이 나온 질문을 기준으로 1회는 UR, 2~3회는 SR, 4~11회는 R, 12회 이상은 N이에요.')}
+        ${sub('일반 팩은 모든 질문을 합쳐 추천 횟수가 많을수록 잘 나와요. 희귀 팩은 N을 빼고, 가장 자주 나온 질문의 추천 횟수가 적을수록 잘 나와요.')}
+        ${sub('일반 팩 무료 횟수는 한국 시간 자정에 3회로 돌아와요.')}
+        ${sub(`희귀 팩은 교환권 1개를 먼저 써요. 없으면 한 팩에 ${packPrice.red} NC예요. 도장을 12개 모으면 교환권 1개를 받아요.`)}
+        ${sub(`조각 ${packPrice.redeem}개를 모으면 아직 없는 UR 한 장과 교환할 수 있어요.`)}
       </details>
       ${last?.week === data.week && last.pulls.every((p) => data.byId.has(p.id))
         ? button('최근에 뽑은 카드 다시 보기', 'latest', '', 'ghost') : ''}
@@ -171,16 +230,47 @@ function gacha(ctx) {
   function exchange() {
     const { shards: dust } = status()
     const have = new Set(ctx.pass.cards)
-    return `<section class="panel stack">
-      <h2>파편 ${packPrice.redeem}개로 새 UR 받기</h2>
-      <p>중복 카드에서 모은 파편을 써요. 주제를 누르면 아직 없는 UR 카드 한 장을 무작위로 받아요.</p>
-      <progress value="${Math.min(packPrice.redeem, dust)}" max="${packPrice.redeem}" aria-label="교환 파편"></progress>
-      <strong class="bright">파편 ${count(dust)}개 · ${dust < packPrice.redeem ? `${packPrice.redeem - dust}개 더 모으면 교환할 수 있어요` : '교환할 주제를 골라요'}</strong>
+    return `<section class="panel stack tcg-exchange">
+      <h2>조각 ${packPrice.redeem}개로 새 UR 카드 받기</h2>
+      <p>이미 가진 카드가 또 나오면 조각이 돼요. 조각을 모아 원하는 주제에서 아직 없는 UR 한 장을 무작위로 받아요.</p>
+      <div class="tcg-bank">
+        <div class="between"><strong>내 조각 ${count(dust)}개</strong>
+          <small>${dust < packPrice.redeem ? `${packPrice.redeem - dust}개 더 모으면 교환 가능` : '교환 가능'}</small></div>
+        <progress value="${Math.min(packPrice.redeem, dust)}" max="${packPrice.redeem}" aria-label="조각 수집 진행률"></progress>
+      </div>
       <div class="grid2">${Object.entries(topics).map(([id, label]) => {
         const n = data.cards.filter((c) => c.topic === id && c.grade === 'UR' && !have.has(c.id)).length
-        return button(`${label} ${n ? 'UR 받기' : '· 수집 완료'}`, 'redeem', id, 'secondary', n && dust >= packPrice.redeem)
+        return `<button class="choice" type="button" data-tcg="review" data-value="${id}" aria-haspopup="dialog"
+          ${yes(n && dust >= packPrice.redeem)}>${illustration(id)}<span>${label}<small>${n ? `남은 UR ${count(n)}장` : '수집 완료'}</small></span></button>`
       }).join('')}</div>
+      ${dust < packPrice.redeem ? button('팩 고르기', 'tab', 'pack') : ''}
     </section>`
+  }
+  function review(btn, value) {
+    const trade = Object.hasOwn(topics, value)
+    const red = value === 'red'
+    const cost = trade ? packPrice.redeem : Number(btn.dataset.cost)
+    const voucher = !trade && !cost
+    const balance = trade ? ctx.pass.shards : voucher ? ctx.pass.boosters : ctx.pass.nc
+    const amount = (n) => trade ? `조각 ${count(n)}개` : voucher ? `교환권 ${count(n)}개` : `${count(n)} NC`
+    const title = trade ? `${topics[value]} UR 카드로 교환할까요?` : `${red ? '희귀' : '일반'} 팩을 열까요?`
+    const dialog = document.createElement('dialog')
+    dialog.className = 'tcg-confirm'
+    dialog.setAttribute('aria-labelledby', 'tcg-confirm-title')
+    dialog.setAttribute('aria-describedby', 'tcg-confirm-note tcg-balance')
+    dialog.innerHTML = `<h2 id="tcg-confirm-title">${title}</h2>
+      <p id="tcg-confirm-note">${trade ? '이 주제에서 아직 없는 UR 카드 한 장을 무작위로 받아요.' :
+        `다섯 장을 뽑아요. 한 장당 UR 확률은 ${h(urRate(red))}예요. 중복 카드는 조각으로 바뀌어요.`}</p>
+      <div id="tcg-balance"><span><small>보유</small>${amount(balance)}</span> ${icon('arrow', 19)}
+        <b><small>사용 후${trade || voucher ? '' : ' · 보상 제외'}</small>${amount(balance - (voucher ? 1 : cost))}</b></div>
+      <div class="grid2">
+        <button type="button" data-tcg="cancel" class="secondary" autofocus>취소</button>
+        <button type="button" class="primary" data-tcg="${trade ? 'redeem' : 'open'}"
+          data-value="${value}" data-cost="${cost}">${amount(voucher ? 1 : cost)} 사용</button>
+      </div>`
+    root.append(dialog)
+    dialog.addEventListener('close', () => dialog.remove(), { once: true })
+    dialog.showModal()
   }
   function matches(have) {
     const pool = have.filter((c) => (!filter || c.grade === filter) && (!topic || c.topic === topic))
@@ -192,26 +282,32 @@ function gacha(ctx) {
       ${filter || query || topic ? button('조건 지우기', 'clear', '', 'ghost') : ''}
     </div>
     ${rows.length ? `<div class="tcg-grid">${rows.slice(page * 15, page * 15 + 15)
-      .map((c) => collectorCard(c, `data-tcg="card" data-value="${h(c.id)}"`, fraction(c), c.id === focus)).join('')}</div>` :
+      .map((c) => collectorCard(c, `data-tcg="card" data-value="${h(c.id)}"`,
+        `<span class="tcg-attributes"><span>공격 ${power(c).attack}</span><span>체력 ${power(c).hp}</span></span>`, c.id === focus)).join('')}</div>` :
       sub('다른 이름을 찾거나 주제와 등급을 바꿔 보세요.')}
     ${pages > 1 ? `<div class="between">${button('이전', 'page', -1, 'ghost', page > 0)}
       ${page + 1} / ${pages}${button('다음', 'page', 1, 'ghost', page + 1 < pages)}</div>` : ''}`
   }
   function collection() {
     const have = owned()
-    return `<section class="panel stack">
-      <div class="between"><h2>내 도감</h2><strong class="mono bright">${count(have.length)} / ${count(data.cards.length)}</strong></div>
-      <div class="tcg-progress">
+    const archived = ctx.pass.cards.length - have.length
+    return `<section class="panel stack tcg-library">
+      <div class="between"><h2>이번 주 내 도감</h2><strong class="mono bright">${count(have.length)} / ${count(data.cards.length)}장</strong></div>
+      <div class="tcg-progress" role="group" aria-label="등급별 수집 현황과 필터">
         ${grades.map((g) => {
           const current = have.filter((c) => c.grade === g).length
           const total = data.cards.filter((c) => c.grade === g).length
-          return `<button type="button" data-tcg="filter" data-value="${g}" class="tcg-${g}" aria-pressed="${filter === g}">
-            <b>${g}</b><meter value="${current}" min="0" max="${Math.max(1, total)}" aria-label="${g} 수집 수"></meter>
+          return `<button type="button" data-tcg="filter" data-value="${g}" class="tcg-${g}" aria-pressed="${filter === g}"
+            aria-label="${g} ${total}장 중 ${current}장 수집. ${g} 카드만 보기"${yes(have.length)}>
+            <b>${g}</b><span>${gradeName[g]}</span>
+            <meter value="${current}" min="0" max="${Math.max(1, total)}" aria-label="${g} 수집 수"></meter>
             <small>${current}/${total}</small></button>`
         }).join('')}
       </div>
       ${have.length ? `
-      ${sub('등급을 누르면 해당 등급만 보여요. 카드 속 숫자는 가장 자주 추천된 질문에서 나온 횟수예요. 카드를 눌러 질문별 기록을 확인하세요.')}
+      ${sub(filter === 'SSR' ? '한 질문에서 AI 한 곳만 3회 이상 추천한 카드예요. 다른 AI의 추천은 0회예요.' :
+        filter ? `가장 자주 나온 질문에서 ${gradeName[filter]} 추천된 카드예요.${filter === 'UR' ? '' : ' SSR은 따로 분류해요.'}` :
+          '등급을 누르면 해당 카드만 보여요. 카드를 고르면 대결 능력과 AI 추천 기록을 볼 수 있어요.')}
       <div class="tcg-find" role="search" aria-label="내 도감">
         <input id="dex-name" type="search" autocomplete="off" value="${h(query)}" maxlength="80"
           placeholder="이름·초성 찾기" aria-label="보유 카드 이름 또는 초성" aria-controls="dex-results">
@@ -220,9 +316,11 @@ function gacha(ctx) {
           ${Object.entries(topics).map(([k, name]) => `<option value="${k}"${k === topic ? ' selected' : ''}>${name}</option>`).join('')}
         </select>
       </div>
-      <div class="stack" id="dex-results">${matches(have)}</div>
-      ${sub('이번 주 목록에 없는 카드도 보유 기록에는 남아요.')}` : `<p>이번 주 도감에 카드가 없어요. 한 팩을 열면 다섯 장을 뽑아요.</p>
-        ${button('카드 팩 고르기', 'tab', 'pack', 'primary')}`}
+      <div class="stack" id="dex-results">${matches(have)}</div>` :
+        `<div class="tcg-empty">${artist(6)}<h3>첫 카드를 모아 보세요</h3>
+          <p>한 팩에 다섯 장! 모은 카드는 AI와 대결할 때 쓸 수 있어요.</p>
+          ${button('카드 팩 고르기', 'tab', 'pack', 'primary')}</div>`}
+      ${archived ? sub(`이번 주 목록에서 빠진 카드 ${count(archived)}장도 보유 기록에 남아 있어요.`) : ''}
     </section>`
   }
   // Replacing the search input during composition breaks Hangul input.
@@ -240,45 +338,82 @@ function gacha(ctx) {
   function reveal() {
     const { pulls, kind, cost, free, voucher } = latest
     const all = pulls.map(({ id }) => data.byId.get(id))
-    const caption = kind === 'redeem' ? `파편 ${packPrice.redeem}개로 UR 교환` :
-      free ? '일반 팩 · 무료' : voucher ? '희귀 팩 · 부스터권 사용' : `${cost} NC 사용`
+    const caption = kind === 'redeem' ? `조각 ${packPrice.redeem}개 사용` :
+      free ? '일반 팩 · 무료' : voucher ? '희귀 팩 · 교환권 사용' : `${kind === 'red' ? '희귀' : '일반'} 팩 · ${cost} NC 사용`
     const newCards = pulls.filter((p) => !p.dust).length
     const dust = pulls.reduce((n, p) => n + p.dust, 0)
-    return `<section class="panel stack">
-      <div class="between"><h2>새 카드 ${newCards}장${dust ? ` · 파편 +${dust}` : ''}</h2>
-        <small>${caption}</small></div>
+    const rare = all.filter((c, i) => !pulls[i].dust && c.grade === 'UR').length
+    const title = kind === 'redeem' ? '새 UR 카드 한 장!' : !newCards ? `중복 카드로 조각 ${dust}개 획득` :
+      rare ? `새 카드 ${newCards}장 · UR ${rare}장 포함` : `새 카드 ${newCards}장을 모았어요`
+    return `<section class="panel stack tcg-opened">
+      <div class="between"><h2 tabindex="-1">${title}</h2>
+        <small>${replay ? '최근 결과 · ' : ''}${caption}</small></div>
       <div class="tcg-grid ${kind === 'redeem' ? 'tcg-single' : ''}" data-flips>${all.map((c, i) =>
-        collectorCard(c, `data-tcg="card" data-value="${h(c.id)}"`, pulls[i].dust ? '파편 +' + pulls[i].dust : '새 카드',
-          c.id === focus)).join('')}</div>
-      ${dust ? sub(`중복 ${pulls.length - newCards}장이 파편으로 바뀌었어요. 지금까지 모은 파편은 ${count(ctx.pass.shards)}개예요.`) : ''}
-      ${sub('카드를 누르면 아래에 질문별 추천 기록이 나와요.')}
-      <div class="grid2"><a class="secondary" href="/arcade/gacha?dex=1">내 도감 보기</a>
-        <a class="primary" href="${withPick('battle', focus)}">이 카드로 대결 ${icon('right', 16)}</a></div>
+        collectorCard(c, `data-tcg="card" data-value="${h(c.id)}" data-slot="${i}"`,
+          pulls[i].dust ? '조각 +' + pulls[i].dust : '새 카드', i === selectedSlot)).join('')}</div>
+      ${dust ? sub(`중복 카드 ${pulls.length - newCards}장으로 조각 ${dust}개를 받았어요. 지금 ${count(ctx.pass.shards)}개 있어요.`) :
+        kind !== 'redeem' ? sub('카드를 눌러 공격력과 체력, AI 추천 기록을 확인하세요.') : ''}
+      <div class="between tcg-again">
+        <small>${dailyLabel()}</small>
+        ${ctx.pass.shards >= packPrice.redeem ? button('UR 교환 보러 가기', 'tab', 'trade', 'ghost') :
+          button('다른 팩 보기', 'tab', 'pack', 'ghost')}
+      </div>
     </section>`
   }
   function draw(flip = false) {
     openings = ctx.pass.market?.openings || 0
+    clearTimeout(refill)
+    if ((tab === 'pack' || latest) && status().free < 3) {
+      const midnight = Date.parse(kstDay() + 'T00:00:00+09:00') + 86400000
+      refill = setTimeout(() => {
+        const remaining = root.querySelector('.tcg-again small')
+        if (remaining) remaining.textContent = dailyLabel()
+        else if (!root.hasAttribute('aria-busy')) {
+          root.querySelector('dialog[open]')?.close()
+          draw()
+          ctx.notify('오늘의 무료 팩 3개가 채워졌어요.')
+        }
+      }, midnight - Date.now() + 100)
+    }
     const card = data.byId.get(focus)
-    root.innerHTML = `<div class="stack">${tabs()}${latest ? reveal() :
-      tab === 'pack' ? packPanel() : tab === 'dex' ? collection() : exchange()}
-      ${card ? `<section class="panel stack" data-tcg-focus tabindex="-1">
-        ${!latest ? `<div class="between">${button('← 도감으로', 'return', '', 'ghost')}
-          <a class="primary" href="${withPick('battle', card.id)}">이 카드로 대결 ${icon('right', 16)}</a></div>` : ''}
-        ${overview(data, card)}</section>` : ''}
-    </div>`
-    if (flip) root.querySelector('[data-flips]')?.classList.add('tcg-flip')
-    if (!card) return ctx.finish(null)
     const red = latest?.kind === 'red'
-    const total = data.cards.reduce((t, c) => t + drawWeight(c, red), 0)
-    const prob = latest && latest.kind !== 'redeem' && total ?
-      ` · 한 장당 ${(100 * drawWeight(card, red) / total).toFixed(4)}%` : ''
+    const total = card && latest && latest.kind !== 'redeem' ? data.cards.reduce((t, c) => t + drawWeight(c, red), 0) : 0
+    const prob = total ? (100 * drawWeight(card, red) / total).toFixed(4) + '%' : ''
+    const chance = prob ? `${red ? '희귀' : '일반'} 팩에서 이 카드가 나올 확률은 한 장당 ${prob}예요.` : ''
+    root.innerHTML = `<div class="stack tcg-collection">${tabs()}${latest ? reveal() :
+      tab === 'pack' ? packPanel() : tab === 'dex' ? collection() : exchange()}
+      ${card ? `<section class="panel stack" data-tcg-focus tabindex="-1" aria-labelledby="tcg-card-name">
+        ${overview(data, card, chance, !!latest)}
+      </section>` : ''}
+    </div>`
+    if (flip) {
+      root.querySelector('[data-flips]').classList.add('tcg-flip')
+      root.querySelector('.tcg-opened h2').focus({ preventScroll: true })
+      root.scrollIntoView({ block: 'start' })
+    }
+    if (!card) return ctx.finish(null)
     const title = `${card.grade} · ${card.name}`
-    const subtitle = `${data.bySlug.get(card.q).label} ${fraction(card)}회${prob}`
-    ctx.finish({ title, subtitle, draw: cardArt(card), nextUrl: withPick('battle', card.id),
+    const subtitle = `${data.bySlug.get(card.q).label} ${fraction(card)}회${prob ? ' · 한 장당 ' + prob : ''}`
+    ctx.finish({ title, subtitle, draw: cardArt(card), nextUrl: withPick('battle', card.id), shareLabel: '이 카드 공유',
       text: `${byGame.get(ctx.game).name} · ${title} 수집! ${subtitle}` })
   }
-  watchWallet(ctx, () => { if (!latest) draw() })
+  watchWallet(ctx, () => {
+    const review = root.querySelector('dialog[open]')
+    if (review) {
+      review.close()
+      ctx.notify('보유 수량이 바뀌었어요. 다시 확인해 주세요.')
+    }
+    draw()
+  })
   activate(ctx, async (move, value, btn) => {
+    if (move === 'review') {
+      if (value === 'normal' && !price(false)) {
+        draw()
+        return ctx.notify('무료 팩이 채워졌어요. 일반 팩을 다시 선택해 주세요.')
+      }
+      return review(btn, value)
+    }
+    if (move === 'cancel') return btn.closest('dialog').close()
     if (move === 'return') {
       const selected = root.querySelector('.tcg-card[aria-pressed=true]')
       selected?.focus({ preventScroll: true })
@@ -293,9 +428,17 @@ function gacha(ctx) {
       focus = null
     }
     if (move === 'open' || move === 'redeem' || move === 'latest') {
-      if (move === 'latest') latest = ctx.pass.market.latest
+      replay = move === 'latest'
+      if (replay) latest = ctx.pass.market.latest
       else {
-        btn.classList.add('tcg-tearing')
+        const dialog = btn.closest('dialog')
+        const tile = dialog ? root.querySelector(`[data-tcg="review"][data-value="${value}"]`) : btn
+        dialog?.close()
+        const text = tile.querySelector('strong')
+        const label = text?.textContent
+        if (text) text.textContent = '카드를 뽑고 있어요…'
+        tile.classList.add('tcg-tearing')
+        tile.setAttribute('aria-busy', 'true')
         try {
           const offer = move === 'redeem' ? { kind: 'redeem', topic: value } :
             { kind: value, expectedCost: Number(btn.dataset.cost) }
@@ -305,16 +448,22 @@ function gacha(ctx) {
           ])
           latest = result
         } finally {
-          btn.classList.remove('tcg-tearing')
+          tile.classList.remove('tcg-tearing')
+          tile.removeAttribute('aria-busy')
+          if (text) text.textContent = label
         }
       }
-      const best = latest.pulls.slice().sort((a, b) =>
-        grades.indexOf(data.byId.get(b.id).grade) - grades.indexOf(data.byId.get(a.id).grade))
-      focus = best[0].id
+      // A duplicate in the same pack occupies its own slot but only grants pieces.
+      const rank = (p) => grades.indexOf(data.byId.get(p.id).grade) + (p.dust ? 0 : grades.length)
+      selectedSlot = latest.pulls.reduce((best, pull, i) => rank(pull) > rank(latest.pulls[best]) ? i : best, 0)
+      focus = latest.pulls[selectedSlot].id
       draw(true)
       return
     }
-    if (move === 'card') focus = value
+    if (move === 'card') {
+      focus = value
+      if (latest) selectedSlot = Number(btn.dataset.slot)
+    }
     if (move === 'filter') {
       filter = value === filter ? '' : value
       page = 0
@@ -325,6 +474,10 @@ function gacha(ctx) {
       focus = null
     }
     draw()
+    if (move === 'tab') {
+      root.querySelector(`.tcg-tabs [data-value="${tab}"]`)?.focus({ preventScroll: true })
+      if (!btn.closest('.tcg-tabs')) root.scrollIntoView({ block: 'start' })
+    }
     if (move === 'card') {
       const info = root.querySelector('[data-tcg-focus]')
       info?.focus({ preventScroll: true })
