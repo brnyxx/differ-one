@@ -227,11 +227,16 @@ export function lobby(catalog) {
   }
 }
 
+function gameCover(game, title = game.name) {
+  return { slug: game.slug, title, subtitle: game.tip, topic: `${game.people} · ${game.time}` }
+}
+
 function gameInfo(catalog, game) {
   const week = catalog.movie.week
   const info = `${game.people} · ${game.time} · ${game.price}`
   return {
     path: '/arcade/' + game.slug, arcade: true, title: game.name + ' · ' + zones[game.zone],
+    gameCover: gameCover(game),
     desc: `${game.tip}. ${info}. ${week} 측정 주 GenRank 실측 자료로 즐기는 THE ONE 오락실 ${shortNumber(game.id)}번 게임.`,
     info,
   }
@@ -272,6 +277,7 @@ export function quizPage(catalog, params) {
   if ((index === '0' || index === '1') && params.get('week') === data.week) data.first = Number(index)
   return {
     path: '/quiz', arcade: true, script: 'quiz',
+    gameCover: gameCover(games[0], '내 취향 코드는 몇 번일까?'),
     private: params.has('crew') || params.has('first'),
     title: `내 취향, AI와 얼마나 다를까? · 내 취향 코드 테스트 · ${data.week} 측정 주`,
     desc: `12번의 선택으로 알게 되는 나의 취향 이탈률과 24가지 코드. ${data.week} 측정 주 AI 추천과 나를 비교하고 친구와 궁합을 봐요.`,
@@ -466,6 +472,7 @@ export function explorePage(catalog, params, getReactions) {
     rows.map(([k, v]) => `<option value="${h(k)}" ${k === current ? 'selected' : ''}>${h(v)}</option>`).join('')
   return {
     path: '/explore', arcade: true, script: 'quiz', private: params.size > 0,
+    gameCover: gameCover(games[23], '늘 보던 답 옆에 숨은 후보'),
     title: '주말 약속 찾기 · ' + data.week + ' 측정 주',
     desc: '같은 질문에서 20번 이상 나온 대세와 1~4번 나온 덜 알려진 답을 비교하고, 마음에 드는 장소와 작품을 약속으로 제안해요.',
     body: `<div class="arcade-wrap sub-page" id="explore-page" data-week="${data.week}">

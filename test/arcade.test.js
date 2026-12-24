@@ -140,6 +140,22 @@ test('catalog and game SSR have distinct titles, covers and canonical paths, inc
     assert.equal(pageFor(catalog, new URL(path, site)).private, true)
 })
 
+test('game previews follow the public instructions and keep private invite codes out of image URLs', () => {
+  for (const game of games) {
+    for (const path of new Set([game.href, '/arcade/' + game.slug])) {
+      const page = pageFor(catalog, new URL(path, site))
+      assert.equal(page.gameCover.subtitle, game.tip)
+      assert.equal(page.gameCover.topic, `${game.people} · ${game.time}`)
+      const changed = { ...page, gameCover: { ...page.gameCover, subtitle: '새로운 게임 방법' } }
+      assert.notEqual(pageMeta(changed).share, pageMeta(page).share)
+      assert.equal(pageMeta({ ...page, body: 'updated' }).share, pageMeta(page).share)
+    }
+  }
+  const invite = pageFor(catalog, new URL('/arcade/telepathy/222222222', site))
+  assert.equal(pageMeta(invite).hash, '')
+  assert.ok(!pageMeta(invite).share.includes('222222222'))
+})
+
 test('the first completion, milestone bonuses and low balance claim are atomic, once only', (t) => {
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())

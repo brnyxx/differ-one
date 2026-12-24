@@ -44,10 +44,12 @@ export function pageMeta(page) {
   const art = page.art || 'home'
   // Private links may show a public code or two public titles, never member names or choices.
   const fixed = page.video || page.private || page.status
+  // A game's instructions can change without a new title. Keep old shared links intact.
+  const cover = page.gameCover ? '\n' + JSON.stringify(page.gameCover) : ''
   const hash = fixed
     ? ''
     : createHash('sha256')
-        .update(page.path + '\n' + title)
+        .update(page.path + '\n' + title + cover)
         .digest('hex')
         .slice(0, 24)
   const share =

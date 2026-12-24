@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { createCatalog } from '../match.js'
 import { dataDir, readIndex } from '../sync.js'
 import { topicFrame } from '../public/art.js'
-import { byGame, games } from '../public/arcade/games.js'
 import { portraitFrame, sceneFrame, wordmark, spriteFrame } from '../public/arcade/art.js'
 import { pageFor, pageMeta, sitemap } from '../pages.js'
 
@@ -30,14 +29,11 @@ for (const url of routes) {
     parts[1] === 'e'
       ? [...topic.people.values()].find((item) => item.slug === decodeURIComponent(parts[3]))?.name
       : null
-  const game = parts[1] === 'arcade' ? byGame.get(parts[2]) :
-    parts[1] === 'quiz' ? games[0] : parts[1] === 'explore' ? games.at(-1) : null
+  const game = page.gameCover
   const heading = page.path === '/' ? '내 취향은 AI와 얼마나 다를까?' :
-    page.path === '/quiz' ? '내 취향 코드는 몇 번일까?' :
-    page.path === '/explore' ? '늘 보던 답 옆에 숨은 후보' :
-    game ? game.name : name || page.title.replace(' · ' + snapshot.week + ' 측정 주', '')
+    game ? game.title : name || page.title.replace(' · ' + snapshot.week + ' 측정 주', '')
   const subtitle = page.path === '/' ? 'AI 추천 24번으로 만든 24가지 게임' :
-    game ? game.tip : ({
+    game ? game.subtitle : ({
       e: '이 이름이 나온 질문에서 취향을 골라요.',
       q: 'AI 6곳은 어떤 답을 골랐을까요?',
       type: '12번 고르고 내 취향 코드 받기',
@@ -45,7 +41,7 @@ for (const url of routes) {
       discover: '최근 4주간의 답변을 직접 비교해 보세요.',
     }[parts[1]] || '친구와 함께 다음 약속을 정해요.')
   const code = parts[1] === 'type' && /^code-\d{2}$/.test(parts[2]) ? Number(parts[2].slice(-2)) : null
-  const tag = game ? `${game.people} · ${game.time}` : code ? '내 취향 코드' : topic?.name || 'AI 통계 오락실'
+  const tag = game ? game.topic : code ? '내 취향 코드' : topic?.name || 'AI 통계 오락실'
   cards.push({ title: heading, subtitle, hash, art, topic: tag,
     pet: code && portraitFrame(code), scene: game && sceneFrame(game.slug), path: url.pathname })
 
