@@ -561,8 +561,8 @@ try {
         return !v.seeking && v.currentTime >= at + 0.15 && v.textTracks[0].activeCues?.length > 0
       }, start)
       const active = await page.locator('video').evaluate((v) =>
-        Array.from(v.textTracks[0].activeCues, (cue) => cue.startTime))
-      assert.deepEqual(active, [start])
+        Array.from(v.textTracks[0].activeCues, (cue) => [cue.startTime, cue.line, cue.snapToLines]))
+      assert.deepEqual(active, [[start, 2, false]])
     }
     await a.goto(site + '/')
     assert.equal(await a.locator('video').count(), 0)

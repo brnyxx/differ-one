@@ -13,10 +13,11 @@ function film({ file, title, desc, duration, vertical = false, scenes }) {
   const questions = proof.links.filter(([type]) => type === 'q').map(([, slug, label]) => ({ slug, label }))
   const chapters = scenes.map(({ title, cues }) => ({ title, start: cues[0][0] }))
   const all = scenes.flatMap(({ cues }) => cues)
+  // The top margin stays clear of the cards, AI logos and native playback controls.
   const captions =
     'WEBVTT\n\n' +
     all.map(([start, line], i) =>
-      `${timestamp(start)} --> ${timestamp(all[i + 1]?.[0] ?? duration)}\n${line}\n`
+      `${timestamp(start)} --> ${timestamp(all[i + 1]?.[0] ?? duration)} line:2%\n${line}\n`
     ).join('\n')
   const transcript = scenes.map(({ title, text, cues, links }, index) => {
     const { start } = chapters[index]
@@ -159,7 +160,7 @@ export const short = film({
       text: '일반 팩을 뜯자 카드 다섯 장이 펼쳐져요. 그중 하늘의 눈에 띈 건 최고 등급인 UR 카드, 서울하수도과학관이에요.',
       cues: [
         [0, '[별이] 무슨 카드 나왔어?'],
-        [1.456, '(카드가 펼쳐진다) [하늘] 나? 서울하수도과학관!'],
+        [1.456, '(촤르륵) [하늘] 나? 서울하수도과학관!'],
         [3.447, '[별이] 뭐? 과학관으로 어떻게 이겨?'],
       ],
     },

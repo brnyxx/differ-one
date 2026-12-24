@@ -231,7 +231,9 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     const starts = []
     for (const cue of cues) {
       const [range, line] = cue.split('\n')
-      const [start, end] = range.split(' --> ').map(seconds)
+      const timing = range.match(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3}) line:2%$/)
+      assert.ok(timing, range)
+      const [start, end] = timing.slice(1).map(seconds)
       assert.ok(start === previous && end - start >= 0.6 && end <= duration)
       assert.ok(html.includes(line.replace(/^(?:\([^)]+\) )?(?:\[[^\]]+\] )?/, '')))
       starts.push(start)
