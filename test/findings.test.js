@@ -114,23 +114,31 @@ test('gap count distinguishes real alternatives from impossible changes', () => 
   assert.equal(pairStudy(three()).gaps, 0)
 })
 
-test('home includes the result, deep source links, evidence and primary actions in HTML', () => {
+test('home shows Hongdae diagnosis and weekend preserves the two-week movie bill in HTML', () => {
   const catalog = three()
   const home = pageFor(catalog, new URL('/', site))
-  const html = frame({ ...home, week }, site)
+  const homeHtml = frame({ ...home, week }, site)
+  assert.ok(homeHtml.includes('홍대병'))
+  assert.ok(homeHtml.includes('href="/quiz"'))
+  assert.ok(homeHtml.includes('출처: GenRank.com'))
+  assert.ok(homeHtml.includes(week + ' 측정 주'))
+  assert.ok(homeHtml.includes('href="/weekend"'))
+  assert.ok(homeHtml.includes('href="/discover"'))
+  assert.ok(homeHtml.includes('href="/new"') && homeHtml.includes('href="/join"'))
+
+  const weekend = pageFor(catalog, new URL('/weekend', site))
+  const html = frame({ ...weekend, week }, site)
   assert.ok(html.includes('둘씩은 4편'))
   assert.ok(html.includes('셋이선'))
   assert.ok(html.includes('두 번 다 지킬 조건'))
   assert.ok(html.includes('출처: GenRank.com'))
   assert.ok(html.includes(week + ' 측정 주'))
   assert.ok(html.includes('data-bill-act="save"'))
-  assert.ok(html.includes('href="/discover"'))
-  assert.ok(html.includes('href="/new"') && html.includes('href="/join"'))
   for (const slug of [a, b, c])
     assert.ok(html.includes('href="https://www.genrank.com/ko-kr/q/' + slug + '"'))
   assert.ok(html.includes('href="https://www.genrank.com/ko-kr/e/ab"'))
   const map = sitemap(catalog, site)
-  const meta = ['/', '/discover', '/topic/movie', '/q/' + a, '/q/' + b, '/e/movie/ab'].map((path) => {
+  const meta = ['/', '/weekend', '/quiz', '/types', '/explore', '/type/global-hongdae', '/discover', '/topic/movie', '/q/' + a, '/q/' + b, '/e/movie/ab'].map((path) => {
     assert.ok(map.includes('<loc>' + site + path + '</loc>'))
     const page = pageFor(catalog, new URL(path, site))
     const view = frame({ ...page, week }, site)

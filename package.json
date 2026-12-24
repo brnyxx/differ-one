@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "GenRank 추천을 교차해서 함께 결정하는 이견일치",
+  "description": "GenRank 6개 AI 실측 데이터로 판별하는 홍대병 정밀 진단과 단톡방 약속 · 이견일치",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "sync": "node sync.js",
     "start": "node server.js",
-    "test": "node --test --test-concurrency=1"
+    "test": "node --test --test-concurrency=1 test/*.test.js"
   }
 }

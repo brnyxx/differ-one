@@ -29,6 +29,12 @@ export function timeParts({ start, minutes }) {
 export function timeLabel(event) {
   return timeParts(event).filter(Boolean).join(' · ')
 }
+// A date picked after the first event has no invented start for that event.
+export function slotTime(schedule, index) {
+  if (!schedule) return ''
+  const start = index ? schedule.nextStart : schedule.start
+  return start ? timeLabel({ ...schedule, start }) : '날짜 기록 없음'
+}
 // iCalendar folds physical lines at 75 octets, including the continuation space.
 function fold(line) {
   let bytes = 0,

@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readFile, mkdtemp, symlink, readdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { once } from 'node:events'
+import { makeServer } from '../server.js'
+import { openRooms } from '../rooms.js'
+import { join, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { countPairs } from '../public/bill.js'
+import { entityUrl } from '../public/ui.js'
+import { newCover } from '../social.js'
 import { readIndex, dataDir } from '../sync.js'
 import { createCatalog, rank } from '../match.js'
 import { movieNight, movieStudy, pairStudy } from '../findings.js'
@@ -8,7 +16,40 @@ import { pageFor, pageMeta, sitemap, frame } from '../pages.js'
 
 const data = await readIndex()
 if (!data) throw new Error('Run npm run sync first.')
+// Mutate only the in-memory copy. No API requests or writes to the live cache.
+const rollover = process.argv.includes('--simulate-refresh')
+if (rollover) {
+  const next = (date) => new Date(Date.parse(date) + 7 * 86400000).toISOString().slice(0, 10)
+  data.week = next(data.week)
+  for (const q of Object.values(data.questions)) {
+    q.from = next(q.from)
+    q.week = data.week
+  }
+  const family = data.questions['film-korean-best-general-6']
+  const classic = data.questions['korean-films-all-time-ko']
+  const international = data.questions['korean-movies-internationally-acclaimed-ko']
+  const missing = classic.items.find(
+    (e) =>
+      international.items.some((item) => item.id === e.id) && !family.items.some((item) => item.id === e.id)
+  )
+  if (missing) family.items.push(missing)
+  family.items.push({
+    ...family.items[0],
+    id: 'synthetic',
+    slug: 'synthetic-refresh',
+    name: '합성 주차 확인용 영화',
+  })
+}
 const catalog = createCatalog(data)
+if (rollover) {
+  const page = pageFor(catalog, new URL('https://example.org/weekend'))
+  assert.ok(!movieNight(catalog.movie)?.family)
+  assert.doesNotMatch(page.body, /가족 셋이 볼|우리 집 상영표|우리 집 취향/)
+  const home = pageFor(catalog, new URL('https://example.org/'))
+  assert.ok(home.title.includes(data.week))
+  assert.ok(home.body.includes('/quiz'))
+}
+let onDemand = 0
 const movie = catalog.movie
 const study = movieStudy(movie)
 const hidden = new Set()
@@ -19,6 +60,23 @@ for (const [index, qs] of study.triples.entries()) {
   assert.equal(new Set(union).size, total)
   hidden.add(distinct(qs))
   assert.equal(plans.length, 3)
+  const pairs = new Set()
+  for (const [i, a] of groups.entries())
+    for (const b of groups.slice(i + 1)) {
+      for (const left of a.rows)
+        for (const right of b.rows) {
+          const ids = [left.id, right.id].sort()
+          assert.notEqual(ids[0], ids[1])
+          pairs.add(JSON.stringify(ids))
+        }
+    }
+  assert.equal(pairs.size, countPairs(plans))
+  for (const row of groups.flatMap((g) => g.rows)) {
+    assert.equal(
+      countPairs(plans, [row.slug]),
+      [...pairs].filter((p) => !JSON.parse(p).includes(row.id)).length
+    )
+  }
   for (const plan of plans) {
     const queries = plan.dates.map((row) => new Set(row.evidence.map((cell) => cell.q)))
     for (const q of qs) assert.ok(queries.some((side) => side.has(q)))
@@ -76,6 +134,17 @@ for (const s of two.subjects) {
 }
 const origin = 'https://differ.brian-dev.cloud'
 const urls = [...sitemap(catalog, origin).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]))
+const catalogPages = new Set(
+  Object.values(catalog).flatMap((t) => [...t.people.values()].map((e) => entityUrl(t, e)))
+)
+const categoryPages = new Set(
+  Object.values(catalog)
+    .flatMap((t) => t.questions.map((q) => q.category))
+    .filter(Boolean)
+)
+const rendered = new Set(),
+  linked = new Set(),
+  raster = new Set()
 const images = new Set(),
   titles = new Set(),
   descriptions = new Set()
@@ -85,13 +154,49 @@ let questionPages = 0,
   generated = 0
 for (const url of urls) {
   const page = pageFor(catalog, url)
+  rendered.add(url.pathname + url.search)
   assert.ok(!page.private && !page.status, url.pathname)
   const html = frame({ ...page, week: data.week }, origin)
   assert.ok(!html.includes('noindex') && !html.includes('undefined'), url.pathname)
   assert.ok(html.includes('href="' + url.href + '"'), url.pathname)
   assert.ok(html.includes('출처: GenRank.com') && html.includes(data.week), url.pathname)
-  const { hash, desc, share, title } = pageMeta(page)
+  const { hash, desc, share, title, art } = pageMeta(page)
   assert.ok(desc && title && share)
+  const genrank = 'https://www.genrank.com/ko-kr/'
+  if (url.pathname === '/discover') {
+    const pairs = page.body.split('<section id="pairs">')[1].split('<details')[0]
+    assert.ok(pairs.includes(data.week) && pairs.includes('출처: GenRank.com'))
+    for (const category of categoryPages) assert.ok(pairs.includes(genrank + 'c/' + category), category)
+    assert.ok(title.includes(data.week))
+  }
+  if (url.pathname === '/' ) {
+    assert.ok(page.body.includes(data.week) && page.body.includes('출처: GenRank.com'))
+    assert.ok(page.body.includes('href="/quiz"') && page.body.includes('https://www.genrank.com/ko-kr/q/'))
+    assert.ok(title.includes(data.week))
+  }
+  if (url.pathname === '/weekend' && movieNight(movie)) {
+    const hero = page.body.split('class="night-copy"')[1].split('class="bill-wrap"')[0]
+    assert.ok(hero.includes(data.week) && hero.includes('출처: GenRank.com'))
+    for (const q of movieNight(movie).qs) assert.ok(hero.includes(genrank + 'q/' + q))
+    assert.ok(title.includes(data.week))
+  }
+  if (url.pathname.startsWith('/e/') || url.pathname.startsWith('/q/')) {
+    for (const [, body] of page.body.matchAll(/<article>([\s\S]*?)<\/article>/g)) {
+      const ref = body.match(/href="\/(q|e)\/(?:[^/"]+\/)?([^"/?]+)"/)
+      if (!ref) continue
+      assert.ok(body.includes(genrank + ref[1] + '/' + ref[2]), url.href + ' → ' + ref[2])
+      assert.ok(body.includes(data.week), url.href)
+    }
+  }
+  if (url.pathname === '/join') assert.ok(html.includes('id="join-form"'))
+  if (url.pathname.startsWith('/new/')) assert.ok(html.includes('id="room-title"'))
+  if (url.pathname.startsWith('/c/'))
+    assert.ok(html.includes('https://www.genrank.com/ko-kr' + url.pathname))
+  if (url.pathname.startsWith('/q/'))
+    for (const match of page.body.matchAll(/href="(\/e\/[^"]+)"/g)) linked.add(match[1])
+  assert.ok(!titles.has(title), title + ' ' + url.href)
+  assert.ok(!descriptions.has(desc), desc + ' ' + url.href)
+  assert.ok(!images.has(share), share + ' ' + url.href)
   images.add(share)
   titles.add(title)
   descriptions.add(desc)
@@ -104,12 +209,66 @@ for (const url of urls) {
     assert.ok(html.includes('https://www.genrank.com/ko-kr/e/' + url.pathname.split('/').pop()))
   }
   questionLinks += (html.match(/href="https:\/\/www.genrank.com\/ko-kr\/q\//g) || []).length
-  if (hash && process.argv.includes('--cards')) {
-    const bytes = await readFile(join(dataDir, 'cards', hash + '.png'))
+  if (process.argv.includes('--cards')) {
+    const dir = join(dataDir, 'cards')
+    const bytes = await readFile(
+      hash ? join(dir, hash + '.png') : new URL('../public' + share.split('?')[0], import.meta.url)
+    ).catch((error) => {
+      if (!rollover || !hash || error.code !== 'ENOENT') throw error
+      onDemand++
+      return newCover(dir, art, page.title || '이견일치')
+    })
+    const digest = createHash('sha256').update(bytes).digest('hex')
+    assert.ok(!raster.has(digest), 'Duplicate PNG for ' + url.href)
+    raster.add(digest)
     assert.ok(bytes.subarray(1, 4).toString() === 'PNG')
-    assert.equal(bytes.readUInt32BE(16), 1200)
-    assert.equal(bytes.readUInt32BE(20), 630)
-    generated++
+    assert.equal(bytes.readUInt32BE(16), page.video?.width || 1200)
+    assert.equal(bytes.readUInt32BE(20), page.video?.height || 630)
+    if (hash) generated++
+  }
+}
+assert.deepEqual(linked, catalogPages)
+for (const path of catalogPages) assert.ok(rendered.has(path), path)
+for (const slug of categoryPages) assert.ok(rendered.has('/c/' + slug), slug)
+if (rollover && process.argv.includes('--cards')) {
+  assert.ok(onDemand > 0)
+  // Exercise the HTTP path that a crawler sees if this week has no offline PNG yet.
+  const dir = await mkdtemp(join(tmpdir(), 'igyeon-cards-'))
+  const rooms = openRooms(':memory:')
+  const server = makeServer({ catalog: () => catalog, snapshot: data }, rooms, origin, dir)
+  try {
+    await symlink(resolve(dataDir, 'cards', 'lettering'), join(dir, 'lettering'), 'dir')
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const base = 'http://127.0.0.1:' + server.address().port
+    const path = entityUrl(movie, movie.people.get('synthetic'))
+    const { share, hash, art } = pageMeta(pageFor(catalog, new URL(path, origin)))
+    const page = await fetch(base + path)
+    assert.equal(page.status, 200)
+    assert.ok((await page.text()).includes(origin + share))
+    const getPng = async (url) => {
+      const r = await fetch(base + url)
+      assert.equal(r.status, 200)
+      assert.equal(r.headers.get('content-type'), 'image/png')
+      return Buffer.from(await r.arrayBuffer())
+    }
+    const rendered = await getPng(share)
+    assert.notDeepEqual(rendered, await getPng('/share/' + art + '.png'))
+    assert.deepEqual(rendered, await readFile(join(dir, hash + '.png')))
+    assert.deepEqual(rendered, await getPng(share))
+    const covers = await readdir(dir)
+    const ids = [...movie.people.values()].slice(0, 2).map((v) => v.slug)
+    const received = await getPng(
+      '/pair-cover/movie.png?' + new URLSearchParams(ids.map((id) => ['pick', id]))
+    )
+    assert.notDeepEqual(received, rendered)
+    assert.deepEqual(await readdir(dir), covers)
+    console.log('HTTP new title rendered and cached, private plan not persisted')
+  } finally {
+    server.close()
+    server.closeAllConnections()
+    rooms.close()
+    await rm(dir, { recursive: true, force: true })
   }
 }
 assert.equal(images.size, urls.length)
@@ -123,7 +282,11 @@ console.log(
   JSON.stringify(
     {
       week: data.week,
-      film: { total, pairwise, gaps },
+      simulated: rollover,
+      onDemand,
+      film: { total, pairwise, gaps, twoWeekChoices: countPairs(movieNight(movie)?.plans || []) },
+      categories: categoryPages.size,
+      distinctFiles: raster.size,
       pairs: { checked: two.total, gaps: two.gaps, alternatives: two.solved },
       publicPages: urls.length,
       questionPages,

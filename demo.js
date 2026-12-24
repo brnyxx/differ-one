@@ -1,7 +1,13 @@
 import { icon } from './public/art.js'
-import { escapeHtml as h } from './public/ui.js'
+import { escapeHtml as h, ext, source } from './public/ui.js'
 
 const voices = ['주황', '노랑', '파랑', '내레이션']
+const gameEvidence = [
+  ['q', 'gaming-pc-best-general-2', '친구와 함께 15/24회'],
+  ['q', 'gaming-pc-best-general-5', '저사양 노트북 22/24회'],
+  ['q', 'pc-games-newcomers-ko', '입문자 22/24회'],
+  ['e', 'stardew-valley-2', '스타듀 밸리'],
+]
 
 // 영상 자막과 공개 대본은 같은 대사와 재생 시점을 사용한다.
 const mainScenes = [
@@ -30,6 +36,7 @@ const mainScenes = [
   },
   {
     title: '세 질문이 만나는 곳',
+    links: [...gameEvidence, ['e', '잇-테이크-투', '잇 테이크 투']],
     text: '친구와 함께, 저사양 노트북, 처음 하는 사람도. 스타듀 밸리는 각 질문의 답변 24개 중 15개, 22개, 22개에서 언급됐어요. 처음 제안한 잇 테이크 투는 최대 두 명이라 후보에서 빠졌어요.',
     lines: [
       [24, 26.23, 3, '이견일치는 GenRank.com이 모은'],
@@ -76,6 +83,7 @@ const shortScenes = [
   },
   {
     title: '세 가지 이유',
+    links: gameEvidence,
     text: '친구와 함께, 저사양 노트북, 처음 하는 사람도. 세 질문에 모두 스타듀 밸리가 등장해요.',
     lines: [
       [8.77, 10.87, 3, '각자 원하는 건, 딱 하나씩.'],
@@ -101,6 +109,73 @@ const shortScenes = [
   },
 ]
 
+const familyScenes = [
+  {
+    title: '또 같은 사람이 양보한다면',
+    text: '영화표 세 장. 다른 두 사람을 바라보는 파란 얼굴이 먼저 말을 꺼냅니다.',
+    lines: [
+      [0.24, 3.03, 2, '난 괜찮아. 너희 보고 싶은 거 봐.'],
+      [3.72, 7.82, 3, '가족끼리 영화 고를 때, 매번 같은 사람이 이 말을 하진 않나요?', '음악 시작'],
+    ],
+  },
+  {
+    title: '각자 중요한 조건 하나씩',
+    text: '가족과 함께, 한국 명작, 해외 인정. 세 사람이 고른 조건이 하나씩 나타나요.',
+    lines: [
+      [8.44, 9.78, 3, '가족과 볼 영화.'],
+      [10.21, 11.25, 3, '한국 명작.'],
+      [11.64, 13.36, 3, '해외에서도 인정받은 영화.'],
+    ],
+  },
+  {
+    title: '두 질문에 47번, 가족 질문에는 0번',
+    links: [
+      ['q', 'film-korean-best-general-6', '가족과 볼 영화 0회'],
+      ['q', 'korean-films-all-time-ko', '한국 명작 23/24회'],
+      ['q', 'korean-movies-internationally-acclaimed-ko', '해외 인정 24/24회'],
+      ['e', '기생충', '기생충'],
+    ],
+    text: '기생충은 한국 명작 23/24회, 해외 인정 24/24회, 가족과 볼 영화 0회입니다. 질문 두 개씩 묶으면 4편, 2편, 9편이 겹칩니다.',
+    lines: [
+      [13.82, 17.38, 3, 'GenRank.com API로 네 주치 답변을 맞춰 봤어요.'],
+      [17.82, 20.38, 3, '둘씩은 열다섯 편이 겹쳤는데,'],
+      [20.38, 22.82, 3, '셋이선 한 편도 없었죠.', '음악이 멎는다'],
+    ],
+  },
+  {
+    title: '토요일 두 번에 62쌍',
+    links: [
+      ['e', '극한직업', '극한직업'],
+      ['e', '기생충', '기생충'],
+    ],
+    text: '서로 다른 두 목록에서 한 편씩 고릅니다. 같은 두 편은 순서를 바꿔도 한 쌍으로 세면 4×2 + 4×9 + 2×9 = 62쌍이에요.',
+    lines: [
+      [23.69, 26.08, 3, '그런데, 토요일이 두 번이라면?'],
+      [26.51, 27.45, 3, '예순두 쌍!', '음악 재개'],
+      [28.14, 29.42, 3, '명작은 두 주 다.'],
+      [29.81, 31.63, 3, '이번 주엔 다 같이 극한직업,'],
+      [31.96, 33.23, 3, '다음 주엔 기생충.'],
+    ],
+  },
+  {
+    title: '순서까지 전원 동의',
+    text: '같은 두 편을 골라도 순서가 다르면 표가 갈려요. 세 표가 한 순서로 모이면 두 약속의 날짜를 정하고 일정 파일을 받습니다.',
+    lines: [
+      [34.19, 35.89, 3, '순서까지 셋 다 동의하면,'],
+      [37.05, 38.52, 3, '두 약속이 달력에 쏙!'],
+    ],
+  },
+  {
+    title: '다음 주에도 같이 보자',
+    text: '저장한 상영표에서 극한직업을 봤다고 표시하니 다음 영화 기생충이 남아요. 이견일치 주소와 QR 코드가 나타납니다.',
+    lines: [
+      [39.62, 42.16, 3, '한 편을 보고 나면, 다음 영화가 기다려요.'],
+      [43.12, 44.85, 2, '우리, 다음 주에도 같이 보자.'],
+      [45.28, 46.08, 3, '이견일치.'],
+    ],
+  },
+]
+
 const timestamp = (time) => new Date(Math.round(time * 1000)).toISOString().slice(11, 23)
 function film(file, duration, width, height, scenes) {
   const captions =
@@ -114,7 +189,7 @@ function film(file, duration, width, height, scenes) {
       .join('\n')
 
   const transcript = scenes
-    .map(({ title, text, lines }) => {
+    .map(({ title, text, lines, links }) => {
       const start = lines[0][0]
       const time = timestamp(Math.round(start)).slice(3, 8)
       const dialogue = lines
@@ -124,11 +199,12 @@ function film(file, duration, width, height, scenes) {
         )
         .join('')
       return `<section><h2><button data-action="play-scene" data-start="${start}" type="button" aria-label="${time} ${h(title)} 장면부터 재생">${icon('play', 18)} ${time} · ${h(title)}</button></h2>
-    <p>${h(text)}</p><dl>${dialogue}</dl></section>`
+    <p>${h(text)}</p>${links ? `<div class="source-links">출처: GenRank.com · 2026-12-20 측정 주 ${links.map(([type, slug, name]) => `<a href="${source(type, slug)}" ${ext}>${h(name)} ${icon('open', 12)}</a>`).join('')}</div>` : ''}<dl>${dialogue}</dl></section>`
     })
     .join('')
   return { file, duration, width, height, captions, transcript }
 }
 
+export const weekend = film('demo-night', 48, 1920, 1080, familyScenes)
 export const feature = film('demo', 56, 1920, 1080, mainScenes)
 export const short = film('demo-short', 22, 1080, 1920, shortScenes)

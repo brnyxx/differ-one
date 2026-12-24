@@ -65,7 +65,7 @@ export function movieNight(t, index = 0) {
     )
     return { reasons, rows: result.top }
   })
-  return { groups, qs, plans, total: groups.reduce((n, g) => n + g.rows.length, 0) }
+  return { groups, qs, family: qs === family, plans, total: groups.reduce((n, g) => n + g.rows.length, 0) }
 }
 
 // Each unordered pair counts once, regardless of how many changes would work.
@@ -95,7 +95,13 @@ export function pairStudy(catalog) {
             t,
             changed.map((q) => ({ q }))
           )
-        gaps.push({ qs, changed, count: after?.count || 0, first: after?.top[0]?.name })
+        gaps.push({
+          qs,
+          changed,
+          count: after?.count || 0,
+          first: after?.top[0]?.name,
+          slug: after?.top[0]?.slug,
+        })
       }
     }
     subjects.push({ t, total, gaps, solved: gaps.filter((g) => g.count).length })

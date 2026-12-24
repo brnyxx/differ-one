@@ -1,17 +1,32 @@
 import { face, icon, illustration, logo } from './art.js'
 import { invitationId, inviteCode } from './invite.js'
-import { enablePrograms, showPrograms } from './program.js'
+import {
+  enablePrograms,
+  showPrograms,
+  currentBill,
+  redrawBill,
+  remember,
+  calendar as pairCalendar,
+  downloadPlan,
+} from './program.js'
+import { matchOrder, selectionFrom, setSelection } from './bill.js'
 import { durations, localValue, timeLabel, timeParts, calendarFile, download } from './appointment.js'
 import {
   escapeHtml as h,
   source,
   ext,
   sourceLine,
+  entitySource,
+  originalQuestion,
   qFor,
   label,
-  steps,
+  formHeader,
+  faces,
+  partyCounter,
+  sizeForm,
   secondaryHeader,
   samplePanel,
+  twoDatePanel,
   comparison,
   comparisonPair,
   results,
@@ -63,7 +78,8 @@ function readMine() {
           v &&
           Object.hasOwn(topicNames, v.topic) &&
           /^[\w-]{32}$/.test(v.key) &&
-          v.expires > Date.now()
+          Number.isFinite(v.expires) &&
+          v.expires + 368 * 86400000 > Date.now()
       )
     )
     if (Object.keys(current).length !== Object.keys(entries).length) {
@@ -98,6 +114,48 @@ function badge() {
       : ''
   }
 }
+// A different member can confirm both dates after this browser closes. The
+// previous local expiry is a hint until we have checked it with the server.
+async function resumeLatest() {
+  const target = $('#resume')
+  if (!target) return
+  delete target.dataset.agreed
+  for (const [id, entry] of Object.entries(readMine()).reverse()) {
+    try {
+      const r = await request('/api/rooms/' + id, { token: entry.key })
+      if (!r.member) {
+        forget(id)
+        continue
+      }
+      if (!target.querySelector('a[href="/r/' + id + '"]')) return
+      if (r.final) {
+        const title = r.finalPair ? orderTitle(r.finalPair.dates) : r.matches.top[0].name
+        const times = r.schedule
+          ? [r.schedule.start, r.schedule.nextStart]
+              .filter(Boolean)
+              .map((start) => timeParts({ ...r.schedule, start }))
+          : []
+        const summary = times.length
+          ? times
+              .map(([date, , zone]) => h(date) + (zone !== times[0][2] ? ' ' + h(zone) : ''))
+              .join('<br>') +
+            '<br>' +
+            h(times[0][2])
+          : '함께 정한 약속'
+        target.querySelector('span').innerHTML = `<b>${h(title)}</b>${summary}`
+        target.dataset.agreed = 'true'
+      }
+      break
+    } catch (error) {
+      if (error.status === 404) {
+        forget(id)
+        continue
+      }
+      break
+    }
+  }
+  showPrograms()
+}
 function announce(message) {
   $('#room-status').textContent = message
 }
@@ -116,16 +174,16 @@ function toast(message) {
 function dialog(title, body, cls = '') {
   modal.className = cls
   modal.innerHTML = `<div class="dialog-top"><h2 id="dialog-title">${h(title)}</h2>
-      <button class="round" type="button" aria-label="닫기" data-action="cancel">${icon('close')}</button></div>${body}<p class="dialog-feedback" role="alert"></p>`
+      <button class="round" type="button" aria-label="닫기" data-action="cancel">${icon('close')}</button></div><div class="dialog-status" role="status" hidden></div>${body}<p class="dialog-feedback" role="alert"></p>`
   if (!modal.open) modal.showModal()
   else modal.querySelector('[data-action=cancel]').focus()
   modal.scrollTop = 0
 }
-function confirmAction(title, body, action = '확인', danger = false) {
+function confirmAction(title, body, action = '확인', danger = false, evidence = '') {
   return new Promise((resolve) => {
     dialog(
       title,
-      `<form method="dialog" class="confirm"><p>${h(body)}</p><div class="actions">
+      `<form method="dialog" class="confirm"><p>${h(body)}</p>${evidence}<div class="actions">
       <button class="btn line" value="no">취소</button><button value="yes" class="btn ${danger ? 'danger' : 'solid'}">${h(action)}</button></div></form>`
     )
     modal.returnValue = ''
@@ -160,7 +218,7 @@ async function request(url, { post, token = entered() } = {}) {
   if (token) headers.Authorization = 'Bearer ' + token
   if (post) headers['Content-Type'] = 'application/json'
   let response, value
-  const status = $('#connection-status')
+  const status = (modal.open && modal.querySelector('.dialog-status')) || $('#connection-status')
   const indicator = document.createElement('p')
   const slow = setTimeout(() => {
     indicator.textContent = '응답이 늦어지고 있어요. 입력은 그대로 두고 잠시 기다려 주세요.'
@@ -202,31 +260,15 @@ function showError(error) {
 }
 async function loadTopic(key, ids = []) {
   const query = new URLSearchParams()
+  if (t?.week) query.set('week', t.week)
   if (code) query.set('room', code)
   for (const id of ids.filter(Boolean).slice(0, 6)) query.append('id', id)
   return request('/api/topic/' + key + '?' + query, { token: null })
 }
-const stepHeader = (n, title, subtitle) =>
-  `${steps(n)}<div class="inner-title"><button type="button" data-action="back" class="go-back" aria-label="이전으로">${icon('back', 24)}</button><div><span class="overline">${h(t.name)}</span><h1>${h(title)}</h1><p>${h(subtitle)}</p></div>${illustration(t.key)}</div>`
-const faces = (count, joined = count) =>
-  `<div class="faces">${Array.from({ length: count }, (_, i) => face(i, i >= joined)).join('')}</div>`
-function partyCounter(value, minimum = 2) {
-  return `<div class="counter">
-    <button type="button" data-action="less" aria-label="한 명 줄이기" ${value === minimum ? 'disabled' : ''}>${icon('minus', 22)}</button>
-    <b aria-live="polite">${value}명</b>
-    <button type="button" data-action="more" aria-label="한 명 더하기" ${value === 6 ? 'disabled' : ''}>${icon('plus', 22)}</button></div>`
-}
+const stepHeader = (...args) => formHeader(t, ...args)
 function chooseSize() {
   currentView = 2
-  flow.innerHTML = `${stepHeader(2, '몇 명이 함께 정하나요?', '나를 포함한 인원을 골라 주세요. 나중에 바꿀 수 있어요.')}
-    <div class="paper size-select">${faces(people)}${partyCounter(people)}
-    <p class="hint">모두의 의견이 모이면 함께 볼 후보가 열려요.</p>
-    <div class="name-field"><label for="room-title">모임 이름 <small>선택</small></label>
-      <input type="text" maxlength="30" id="room-title" value="${h(draftTitle)}" autocomplete="off" placeholder="예) 금요일 퇴근 모임" aria-describedby="title-note">
-      <p id="title-note" class="hint">초대할 때만 쓰는 이름이에요. 개인 정보는 적지 마세요.</p></div>
-    </div>
-    <div class="continue"><button type="button" data-action="next" class="btn solid large">내 의견 고르기 ${icon('arrow')}</button>
-    <button type="button" data-action="together" class="quiet">${icon('phone', 17)} 한 기기로 돌아가며 고르기</button></div>`
+  flow.innerHTML = sizeForm(t, people, draftTitle)
 }
 function updateSize(delta) {
   const min = page === 'r' ? Math.max(room.joined, 2) : 2
@@ -295,8 +337,11 @@ function showStep() {
       ) + makePicker(round.items[round.index] || null, 'round')
   } else {
     flow.innerHTML =
-      stepHeader(3, '어떤 점이 가장 중요해요?', `${people}명이 함께할 때 꼭 필요한 한 가지를 골라 주세요.`) +
-      makePicker(draftPick || initial, 'create')
+      stepHeader(
+        3,
+        '어떤 점이 가장 중요해요?',
+        `${people}명이 함께할 때 꼭 필요한 한 가지를 골라 주세요.`
+      ) + makePicker(draftPick || initial, 'create')
   }
   drawPicker()
   const title = flow.querySelector('h1')
@@ -304,11 +349,15 @@ function showStep() {
   title.focus({ preventScroll: true })
   scrollTo(0, 0)
 }
+function selectedQuestion() {
+  if (picker.tab === 'item' && !picker.choice?.reasons.includes(picker.reason)) return
+  return qFor(t, picker.reason)
+}
 function pickFooter() {
-  const q = qFor(t, picker.reason)
+  const q = selectedQuestion()
   $('#selection').innerHTML = q
     ? `<a href="${source('q', q.slug)}" ${ext}>${icon('check', 16)} ${h(q.text)} ${icon('open', 14)}</a>`
-    : `<span>${picker.tab === 'item' && !picker.choice ? '떠오르는 ' + h(t.unit) + ' 이름을 찾아보세요.' : '원하는 이유를 한 가지 골라 주세요.'}</span>`
+    : `<span>${picker.tab === 'item' && !picker.choice ? (picker.query ? '검색 결과에서 원하는 이름을 골라 주세요.' : '떠오르는 ' + h(t.unit) + ' 이름을 찾아보세요.') : '원하는 이유를 한 가지 골라 주세요.'}</span>`
   $('[data-action="submit-pick"]').disabled = !q
 }
 function drawPicker() {
@@ -342,7 +391,7 @@ async function searchItems() {
   const seq = ++latestRequest,
     p = picker
   if (!p || p.tab !== 'item') return
-  const query = new URLSearchParams({ q: p.query })
+  const query = new URLSearchParams({ q: p.query, week: t.week })
   if (code) query.set('room', code)
   const target = $('#suggestions')
   if (!target) return
@@ -363,7 +412,9 @@ async function searchItems() {
       ${sourceLine(t, 'e', items[0].slug)}`
       : `<div class="empty-state"><p>이번 측정에는 없는 이름이에요.<br>대신 마음에 든 이유를 골라 볼까요?</p><button class="btn line" data-action="reason-tab">조건에서 고르기</button></div>`
   } catch (error) {
-    if (seq === latestRequest)
+    if (seq === latestRequest && error.status === 409) {
+      target.innerHTML = `<div class="search-status">${h(error.message)} <button class="text-link" data-action="refresh-search">새 자료로 검색 ${icon('reset', 15)}</button></div>`
+    } else if (seq === latestRequest)
       target.innerHTML = `<div class="search-status">${h(error.message)} <button class="text-link" data-action="retry-search">다시 찾기 ${icon('reset', 15)}</button></div>`
   } finally {
     if (seq === latestRequest) target.removeAttribute('aria-busy')
@@ -389,6 +440,7 @@ async function enterRoom(post) {
   const creating = post.action !== 'join'
   const url = creating ? '/api/rooms' : roomPath
   const retryKey = 'igyeon:pending:' + url
+  if (creating) post = { ...post, week: post.week || t?.week }
   const signature = JSON.stringify(post)
   let pending
   try {
@@ -404,7 +456,12 @@ async function enterRoom(post) {
   const title = creating ? post.title : room.title
   storeMine({
     ...readMine(),
-    [result.code]: { key: result.key, topic: t.key, title, expires: result.expires },
+    [result.code]: {
+      key: result.key,
+      topic: creating ? post.topic : t.key,
+      title,
+      expires: result.expires,
+    },
   })
   try {
     sessionStorage.removeItem(retryKey)
@@ -412,8 +469,8 @@ async function enterRoom(post) {
   location.replace('/r/' + result.code)
 }
 async function savePick() {
+  if (!selectedQuestion()) return
   const p = picked()
-  if (!qFor(t, p.q)) return
   const mode = picker.mode
   if (mode === 'round') {
     round.items[round.index] = p
@@ -467,14 +524,23 @@ function flowToResults() {
 }
 async function preview(next, past, count = 5) {
   const result = await request('/api/preview', {
-    post: { topic: t.key, picks: next.map(compact), exclude: past.map((v) => v.id), limit: count },
+    post: {
+      topic: t.key,
+      week: t.week,
+      picks: next.map(compact),
+      exclude: past.map((v) => v.id),
+      limit: count,
+    },
   })
   picks = next
   matches = result
   removed = past
   limit = count
-  $('#sample').innerHTML = samplePanel(t, picks, matches, removed, together)
-  history.replaceState(null, '', sampleUrl(picks, together))
+  const preferred = $('[data-bill]') ? currentOrder() : selectionFrom(new URL(location.href).searchParams)
+  $('#sample').innerHTML = samplePanel(t, picks, matches, removed, together, preferred)
+  const url = new URL(sampleUrl(picks, together))
+  if ($('[data-bill]')) setSelection(url, currentOrder())
+  history.replaceState(null, '', url)
 }
 function currentMatches() {
   return page === 'r' ? room.matches : matches
@@ -496,7 +562,8 @@ function compare() {
     const fields = [...modal.querySelectorAll('[data-compare]')]
     const values = fields.map((field) => Number(field.value))
     const changed = Number(e.target.dataset.compare)
-    if (values[0] === values[1]) values[1 - changed] = fields[changed].querySelector('option[selected]').index
+    if (values[0] === values[1])
+      values[1 - changed] = fields[changed].querySelector('option[selected]').index
     $('#comparison').innerHTML = comparison(t, rows, conditionKeys(), ...values)
     modal.querySelectorAll('[data-compare]')[changed].focus()
   })
@@ -536,7 +603,10 @@ function asText(row, confirmed = false) {
     ...row.evidence.map((e) => label(t, e.q) + '에서 ' + e.n + '/' + e.d + '회 언급'),
     ...row.missing.map((q) => label(t, q) + '에서는 언급 없음'),
     '최근 4주 · ' + t.week + ' 측정 주 · 출처: GenRank.com',
-    row.game?.shop || location.origin + '/e/' + t.key + '/' + encodeURIComponent(row.slug),
+    source('e', row.slug),
+    ...[...new Set([...row.evidence.map((e) => e.q), ...row.missing])].map((q) => source('q', q)),
+    row.game?.shop ||
+      location.origin + '/e/' + t.key + '/' + encodeURIComponent(row.slug) + '?week=' + t.week,
   ].join('\n')
 }
 function convert() {
@@ -546,11 +616,6 @@ function convert() {
   )
 }
 function inputCode() {
-  flow.innerHTML = `${secondaryHeader(null, '초대 코드 입력', '친구에게 받은 아홉 자리 코드를 입력해 주세요.')}
-  <form id="join-form" class="paper code-form"><label for="room-code">모임 초대 코드</label>
-  <input id="room-code" required autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC DEF 234" maxlength="600" aria-describedby="join-error">
-  <p class="hint" id="join-error" role="alert">초대 링크를 그대로 붙여 넣어도 돼요.</p>
-  <button class="btn solid large">모임 찾기 ${icon('arrow')}</button></form>`
   $('#join-form').addEventListener('submit', (e) => {
     e.preventDefault()
     const v = invitationId($('#room-code').value)
@@ -587,7 +652,7 @@ async function mine() {
         continue
       }
       const status = r.final
-        ? r.matches.top[0].name + ' 결정'
+        ? (r.finalPair ? orderTitle(r.finalPair.dates) : r.matches.top[0].name) + ' 결정'
         : r.joined === r.size
           ? r.vote
             ? Object.keys(r.tally).length > 1
@@ -597,7 +662,15 @@ async function mine() {
           : r.joined + ' / ' + r.size + '명 참여'
       show(
         r.title || status,
-        [r.title ? status : '', r.schedule ? timeLabel(r.schedule) : dateOf(r.expires) + '까지']
+        [
+          r.title ? status : '',
+          r.schedule
+            ? [r.schedule.start, r.schedule.nextStart]
+                .filter(Boolean)
+                .map((start) => timeLabel({ ...r.schedule, start }))
+                .join(' · ')
+            : dateOf(r.expires) + '까지',
+        ]
           .filter(Boolean)
           .join(' · ')
       )
@@ -637,13 +710,109 @@ function resizeRoom() {
 }
 const reconnect = () =>
   `<div id="live-note" class="live-note" role="status" ${disconnected ? '' : 'hidden'}>연결이 끊겼어요. 의견을 다시 확인하고 있어요.<button class="text-link" data-action="reconnect">지금 확인 ${icon('reset', 15)}</button></div>`
+function currentOrder() {
+  const root = flow?.querySelector('[data-bill]') || $('[data-bill]')
+  return currentBill(root)
+}
+function orderTitle(dates) {
+  return dates.map((d) => d.name).join(' → ')
+}
+async function openOrder(button) {
+  const { bill, dates } = currentBill(button.closest('[data-bill]'))
+  if (!dates.length) return
+  const { topic, size } = bill
+  if (
+    !(await confirmAction(
+      size + '명 투표를 열까요?',
+      orderTitle(dates) +
+        ' 순서로 제안해요. 각자 순서를 바꿔 투표할 수 있고, 모두 같은 순서에 동의하면 확정돼요.',
+      '투표 열기'
+    ))
+  )
+    return
+  await enterRoom({
+    topic: topic.key,
+    week: topic.week,
+    title: topic.key === 'movie' ? '두 주 상영표' : '두 번의 약속',
+    size,
+    proposal: {
+      qs: topic.questions.map((q) => q.slug),
+      slugs: dates.map((d) => d.slug),
+      resized: topic.questions.length > size,
+    },
+  })
+}
+async function voteOrder() {
+  const { dates } = currentOrder()
+  if (!dates.length) return
+  const slugs = dates.map((d) => d.slug)
+  const previous = room.vote
+  await act('vote', { slugs, previous, ballotVersion: room.ballotVersion })
+  if (!room.final) announce(room.vote ? orderTitle(dates) + ' 순서에 동의했어요.' : '동의를 취소했어요.')
+}
+async function decideOrder() {
+  if (!together) return
+  const { bill, dates } = currentOrder()
+  if (
+    !dates.length ||
+    !(await confirmAction(
+      '이 순서로 함께 정할까요?',
+      orderTitle(dates) + ' 순서와 약속 시간은 이 탭에만 남아요.',
+      '함께 결정하기'
+    ))
+  )
+    return
+  const pair = matchOrder(
+    bill.plans,
+    dates.map((d) => d.slug)
+  )
+  if (!pair) return
+  history.pushState({ decision: { week: t.week, query: location.search, pair, schedule: null } }, '')
+  showLocal()
+  scrollTo(0, 0)
+}
+function orderSummary() {
+  const choices = room.pairVotes || []
+  return choices
+    .map(
+      (pair, i) =>
+        `<button type="button" data-action="inspect-order" data-index="${i}"><span>${room.vote === pair.id ? icon('check', 15) : ''}${h(orderTitle(pair.dates))}</span><b>${room.tally[pair.id]}명 ${icon('right', 14)}</b></button>`
+    )
+    .join('')
+}
+function inspectOrder(index) {
+  const selected = room.pairVotes[index]
+  const root = flow.querySelector('[data-bill]')
+  if (!selected || !root) return
+  redrawBill(root, { pin: selected.dates.map((d) => d.slug) })
+  root.scrollIntoView({ block: 'center' })
+  root.querySelector('[data-action=vote-order]')?.focus({ preventScroll: true })
+}
+function orderTimes() {
+  const s = room.schedule
+  const pair = room.finalPair
+  const values = s ? [s.start, s.nextStart] : []
+  return `<section class="order-times"><h2>두 약속 시간</h2>
+    ${s ? values.map((start, i) => `<p><b>${h(pair.dates[i].name)}</b><span>${h(timeLabel({ ...s, start }))}</span></p>`).join('') : `<p>${room.owner ? '두 약속을 언제로 잡을까요?' : '모임장이 시간을 정하면 여기에 표시돼요.'}</p>`}
+    <div class="actions">${room.owner ? `<button class="btn line" data-action="order-times">${icon('calendar', 18)} ${s ? '시간 변경' : '두 약속 시간 정하기'}</button>` : ''}
+    ${s ? `<button class="btn solid" data-action="order-download">${icon('download', 17)} 두 일정 받기</button>` : ''}</div>
+    <button class="bottom-link" data-action="${room.local ? 'reconsider' : 'again'}">${icon('reset', 16)} ${room.local ? '후보 다시 보기' : '같은 인원으로 새 모임'}</button>
+    </section>`
+}
+function exportOrder() {
+  const p = remember(currentOrder())
+  const s = room.schedule
+  if (!s?.nextStart) return
+  downloadPlan({ ...p, id: s.uid }, [s.start, s.nextStart], s.minutes, s.version)
+}
+
 function ballotSummary() {
   const tally = Object.values(room.tally)
   const total = tally.reduce((sum, n) => sum + n, 0)
   const split = tally.length > 1
   const own = room.matches.top.find((row) => row.id === room.vote)
   return `<div class="ballot-summary">
-    <div class="section-head"><strong>${split ? '의견이 나뉘었어요' : total ? '동의를 모으고 있어요' : '한 후보에 동의해 주세요'}</strong><b>${total} / ${room.size}명</b></div>
+    <div class="section-head"><strong>${split ? '의견이 나뉘었어요' : total ? '동의를 모으고 있어요' : '같은 선택에 동의해 주세요'}</strong><b>${total} / ${room.size}명</b></div>
     ${
       tally.length
         ? `<div class="tally-list">${room.matches.top
@@ -652,10 +821,10 @@ function ballotSummary() {
               (row) =>
                 `<button type="button" data-action="open-candidate" data-id="${h(row.id)}"><span>${own?.id === row.id ? icon('check', 15) : ''} ${h(row.name)}</span><b>${room.tally[row.id]}명 ${icon('right', 14)}</b></button>`
             )
-            .join('')}</div>`
+            .join('')}${orderSummary()}</div>`
         : ''
     }
-    ${split ? '<button type="button" class="text-link split-compare" data-action="compare">표가 갈린 후보 비교하기</button>' : own ? '<p>내가 동의한 후보에 체크 표시가 있어요.</p>' : ''}
+    ${room.pairVotes?.length ? '<p>순서를 누르면 두 약속을 확인해요. 순서가 다르면 다른 표로 세요.</p>' : split ? '<button type="button" class="text-link split-compare" data-action="compare">표가 갈린 후보 비교하기</button>' : own ? '<p>내가 동의한 후보에 체크 표시가 있어요.</p>' : ''}
   </div>`
 }
 // A shared phone records a decision in this tab, without casting anyone's vote.
@@ -684,7 +853,14 @@ function showLocal() {
   if (!saved || saved.week !== t.week || saved.query !== location.search) {
     room = null
     flow.classList.remove('board-screen', 'is-final')
-    flow.innerHTML = samplePanel(t, picks, matches, removed, true)
+    flow.innerHTML = samplePanel(
+      t,
+      picks,
+      matches,
+      removed,
+      true,
+      selectionFrom(new URL(location.href).searchParams)
+    )
     if (saved) toast('측정 주나 의견이 바뀌었어요. 다시 골라 주세요.')
     return
   }
@@ -696,7 +872,8 @@ function showLocal() {
     size: picks.length,
     joined: picks.length,
     qs: conditionKeys(),
-    matches: { top: [saved.row] },
+    matches: { top: saved.pair ? [] : [saved.row] },
+    finalPair: saved.pair,
     schedule: saved.schedule,
   }
   renderRoom()
@@ -737,6 +914,11 @@ function renderRoom() {
         <div class="actions"><a class="btn line" href="/mine">내 모임</a><a class="btn solid" href="/new">새 모임 만들기</a></div>`
       return
     }
+    if (room.paired) {
+      flow.innerHTML = `${secondaryHeader(t, title, `${size}명이 두 약속의 순서를 정하는 투표예요. 참여하고 후보를 확인해 주세요. 참여만으로 동의하지는 않아요.`)}
+      ${progress}<div class="actions"><button class="btn solid" data-action="join-order">투표에 참여하기 ${icon('arrow', 17)}</button></div>`
+      return
+    }
     flow.innerHTML = `${secondaryHeader(t, title, `${size}명이 함께할 모임에 초대받았어요. 가장 중요한 조건을 하나 골라 주세요.`)}
       ${progress}${makePicker(null, 'join')}`
     drawPicker()
@@ -749,9 +931,10 @@ function renderRoom() {
     ${owner ? '<button class="quiet" data-action="close">모임 삭제</button>' : final ? '' : '<button class="quiet" data-action="leave">모임 나가기</button>'}
   </div>`
   const ownIndex = Math.max(0, room.qs?.indexOf(pick?.q) ?? 0)
-  const mine = final
-    ? ''
-    : `<div class="my-pick">${face(ownIndex)}<span>내 의견<b>${h(pick.name ? pick.name + ' · ' : '')}${h(label(t, pick.q))}</b></span>
+  const mine =
+    final || room.paired
+      ? ''
+      : `<div class="my-pick">${face(ownIndex)}<span>내 의견<b>${h(pick.name ? pick.name + ' · ' : '')}${h(label(t, pick.q))}</b></span>
     <button class="quiet" data-action="edit" data-index="0">${icon('edit', 15)} 변경</button></div>`
   if (!full) {
     const qr = inviteCode(roomLink)
@@ -768,25 +951,29 @@ function renderRoom() {
         </div>
         <p class="hint">초대 링크는 함께할 사람에게만 보내 주세요.</p>
       </section>
-      ${mine}<p class="hint center">이 브라우저의 ‘내 모임’에서 이어 볼 수 있어요.</p>${options}`
+      ${room.invitedPair ? twoDatePanel(t, room.qs, [room.invitedPair], false, size, { mode: 'preview' }) : mine}<p class="hint center">이 브라우저의 ‘내 모임’에서 이어 볼 수 있어요.</p>${options}`
     return
   }
-  const state = { ...room, room: true, named: false }
+  const ownOrder = room.pairVotes?.find((v) => v.id === room.vote)
+  const selection = ownOrder ? { pin: ownOrder.dates.map((d) => d.slug) } : undefined
+  const state = { ...room, room: true, named: false, selection }
   const conditions = `<div class="room-opinions">${room.qs.map((q, i) => `<span><i class="dot f${i}"></i>${h(label(t, q))}</span>`).join('')}</div>`
-  const actions = final
-    ? `${timePanel()}<div class="decision-actions">
+  const actions = room.finalPair
+    ? orderTimes()
+    : final
+      ? `${timePanel()}<div class="decision-actions">
     <button class="btn line" data-action="calendar">${icon('calendar', 18)} 일정에 넣기</button>
     <button class="btn solid" data-action="summary">${icon('share', 17)} 결정 공유하기</button></div>
     <button class="text-link card-link" data-action="save-card">${icon('download', 17)} 결정 카드 저장</button>
     <button class="bottom-link" data-action="${room.local ? 'reconsider' : 'again'}">${icon('reset', 16)} ${room.local ? '후보 다시 보기' : '같은 인원으로 새 모임'}</button>`
-    : `<div class="change-party">${adjust}</div>`
+      : `<div class="change-party">${adjust}</div>`
   flow.innerHTML = `${reconnect()}<div class="decision-board">
     <div class="decision-context">
-      ${secondaryHeader(t, final ? '우리, 이걸로 정했어요!' : title, room.local ? size + '명이 한 기기에서 골랐어요. 결정은 이 탭에만 남아요.' : final ? (room.title ? room.title + ' · ' : '') + size + '명 모두 동의했어요.' : size + '명이 고른 조건이에요. 같은 조건은 한 번만 반영해요.', room.local ? sampleUrl(picks, true) : '/mine')}
+      ${secondaryHeader(t, final ? '우리, 이걸로 정했어요!' : title, room.local ? size + '명이 한 기기에서 골랐어요. 결정은 이 탭에만 남아요.' : final ? (room.title ? room.title + ' · ' : '') + size + '명 모두 동의했어요.' : room.paired ? '두 약속을 확인하고 원하는 순서에 동의해 주세요.' : size + '명이 고른 조건이에요. 같은 조건은 한 번만 반영해요.', room.local ? sampleUrl(picks, true) : '/mine')}
       ${final ? '' : mine}${conditions}
       ${final ? '<div class="knot">' + logo + '</div>' : ballotSummary()}
     </div>
-    <div class="decision-content">${results(t, room.matches, state)}</div>
+    <div class="decision-content">${room.finalPair ? twoDatePanel(t, room.qs, [room.finalPair], false, size, { mode: 'final', schedule: room.schedule, receipt: room.receipt, discovery: room.discovery }) : room.paired ? twoDatePanel(t, room.qs, room.matches.plans, false, size, { mode: 'vote', tally: room.tally, vote: room.vote, selection, discovery: room.discovery }) : results(t, room.matches, state)}</div>
     <div class="decision-bottom">${actions}${options}</div>
   </div>`
 }
@@ -801,17 +988,38 @@ function replaceRoom(next) {
     id = active?.dataset.id
   const old = room
   room = next
+  if (room.member && !room.local && old.expires !== room.expires) {
+    const all = readMine()
+    if (all[code]) {
+      all[code].expires = room.expires
+      try {
+        storeMine(all)
+      } catch {}
+    }
+  }
   renderRoom()
   // A vote can repaint the room while I'm choosing the order of the two dates.
   // Keep that choice only as long as the available plans and their evidence match.
   const updated = flow.querySelector('[data-bill]')
-  if (programme && updated && programme.dataset.bill === updated.dataset.bill) {
-    updated.replaceWith(programme)
-    if (programme.contains(active)) active.focus({ preventScroll: true })
+  if (programme && updated && !room.final && old?.ballotVersion === room.ballotVersion) {
+    const prior = currentBill(programme)
+    const next = currentBill(updated)
+    if (JSON.stringify(prior.bill.plans) === JSON.stringify(next.bill.plans)) redrawBill(updated, prior)
+    const previousButton = active?.dataset
+    if (previousButton?.billAct || previousButton?.keep)
+      [...updated.querySelectorAll('button')]
+        .find((b) =>
+          previousButton.keep
+            ? b.dataset.keep === previousButton.keep
+            : b.dataset.billAct === previousButton.billAct
+        )
+        ?.focus({ preventScroll: true })
   }
   if (old?.matches && room.matches && !!old.final === !!room.final) {
     flow.querySelectorAll('details').forEach((d) => {
-      if (expanded.some(([cls, row]) => d.className === cls && row === d.closest('.candidate')?.dataset.row))
+      if (
+        expanded.some(([cls, row]) => d.className === cls && row === d.closest('.candidate')?.dataset.row)
+      )
         d.open = true
     })
     if (action)
@@ -909,7 +1117,11 @@ ${names}
     !(await confirmAction(
       personal ? '내 이유를 바꿀까요?' : picks.indexOf(initial) + 1 + '번째 의견을 바꿀까요?',
       msg,
-      '이유 바꾸기'
+      '이유 바꾸기',
+      false,
+      `<div class="change-sources">${[old, q].map((slug) => originalQuestion(t, slug)).join(' → ')}
+      <p>${suggestion.examples.map((name, i) => entitySource({ name, slug: suggestion.exampleSlugs[i] })).join(' · ')}</p>
+      ${sourceLine(t, 'q', q)}</div>`
     ))
   )
     return
@@ -1039,6 +1251,13 @@ const actions = {
   together: () => startCreate(true),
   fresh: () => location.assign('/new/' + t.key + '?size=' + picks.length + '&mode=together'),
   'retry-search': () => searchItems(),
+  'refresh-search': () => {
+    history.replaceState(
+      { ...history.state, search: { query: picker.query, editing, people, draftTitle, round } },
+      ''
+    )
+    location.reload()
+  },
   'show-more': moreResults,
   decide: (b) => decide(b.dataset.id),
   reconsider: () => history.back(),
@@ -1125,6 +1344,18 @@ const actions = {
   },
   again: () => location.assign('/new/' + t.key + '?size=' + room.size),
   vote: (b) => vote(b.dataset.id),
+  'start-order': openOrder,
+  'join-order': () => enterRoom({ action: 'join' }),
+  'inspect-order': (b) => inspectOrder(Number(b.dataset.index)),
+  'vote-order': voteOrder,
+  'decide-order': decideOrder,
+  'order-times': () =>
+    pairCalendar(remember(currentOrder()), dialog, toast, {
+      saved: room.schedule,
+      local: room.local,
+      save: setSchedule,
+    }),
+  'order-download': exportOrder,
   exclude: (b) => exclude(b.dataset.id),
   restore: async (b) => {
     const id = b.dataset.id
@@ -1274,11 +1505,26 @@ async function initialize() {
     }
     return
   }
+  const resumeSearch = history.state?.search
+  if (resumeSearch) history.replaceState({ ...history.state, search: null }, '')
+  const reopen = () => {
+    picker.tab = 'item'
+    picker.query = resumeSearch.query
+    picker.reason = ''
+    picker.choice = null
+    picker.items = []
+    drawPicker()
+    $('#query')?.focus()
+  }
   if (page === 'try') {
     const state = JSON.parse($('#sample-data').textContent)
     t = state.topic
     picks = state.picks
     matches = state.matches
+    if (resumeSearch) {
+      await editPick(resumeSearch.editing)
+      reopen()
+    }
     if (together) {
       if (history.state?.decision) showLocal()
       window.addEventListener('popstate', showLocal)
@@ -1288,8 +1534,23 @@ async function initialize() {
   if (page === 'new') {
     t = JSON.parse($('#new-data').textContent)
     people = [2, 3, 4, 5, 6].includes(+params.get('size')) ? +params.get('size') : 3
+    if (resumeSearch) {
+      people = resumeSearch.people
+      draftTitle = resumeSearch.draftTitle
+      history.replaceState(null, '', location.pathname + location.search)
+    }
     chooseSize()
-    if (params.get('mode') === 'together' && location.hash !== '#pick') startCreate(true)
+    if (resumeSearch) {
+      startCreate(!!resumeSearch.round)
+      if (resumeSearch.round) {
+        const valid = resumeSearch.round.items.slice(0, resumeSearch.round.index)
+        if (valid.every((item) => !item?.id && qFor(t, item?.q))) {
+          round = resumeSearch.round
+          showStep()
+        } else toast('새 자료로 바뀌었어요. 앞사람의 후보도 다시 확인해 주세요.')
+      }
+      reopen()
+    } else if (params.get('mode') === 'together' && location.hash !== '#pick') startCreate(true)
     else if (location.hash === '#pick') history.replaceState(null, '', location.pathname + location.search)
     window.addEventListener('popstate', () => {
       if (history.state?.picker) {
@@ -1306,10 +1567,16 @@ async function initialize() {
 }
 window.addEventListener('pageshow', (e) => {
   if (e.persisted && ['mine', 'r'].includes(page)) location.reload()
-  else badge()
+  else {
+    badge()
+    resumeLatest()
+  }
 })
 window.addEventListener('storage', (e) => {
-  if (e.key === storage) badge()
+  if (e.key === storage || e.key === null) {
+    badge()
+    resumeLatest()
+  }
 })
 initialize().catch((error) => {
   if (error.status === 404 && code) forget(code)

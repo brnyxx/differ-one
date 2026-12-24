@@ -28,7 +28,12 @@ const multiplayer = {
   'don-t-starve-together': [6, 322330],
   'path-of-exile-2': [6, 2694490],
   '파이널-판타지-14': [8, 0, 'https://na.finalfantasyxiv.com/game_manual/pp/', '일반 파티 · 임무별 제한'],
-  로스트아크: [4, 0, 'https://www.playlostark.com/en-us/game/releases/the-shadows-rise', '레이드 그룹 신청'],
+  로스트아크: [
+    4,
+    0,
+    'https://www.playlostark.com/en-us/game/releases/the-shadows-rise',
+    '레이드 그룹 신청',
+  ],
   '월드-오브-워크래프트': [5, 0, 'https://worldofwarcraft.blizzard.com/ko-kr/news/24315821', '포에버 던전'],
   '리그-오브-레전드': [
     5,
@@ -118,11 +123,17 @@ function oneChange(topic, picks, requested, rows) {
           similarity: link.similarity,
           total: found.length,
           examples: found.slice(0, 3).map((candidate) => candidate.name),
+          exampleSlugs: found.slice(0, 3).map((candidate) => candidate.slug),
         })
     }
     alternatives.sort((a, b) => b.similarity - a.similarity || b.total - a.total || a.q.localeCompare(b.q))
     if (alternatives.length)
-      changes.push({ from, name: proposal?.name, alternatives: alternatives.slice(0, 2) })
+      changes.push({
+        from,
+        name: proposal?.name,
+        slug: proposal?.slug,
+        alternatives: alternatives.slice(0, 2),
+      })
   }
   return changes
 }
@@ -266,6 +277,34 @@ export function validatePick(topic, pick) {
   )
 }
 
+// A shared proposal may have been found after vetoes. Check the actual pair
+// against the measurement, without recreating (or disclosing) anyone's vetoes.
+export function measuredPair(t, qs, size, slugs, { changed = false } = {}) {
+  if (
+    !Array.isArray(slugs) ||
+    slugs.length !== 2 ||
+    slugs[0] === slugs[1] ||
+    !slugs.every((s) => typeof s === 'string' && s.length)
+  )
+    return null
+  const dates = []
+  for (const slug of slugs) {
+    const row = [...t.people.values()].find((e) => e.slug === slug)
+    if (!row || (t.key === 'game' && !(row.game?.max >= size))) return null
+    const evidence = qs
+      .filter((q) => row.signals.has(q))
+      .map((q) => {
+        const { n, d } = row.signals.get(q)
+        return { q, n, d }
+      })
+    if (!evidence.length || (!changed && evidence.length === qs.length)) return null
+    dates.push({ name: row.name, slug, evidence, ...(row.game ? { game: row.game } : {}) })
+  }
+  const has = (date, q) => date.evidence.some((s) => s.q === q)
+  if (qs.some((q) => !dates.some((d) => has(d, q)))) return null
+  return { both: qs.filter((q) => dates.every((d) => has(d, q))), dates }
+}
+
 // Leximin: compare the weakest question first, then the next weakest.
 // Duplicate requests never outweigh a different person's missing evidence.
 function compare(a, b) {
@@ -319,10 +358,22 @@ function twoDates(rows, requested) {
     for (const q of both) offered.add(q)
     return keep
   })
-  return best.map(({ left, right, both }) => ({
-    both,
-    dates: [left, right].sort(compare).map(item),
-  }))
+  return best.map(({ left, right, both }) => {
+    const dates = [left, right].sort(compare).map(item)
+    // Three different questions and no triple intersection: each two-hit film
+    // belongs to exactly one pair of questions. Keep each list once per side.
+    if (requested.length === 3 && both.length === 1 && dates.every((d) => d.evidence.length === 2)) {
+      const choices = dates.map((d) =>
+        rows
+          .filter(
+            (row) => row.evidence.length === 2 && d.evidence.every((s, i) => s.q === row.evidence[i].q)
+          )
+          .map(item)
+      )
+      return { both, dates, choices }
+    }
+    return { both, dates }
+  })
 }
 
 // Re-rank with the same party, vetoes and capacities. Only this one question changes.

@@ -21,7 +21,17 @@ async function get(endpoint, token) {
     signal: AbortSignal.timeout(30000),
     redirect: 'error',
   })
-  if (!res.ok) throw new Error('GenRank HTTP ' + res.status + ' (' + url.pathname + ')')
+  // A successful response may still be an older copy of this request.
+  const stale = res.headers.has('X-GenRank-Stale')
+  if (!res.ok || stale) {
+    const error = new Error('GenRank HTTP ' + res.status + ' (' + url.pathname + ')')
+    const seconds = Number(res.headers.get('Retry-After'))
+    if (stale || [429, 503].includes(res.status))
+      error.retryAfter = Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 60
+    if (stale) error.code = 'STALE_MEASUREMENT'
+    await res.body?.cancel()
+    throw error
+  }
   return res.json()
 }
 
@@ -71,6 +81,8 @@ export async function sync(old, force = false) {
     .sort()
     .at(-1)
   if (!week) throw new Error('No completed measurement')
+  if (old?.week && week < old.week)
+    throw Object.assign(new Error('Earlier measurement'), { retryAfter: 60 })
   const slugs = [...new Set(Object.values(topics).flatMap((t) => Object.keys(t.questions)))]
   if (!force && old?.version === 2 && old.week === week && slugs.every((s) => old.questions[s])) return old
   const questions = {}

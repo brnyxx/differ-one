@@ -1,5 +1,5 @@
 import { label } from './ui.js'
-import { timeLabel } from './appointment.js'
+import { timeLabel, slotTime } from './appointment.js'
 
 // Draw only the decision. Never include the invitation, private title or individual ballot.
 export async function decisionCard(topic, room) {
@@ -7,7 +7,7 @@ export async function decisionCard(topic, room) {
   page.width = 1080
   page.height = 1350
   const c = page.getContext('2d')
-  const row = room.matches.top[0]
+  const row = room.matches?.top[0]
   const art = new Image()
   art.src = '/friends.webp'
   await Promise.all([art.decode(), document.fonts.ready])
@@ -87,36 +87,97 @@ export async function decisionCard(topic, room) {
   c.lineWidth = 2
   c.strokeStyle = '#d8cfbc'
   line(70, 156, 1010, 156, [6, 10])
-  title(row.name)
-  c.drawImage(art, 205, 426, 670, 447)
-  if (room.schedule) {
-    text(timeLabel(room.schedule), 540, 917, 44, 800, ink, 'center')
-  } else text('의견은 달라도, 결정은 같이.', 540, 917, 46, 850, ink, 'center')
-  c.lineWidth = 2
-  line(70, 984, 1010, 984, [6, 10])
-  const many = room.qs.length > 3
-  const dy = many ? 65 : 68
-  const lines = many ? Math.ceil(room.qs.length / 2) : room.qs.length
-  for (const [i, q] of room.qs.entries()) {
-    const x = many && i % 2 ? 560 : 72
-    const w = many ? 445 : 920
-    const y = 1112 + ((many ? Math.floor(i / 2) : i) - (lines - 1) / 2) * dy
-    const e = row.evidence.find((v) => v.q === q)
-    c.beginPath()
-    c.arc(x + 10, y, 10, 0, 2 * Math.PI)
-    c.fillStyle = colors[i]
-    c.fill()
-    text(label(topic, q), x + 40, y, many ? 30 : 36, 740, ink, 'left', w - (many ? 168 : 214))
+  if (room.program) {
+    const p = room.program
+    const m = p.discovery
+    for (const [i, d] of p.dates.entries()) {
+      const top = 205 + i * 332
+      c.fillStyle = i ? '#dfeaff' : '#ffe59a'
+      c.beginPath()
+      c.roundRect(65, top, 950, 303, 35)
+      c.fill()
+      text(
+        i < p.step ? '완료' : i ? '다음 약속' : '첫 약속',
+        109,
+        top + 54,
+        33,
+        820,
+        i ? '#2348a1' : '#7c4503'
+      )
+      if (p.schedule) {
+        text(slotTime(p.schedule, i), 965, top + 54, 28, 640, ink, 'right', 642)
+      }
+      text(d.name, 107, top + 145, 75, 895, ink, 'left', 865)
+      text(
+        d.reasons
+          .map((r, j) => {
+            const e = d.evidence?.[j]
+            return r + (e ? '  ' + e.n + '/' + e.d : '')
+          })
+          .join('   ·   '),
+        110,
+        top + 243,
+        33,
+        680,
+        ink,
+        'left',
+        860
+      )
+    }
+    c.drawImage(art, 57, 917, 378, 252)
+    text(m ? m.name : '다음에도 같이!', 448, 985, 47, 880, ink, 'left', 556)
     text(
-      e ? e.n + ' / ' + e.d + '회' : '언급 없음',
-      x + w,
-      y,
-      many ? 27 : 33,
-      720,
+      m ? '두 질문에 ' + m.n + '/' + m.d + '회' : '한 번에 안 맞던 취향도',
+      450,
+      1053,
+      33,
+      740,
       muted,
-      'right',
-      many ? 120 : 174
+      'left',
+      546
     )
+    text(
+      m ? m.label + ' 질문엔 0회' : '두 번이면 함께할 수 있어요.',
+      450,
+      1106,
+      33,
+      740,
+      muted,
+      'left',
+      546
+    )
+  } else {
+    title(row.name)
+    c.drawImage(art, 205, 426, 670, 447)
+    if (room.schedule) {
+      text(timeLabel(room.schedule), 540, 917, 44, 800, ink, 'center')
+    } else text('의견은 달라도, 결정은 같이.', 540, 917, 46, 850, ink, 'center')
+    c.lineWidth = 2
+    line(70, 984, 1010, 984, [6, 10])
+    const many = room.qs.length > 3
+    const dy = many ? 65 : 68
+    const lines = many ? Math.ceil(room.qs.length / 2) : room.qs.length
+    for (const [i, q] of room.qs.entries()) {
+      const x = many && i % 2 ? 560 : 72
+      const w = many ? 445 : 920
+      const y = 1112 + ((many ? Math.floor(i / 2) : i) - (lines - 1) / 2) * dy
+      const e = row.evidence.find((v) => v.q === q)
+      c.beginPath()
+      c.arc(x + 10, y, 10, 0, 2 * Math.PI)
+      c.fillStyle = colors[i]
+      c.fill()
+      text(label(topic, q), x + 40, y, many ? 30 : 36, 740, ink, 'left', w - (many ? 168 : 214))
+      text(
+        e ? e.n + ' / ' + e.d + '회' : '언급 없음',
+        x + w,
+        y,
+        many ? 27 : 33,
+        720,
+        muted,
+        'right',
+        many ? 120 : 174
+      )
+    }
   }
   line(70, 1242, 1010, 1242)
   text(
@@ -129,7 +190,16 @@ export async function decisionCard(topic, room) {
     'left',
     650
   )
-  text(location.host, 1010, 1293, 25, 740, ink, 'right', 292)
+  text(
+    ['localhost', '127.0.0.1'].includes(location.hostname) ? 'differ.brian-dev.cloud' : location.host,
+    1010,
+    1293,
+    25,
+    740,
+    ink,
+    'right',
+    292
+  )
   return new Promise((resolve, reject) =>
     page.toBlob(
       (file) =>

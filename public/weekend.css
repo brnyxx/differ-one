@@ -917,3 +917,460 @@
   padding-block: 7px;
   font-variant-numeric: tabular-nums;
 }
+
+/* Show how many choices remain without separating the two halves of the ticket. */
+.night-copy .night-fact {
+  font-size: clamp(14px, 1.2vw, 16px);
+  margin-top: 9px;
+  color: #5b422e;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.night-fact a,
+.night-sources a,
+.change-sources a,
+.study-subject article p a,
+.new-reason small a,
+.alternatives details a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  text-decoration: underline;
+  text-decoration-color: #c4a78c;
+  text-underline-offset: 4px;
+}
+.night-fact a:first-child {
+  font-weight: 800;
+}
+.night-sources {
+  font-size: 14px;
+  color: #614d38;
+  margin-top: 5px;
+}
+.night-copy .night-sources .source {
+  font-size: 13px;
+  margin-top: 3px;
+  color: #614d38;
+}
+#available-count:not(:empty) {
+  display: block;
+  font-weight: 740;
+  color: #974228;
+}
+.programme-head small {
+  font-size: 14px;
+  font-weight: 620;
+}
+.seen-tools,
+.equation-rows p,
+.category-list > div,
+.order-times p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.seen-tools {
+  color: #635544;
+  font-size: 14px;
+  min-height: 44px;
+}
+.seen-tools button {
+  min-height: 44px;
+  gap: 5px;
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 730;
+}
+.seen-tools + .programme-actions {
+  margin-top: 3px;
+}
+.seen-list,
+.category-list {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
+.category-list > div {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.category-list .source {
+  margin: 0;
+}
+.order-open {
+  min-height: 44px;
+  display: flex;
+  margin: 3px auto 0;
+  gap: 5px;
+  justify-content: center;
+}
+.order-vote {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 52px;
+}
+.order-times {
+  padding: 12px 0;
+}
+.order-times h2 {
+  font-size: 22px;
+  margin: 0 0 14px;
+}
+.order-times p {
+  padding: 10px 0;
+  border-block-end: 1px solid var(--line);
+  font-size: 15px;
+}
+.both-reasons {
+  margin: 0 0 13px;
+  color: #655538;
+  font-size: 15px;
+}
+.both-reasons b {
+  color: var(--ink);
+  margin-left: 7px;
+}
+.equation-rows {
+  font-variant-numeric: tabular-nums;
+  margin: 10px 0;
+}
+.proof-groups h3.equation {
+  margin: 22px 0 6px;
+}
+.equation-rows p {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  justify-content: flex-start;
+}
+.equation-rows strong {
+  margin-inline-start: auto;
+}
+#new-example {
+  margin: 0 0 14px;
+}
+.dialog-status:not([hidden]) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  font-size: 14px;
+  color: #402907;
+  background: #ffe9af;
+  border-radius: 10px;
+  padding: 10px 13px;
+  margin-bottom: 8px;
+}
+.change-sources {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+.change-sources .source {
+  margin: 9px 0;
+}
+#toast {
+  top: auto;
+  bottom: max(18px, env(safe-area-inset-bottom));
+}
+@media (max-width: 840px) {
+  .night-copy .night-sources {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .night-copy .night-sources .source {
+    margin-top: 1px;
+    max-width: none;
+    font-size: 12px;
+    gap: 2px 10px;
+  }
+  .night-copy .night-fact,
+  #available-count {
+    grid-column: 1/-1;
+  }
+  .night-copy .night-fact {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  .night-copy .night-fact .original {
+    min-height: 26px;
+  }
+  .seen-tools,
+  .seen-tools button {
+    font-size: 13px;
+  }
+  .programme-head small {
+    font-size: 13px;
+  }
+  .programme-head {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+}
+@media (max-width: 600px) {
+  .night-copy .night-fact {
+    font-size: 13px;
+  }
+  .programme-head {
+    padding-inline: 14px;
+  }
+  .order-times p {
+    font-size: 14px;
+  }
+  .seen-tools {
+    gap: 0 5px;
+  }
+  .seen-tools span {
+    font-size: 12px;
+  }
+  .bill-hint {
+    font-size: 13px;
+  }
+  .featured .keep button {
+    min-height: 44px;
+  }
+  .keep button,
+  .programme-head button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 360px) {
+  .programme-head small {
+    font-size: 12px;
+  }
+  .programme-head {
+    font-size: 15px;
+  }
+  .night-copy .night-fact {
+    line-height: 1.3;
+  }
+  .night-copy .night-fact .ico {
+    display: none;
+  }
+}
+
+.keep legend {
+  width: 100%;
+}
+.keep legend span {
+  float: right;
+  font-weight: 560;
+  font-size: 14px;
+  color: #685737;
+  line-height: 1.7;
+}
+.keep legend b {
+  font-weight: 830;
+  color: var(--ink);
+}
+.night-fact .ico {
+  display: none;
+}
+.night-fact a {
+  min-height: 26px;
+}
+@media (max-width: 600px) {
+  .keep legend span {
+    font-size: 13px;
+  }
+  .night-fact a {
+    gap: 0;
+  }
+}
+
+/* Keep the source and the way into the vote together at narrow widths. */
+.night-links,
+.vote-jump {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.night-links {
+  grid-column: 1/-1;
+  gap: 0 19px;
+}
+.vote-jump {
+  color: #2342aa;
+  font-weight: 750;
+  font-size: 15px;
+  min-height: 44px;
+}
+.btn.order-open {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 11px;
+  scroll-margin: 24vh;
+}
+.order-times .actions {
+  margin-top: 18px;
+  gap: 10px;
+}
+.order-times .actions .btn {
+  min-height: 48px;
+}
+.order-times p span,
+.slot-time {
+  font-variant-numeric: tabular-nums;
+}
+.slot-time {
+  font-size: 14px;
+  font-weight: 710;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.double-bill .hint.order-privacy,
+.double-bill .hint.share-note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 9px 0 8px;
+}
+.double-bill .card-link {
+  margin: 12px auto;
+  display: flex;
+  justify-content: center;
+}
+#resume span,
+.saved-line > div,
+.order-times p span,
+.show-slot > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#resume b {
+  display: block;
+}
+#resume[data-agreed] a {
+  padding-block: 18px;
+}
+.saved-actions {
+  flex-wrap: wrap;
+}
+.demo-wrap .film-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#script .source-links {
+  display: flex;
+  align-items: center;
+  gap: 6px 15px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+#script .source-links a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 32px;
+}
+@media (max-width: 840px) and (min-width: 601px) {
+  .night-copy img {
+    max-width: 38%;
+    top: 5px;
+  }
+  .night-copy > p {
+    max-width: 62%;
+  }
+  .night-copy .night-fact {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .site-header .brand,
+  .site-header nav > a {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .site-header .shell {
+    flex-wrap: wrap;
+    padding-block: 7px;
+  }
+  .site-header nav:has(a[href='/join']) .mine {
+    gap: 5px;
+  }
+  .vote-jump,
+  .night-links .why-link {
+    font-size: 14px;
+    min-height: 42px;
+  }
+  .night-links {
+    justify-content: space-between;
+    gap: 0 9px;
+  }
+  .slot-time {
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  #resume[data-agreed] .illustration {
+    display: none;
+  }
+  .site-header:has(a[href='/join']) .shell {
+    gap: 3px;
+  }
+  .site-header:has(a[href='/join']) .brand {
+    font-size: 18px;
+  }
+  .site-header:has(a[href='/join']) nav {
+    gap: 7px;
+    font-size: 12.5px;
+  }
+  .site-header:has(a[href='/join']) nav .mine {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .site-header #mine-count {
+    font-size: 11px;
+    height: 18px;
+    min-width: 18px;
+    padding: 0 3px;
+  }
+  .vote-jump,
+  .night-links .why-link {
+    font-size: 13px;
+  }
+  .programme-actions .btn {
+    font-size: 14px;
+    padding-inline: 7px;
+  }
+}
+
+.study-sources {
+  margin: 18px 0 25px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.study .study-sources p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.study-sources b {
+  color: var(--ink);
+}
+.study-sources a {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 32px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 480px) {
+  .study-sources b {
+    flex-basis: 100%;
+  }
+  .study .study-sources p {
+    gap: 0 12px;
+  }
+}
+
+.plan-dates .btn[data-export-only] {
+  margin-top: 12px;
+}
+#offer-order[data-keep],
+#offer-order[data-bill-act] {
+  scroll-margin-top: 32vh;
+}

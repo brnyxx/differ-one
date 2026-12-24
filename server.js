@@ -5,9 +5,18 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { dataDir, readIndex, sync } from './sync.js'
 import { rank, createCatalog, listPicks, topicView } from './match.js'
+import {
+  publicQuiz,
+  scoreQuiz,
+  scoreBitmask,
+  crewReport,
+  crewPromiseSpec,
+  TYPE_MAP,
+} from './diagnosis.js'
 import { check, openRooms, codePattern, pickFor, pageSize } from './rooms.js'
-import { feature, short } from './demo.js'
-import { frame, pageFor, sitemap, errorPage } from './pages.js'
+import { feature, short, weekend } from './demo.js'
+import { frame, pageFor, pageMeta, sitemap, errorPage } from './pages.js'
+import { coverCache } from './social.js'
 
 const port = Number(process.env.PORT || 8932)
 const origin = new URL(process.env.SITE_ORIGIN || 'http://localhost:' + port).origin
@@ -29,6 +38,9 @@ const assets = new Set([
   'appointment.js',
   'client.js',
   'program.js',
+  'bill.js',
+  'quiz.js',
+  'quiz.css',
   'weekend.css',
   'icon.svg',
   'friends.webp',
@@ -36,6 +48,7 @@ const assets = new Set([
   'pretendard.woff2',
   'pretendard-license.txt',
   'share/demo.png',
+  'share/demo-night.png',
   'share/demo-short.png',
   'share/home.png',
   'share/room.png',
@@ -57,14 +70,17 @@ const datePattern = /^\d{4}-\d\d-\d\d$/
 export async function openStore(dir, rooms, first) {
   // Old rooms keep their original measurement, including after a server restart.
   const past = new Map()
+  const published = new Map()
   let current
   async function replace(snapshot) {
     check(datePattern.test(snapshot.week), '잘못된 측정 주')
+    check(!current || snapshot.week >= current.week, '측정 주를 이전으로 되돌릴 수 없어요.')
     const next = createCatalog(snapshot)
     const path = join(dir, archiveName(snapshot.week))
     await writeFile(path + '.tmp', JSON.stringify(snapshot), { mode: 0o600 })
     await rename(path + '.tmp', path)
     past.set(snapshot.week, next)
+    published.set(snapshot.week, next)
     current = snapshot
   }
   async function cleanup() {
@@ -74,10 +90,19 @@ export async function openStore(dir, rooms, first) {
     for (const f of await readdir(dir)) {
       if (!/^week-\d{4}-\d\d-\d\d\.json$/.test(f)) continue
       const week = f.slice(5, -5)
-      if (!active.has(week)) {
-        past.delete(week)
-        await unlink(join(dir, f))
+      // Shared programmes can be opened the following weekend, after their room expires.
+      // These archives only hold public measurements, never people's choices.
+      const age = Date.parse(current.week) - Date.parse(week)
+      if (age >= 0 && age <= 28 * 86400000) {
+        if (!published.has(week)) {
+          const prior = past.get(week) || createCatalog(JSON.parse(await readFile(join(dir, f), 'utf8')))
+          published.set(week, prior)
+        }
+      } else {
+        published.delete(week)
+        if (!active.has(week)) await unlink(join(dir, f))
       }
+      if (!active.has(week)) past.delete(week)
     }
   }
   if (first) await replace(first)
@@ -93,6 +118,7 @@ export async function openStore(dir, rooms, first) {
       return current
     },
     catalog: (week = current?.week) => past.get(week),
+    programme: (week) => published.get(week) || past.get(week),
     replace,
     cleanup,
   }
@@ -176,8 +202,10 @@ async function serveDemo(req, res, file) {
   stream.pipe(res)
 }
 
-export function makeServer(store, rooms, site = origin) {
+export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 'cards')) {
   const rate = limiter()
+  const publicCovers = new WeakMap()
+  const makeCover = coverCache(cardDir)
   const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
     let api = false
     function send(status, content, type = 'text/html; charset=utf-8', cache = 'no-store') {
@@ -194,19 +222,29 @@ export function makeServer(store, rooms, site = origin) {
       const post = req.method === 'POST'
       check(['GET', 'HEAD'].includes(req.method) || (api && post), '허용되지 않은 요청이에요.', 405)
       const file = path.slice(1)
-      if (/^demo(?:-short)?\.(mp4|webm)$/.test(file)) return await serveDemo(req, res, file)
-      if (file === 'demo.ko.vtt' || file === 'demo-short.ko.vtt') {
-        const film = file === 'demo.ko.vtt' ? feature : short
+      if (/^demo(?:-short|-night)?\.(mp4|webm)$/.test(file)) return await serveDemo(req, res, file)
+      if (file.endsWith('.ko.vtt')) {
+        const film = [feature, short, weekend].find((entry) => file === entry.file + '.ko.vtt')
+        check(film, '등록되지 않은 자막이에요.', 404)
         return send(200, film.captions, 'text/vtt; charset=utf-8', 'no-cache')
       }
       const poster = file.match(/^social\/(movie|game|trip|outing|home)\/([a-f0-9]{24})\.png$/)
       if (poster) {
         try {
-          const data = await readFile(join(dataDir, 'cards', poster[2] + '.png'))
+          const data = await readFile(join(cardDir, poster[2] + '.png'))
           return send(200, data, types.png, 'public, max-age=86400')
         } catch (error) {
           if (error.code !== 'ENOENT') throw error
-          // A candidate can be new this week. Keep a working topic cover until the next export.
+          const spec = publicCovers.get(store.catalog())?.get(poster[2])
+          if (spec && spec.art === poster[1]) {
+            try {
+              const image = await makeCover(poster[2], spec.art, spec.title)
+              return send(200, image, types.png, 'public, max-age=86400')
+            } catch (err) {
+              if (err.code !== 'ENOENT') console.warn('Card render unavailable', err.code || err.name)
+            }
+          }
+          // Unknown URLs and installs without offline assets retain a working cover.
           const data = await readFile(new URL('./public/share/' + poster[1] + '.png', import.meta.url))
           return send(200, data, types.png, 'public, max-age=300')
         }
@@ -224,14 +262,17 @@ export function makeServer(store, rooms, site = origin) {
       if (path === '/robots.txt')
         return send(
           200,
-          'User-agent: *\nDisallow: /api/\nDisallow: /r/\nDisallow: /mine\nSitemap: ' +
+          'User-agent: *\nDisallow: /api/\nDisallow: /r/\nDisallow: /crew/\nDisallow: /mine\nSitemap: ' +
             site +
             '/sitemap.xml\n',
           types.txt
         )
       const catalog = store.catalog()
       if (!catalog) {
-        res.setHeader('Retry-After', '60')
+        res.setHeader(
+          'Retry-After',
+          String(Math.max(1, Math.ceil(((store.retryAt || Date.now() + 60000) - Date.now()) / 1000)))
+        )
         const message = 'GenRank 측정 자료를 아직 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'
         if (api) return json({ ok: false, error: message }, 503)
         return send(
@@ -250,6 +291,30 @@ export function makeServer(store, rooms, site = origin) {
           )
         )
       }
+      const pairCover = path.match(/^\/pair-cover\/(movie|outing|game|trip)\.png$/)
+      if (pairCover) {
+        rate(req, 5)
+        const key = pairCover[1]
+        const t = (store.programme?.(s.get('week')) || catalog)[key]
+        const picks = s.getAll('pick')
+        check(picks.length === 2 && picks[0] !== picks[1], '두 후보가 필요해요.')
+        const rows = [...t.people.values()]
+        const names = picks.map((slug) => rows.find((e) => e.slug === slug)?.name)
+        check(names.every(Boolean), '후보를 찾을 수 없어요.', 404)
+        // Use only public catalog titles. Never persist a shared combination.
+        const title = names.map((name, i) => i + 1 + '. ' + name).join('   ')
+        try {
+          const image = await makeCover('plan/' + JSON.stringify([key, names]), key, title)
+          return send(200, image, types.png)
+        } catch (error) {
+          if (error.code !== 'ENOENT') throw error
+          return send(
+            200,
+            await readFile(new URL('./public/share/' + key + '.png', import.meta.url)),
+            types.png
+          )
+        }
+      }
       if (path === '/sitemap.xml')
         return send(200, sitemap(catalog, site), 'application/xml; charset=utf-8', 'public, max-age=3600')
       if (api) {
@@ -261,9 +326,14 @@ export function makeServer(store, rooms, site = origin) {
           check(codePattern.test(id), '초대 코드를 다시 확인해 주세요.', 404)
           return rooms.find(id)
         }
-        const topic = (key, week) => {
+        const topic = (key, week, expected) => {
           const all = store.catalog(week)
           check(all && Object.hasOwn(all, key), '주제를 찾을 수 없어요.', 404)
+          check(
+            !expected || all[key].week === expected,
+            '새 측정 자료가 도착했어요. 페이지를 새로고침해 주세요.',
+            409
+          )
           return all[key]
         }
         if (!post && path === '/api/health') {
@@ -274,17 +344,112 @@ export function makeServer(store, rooms, site = origin) {
             questions: Object.keys(store.snapshot.questions).length,
           })
         }
+        if (!post && path === '/api/quiz') {
+          return json(publicQuiz(catalog))
+        }
+        if (post && path === '/api/quiz/score') {
+          check(
+            !input.week || input.week === store.snapshot.week,
+            '새 측정 자료가 도착했어요. 페이지를 새로고침해 주세요.',
+            409
+          )
+          const scored = scoreQuiz(catalog, input.choices)
+          check(scored, '10문항 선택을 다시 확인해 주세요.')
+          const stats = rooms.recordDiagnosis(store.snapshot.week, scored.type.slug)
+          const rxKeys = scored.prescriptions.map((p) => ({ topic: p.topic, slug: p.slug }))
+          const reactions = rooms.getReactions(store.snapshot.week, rxKeys)
+          return json({ ...scored, stats, reactions })
+        }
+        if (post && path === '/api/react') {
+          const targetTopic = input.topic
+          check(Object.hasOwn(catalog, targetTopic), '주제를 찾을 수 없어요.', 404)
+          const entity = [...catalog[targetTopic].people.values()].find((e) => e.slug === input.slug)
+          check(entity, '후보를 찾을 수 없어요.', 404)
+          return json(rooms.reactItem(store.snapshot.week, targetTopic, entity.slug, input.vote))
+        }
+        if (post && path === '/api/crews') {
+          check(
+            !input.week || input.week === store.snapshot.week,
+            '새 측정 자료가 도착했어요. 페이지를 새로고침해 주세요.',
+            409
+          )
+          const scored = scoreBitmask(catalog, Number(input.mask))
+          check(scored, '진단 결과를 다시 확인해 주세요.')
+          const created = rooms.createCrew(store.snapshot.week, {
+            title: input.title || '',
+            nickname: input.nickname,
+            typeSlug: scored.type.slug,
+            score: scored.hongdaeScore,
+            topAi: scored.doctorAi?.name || '',
+            mask: scored.mask,
+          })
+          return json(created, 201)
+        }
         const parts = file.split('/')
-        const [, route, id] = parts
+        const [, route, id, sub] = parts
+        if (route === 'crews' && parts.length === 3 && !post) {
+          const crew = rooms.findCrew(id)
+          const members = crew.members.map((m) => ({
+            ...m,
+            typeName: TYPE_MAP.get(m.typeSlug)?.name || m.typeSlug,
+          }))
+          return json({ crew: { ...crew, members }, report: crewReport(members) })
+        }
+        if (route === 'crews' && parts.length === 4 && post && sub === 'join') {
+          const scored = scoreBitmask(catalog, Number(input.mask))
+          check(scored, '진단 결과를 다시 확인해 주세요.')
+          const joined = rooms.joinCrew(
+            id,
+            {
+              nickname: input.nickname,
+              typeSlug: scored.type.slug,
+              score: scored.hongdaeScore,
+              topAi: scored.doctorAi?.name || '',
+              mask: scored.mask,
+            },
+            key
+          )
+          const members = joined.crew.members.map((m) => ({
+            ...m,
+            typeName: TYPE_MAP.get(m.typeSlug)?.name || m.typeSlug,
+          }))
+          return json({ ...joined, crew: { ...joined.crew, members }, report: crewReport(members) })
+        }
+        if (route === 'crews' && parts.length === 4 && post && sub === 'promise') {
+          const crew = rooms.findCrew(id)
+          const targetTopic = input.topic
+          check(Object.hasOwn(catalog, targetTopic), '주제를 찾을 수 없어요.', 404)
+          const existingCode = crew.rooms?.[targetTopic]
+          if (existingCode) {
+            try {
+              const active = rooms.find(existingCode)
+              return json({ roomCode: active.code, topic: targetTopic, reused: true })
+            } catch {}
+          }
+          const spec = crewPromiseSpec(catalog, crew.members, targetTopic)
+          check(spec, '이 주제로 모임을 열 수 없어요.')
+          const created = rooms.create(catalog[targetTopic], spec.size, spec.firstPick, {
+            title: spec.title,
+          })
+          rooms.linkCrewRoom(id, targetTopic, created.code)
+          return json({
+            roomCode: created.code,
+            key: created.key,
+            topic: targetTopic,
+            title: spec.title,
+            size: spec.size,
+            expires: created.expires,
+          })
+        }
         if (!post && parts.length === 3 && ['topic', 'picks'].includes(route)) {
           const r = s.has('room') ? room(s.get('room')) : null
           check(!r || r.topic === id, '모임 주제를 확인해 주세요.')
-          const t = topic(id, r?.week)
+          const t = topic(id, r?.week, s.get('week'))
           if (route === 'picks') return json(listPicks(t, (s.get('q') || '').slice(0, 70).trim()))
           return json(topicView(t, s.getAll('id')))
         }
         if (path === '/api/preview' && post) {
-          const t = topic(input.topic)
+          const t = topic(input.topic, undefined, input.week)
           check(
             Array.isArray(input.picks) && input.picks.length >= 2 && input.picks.length <= 6,
             '2~6명의 의견을 모아 주세요.'
@@ -304,7 +469,10 @@ export function makeServer(store, rooms, site = origin) {
           )
         }
         if (path === '/api/rooms' && post)
-          return json(rooms.create(topic(input.topic), input.size, input.pick, input), 201)
+          return json(
+            rooms.create(topic(input.topic, undefined, input.week), input.size, input.pick, input),
+            201
+          )
         if (route === 'rooms' && parts.length === 3) {
           const r = room(id)
           const t = topic(r.topic, r.week)
@@ -322,10 +490,38 @@ export function makeServer(store, rooms, site = origin) {
         }
         check(false, '요청을 찾을 수 없어요.', 404)
       }
-      const page = pageFor(catalog, url)
+      const dated = /^\/(plan|e|q|topic|c)\//.test(path) && s.has('week')
+      const saved = dated && store.programme?.(s.get('week'))
+      const activeWeek = saved ? s.get('week') : store.snapshot.week
+      const page = pageFor(saved || catalog, url, store.snapshot.week, rooms.verifyReceipt, {
+        diagnosisStats: rooms.diagnosisSummary(activeWeek),
+        getReactions: (list) => rooms.getReactions(activeWeek, list),
+      })
+      if (saved && s.get('week') !== store.snapshot.week) page.private = true
+      if (!page.private && !page.status && !page.video) {
+        const { hash, art } = pageMeta(page)
+        if (!publicCovers.has(catalog)) publicCovers.set(catalog, new Map())
+        publicCovers.get(catalog).set(hash, { art, title: page.title || '이견일치' })
+      }
+      if (
+        dated &&
+        !saved &&
+        !page.status &&
+        !path.startsWith('/plan/') &&
+        s.get('week') !== store.snapshot.week
+      ) {
+        page.body =
+          `<aside class="delayed">요청한 주의 자료를 더 이상 볼 수 없어 ${store.snapshot.week} 측정 결과를 보여드려요.</aside>` +
+          page.body
+      }
+      if (saved && s.get('week') !== store.snapshot.week) {
+        page.body =
+          `<aside class="delayed">공유할 때의 ${s.get('week')} 측정 주 자료예요. 현재 측정 결과와 다를 수 있어요.</aside>` +
+          page.body
+      }
       return send(
         page.status || 200,
-        frame({ ...page, week: store.snapshot.week, delayed: store.delayed }, site),
+        frame({ ...page, week: saved ? s.get('week') : store.snapshot.week, delayed: store.delayed }, site),
         'text/html; charset=utf-8',
         page.private || url.search ? 'no-store' : 'public, max-age=60, must-revalidate'
       )
@@ -334,7 +530,10 @@ export function makeServer(store, rooms, site = origin) {
       if (code >= 500) console.error('Request failed', e.name, e.code || '')
       if (res.headersSent) return res.end()
       if (api)
-        return json({ error: e.status ? e.message : '처리하지 못했어요. 잠시 후 다시 시도해 주세요.' }, code)
+        return json(
+          { error: e.status ? e.message : '처리하지 못했어요. 잠시 후 다시 시도해 주세요.' },
+          code
+        )
       return send(code, frame(errorPage(code), site))
     }
   })
@@ -343,11 +542,15 @@ export function makeServer(store, rooms, site = origin) {
 export async function refreshStore(store, fetchMeasurement = sync) {
   try {
     const next = await fetchMeasurement(store.snapshot)
+    if (next.week < store.snapshot?.week)
+      throw Object.assign(new Error('Earlier measurement'), { retryAfter: 60 })
     if (next !== store.snapshot) await store.replace(next)
     store.delayed = false
+    store.retryAt = null
     console.log('GenRank measurement', next.week)
   } catch (e) {
     store.delayed = true
+    store.retryAt = Date.now() + 1000 * (e.retryAfter || (store.snapshot ? 900 : 60))
     console.warn(
       'Keeping previous measurement',
       e?.message?.startsWith('GenRank HTTP') ? e.message : e?.code || e?.name
@@ -362,7 +565,14 @@ async function main() {
   const refresh = async () => {
     await refreshStore(store)
     // Keep a known week available during outages. A new install has no fallback yet.
-    setTimeout(refresh, store.snapshot ? 6 * 3600000 : 60000).unref()
+    const delay = store.retryAt ? Math.max(1000, store.retryAt - Date.now()) : 6 * 3600000
+    // Long quota windows can exceed the range of a single Node timer.
+    const later = () => {
+      const left = (store.retryAt || 0) - Date.now()
+      if (left > 0) setTimeout(later, Math.min(left, 2 ** 31 - 1)).unref()
+      else void refresh()
+    }
+    setTimeout(later, Math.min(delay, 2 ** 31 - 1)).unref()
   }
   const server = makeServer(store, rooms)
   const ready = () => console.log('Ready', origin, store.snapshot?.week || 'awaiting first measurement')

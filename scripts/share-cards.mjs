@@ -28,16 +28,20 @@ for (const url of routes) {
     parts[1] === 'e'
       ? [...topic.people.values()].find((item) => item.slug === decodeURIComponent(parts[3]))?.name
       : null
-  const title = name || page.title || '의견은 달라도, 결정은 같이'
-  const subtitle = page.home
-    ? '한 번에 안 겹치면, 두 번에 나눠요.'
-    : parts[1] === 'e'
-      ? '이 이름이 나온 질문에서 취향을 골라요.'
-      : parts[1] === 'q'
-        ? '이 질문의 답을 친구의 조건과 합쳐 보세요.'
-        : parts[1] === 'discover'
-          ? '최근 4주간의 답변을 직접 비교해 보세요.'
-          : '각자의 이유를 모아 함께 정해요.'
+  const dated =
+    (page.home || parts[1] === 'discover') && page.title?.endsWith(' · ' + snapshot.week + ' 측정 주')
+  const title = name || (dated ? page.title.split(' · ')[0] : page.title) || '의견은 달라도, 결정은 같이'
+  const subtitle = dated
+    ? snapshot.week + ' 측정 주 · 최근 4주간의 AI 답변'
+    : page.home
+      ? '한 번에 안 겹치면, 두 번에 나눠요.'
+      : parts[1] === 'e'
+        ? '이 이름이 나온 질문에서 취향을 골라요.'
+        : parts[1] === 'q'
+          ? '이 질문의 답을 친구의 조건과 합쳐 보세요.'
+          : parts[1] === 'discover'
+            ? '최근 4주간의 답변을 직접 비교해 보세요.'
+            : '각자의 이유를 모아 함께 정해요.'
   cards.push({ title, subtitle, hash, art, topic: topic?.name || '함께 결정하기' })
 }
 
@@ -134,11 +138,86 @@ try {
     },
     { pictures, font: await embedded('pretendard.woff2', 'font/woff2') }
   )
-  for (const card of cards) {
+  if (process.argv.includes('--lettering')) {
+    const folder = join(destination, 'lettering')
+    await mkdir(folder, { recursive: true })
+    await tab.evaluate(() => {
+      window.compress = async (data) => {
+        const stream = new Blob([data]).stream().pipeThrough(new CompressionStream('deflate'))
+        const bytes = new Uint8Array(await new Response(stream).arrayBuffer())
+        let raw = ''
+        for (let i = 0; i < bytes.length; i += 16384)
+          raw += String.fromCharCode(...bytes.subarray(i, i + 16384))
+        return btoa(raw)
+      }
+    })
+    for (const art of ['home', ...Object.keys(catalog)]) {
+      const bytes = await tab.evaluate(
+        async (spec) => {
+          window.drawCard(spec)
+          return window.compress(
+            document.querySelector('canvas').getContext('2d').getImageData(0, 0, 1200, 630).data
+          )
+        },
+        {
+          title: '',
+          art,
+          subtitle: '한 번에 안 겹치면, 두 번에 나눠요.',
+          topic: catalog[art]?.name || '함께 결정하기',
+        }
+      )
+      await writeFile(join(folder, art + '.rgba.z'), Buffer.from(bytes, 'base64'))
+    }
+    // Cover the Korean alphabet and every other script in this release,
+    // including punctuation and original titles in other languages.
+    const blocks = new Set([0, 0x20, 0x30, ...Array.from({ length: 44 }, (_, i) => 0xac + i)])
+    for (const { title } of cards)
+      for (const letter of title.normalize('NFC')) blocks.add(Math.floor(letter.codePointAt(0) / 256))
+    for (const block of blocks) {
+      const packed = await tab.evaluate(async (block) => {
+        const n = 72
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = n * 16
+        const ctx = canvas.getContext('2d')
+        ctx.font = '850 62px Differ, sans-serif'
+        const masks = new Uint8Array(256 + n * n * 256)
+        for (let i = 0; i < 256; i++) {
+          const ch = String.fromCodePoint(block * 256 + i)
+          ctx.fillText(ch, (i % 16) * n + 3, Math.floor(i / 16) * n + 56)
+          masks[i] = Math.max(5, Math.min(n, Math.round(ctx.measureText(ch).width - 1)))
+        }
+        const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+        for (let y = 0; y < canvas.height; y++)
+          for (let x = 0; x < canvas.width; x++) {
+            const glyph = Math.floor(y / n) * 16 + Math.floor(x / n)
+            masks[256 + glyph * n * n + (y % n) * n + (x % n)] = rgba[4 * (y * canvas.width + x) + 3]
+          }
+        return window.compress(masks)
+      }, block)
+      await writeFile(join(folder, block + '.alpha.z'), Buffer.from(packed, 'base64'))
+    }
+    await writeFile(
+      join(folder, 'LICENSE.txt'),
+      await readFile(new URL('../public/pretendard-license.txt', import.meta.url))
+    )
+    console.log('Offline lettering and topic backgrounds exported.')
+  }
+  const start = Number(process.env.CARD_START || 0)
+  const end = Number(process.env.CARD_END || cards.length)
+  for (const card of cards.slice(start, end)) {
     const bytes = await tab.evaluate((spec) => window.drawCard(spec), card)
     await writeFile(join(destination, card.hash + '.png'), Buffer.from(bytes, 'base64'))
   }
-  console.log('Public cards', seen.size, snapshot.week, '→', destination)
+  console.log(
+    'Public cards',
+    start,
+    Math.min(end, cards.length),
+    '/',
+    seen.size,
+    snapshot.week,
+    '→',
+    destination
+  )
 } finally {
   await browser.close()
 }

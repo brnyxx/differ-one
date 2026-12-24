@@ -124,6 +124,10 @@ test('an active room keeps its week across a refresh and restart, then expires',
   assert.throws(() => rooms.find(code), { status: 404 })
   await recovered.cleanup()
   assert.equal(recovered.catalog(r.week), undefined)
+  assert.equal(recovered.programme(r.week).outing.week, t.week)
+  await recovered.replace(mock('2027-01-24'))
+  await recovered.cleanup()
+  assert.equal(recovered.programme(r.week), undefined)
 })
 
 test('each participant only sees their own possible change of reason', (test) => {

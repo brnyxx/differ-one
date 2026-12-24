@@ -1,4 +1,6 @@
+import { slotTime } from './appointment.js'
 import { icon, illustration, face, logo } from './art.js'
+import { selectBill, countPairs, orderId } from './bill.js'
 
 export const escapeHtml = (v) =>
   String(v ?? '').replace(
@@ -14,9 +16,11 @@ export const source = (type = 'q', slug = '') =>
   'https://www.genrank.com/ko-kr/' + (slug ? type + '/' + encoded(slug) : '')
 export const sourceLine = (t, kind, slug) =>
   `<p class="source"><a href="${source(kind, slug)}" ${ext}>출처: GenRank.com ${icon('open', 13)}</a><span>${h(t.week)} 측정 주</span></p>`
+export const entitySource = ({ name, slug }) =>
+  `<a href="${source('e', slug)}" ${ext}>${h(name)} ${icon('open', 12)}</a>`
 export const entityUrl = (t, e) => '/e/' + t.key + '/' + encoded(e.slug)
 export const questionLink = (t, q) =>
-  `<a class="note-link" href="/q/${encoded(q.slug)}">${h(q.label)} ${icon('right', 14)}</a>`
+  `<a class="note-link" href="/q/${encoded(q.slug)}?week=${t.week}">${h(q.label)} ${icon('right', 14)}</a>`
 export function actionLink(t, e) {
   const term = encoded(e.name)
   const [copy, url] = {
@@ -40,7 +44,7 @@ export function steps(number) {
 }
 export function secondaryHeader(t, title, subtitle, back = '/') {
   return `<div class="inner-title"><a class="go-back" href="${back}" aria-label="이전으로">${icon('back', 24)}</a>
-  <div>${t ? `<a class="overline" href="/topic/${t.key}">${h(t.name)} ${icon('right', 14)}</a>` : ''}
+  <div>${t ? `<a class="overline" href="/topic/${t.key}${t.week ? '?week=' + encoded(t.week) : ''}">${h(t.name)} ${icon('right', 14)}</a>` : ''}
   <h1>${h(title)}</h1>${subtitle ? `<p>${h(subtitle)}</p>` : ''}</div>${t ? illustration(t.key) : ''}</div>`
 }
 export function pickButton(t, p, i, edit = true) {
@@ -96,7 +100,7 @@ function resultCard(t, row, index, state) {
           : '함께 나온 후보'
   const body = `<div class="decision-heading"><div>
     <div class="result-kicker">${icon(partial ? 'info' : final ? 'check' : 'spark', 16)} ${badge}</div>
-    <h3><a href="${entityUrl(t, row)}">${h(row.name)} ${icon('right', 21)}</a></h3>
+    <h3><a href="${entityUrl(t, row)}?week=${t.week}">${h(row.name)} ${icon('right', 21)}</a></h3>
     </div>${actionLink(t, row)}</div>
     ${row.game ? `<p class="capacity"><a href="${h(row.game.source)}" ${ext}>${icon('users', 16)} ${h(row.game.mode)} 최대 ${row.game.max}명 ${icon('open', 13)}</a></p>` : ''}
     ${partial ? `<p class="notice">‘${row.missing.map((q) => h(label(t, q))).join('’, ‘')}’ 질문에서는 이 후보가 나오지 않았어요. 괜찮은지 직접 확인해 주세요.</p>` : ''}
@@ -128,14 +132,17 @@ function changingReasons(t, m, state) {
   const suggestions = changes
     .map((change) => {
       const current = label(t, change.from)
-      const subject = change.name ? `<strong>${h(change.name)}</strong> 제안은 유지해요. ` : ''
+      const subject = change.name ? `<strong>${entitySource(change)}</strong> 제안은 유지해요. ` : ''
       return `<div class="suggestion">
     <p>${subject}<a href="${source('q', change.from)}" ${ext}>‘${h(current)}’</a> 대신 다른 이유도 괜찮아요?</p>
     ${change.alternatives
       .map(
         (a) => `<div class="new-reason">
       <div><a href="${source('q', a.q)}" ${ext}><b>${h(label(t, a.q))}</b> ${icon('open', 13)}</a>
-      <small>${a.examples.slice(0, 2).map(h).join(' · ')}${a.total > 2 ? ' 외 ' + (a.total - 2) + '개' : ''}</small></div>
+      <small>${a.examples
+        .slice(0, 2)
+        .map((name, i) => entitySource({ name, slug: a.exampleSlugs[i] }))
+        .join(' · ')}${a.total > 2 ? ' 외 ' + (a.total - 2) + '개' : ''}</small></div>
       <button data-action="swap" data-old="${h(change.from)}" data-q="${h(a.q)}">공통 후보 ${a.total}개 보기 ${icon('arrow', 14)}</button>
     </div>`
       )
@@ -145,7 +152,7 @@ function changingReasons(t, m, state) {
   const missing = m.options
     .map(
       (o) =>
-        `<p>‘<b>${o.change.map((q) => h(label(t, q))).join(' · ')}</b>’ 조건을 보류하면 <a href="${entityUrl(t, o)}">${h(o.name)}</a>${o.total > 1 ? ` 외 ${o.total - 1}개` : ''}의 근거가 남아요.</p>`
+        `<p>‘<b>${o.change.map((q) => originalQuestion(t, q)).join(' · ')}</b>’ 조건을 보류하면 ${entitySource(o)}${o.total > 1 ? ` 외 ${o.total - 1}개` : ''}의 근거가 남아요.</p>`
     )
     .join('')
   return `<div class="alternatives">
@@ -257,11 +264,11 @@ export function results(t, m, state) {
     }
     ${
       !final && m.top.length > 1
-        ? `<div class="result-tools"><button class="text-link" type="button" data-action="compare">${icon('compare', 17)} 두 후보 비교</button>
+        ? `<div class="result-tools"><button class="text-link" type="button" data-action="compare">${icon('compare', 17)} ${m.plans?.length ? '개별 후보 비교' : '두 후보 비교'}</button>
       ${firstChoices(t, m, state)}</div>`
         : firstChoices(t, m, state)
     }
-    ${!final ? twoDatePanel(t, qs, m.plans, false, state.size) : ''}
+    ${!final ? twoDatePanel(t, qs, m.plans, false, state.size, { mode: state.room ? 'vote' : state.local ? 'local' : 'example', vote: state.vote, tally: state.tally, selection: state.selection, discovery: state.discovery }) : ''}
     ${changingReasons(t, m, state)}
     ${m.top.map((r, i) => resultCard(t, r, i, state)).join('')}
     ${more ? `<button type="button" data-action="show-more" class="more-results btn line">${icon('plus', 17)} 후보 더 보기 <small>${m.top.length} / ${m.closest}</small></button>` : ''}
@@ -272,10 +279,10 @@ export function results(t, m, state) {
         ? `<details class="extra limits"><summary>플레이 인원을 확인했어요 ${icon('down', 17)}</summary>${
             m.tooSmall.length
               ? `<strong>함께하기엔 자리가 부족해요</strong>
-          <p>${m.tooSmall.map((g) => `<a href="${h(g.source)}" ${ext}>${h(g.name)} · 최대 ${g.max}명 ${icon('open', 12)}</a>`).join('　')}</p>`
+          <p>${m.tooSmall.map((g) => `${entitySource(g)} <a href="${h(g.source)}" ${ext}>최대 ${g.max}명 ${icon('open', 12)}</a>`).join('　')}</p>`
               : ''
           }
-        <p>인원이 확인된 게임만 남겼어요. ${m.unknown ? '확인하지 못한 ' + m.unknown + '개는 보류했어요. ' : ''}모드나 서버에 따라 조건이 달라질 수 있어요. 구매 전 기기 사양과 이용 조건을 확인해 주세요.</p></details>`
+        <p>인원이 확인된 게임만 남겼어요. ${m.unknown ? '확인하지 못한 ' + m.unknown + '개는 보류했어요. ' : ''}모드나 서버에 따라 조건이 달라질 수 있어요. 구매 전 기기 사양과 이용 조건을 확인해 주세요.</p>${sourceLine(t, 'q', qs[0])}</details>`
         : ''
     }
     ${!m.top.length ? sourceLine(t, 'q', qs[0]) : ''}</section>`
@@ -320,7 +327,7 @@ export function comparison(t, rows, qs, left = 0, right = 1) {
     <div class="compare-actions">${pair.map((row) => `<button type="button" data-action="open-candidate" data-id="${h(row.id)}" class="btn line">${h(row.name)} 보기 ${icon('right', 15)}</button>`).join('')}</div>`
 }
 
-export function samplePanel(t, picks, m, removedItems = [], local = false) {
+export function samplePanel(t, picks, m, removedItems = [], local = false, selection) {
   const qs = [...new Set(picks.map((p) => p.q))]
   return `<div class="decision-board">
     <div class="decision-context">
@@ -328,7 +335,7 @@ export function samplePanel(t, picks, m, removedItems = [], local = false) {
       ${sampleHeader(t, picks)}
       <button class="quiet fresh-round" data-action="fresh">${icon('phone', 17)} 한 기기로 처음부터 고르기</button>
     </div>
-    <div class="decision-content">${results(t, m, { qs, local, size: picks.length, named: picks.some((p) => p.id), removed: removedItems.length, removedItems })}</div>
+    <div class="decision-content">${results(t, m, { qs, local, selection, size: picks.length, named: picks.some((p) => p.id), removed: removedItems.length, removedItems })}</div>
     <div class="decision-bottom">
       <div class="end-actions"><button class="btn line" data-action="share">${icon('link', 17)} 의견 링크 복사</button>
         <button class="btn ${local ? 'line' : 'solid'}" data-action="convert">${icon('users', 18)} ${local ? '각자 투표하기' : '친구와 결정하기'}</button></div>
@@ -348,12 +355,22 @@ export const originalQuestion = (t, q, content = h(label(t, q))) =>
 
 export function billSlot(bill, row, index) {
   const t = bill.topic
-  const when = t.key === 'movie' ? ['이번 주', '다음 주'] : ['이번에', '다음에']
+  const when =
+    bill.step === 2
+      ? ['완료 1', '완료 2']
+      : bill.step === 1
+        ? ['완료', '남은 약속']
+        : bill.mode !== 'featured' || bill.schedule || bill.decided
+          ? ['첫 약속', '둘째 약속']
+          : t.key === 'movie'
+            ? ['이번 주', '다음 주']
+            : ['이번에', '다음에']
   const supported = t.questions.filter(({ slug }) => row.evidence.some((s) => s.q === slug))
   const absent = t.questions.filter((q) => !supported.includes(q))
   return `<article class="show-slot">
     <div class="when">${when[index]}</div>
-    <div><h3><a href="${entityUrl(t, row)}">${h(row.name)} ${icon('right', 17)}</a></h3>
+    <div><h3><a href="${entityUrl(t, row)}?week=${t.week}">${h(row.name)} ${icon('right', 17)}</a></h3>
+      ${bill.schedule ? `<p class="slot-time" data-time="${index}">${h(slotTime(bill.schedule, index))}</p>` : ''}
       <div class="show-counts">${supported
         .map(({ slug }) => {
           const { n, d } = row.evidence.find((s) => s.q === slug)
@@ -361,50 +378,154 @@ export function billSlot(bill, row, index) {
         })
         .join('')}</div>
       ${row.game ? `<a class="game-limit" href="${h(row.game.source)}" ${ext}>${h(row.game.mode)} 최대 ${row.game.max}명 ${icon('open', 12)}</a>` : ''}
-      <p class="left-out">${absent.map(({ slug }) => originalQuestion(t, slug, h(reasonName(t, slug)))).join(' · ')} 질문에는 언급 없음</p>
+      <p class="left-out">${absent.length ? absent.map(({ slug }) => originalQuestion(t, slug, h(reasonName(t, slug)))).join(' · ') + ' 질문에는 언급 없음' : '모든 질문에 언급됨'}</p>
     </div>
     <a class="show-source" href="${source('e', row.slug)}" ${ext} aria-label="${h(row.name)} GenRank 원문">GenRank ${icon('open', 13)}</a>
   </article>`
 }
 
-// Both the server HTML and subsequent changes use the same evidence and controls.
-export function twoDatePanel(t, qs, plans, featured = false, size = qs.length) {
+// Render the same plan on first paint, after changing a preference and after a room update.
+export function twoDatePanel(t, qs, plans, featured = false, size = qs.length, options = {}) {
   if (!plans?.length) return ''
-  const questions = qs.map((q) => qFor(t, q)).filter(Boolean)
-  const keep = qs.filter((q) => plans.some((p) => p.both.includes(q)))
-  const active = keep[0]
+  const { mode = featured ? 'featured' : 'example', step = 0, vote, tally, selection, restart } = options
   const bill = {
-    topic: { key: t.key, name: t.name, unit: t.unit, week: t.week, questions },
+    topic: {
+      key: t.key,
+      name: t.name,
+      unit: t.unit,
+      week: t.week,
+      questions: qs.map((q) => qFor(t, q)).filter(Boolean),
+    },
     plans,
     featured,
     size,
+    mode,
+    step,
+    vote,
+    tally,
+    restart,
+    family: options.family,
+    discovery: options.discovery,
+    originalWeek: options.originalWeek,
+    decided: mode === 'final' || !!options.decided,
+    receipt: options.receipt,
+    schedule: options.schedule,
+    fixed: ['shared', 'final', 'preview'].includes(mode),
   }
-  const start = plans.find((p) => p.both.includes(active)) || plans[0]
-  const name = t.key === 'movie' ? '두 편' : '두 번의 약속'
-  const action = t.key === 'movie' ? '두 편 저장' : '약속 저장'
-  return `<section class="double-bill${featured ? ' featured' : ''}" data-bill="${h(JSON.stringify(bill))}" aria-label="${name}으로 모든 조건 챙기기">
+  const chosen = selectBill(bill, selection)
+  const title = t.key === 'movie' ? '두 편의 영화' : '두 번의 약속'
+  return `<section class="double-bill${featured ? ' featured' : ''}" data-bill="${h(JSON.stringify(bill))}" data-selection="${h(JSON.stringify({ keep: chosen.keep, reversed: chosen.reversed, skipped: chosen.skipped, pin: chosen.pin }))}" aria-label="${title}">
+    ${billContents(chosen)}</section>`
+}
+
+export function billContents({ bill, dates, keep, reversed, skipped, remaining, total }) {
+  const { topic: t, plans, featured, size, mode, step, tally, vote, fixed } = bill
+  const movie = t.key === 'movie'
+  const shared = mode === 'shared',
+    voting = mode === 'vote',
+    final = mode === 'final'
+  const interactive = !fixed && plans.length > 1
+  const available = t.questions.filter(({ slug }) => plans.some((p) => p.both.includes(slug)))
+  const name = movie ? '두 편' : '두 번의 약속'
+  const action = movie ? '두 편 저장' : '약속 저장'
+  const showCount = movie && countPairs(plans) > 0
+  const possible = dates.length === 2
+  const id = possible && orderId(dates.map((d) => d.slug))
+  const mine = vote === id
+  const caption =
+    mode === 'preview'
+      ? '투표할 순서'
+      : bill.decided
+        ? '함께 정한 순서'
+        : step
+          ? '보내 온 기록'
+          : shared
+            ? '제안받은 순서'
+            : movie
+              ? featured && bill.family
+                ? '우리 집 상영표'
+                : '두 주 상영표'
+              : '우리의 약속'
+  const firstOnly = possible && dates[1].evidence.filter((s) => !dates[0].evidence.some((o) => o.q === s.q))
+  const firstMiss = firstOnly?.length ? firstOnly.map(({ q }) => reasonName(t, q)).join(' · ') : ''
+  const labelKeep = available.map(({ slug }) => h(reasonName(t, slug))).join(' · ')
+  return `${
+    !featured && !fixed
+      ? `<h3>${name}으로 나눠 볼까요?</h3>
+    <p class="hint">각 조건에 나온 후보를 적어도 한 번씩 넣었어요.${!available.length ? ' 두 번 모두 나온 조건은 없어요. 꼭 지킬 조건은 따로 확인하세요.' : ''}</p>`
+      : ''
+  }
     ${
-      featured
-        ? ''
-        : `<h3>${name}으로 나눠 볼까요?</h3>
-      <p class="hint">모든 조건이 적어도 한 번씩 등장해요. ${keep.length ? '두 번 모두 나온 조건을 골라 보세요.' : '두 번 다 언급된 조건은 없어요. 꼭 지킬 조건이 있다면 다시 골라 주세요.'}</p>`
-    }
-    ${
-      keep.length
-        ? `<fieldset class="keep"><legend>두 번 다 지킬 조건</legend>
-      <div>${keep.map((q) => `<button type="button" data-keep="${h(q)}" aria-pressed="${q === active}">${icon('check', 15)}${h(reasonName(t, q))}</button>`).join('')}</div>
-    </fieldset>`
-        : ''
+      interactive && available.length > 1
+        ? `<fieldset class="keep"><legend>두 번 다 지킬 조건${showCount ? ` <span>${total}쌍 중 <b>${remaining}쌍</b></span>` : ''}</legend>
+    <div>${available.map(({ slug: q }) => `<button type="button" data-keep="${h(q)}" aria-pressed="${q === keep}">${icon('check', 15)}${h(reasonName(t, q))}</button>`).join('')}</div></fieldset>`
+        : labelKeep
+          ? `<p class="both-reasons">두 번 모두 언급 <b>${labelKeep}</b></p>`
+          : ''
     }
     <div class="programme">
-      <div class="programme-head">${t.key === 'movie' ? '우리 집 상영표' : '우리의 약속'} <button type="button" data-bill-act="reverse">${icon('reset', 15)} 순서 바꾸기</button></div>
-      <div class="slots" aria-live="polite" aria-atomic="true">${start.dates.map((row, i) => billSlot(bill, row, i)).join('')}</div>
-      <div class="programme-foot"><span>최근 4주 언급 / 답변</span>${sourceLine(t, 'q', active || qs[0])}</div>
+      <div class="programme-head"><span>${caption}${showCount && !interactive ? ` <small>가능한 조합 ${remaining}쌍</small>` : ''}</span>
+      ${!fixed && possible ? `<button type="button" data-bill-act="reverse">${icon('reset', 15)} 순서 바꾸기</button>` : `<span>${size}명</span>`}</div>
+      <div class="slots" aria-live="polite" aria-atomic="true">${
+        possible
+          ? dates.map((row, i) => billSlot(bill, row, i)).join('')
+          : `<p class="empty-state">이 조건으로 남은 조합이 없어요. ${total ? '다른 조건을 고르거나 본 영화를 다시 넣어 보세요.' : '본 영화를 다시 넣어 주세요.'}</p>`
+      }</div>
+      <div class="programme-foot"><span>최근 4주 언급 / 답변</span>${sourceLine(t, 'q', keep || t.questions[0]?.slug)}</div>
     </div>
+    ${
+      showCount
+        ? `<div class="seen-tools">
+    ${possible ? `<button type="button" data-bill-act="seen">${icon('ban', 15)} 본 영화 빼기</button>` : ''}
+    ${skipped.length ? `<button type="button" data-bill-act="undo-seen">${icon('reset', 15)} ${skipped.length}편 제외 · 되돌리기</button>` : `<span>${voting ? '순서가 다르면 다른 표예요.' : '조합 수는 순서와 무관해요.'}</span>`}
+    </div>`
+        : ''
+    }
+    ${
+      !possible || mode === 'preview'
+        ? ''
+        : `
+    ${voting ? `<button class="btn ${mine ? 'agreed' : 'solid'} order-vote" data-action="vote-order" aria-pressed="${mine}">${icon('check', 18)} ${mine ? '이 순서 동의 취소' : '이 순서에 동의'} <b>${tally?.[id] || 0}/${size}명</b></button>` : ''}
+    ${mode === 'local' ? `<button class="btn solid order-vote" data-action="decide-order">${icon('check', 18)} 이 순서로 함께 결정</button>` : ''}
+    ${voting ? '<p class="hint order-privacy">두 약속에 모두 동의하면 모임은 21일간 유지돼요. 둘째 일정이 더 늦으면 일정이 끝난 다음 날까지 연장돼요.</p>' : ''}
+    ${!step && !bill.decided && !voting && mode !== 'local' && !bill.restart ? `<button class="btn solid order-open" id="offer-order" data-action="start-order">${icon('users', 18)} ${size}명이 이 순서에 투표하기 ${icon('right', 16)}</button>` : ''}
     <div class="programme-actions">
-      <button class="btn solid" type="button" data-bill-act="save">${icon('bookmark', 18)} ${action}</button>
-      <button class="btn line" type="button" data-bill-act="share">${icon('share', 17)} 단톡방 공유</button>
+      <button class="btn ${voting || mode === 'local' || featured ? 'line' : 'solid'}" type="button" data-bill-act="save">${icon('bookmark', 18)} ${step ? '기록 저장' : action}</button>
+      <button class="btn line" type="button" data-bill-act="share">${icon('share', 17)} ${bill.schedule ? '시간 포함 공유' : bill.decided ? '결정 공유' : '단톡방 공유'}</button>
     </div>
-    <p class="bill-hint">${featured ? '이 기기에 저장하면 다음 주에도 두 번째 영화를 기억해요.' : '내 기기에만 저장돼요. 모임의 투표와 결정은 그대로예요.'}</p>
-  </section>`
+    ${bill.schedule ? '<p class="hint share-note">공유한 링크를 열면 정해 둔 시간이 보여요. 모임 이름과 초대 코드는 빠져요.</p>' : ''}
+    ${shared && bill.schedule && step < 2 ? `<button class="text-link order-open" data-bill-act="download">${icon('download', 16)} ${step ? '남은 일정 받기' : bill.schedule.start ? '두 일정 받기' : '둘째 일정 받기'}</button>` : ''}
+    ${bill.decided ? `<button class="text-link card-link" data-bill-act="card">${icon('download', 16)} 결정 카드 저장</button>` : ''}
+    <p class="bill-hint" role="status">${step === 2 ? '두 약속을 모두 마쳤어요.' : step ? '저장하면 남은 약속부터 이어가요.' : voting ? '두 후보와 순서가 모두 같아야 확정돼요.' : final ? '기기에 저장하면 모임이 끝난 뒤에도 남아요.' : firstMiss ? `첫 약속에 빠진 ‘${h(firstMiss)}’ 조건은 둘째 약속에 담았어요.` : '저장하면 다음 약속을 이 기기가 기억해요.'}</p>
+    `
+    }`
+}
+
+export const formHeader = (t, n, title, subtitle) =>
+  `${steps(n)}<div class="inner-title"><button type="button" data-action="back" class="go-back" aria-label="이전으로">${icon('back', 24)}</button><div><span class="overline">${h(t.name)}</span><h1>${h(title)}</h1><p>${h(subtitle)}</p></div>${illustration(t.key)}</div>`
+export const faces = (count, joined = count) =>
+  `<div class="faces">${Array.from({ length: count }, (_, i) => face(i, i >= joined)).join('')}</div>`
+export function partyCounter(value, minimum = 2) {
+  return `<div class="counter">
+    <button type="button" data-action="less" aria-label="한 명 줄이기" ${value === minimum ? 'disabled' : ''}>${icon('minus', 22)}</button>
+    <b aria-live="polite">${value}명</b>
+    <button type="button" data-action="more" aria-label="한 명 더하기" ${value === 6 ? 'disabled' : ''}>${icon('plus', 22)}</button></div>`
+}
+export function sizeForm(t, people, draftTitle = '') {
+  return `${formHeader(t, 2, '몇 명이 함께 정하나요?', '나를 포함한 인원을 골라 주세요. 나중에 바꿀 수 있어요.')}
+    <div class="paper size-select">${faces(people)}${partyCounter(people)}
+    <p class="hint">모두의 의견이 모이면 함께 볼 후보가 열려요.</p>
+    <div class="name-field"><label for="room-title">모임 이름 <small>선택</small></label>
+      <input type="text" maxlength="30" id="room-title" value="${h(draftTitle)}" autocomplete="off" placeholder="예) 금요일 퇴근 모임" aria-describedby="title-note">
+      <p id="title-note" class="hint">초대할 때만 쓰는 이름이에요. 개인 정보는 적지 마세요.</p></div>
+    </div>
+    <div class="continue"><button type="button" data-action="next" class="btn solid large">내 의견 고르기 ${icon('arrow')}</button>
+    <button type="button" data-action="together" class="quiet">${icon('phone', 17)} 한 기기로 돌아가며 고르기</button></div>`
+}
+export function joinForm() {
+  return `${secondaryHeader(null, '초대 코드 입력', '친구에게 받은 아홉 자리 코드를 입력해 주세요.')}
+  <form id="join-form" class="paper code-form"><label for="room-code">모임 초대 코드</label>
+  <input id="room-code" required autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC DEF 234" maxlength="600" aria-describedby="join-error">
+  <p class="hint" id="join-error" role="alert">초대 링크를 그대로 붙여 넣어도 돼요.</p>
+  <button class="btn solid large">모임 찾기 ${icon('arrow')}</button></form>`
 }

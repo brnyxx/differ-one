@@ -71,3 +71,65 @@ export const face = (
 ) => `<svg viewBox="0 0 46 46" class="face f${i % 6}${empty ? ' empty' : ''}" aria-hidden="true">
  <circle cy="23" cx="23" r="20" fill="currentColor" stroke="currentColor" stroke-width="2.7"/>
  ${empty ? '' : `<g transform="rotate(${[-10, 9, -5, 6, -9, 12][i % 6]} 23 23)" fill="#191a23"><ellipse cx="16" cy="20" rx="2.3" ry="4.1"/><ellipse cx="29" cy="20" rx="2.3" ry="4.1"/><path d="M16 28q6 9 14-1" fill="none" stroke="#191a23" stroke-width="2.7" stroke-linecap="round"/></g>`}</svg>`
+
+const stamps = {
+  'seongsu-syndrome': `<circle cx="44" cy="48" r="26" fill="#ffcf4a"/>
+    <path d="M24 31h40l-4-11H28Z" fill="#fff6e6"/><rect x="33" y="13" width="22" height="7" rx="3" fill="#ff623a"/>
+    <circle cx="35" cy="47" r="2.8" fill="#20212a"/><circle cx="53" cy="47" r="2.8" fill="#20212a"/>
+    <path d="M36 56q8 7 16 0" fill="none"/><path d="M63 26l6-5m-2 10h8" stroke="#fa5529"/>`,
+  'classic-stamp': `<rect x="16" y="20" width="56" height="52" rx="12" fill="#ffe59a"/>
+    <path d="M16 33h56" stroke="#20212a"/><path d="M26 20l6 13m12-13 6 13m12-13 6 13" stroke="#fa5529"/>
+    <path d="M33 48l11-8 11 8-4 13H37Z" fill="#ff623a"/>
+    <circle cx="44" cy="52" r="3" fill="#fff6e6"/>`,
+  'peace-treasurer': `<circle cx="44" cy="46" r="26" fill="#76b376"/>
+    <path d="M18 46h52" stroke="#fff6e6"/><path d="M44 20v52" stroke="#fff6e6"/>
+    <circle cx="35" cy="40" r="2.6" fill="#20212a"/><circle cx="53" cy="40" r="2.6" fill="#20212a"/>
+    <path d="M34 55q10 7 20 0" fill="none"/><circle cx="67" cy="24" r="9" fill="#ffcf4a"/>
+    <path d="M64 24l2.5 2.5 4.5-5" fill="none" stroke-width="2.6"/>`,
+  'anti-hotplace': `<circle cx="44" cy="47" r="26" fill="#9ecf73"/>
+    <path d="M22 41q22-14 44 0" fill="#fff6e6"/>
+    <path d="M31 48h8m10 0h8" stroke="#20212a"/>
+    <path d="M36 58q8-4 16 0" fill="none"/>
+    <path d="M62 18l10 10m0-10L62 28" stroke="#fa5529" stroke-width="3.6"/>`,
+  'non-10m-cinephile': `<circle cx="44" cy="47" r="25" fill="#82bbf7"/>
+    <circle cx="34" cy="44" r="8" fill="#fff6e6"/><circle cx="54" cy="44" r="8" fill="#fff6e6"/>
+    <line x1="42" y1="44" x2="46" y2="44"/><circle cx="34" cy="44" r="2.6" fill="#20212a"/>
+    <circle cx="54" cy="44" r="2.6" fill="#20212a"/><path d="M38 59l12-2" stroke="#20212a"/>
+    <path d="M20 28l12-10h24l12 10" fill="#20212a"/>`,
+  'steam-corner': `<rect x="14" y="28" width="60" height="36" rx="16" fill="#4175ee"/>
+    <path d="M26 46h12m-6-6v12" stroke="#fff6e6" stroke-width="3.6"/>
+    <circle cx="56" cy="42" r="4" fill="#ffcf4a"/><circle cx="64" cy="50" r="4" fill="#ff623a"/>
+    <path d="M34 28q10-16 20-8" fill="none" stroke="#ff623a"/>`,
+  'local-alley': `<path d="M16 70V38l28-18 28 18v32Z" fill="#ffd9a0"/>
+    <path d="M12 40l32-22 32 22" fill="none" stroke="#ff623a" stroke-width="4"/>
+    <rect x="36" y="48" width="16" height="22" rx="4" fill="#fff6e6"/>
+    <circle cx="44" cy="34" r="4" fill="#20212a"/>`,
+  'global-hongdae': `<circle cx="44" cy="48" r="25" fill="#fa5529"/>
+    <path d="M16 32l12-14 16 10 16-10 12 14" fill="#ffcf4a"/>
+    <rect x="26" y="40" width="15" height="9" rx="3" fill="#20212a"/>
+    <rect x="47" y="40" width="15" height="9" rx="3" fill="#20212a"/>
+    <line x1="41" y1="44" x2="47" y2="44"/>
+    <path d="M37 60q7-3 14 2" fill="none"/>`,
+  'nostalgia-rebel': `<rect x="18" y="24" width="52" height="44" rx="10" fill="#ff845c"/>
+    <rect x="25" y="31" width="38" height="20" rx="4" fill="#fff6e6"/>
+    <circle cx="35" cy="41" r="2.8" fill="#20212a"/><circle cx="53" cy="41" r="2.8" fill="#20212a"/>
+    <path d="M30 60h12m8 0h8" stroke="#20212a"/>
+    <path d="M44 24l-10-12m10 12l10-12" stroke="#20212a"/>`,
+  'quirky-date-artisan': `<circle cx="44" cy="48" r="25" fill="#ffbd14"/>
+    <path d="M44 13l5 10 11 1.5-8 8 2 11-10-5.5-10 5.5 2-11-8-8 11-1.5Z" transform="translate(21 0) scale(.55)" fill="#fa5529"/>
+    <circle cx="35" cy="45" r="3" fill="#20212a"/><path d="M49 45l8-3" stroke="#20212a"/>
+    <path d="M34 57q10 9 20-3" fill="none"/>`,
+  'monochrome-monk': `<circle cx="44" cy="48" r="25" fill="#e6e2da"/>
+    <circle cx="44" cy="18" r="9" fill="none" stroke="#20212a" stroke-width="2.6"/>
+    <path d="M30 46q5-4 10 0m8 0q5-4 10 0" fill="none"/>
+    <line x1="38" y1="59" x2="50" y2="59"/>
+    <circle cx="28" cy="64" r="4" fill="#20212a"/><circle cx="60" cy="64" r="4" fill="#20212a"/>`,
+  'deep-diver': `<circle cx="44" cy="48" r="25" fill="#2459db"/>
+    <rect x="26" y="38" width="36" height="17" rx="8" fill="#ffe59a"/>
+    <circle cx="36" cy="46.5" r="3" fill="#20212a"/><circle cx="52" cy="46.5" r="3" fill="#20212a"/>
+    <path d="M62 24q8-12-4-16" fill="none" stroke="#ff623a"/>
+    <circle cx="22" cy="20" r="3.5" fill="#fff6e6"/><circle cx="15" cy="30" r="2.3" fill="#fff6e6"/>`,
+}
+
+export const typeStamp = (slug) =>
+  `<svg class="type-stamp" aria-hidden="true" viewBox="0 0 88 88" fill="none" stroke="#20212a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${stamps[slug] || stamps['seongsu-syndrome']}</svg>`

@@ -114,7 +114,10 @@ test('two HTTP participants, race on version, final decision and immediate delet
   const failed = votes[0].status === 409 ? creator : other
   const decision = await (await post(path, { ...vote, version: view.version + 1 }, auth(failed))).json()
   assert.equal(decision.final, true)
-  assert.equal((await post(path, { action: 'close', version: decision.version }, auth(creator))).status, 200)
+  assert.equal(
+    (await post(path, { action: 'close', version: decision.version }, auth(creator))).status,
+    200
+  )
   assert.equal((await get(path)).status, 404)
 })
 
@@ -129,7 +132,14 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
   assert.match(html, /출처: GenRank\.com · 2026-12-20 측정 주/)
   assert.match(html, /href="\/demo\/short"/)
   assert.match(html, /href="\/demo-short\.mp4\?v=\d+" download=/)
-  for (const file of ['demo.mp4', 'demo.webm', 'demo-short.mp4', 'demo-short.webm']) {
+  for (const file of [
+    'demo.mp4',
+    'demo.webm',
+    'demo-short.mp4',
+    'demo-short.webm',
+    'demo-night.mp4',
+    'demo-night.webm',
+  ]) {
     const response = await get('/' + file, { method: 'HEAD' })
     assert.equal(response.headers.get('content-type'), file.endsWith('mp4') ? 'video/mp4' : 'video/webm')
     assert.equal(response.headers.get('accept-ranges'), 'bytes')
@@ -147,6 +157,7 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
 
 for (const [path, file, width, height, duration, lines, chapters] of [
   ['/demo', 'demo', 1920, 1080, 56, 26, 5],
+  ['/demo/night', 'demo-night', 1920, 1080, 48, 18, 6],
   ['/demo/short', 'demo-short', 1080, 1920, 22, 11, 4],
 ]) {
   test(`${path} plays the right film and matches Korean captions to the script`, async (test) => {
@@ -353,4 +364,81 @@ test('searchable pages own public images, while a missing or new card falls back
   assert.equal((await get('/social/rooms/000000000000000000000000.png')).status, 404)
   const privatePage = await (await get('/r/ABCDEFGH2')).text()
   assert.ok(privatePage.includes('noindex') && !privatePage.includes('/social/'))
+})
+
+test('public forms include working controls before hydration, and stale tabs cannot mislabel fresh results', async (t) => {
+  const { get, post } = await setup(t)
+  const join = await (await get('/join')).text()
+  assert.match(join, /<form id="join-form"/)
+  assert.match(join, /id="room-code"/)
+  for (const key of Object.keys(topics)) {
+    const initial = await (await get('/new/' + key + '?size=4')).text()
+    assert.match(initial, /id="room-title"/)
+    assert.match(initial, /4명<\/b>/)
+    assert.doesNotMatch(initial, /class="loader"/)
+  }
+  const old = '2026-12-13'
+  for (const key of ['topic', 'picks']) {
+    const response = await get('/api/' + key + '/movie?week=' + old)
+    assert.equal(response.status, 409)
+    assert.match((await response.json()).error, /새로고침/)
+  }
+  assert.equal((await post('/api/preview', { topic: 'movie', week: old })).status, 409)
+  assert.equal((await post('/api/rooms', { topic: 'movie', week: old })).status, 409)
+  assert.equal((await get('/api/picks/movie?week=' + week)).status, 200)
+})
+test('a cold start carries the upstream retry window into HTTP', async (t) => {
+  const { get, store } = await setup(t)
+  store.catalog = () => null
+  store.snapshot = null
+  store.retryAt = Date.now() + 600000
+  const r = await get('/')
+  assert.equal(r.status, 503)
+  assert.ok(+r.headers.get('retry-after') >= 599)
+})
+
+test('both game transcripts point to all three source questions and the game itself', async (t) => {
+  const { get } = await setup(t)
+  for (const url of ['/demo', '/demo/short']) {
+    const body = (await (await get(url)).text()).split('id="script"')[1]
+    for (const suffix of [
+      'q/gaming-pc-best-general-2',
+      'q/gaming-pc-best-general-5',
+      'q/pc-games-newcomers-ko',
+      'e/stardew-valley-2',
+    ]) {
+      assert.ok(body.includes('https://www.genrank.com/ko-kr/' + suffix), url + ' ' + suffix)
+    }
+  }
+})
+test('historical links follow a specific measurement from a room through the candidate, question and category', async (t) => {
+  const { get, store } = await setup(t)
+  const old = '2026-12-13'
+  const slug = Object.keys(topics.movie.questions)[0]
+  const prior = structuredClone(questions)
+  prior[slug].items[0].name = '지난 주 후보'
+  prior[slug].category = 'content-film'
+  const archive = createCatalog({ week: old, questions: prior })
+  store.programme = (w) => (w === old ? archive : undefined)
+  const ref = '/e/movie/stardew-valley-2?week=' + old
+  const entity = await (await get(ref)).text()
+  assert.match(entity, /지난 주 후보/)
+  assert.match(entity, /noindex/)
+  const q = '/q/' + slug + '?week=' + old
+  assert.ok(entity.includes(q))
+  const detail = await (await get(q)).text()
+  assert.ok(detail.includes(ref))
+  assert.ok(detail.includes('/c/content-film?week=' + old))
+  const category = await (await get('/c/content-film?week=' + old)).text()
+  assert.ok(category.includes(q))
+  const group = '/topic/movie?week=' + old
+  for (const html of [entity, detail, category]) {
+    assert.ok(html.includes('class="overline" href="' + group + '"'))
+    assert.doesNotMatch(html, /href="\/topic\/movie"/)
+  }
+  const topic = await (await get(group)).text()
+  assert.ok(topic.includes(q) && topic.includes('/c/content-film?week=' + old))
+  const fresh = await (await get('/e/movie/stardew-valley-2?week=2026-10-04')).text()
+  assert.ok(fresh.includes('요청한 주') && fresh.includes(week))
+  assert.doesNotMatch(fresh, /지난 주 후보/)
 })
