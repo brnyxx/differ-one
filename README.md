@@ -1,6 +1,8 @@
 # THE ONE · AI 답변으로 즐기는 미니게임 24개
 
-**AI 여섯 곳이 4주 동안 추천한 답과 내 선택은 얼마나 겹칠까?** 첫 화면에서 여행지를 고르면 두 나라를 AI가 각각 몇 번 추천했는지 바로 보입니다. ‘AI별 추천 횟수’를 열면 여섯 서비스의 로고와 이름, 두 나라를 각각 추천한 횟수를 나란히 볼 수 있습니다. 같은 답변에 여러 나라가 나올 수 있습니다. ‘취향 테스트 계속하기’를 누르면 내 선택을 첫 답으로 삼아 2번 문제로 넘어갑니다. 친구와 같은 카드를 맞혔다면 그 카드로 약속을 잡을 수 있습니다.
+**연차 5일, 어디로 떠날까요?** 첫 화면에서 한 나라를 고르면 AI 여섯 곳이 지난 4주 동안 두 나라를 각각 몇 번 추천했는지 바로 보입니다. ‘AI별 추천 횟수’에서 서비스별 로고와 기록을 확인하고, ‘취향 테스트 계속하기’를 누르면 2번 문제부터 시작합니다. 중간에 홈으로 나와도 같은 탭에서 이어 할 수 있습니다.
+
+[GenRank API로 모은 답변](https://differ.brian-dev.cloud/#evidence)을 나들이, 영화, 게임, 여행으로 나눠 살펴보세요. 한 답변에 여러 후보가 나올 수 있습니다. 추천 횟수를 사람들의 선호도나 실제 방문자 수로 해석할 수는 없습니다.
 
 [오락실 열기](https://differ.brian-dev.cloud/) · [전체 24개](https://differ.brian-dev.cloud/#games) · [캐릭터 도감](https://differ.brian-dev.cloud/types) · [친구와 함께](https://differ.brian-dev.cloud/?zone=6#games) · [주말 상영표](https://differ.brian-dev.cloud/weekend)
 
@@ -18,13 +20,15 @@
 
 ## 어디부터 눌러볼까요?
 
-- **혼자 35초** · [내 취향 테스트](https://differ.brian-dev.cloud/quiz)에서 12개를 고릅니다. 더 드물게 나온 답을 고른 횟수와 같은 질문의 비교 사례를 보고, 내 코드에 어울리는 새 후보 네 개를 찾습니다.
+- **무엇을 할지 고민이라면** · 홈에서 주사위 모양 [게임 추천](docs/screens/picker.png)을 누릅니다. ‘혼자 30초’, ‘혼자 1분’, ‘둘이’, ‘3~6명’ 중 하나를 고릅니다. 추천 게임의 예시를 보고 바로 시작하거나 다른 게임을 받을 수 있습니다.
+- **초대를 받았다면** · [초대 코드 입력](https://differ.brian-dev.cloud/join)에 9자리 코드나 링크를 붙여 넣습니다. 친구 게임, 취향 비교, 약속 투표 모두 같은 곳에서 찾고 참여 여부를 정합니다.
+- **혼자 35초** · [내 취향 테스트](https://differ.brian-dev.cloud/quiz)에서 12개를 고릅니다. 더 드물게 나온 답을 고른 횟수와 같은 질문의 비교 사례를 보고, 내 선택과 같은 질문에 나온 다른 후보 네 개를 찾습니다.
 - **딱 1분** · [1분 이내](https://differ.brian-dev.cloud/?quick=1#games)에 장르와 도장 여부를 더합니다. 제목과 초성, 이전 게임명, ‘심테’나 ‘마피아’ 같은 별칭으로 검색합니다. 게임 옆 [정보 아이콘](docs/screens/game-guide.png)을 누르면 플레이 예시와 규칙을 봅니다. 카드 가운데를 누르면 바로 게임이 열립니다. 책갈피를 누르면 ‘저장’에서 다시 찾습니다.
-- **모은 카드로 한 판** · [카드 팩](https://differ.brian-dev.cloud/arcade/gacha)을 열고 [내 도감](https://differ.brian-dev.cloud/arcade/gacha?dex=1)에서 이름이나 초성, 주제와 등급을 함께 고릅니다. 한 장을 누르면 AI가 어떤 질문에 추천했는지 읽고, 그 카드를 출전 덱 첫 자리에 넣을 수 있습니다.
+- **모은 카드로 한 판** · [카드 팩](https://differ.brian-dev.cloud/arcade/gacha)을 열고 [내 도감](https://differ.brian-dev.cloud/arcade/gacha?dex=1)에서 이름이나 초성, 주제와 등급을 함께 고릅니다. 한 장을 누르면 AI가 어떤 질문에 추천했는지 읽고, 그 카드를 덱 첫 자리에 넣을 수 있습니다. 포인트나 교환권, 조각을 쓸 때는 차감 전에 확인창이 열립니다.
 - **친구 둘이서** · [친구와 같은 카드 고르기](https://differ.brian-dev.cloud/arcade/telepathy)에서 2인 방을 만들고 다른 브라우저나 휴대폰으로 초대 주소를 엽니다. 세 판 중 둘 다 고른 후보가 있으면 같은 질문과 함께 약속으로 제안합니다. 한 기기를 나눠 쓸 때는 [모임 만들기](https://differ.brian-dev.cloud/new)에서 돌아가며 선택할 수 있습니다.
 - **결과 주소를 받았다면** · ‘내 답과 비교하기’나 ‘나도 풀고 비교하기’를 누릅니다. 같은 측정 주의 두 답을 문항별로 비교합니다. 함께 고른 답에서 둘이 약속을 잡거나 같은 카드 고르기를 이어갈 수 있습니다. 여러 명이면 결과에서 ‘친구와 취향 비교하기’로 취향 보드를 만듭니다.
 - **찾는 후보가 있다면** · [주말 약속 찾기](https://differ.brian-dev.cloud/explore)의 이름·초성 찾기에 ‘기생충’이나 ‘ㄱㅅㅊ’을 입력합니다. 질문을 바꿔 보고 싶을 때는 후보 이름을 누릅니다. 이름과 질문을 함께 저장하거나 약속을 제안할 수 있습니다.
-- **주말 합의** · [주말 약속 찾기](https://differ.brian-dev.cloud/explore)에서 같은 질문의 대세와 대안을 비교합니다. 한 번에 다 맞지 않으면 [두 주 상영표](https://differ.brian-dev.cloud/weekend)에서 순서를 정합니다. 전원 동의 후 달력 파일과 [결정 카드 예시](docs/screens/weekend-card.png)를 받을 수 있습니다.
+- **주말 합의** · [주말 약속 찾기](https://differ.brian-dev.cloud/explore)에서 같은 질문의 대세와 대안을 비교합니다. 한 번에 다 맞지 않으면 [두 주 상영표](https://differ.brian-dev.cloud/weekend)에서 순서를 정합니다. 전원 동의 후 달력 파일과 [결정 카드 예시](docs/screens/weekend-card.png)를 받을 수 있습니다. [영상 속 상영표](https://differ.brian-dev.cloud/weekend#movie-night)에서는 《극한직업》과 《기생충》의 순서를 바꿔 보거나 두 일정을 달력 파일로 받을 수 있습니다. 기존의 약속은 유지됩니다.
 
 [기획·콘텐츠 총괄 검토](docs/product-review.md) · [107곳 벤치마크와 출처](docs/benchmark.md) · [대본과 촬영·음향 기록](docs/shooting-guide.md)
 
@@ -90,8 +94,8 @@
 | 두 주 상영표 | 영화 조건 816개 조합 중 둘씩은 겹치지만 셋이 겹치지 않는 조합 55개. 첫 사례에서 두 주로 나누는 방법은 62쌍 |
 
 - **취향 테스트**는 두 보기의 추천 비율 차이를 반영해 내 선택이 AI 추천과 얼마나 다른지 보여 줍니다. 선택의 분산, AI별 일치, 분야별 편향도 함께 봅니다. 결과의 코드 비교는 가능한 답 조합을 같은 비중으로 계산합니다. 친구 보드는 같은 측정 주에 두 사람이 실제로 고른 답으로 비교합니다. [계산 근거와 해석](docs/product-review.md)을 참고하세요.
-- **도장과 NC**는 서버에서 판정합니다. 시작할 때 500 NC를 받고 6개 달성 시 150 NC, 12개에 부스터 한 팩, 18개에 400 NC, 24개에 1,000 NC와 금색 테두리를 얻습니다. 잔액이 50 NC보다 적으면 하루 한 번 300 NC를 받을 수 있습니다.
-- **도감**은 한 AI만 3회 이상 고집한 질문이 하나라도 있으면 SSR입니다. 그 밖의 카드는 질문별 최대 등장 횟수에 따라 1회 UR, 2~3회 SR, 4~11회 R, 12회 이상 N이 됩니다. 한 장당 확률은 [팩 개봉 화면](https://differ.brian-dev.cloud/arcade/gacha)에서 확인합니다. 중복은 파편으로 바뀌고 100개로 미보유 UR을 받을 수 있습니다.
+- **도장과 NC**는 서버에서 판정합니다. ‘내 기록’에서 [장르별 도장판](docs/screens/stamps.png)을 펼치면 인원과 시간, 비용, 완료 여부를 보고 바로 시작할 수 있습니다. 시작할 때 500 NC를 받고 6개 달성 시 150 NC, 12개에 희귀 팩 교환권 한 장, 18개에 400 NC, 24개에 1,000 NC와 금색 테두리를 얻습니다. 잔액이 50 NC보다 적으면 하루 한 번 300 NC를 받을 수 있습니다.
+- **도감**은 한 AI만 3회 이상 고집한 질문이 하나라도 있으면 SSR입니다. 그 밖의 카드는 질문별 최대 등장 횟수에 따라 1회 UR, 2~3회 SR, 4~11회 R, 12회 이상 N이 됩니다. 한 장당 확률은 [팩 개봉 화면](https://differ.brian-dev.cloud/arcade/gacha)에서 확인합니다. 중복은 조각으로 바뀌고 100개로 미보유 UR을 받을 수 있습니다.
 - **다음 주 예측**은 새 측정 자료가 도착하면 한 번만 정산합니다. 전체 질문이 빠졌거나 분모가 달라 비교할 수 없으면 예치분을 반환합니다. 해당 질문이 정상 집계되고 후보만 빠졌다면 0회로 셉니다. 두 주의 4주 집계에는 공통 3주가 있습니다.
 - **약속**은 후보가 같은 이유로 추천된 근거와 함께 보여 줍니다. PC 게임은 확인된 지원 인원을 반영합니다. 실제 영업 여부, 접근성, 연령 등급과 비용은 각 장소·작품의 원문을 확인하세요.
 
@@ -131,7 +135,8 @@ node scripts/verify-findings.mjs --cards
 node scripts/verify-findings.mjs --cards --simulate-refresh
 ```
 
-- `verify-arcade.mjs`의 `QA_PART`는 `covers,guides,library,onboarding,compare,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `verify-arcade.mjs`의 `QA_PART`는 `covers,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `node scripts/cover-variants.mjs`는 원본 표지가 바뀔 때만 실행합니다. `cwebp`가 필요하며, 일반 실행과 배포에는 저장소의 WebP 파일을 씁니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
 - 12월 20일 자료에서 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)의 공개 페이지 2,581개에 대해 제목, 설명, 이미지와 원문 링크를 검증합니다. 측정 주가 넘어가는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
 
