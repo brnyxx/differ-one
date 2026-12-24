@@ -54,6 +54,9 @@ const rescueButton = '<button type="button" class="primary" data-rescue>오늘�
 function syncUI() {
   if (!player) return
   const { code, nc, cards, stamps } = player
+  const identity = code ? 'CODE ' + shortNumber(code.number) + ' ' + code.name : '미판독'
+  $('.pass-summary')?.setAttribute('aria-label',
+    `내 패스와 보상 보기 · ${identity} · 스탬프 ${stamps.length}/24 · ${display(nc)} NC · 도감 ${display(cards.length)}장`)
   for (const tag of document.querySelectorAll('[data-balance]')) tag.textContent = display(nc)
   for (const tag of document.querySelectorAll('[data-stamps]')) tag.textContent = stamps.length
   for (const tag of document.querySelectorAll('[data-dex]')) tag.textContent = display(cards.length)
@@ -231,7 +234,7 @@ function renderPass() {
         <div class="row">${portrait(code?.number, 60)}
           <div><strong>${h(name)}</strong><br><a class="bright" href="${code ? passUrl(code) : '/quiz'}">${code ? 'CODE ' + shortNumber(code.number) + ' · ' + h(code.name) : '첫 취향 코드 받기'} ${icon('right', 14)}</a></div>
         </div>
-        <button type="button" class="ghost" id="rename">${icon('edit', 15)} 이름</button>
+        <button type="button" class="ghost" id="rename" aria-expanded="false" aria-controls="player-name">${icon('edit', 15)} 이름</button>
       </div>
       <form id="player-name" class="row" hidden>
         <label>순위표와 방에서 쓸 이름<input name="name" required maxlength="12" value="${h(name)}"></label>
@@ -264,40 +267,60 @@ function renderPass() {
       `<a class="secondary" href="/arcade/${r.game}/${r.code}">${byGame.get(r.game).name} · ${r.practice ? '연습' : r.code} ${icon('right', 14)}</a>`).join('')}</div></section>` : ''}
     <div class="grid2"><a class="secondary" href="/mine">내 약속</a><a class="secondary" href="/arcade/gacha">카드 뽑기</a></div>
     <p class="tiny muted">이 브라우저의 패스로 기록을 불러와요. 사이트 데이터를 지우면 복구할 수 없어요. NC는 구매·환전할 수 없는 게임 포인트예요.</p>`
-  $('#rename').onclick = () => {
+  $('#rename').onclick = (event) => {
     const form = $('#player-name')
     form.hidden = !form.hidden
-    if (!form.hidden) form.elements.name.select()
+    event.currentTarget.setAttribute('aria-expanded', String(!form.hidden))
+    if (!form.hidden) {
+      form.elements.name.focus()
+      form.elements.name.select()
+    }
   }
   $('#player-name').onsubmit = async (event) => {
     event.preventDefault()
     try {
       await act('pass', 'name', { name: event.target.elements.name.value })
       renderPass()
+      $('#rename').focus({ preventScroll: true })
       notify('이름을 저장했어요.')
     } catch (e) { notify(e.message) }
   }
 }
 
 if (dialog) {
+  let opener
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return
+    const trigger = opener?.isConnected ? opener : $('.pass-summary')
+    trigger?.focus({ preventScroll: true })
+    opener = null
+  })
   document.addEventListener('click', async (event) => {
     if (dialog.open && event.target.closest('#pass-body a')) dialog.close()
     const button = event.target.closest('[data-open-pass], [data-rescue], [data-close-pass]')
     if (!button) return
     if (button.hasAttribute('data-close-pass')) return dialog.close()
-    button.disabled = true
+    // Keep the trigger focusable while the pass is loading. Disabling it
+    // would send keyboard users back to the start of the document on close.
+    if (button.hasAttribute('aria-busy')) return
+    button.setAttribute('aria-busy', 'true')
     try {
       if (button.hasAttribute('data-rescue')) {
         await act('pass', 'rescue')
-        if (dialog.open) renderPass()
+        if (dialog.open) {
+          renderPass()
+          $('[data-close-pass]').focus()
+        } else $('.pass-summary')?.focus({ preventScroll: true })
         notify('구제 보상 +300 NC')
       } else {
         await ready()
+        if (dialog.open) return
+        opener = button
         renderPass()
         dialog.showModal()
       }
     } catch (e) { notify(e.message) }
-    finally { button.disabled = false }
+    finally { button.removeAttribute('aria-busy') }
   })
   dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close() })
   window.addEventListener('storage', (event) => {

@@ -234,7 +234,7 @@ function resume(pass) {
   if (recent && links.length < 2) jump(recent.href, '최근 · ' + recent.name)
   const next = stampBonuses.find(([n]) => n > pass.stamps.length)
   if (pass.stamps.length && next && links.length < 2)
-    links.push(`<button type="button" data-open-pass>다음 배지까지 ${next[0] - pass.stamps.length}개 ${icon('right', 14)}</button>`)
+    links.push(`<button type="button" data-open-pass aria-haspopup="dialog">다음 배지까지 ${next[0] - pass.stamps.length}개 ${icon('right', 14)}</button>`)
   if (links.length) $('#resume-play').innerHTML = links.join('')
   filter()
 }

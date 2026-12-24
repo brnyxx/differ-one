@@ -396,6 +396,10 @@
   padding: 18px 0;
   border-top: 1px solid var(--line);
 }
+.topic-row > a {
+  min-height: 36px;
+  padding-block: 6px;
+}
 .topic-row > a:first-child {
   font-weight: 800;
 }

@@ -302,6 +302,7 @@
 }
 .foot-index { font-size: 15px; font-weight: 660 }
 .foot-data { color: var(--dim); font-size: 13px; margin-top: 16px; gap: 4px 14px }
+.one-footer a { min-height: 32px }
 .foot-data a { color: #d9d3ef }
 body:has(#player-pass[open]) { overflow: hidden }
 #player-pass {
@@ -454,7 +455,7 @@ body:has(#player-pass[open]) { overflow: hidden }
   margin-top: 20px;
   text-shadow: 0 1px 5px #170930;
 }
-.hero-meta a { color: white; font-weight: 740; gap: 1px }
+.hero-meta a { color: white; font-weight: 740; gap: 1px; min-height: 36px; margin-block: -7px }
 .quick-games { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr }
 .quick {
   --quick-accent: #ff9eb8;
@@ -824,7 +825,8 @@ body:has(#player-pass[open]) { overflow: hidden }
 #game-play :where(summary) { min-height: 36px; align-content: center; font-weight: 690 }
 #game-play :where(a:not(.primary,.secondary,.ghost,.choice)) { color: var(--violet); font-weight: 660 }
 .boot { display: grid; gap: 14px; height: 280px; align-content: center; justify-items: center; color: var(--dim) }
-.source-links { display: inline-flex; align-items: center; gap: 11px; font-size: 13px; flex-wrap: wrap }
+.source-links { display: inline-flex; align-items: center; gap: 2px 14px; font-size: 13px; flex-wrap: wrap }
+.measure a, .source-links a { display: inline-block; min-height: 32px; line-height: 2 }
 .source-links a, .propose { color: var(--violet); font-weight: 640; text-decoration: underline; text-underline-offset: 3px }
 .game-origin {
   color: var(--dim);
@@ -835,6 +837,7 @@ body:has(#player-pass[open]) { overflow: hidden }
 }
 .game-origin a {
   display: inline-block;
+  min-height: 32px;
   margin: 2px 7px;
   padding-block: 4px;
   text-decoration: underline;

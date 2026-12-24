@@ -51,7 +51,7 @@ export function arcadeHeader(page) {
       <span>${tokenIcon('deck', 18)} <span><b data-dex>0</b>/${count(page.cardCount || 0)}</span></span>
       ${icon('right', 16)}
     </button>
-    <button class="mobile-pass" type="button" data-open-pass>내 패스 ${icon('right', 15)}</button>
+    <button class="mobile-pass" type="button" data-open-pass aria-haspopup="dialog">내 패스 ${icon('right', 15)}</button>
   </div></header>${mobileNav(page)}
   <dialog id="player-pass" aria-labelledby="player-title">
     <div class="stack"><div class="between"><h2 id="player-title">내 패스</h2>
