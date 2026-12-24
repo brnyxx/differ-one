@@ -6,23 +6,23 @@
 
 **한국어 홍보 영상** · [너도 이걸 골랐어? 60초](https://differ.brian-dev.cloud/demo) · [과학관이 공격을 해? 세로 15초](https://differ.brian-dev.cloud/demo/short) · [셋이서 뭐 볼까? 36초](https://differ.brian-dev.cloud/demo/night)
 
-세 편에 한국어 대화와 해설, 효과음과 음악을 넣었습니다. ‘자막 켜기’로 대사를 확인하고, 대본에서 장면을 골라 재생할 수 있습니다. [MP4·WebM·한국어 자막 내려받기](https://differ.brian-dev.cloud/demo#downloads)
+세 편 모두 ElevenLabs의 한국어 대화와 해설, OpenAI Sound의 효과음과 음악을 사용합니다. ‘자막 켜기’로 대사를 확인하고, 대본에서 장면을 골라 재생할 수 있습니다. [MP4·WebM·한국어 자막 내려받기](https://differ.brian-dev.cloud/demo#downloads)
 
 [![데스크톱에서 바로 고르는 첫 문제와 24개 게임 입구](docs/screens/arcade.png)](https://differ.brian-dev.cloud/)
 
 | 바로 첫 선택 | 조건에 맞는 한 판 | 내 코드 | 같이 정한 주말 |
 |---|---|---|---|
-| ![휴대폰 로비](docs/screens/arcade-mobile.png) | ![1분 이내과 카드·수집](docs/screens/quick-cards.png) | ![테스트 결과 근거](docs/screens/code.png) | ![주말 상영표](docs/screens/weekend.png) |
+| ![휴대폰 로비](docs/screens/arcade-mobile.png) | ![1분 이내와 카드·수집](docs/screens/quick-cards.png) | ![테스트 결과 근거](docs/screens/code.png) | ![주말 상영표](docs/screens/weekend.png) |
 
 ## 어디부터 눌러볼까요?
 
 - **혼자 35초** · [내 취향 코드 테스트](https://differ.brian-dev.cloud/quiz)에서 12개를 고릅니다. 더 드물게 나온 답을 고른 횟수와 같은 질문의 비교 사례를 보고, 내 코드에 어울리는 새 후보 네 개를 찾습니다.
-- **딱 1분** · [1분 이내](https://differ.brian-dev.cloud/?quick=1#games)에 장르와 도장 여부를 더합니다. 제목과 초성, 이전 게임명, ‘심테’나 ‘마피아’ 같은 별칭으로 검색합니다. 표지의 ‘방법’을 누르면 플레이 예시와 규칙을 봅니다. 카드 가운데를 누르면 바로 게임이 열립니다. 책갈피를 누르면 ‘저장’에서 다시 찾습니다.
+- **딱 1분** · [1분 이내](https://differ.brian-dev.cloud/?quick=1#games)에 장르와 도장 여부를 더합니다. 제목과 초성, 이전 게임명, ‘심테’나 ‘마피아’ 같은 별칭으로 검색합니다. 표지의 [‘방법’](docs/screens/game-guide.png)을 누르면 플레이 예시와 규칙을 봅니다. 카드 가운데를 누르면 바로 게임이 열립니다. 책갈피를 누르면 ‘저장’에서 다시 찾습니다.
 - **모은 카드로 한 판** · [카드 팩](https://differ.brian-dev.cloud/arcade/gacha)을 열고 [내 도감](https://differ.brian-dev.cloud/arcade/gacha?dex=1)에서 이름이나 초성, 주제와 등급을 함께 고릅니다. 한 장을 누르면 AI가 어떤 질문에 추천했는지 읽고, 그 카드를 출전 덱 첫 자리에 넣을 수 있습니다.
 - **친구 둘이서** · [텔레파시](https://differ.brian-dev.cloud/arcade/telepathy)에서 2인 방을 만들고 다른 브라우저나 휴대폰으로 초대 주소를 엽니다. 세 판 중 둘 다 고른 후보가 있으면 같은 질문과 함께 약속으로 제안합니다. 한 기기를 나눠 쓸 때는 [모임 만들기](https://differ.brian-dev.cloud/new)에서 돌아가며 선택할 수 있습니다.
 - **결과 주소를 받았다면** · ‘내 답과 비교하기’나 ‘나도 풀고 비교하기’를 누릅니다. 같은 측정 주의 두 답을 문항별로 비교합니다. 함께 고른 답에서 둘이 약속을 잡거나 텔레파시를 이어갈 수 있습니다. 여러 명이면 결과에서 ‘친구와 취향 비교하기’로 취향 보드를 만듭니다.
-- **찾는 후보가 있다면** · [대피 내비](https://differ.brian-dev.cloud/explore)의 이름·초성 찾기에 ‘기생충’이나 ‘ㄱㅅㅊ’을 입력합니다. 질문을 바꿔 보고 싶을 때는 후보 이름을 누릅니다. 이름과 질문을 함께 저장하거나 약속을 제안할 수 있습니다.
-- **주말 합의** · [대피 내비](https://differ.brian-dev.cloud/explore)에서 같은 질문의 대세와 대안을 비교합니다. 한 번에 다 맞지 않으면 [두 주 상영표](https://differ.brian-dev.cloud/weekend)에서 순서를 정합니다. 전원 동의 후 달력 파일과 [결정 카드 예시](docs/screens/weekend-card.png)를 받을 수 있습니다.
+- **찾는 후보가 있다면** · [주말 약속 찾기](https://differ.brian-dev.cloud/explore)의 이름·초성 찾기에 ‘기생충’이나 ‘ㄱㅅㅊ’을 입력합니다. 질문을 바꿔 보고 싶을 때는 후보 이름을 누릅니다. 이름과 질문을 함께 저장하거나 약속을 제안할 수 있습니다.
+- **주말 합의** · [주말 약속 찾기](https://differ.brian-dev.cloud/explore)에서 같은 질문의 대세와 대안을 비교합니다. 한 번에 다 맞지 않으면 [두 주 상영표](https://differ.brian-dev.cloud/weekend)에서 순서를 정합니다. 전원 동의 후 달력 파일과 [결정 카드 예시](docs/screens/weekend-card.png)를 받을 수 있습니다.
 
 [기획·콘텐츠 총괄 검토](docs/product-review.md) · [107곳 벤치마크와 출처](docs/benchmark.md) · [대본과 촬영·음향 기록](docs/shooting-guide.md)
 
@@ -75,10 +75,10 @@
 | 질문과 후보의 조합 | 3,285건 중 1회 등장 1,822건, AI 5곳 이상 언급 224건, 한 AI만 3회 이상 언급 116건 |
 | 수집용 카드 | 2,386장. 같은 주제에서 질문이 여러 개여도 한 장으로 합칩니다. 주제가 다르면 같은 원 ID도 다른 카드입니다. |
 | 카드 등급 | UR 1,353 · SSR 111 · SR 491 · R 289 · N 142 |
-| 판독 | 12개 양자택일의 4,096가지 조합에서 24개 코드에 모두 도달 |
+| 취향 테스트 | 12개 양자택일의 4,096가지 조합에서 24개 코드에 모두 도달 |
 | 두 주 상영표 | 영화 조건 816개 조합 중 둘씩은 겹치지만 셋이 겹치지 않는 조합 55개. 첫 사례에서 두 주로 나누는 방법은 62쌍 |
 
-- **판독**은 선택한 답의 언급률을 각 문항 양 끝값과 비교해 이탈률을 구합니다. 선택의 분산, AI별 일치, 분야별 편향도 함께 봅니다. 결과의 코드 비교는 가능한 답 조합을 같은 비중으로 계산합니다. 친구 보드는 같은 측정 주에 두 사람이 실제로 고른 답으로 비교합니다. [계산 근거와 해석](docs/product-review.md)을 참고하세요.
+- **취향 테스트**는 선택한 답의 언급률을 각 문항 양 끝값과 비교해 이탈률을 구합니다. 선택의 분산, AI별 일치, 분야별 편향도 함께 봅니다. 결과의 코드 비교는 가능한 답 조합을 같은 비중으로 계산합니다. 친구 보드는 같은 측정 주에 두 사람이 실제로 고른 답으로 비교합니다. [계산 근거와 해석](docs/product-review.md)을 참고하세요.
 - **도장과 NC**는 서버에서 판정합니다. 시작할 때 500 NC를 받고 6개 달성 시 150 NC, 12개에 부스터 한 팩, 18개에 400 NC, 24개에 1,000 NC와 금색 테두리를 얻습니다. 잔액이 50 NC보다 적으면 하루 한 번 300 NC를 받을 수 있습니다.
 - **도감**은 한 AI만 3회 이상 고집한 질문이 하나라도 있으면 SSR입니다. 그 밖의 카드는 질문별 최대 등장 횟수에 따라 1회 UR, 2~3회 SR, 4~11회 R, 12회 이상 N이 됩니다. 한 장당 확률은 [팩 개봉 화면](https://differ.brian-dev.cloud/arcade/gacha)에서 확인합니다. 중복은 파편으로 바뀌고 100개로 미보유 UR을 받을 수 있습니다.
 - **다음 주 예측**은 새 측정 자료가 도착하면 한 번만 정산합니다. 전체 질문이 빠졌거나 분모가 달라 비교할 수 없으면 예치분을 반환합니다. 해당 질문이 정상 집계되고 후보만 빠졌다면 0회로 셉니다. 두 주의 4주 집계에는 공통 3주가 있습니다.
@@ -128,7 +128,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 
 - `/api/arcade/pack`은 측정 자료별로 한 번 만든 압축 팩입니다. 개인 기록은 별도 JSON 응답으로 받습니다. 로비에서는 각 게임의 구현과 팩을 미리 불러오지 않습니다.
 - `theone:pass:1`에 브라우저의 패스가 저장됩니다. 서버에는 패스 키의 해시와 진행 기록을 보관합니다. 게임 책갈피는 로컬에 남고, 저장한 약속 후보는 고른 질문과 함께 패스에 연결됩니다. 브라우저의 사이트 데이터를 삭제하면 참여 권한을 복구할 수 없습니다.
-- 판독 링크에는 12개의 선택이 포함됩니다. 저장한 이미지의 QR은 코드 소개로 연결됩니다. 판독 도중 새로고침을 대비해 답을 이 탭의 방문 기록에 보관합니다. 친구 비교는 이 탭에서만 진행하며 상대의 답을 내 공유 주소에 붙이지 않습니다. 게임 초대 링크와 약속 초대 코드는 함께할 사람에게만 보냅니다. 결과 카드에는 방 코드, 개인별 투표와 참여 권한을 넣지 않습니다.
+- 결과 공유 링크에는 12개의 선택이 포함됩니다. 저장한 이미지의 QR은 코드 소개로 연결됩니다. 테스트 도중 새로고침을 대비해 답을 이 탭의 방문 기록에 보관합니다. 친구 비교는 이 탭에서만 진행하며 상대의 답을 내 공유 주소에 붙이지 않습니다. 게임 초대 링크와 약속 초대 코드는 함께할 사람에게만 보냅니다. 결과 카드에는 방 코드, 개인별 투표와 참여 권한을 넣지 않습니다.
 - 온라인 모임은 기본 7일입니다. 두 약속을 확정한 모임은 합의한 날부터 21일간 유지하며 둘째 약속이 더 늦으면 끝난 다음 날까지 연장합니다. 저장해 둔 두 약속은 [내 모임](https://differ.brian-dev.cloud/mine)에서 개별 삭제할 수 있습니다. 시간 포함 공유는 받은 사람이 일정도 볼 수 있습니다.
 - 단일 서버 프로세스에서 SQLite 트랜잭션과 요청 ID를 사용해 중복 보상과 표의 중복 반영을 막습니다. 배포 시 데이터 디렉터리, API 키와 기존 DB를 코드에서 분리합니다. 운영 DB 백업에는 SQLite 온라인 백업을 사용합니다.
 - 구 진단 결과와 `/weekend`, `/new`, `/join`, `/r/:code`, `/try/*`, `/discover`, `/q/*`, `/e/*` 주소를 유지합니다. `/demo`, `/demo/short`, `/demo/night`에서 THE ONE의 세 홍보 영상을 제공합니다.
@@ -139,7 +139,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 | 영역 | 주요 파일 |
 |---|---|
 | 질문과 원자료, 통계 팩 | `topics.js`, `sync.js`, `match.js`, `arcade-pack.js`, `public/arcade/data.js` |
-| 판독과 친구 비교 | `diagnosis.js`, `diagnosis-classic.js`, `public/quiz.js` |
+| 취향 테스트와 친구 비교 | `diagnosis.js`, `diagnosis-classic.js`, `public/quiz.js` |
 | 게임과 패스 | `arcade-store.js`, `arcade-puzzles.js`, `arcade-market.js`, `arcade-party.js`, `public/arcade/` |
 | 제안과 일정 | `rooms.js`, `findings.js`, `public/bill.js`, `public/program.js`, `public/appointment.js` |
 | 서버 렌더링과 공유 | `server.js`, `pages.js`, `arcade-pages.js`, `social.js`, `scripts/share-cards.mjs` |
