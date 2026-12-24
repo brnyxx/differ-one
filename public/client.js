@@ -1245,9 +1245,19 @@ function setupFilm(script) {
     syncCaptions()
   }
   const chapters = [...document.querySelectorAll('[data-action=play-chapter]')].reverse()
+  // A link such as /demo?t=7 uses the chapter's displayed second. Sound still waits for a tap.
+  const second = params.get('t')
+  const entry = chapters.find((b) => String(Math.floor(Number(b.dataset.start))) === second)
+  if (entry && Number(entry.dataset.start) > 0) {
+    cover.dataset.start = entry.dataset.start
+    const label = entry.querySelector('span').textContent + '부터 재생'
+    cover.querySelector('span').textContent = label
+    cover.setAttribute('aria-label', '홍보 영상 ' + label)
+  }
   let active = chapters.at(-1)
   const updateChapter = () => {
-    const current = chapters.find((b) => Number(b.dataset.start) <= video.currentTime) || chapters.at(-1)
+    const at = !cover.hidden && entry ? Number(entry.dataset.start) : video.currentTime
+    const current = chapters.find((b) => Number(b.dataset.start) <= at) || chapters.at(-1)
     if (current === active) return
     active.removeAttribute('aria-current')
     current.setAttribute('aria-current', 'step')
@@ -1279,7 +1289,8 @@ async function playFilm(start) {
   $('.play-cover').hidden = true
   video.controls = true
   if (start !== undefined) {
-    const seek = () => { video.currentTime = Number(start) }
+    // Chromium can retain both touching WebVTT cues when seeking exactly to their boundary.
+    const seek = () => { video.currentTime = Number(start) > 0 ? Number(start) + 0.001 : 0 }
     if (video.readyState) seek()
     else video.addEventListener('loadedmetadata', seek, { once: true })
     const { top, bottom } = video.getBoundingClientRect()
@@ -1293,7 +1304,7 @@ async function playFilm(start) {
   }
 }
 const actions = {
-  'play-film': () => playFilm(),
+  'play-film': (b) => playFilm(b.dataset.start),
   'play-chapter': (b) => playFilm(b.dataset.start),
   'play-scene': (b) => playFilm(b.dataset.start),
   cancel: () => modal.close(),

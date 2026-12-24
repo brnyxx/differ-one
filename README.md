@@ -6,7 +6,7 @@
 
 **GenRank API 활용 시연** · [너도 이걸 골랐어? 60초](https://differ.brian-dev.cloud/demo) · [과학관이 공격을 해? 세로 15초](https://differ.brian-dev.cloud/demo/short) · [셋이서 뭐 볼까? 36초](https://differ.brian-dev.cloud/demo/night)
 
-본편 7초부터 GenRank.com API로 AI 6곳의 4주 추천 횟수를 세는 과정을 보여 줍니다. 38초에는 답변 24개 중 한 번 나온 게임을 친구 둘이 골라 100점을 얻고, 44초부터 그 게임으로 주말 약속을 잡습니다. 세 편 모두 ElevenLabs의 한국어 대화와 해설, OpenAI Sound의 효과음과 음악을 사용합니다. ‘자막 켜기’로 대사를 확인하고, 대본에서 장면을 골라 재생할 수 있습니다. [MP4·WebM·한국어 자막 내려받기](https://differ.brian-dev.cloud/demo#downloads)
+[본편 7초](https://differ.brian-dev.cloud/demo?t=7)부터 GenRank.com API로 AI 6곳의 4주 추천 횟수를 세는 과정을 보여 줍니다. [38초](https://differ.brian-dev.cloud/demo?t=38)에는 답변 24개 중 한 번 나온 게임을 친구 둘이 골라 100점을 얻고, [44초](https://differ.brian-dev.cloud/demo?t=44)부터 그 게임으로 주말 약속을 잡습니다. 세 편 모두 ElevenLabs의 한국어 대화와 해설, OpenAI Sound의 효과음과 음악을 사용합니다. ‘자막 켜기’로 대사를 확인하고, 대본에서 장면을 골라 재생할 수 있습니다. [MP4·WebM·한국어 자막 내려받기](https://differ.brian-dev.cloud/demo#downloads)
 
 [![데스크톱에서 바로 고르는 첫 문제와 24개 게임 입구](docs/screens/arcade.png)](https://differ.brian-dev.cloud/)
 

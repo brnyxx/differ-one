@@ -555,6 +555,15 @@ try {
     console.log('PATHS 11 public routes, vote comparison, condition change and 125% scale')
   }
   if ((!part && !process.env.QA_SKIP_VIDEO) || part === 'movie') {
+    async function checkChapterCaption(page, start) {
+      await page.waitForFunction((at) => {
+        const v = document.querySelector('video')
+        return !v.seeking && v.currentTime >= at + 0.15 && v.textTracks[0].activeCues?.length > 0
+      }, start)
+      const active = await page.locator('video').evaluate((v) =>
+        Array.from(v.textTracks[0].activeCues, (cue) => cue.startTime))
+      assert.deepEqual(active, [start])
+    }
     await a.goto(site + '/')
     assert.equal(await a.locator('video').count(), 0)
     await a.locator('.watch-demo').click()
@@ -590,6 +599,7 @@ try {
       await chapter.click()
       const start = await chapter.getAttribute('data-start')
       await a.locator(`[data-action=play-chapter][data-start="${start}"][aria-current=step]`).waitFor()
+      await checkChapterCaption(a, Number(start))
       await v.evaluate((video) => video.pause())
       assert.ok(Math.abs(await v.evaluate((video) => video.currentTime) - Number(start)) < 2)
       await a.locator('#script summary').click()
@@ -626,6 +636,24 @@ try {
       await v.evaluate((video) => video.pause())
       console.log('FILM', path, 'play, seek, captions', details)
     }
+    await c.goto(site + '/demo?t=7')
+    const preview = c.locator('.play-cover')
+    await preview.waitFor()
+    assert.equal(await preview.innerText(), '0:07부터 재생')
+    assert.ok(await c.locator('video').evaluate((v) => v.paused && v.currentTime === 0))
+    assert.match(await c.locator('.demo-chapters [aria-current=step]').innerText(), /GenRank API/)
+    await capture(c, 'film-feature-genrank')
+    const button = c.locator('#film-captions')
+    if (await button.getAttribute('aria-pressed') !== 'true') await button.click()
+    await preview.tap()
+    await checkChapterCaption(c, 7.094)
+    await c.locator('[data-action=play-chapter]').first().tap()
+    await checkChapterCaption(c, 0)
+    await c.locator('video').evaluate((v) => v.pause())
+    await c.goto(site + '/demo?t=999')
+    await preview.waitFor()
+    assert.equal(await preview.innerText(), '재생')
+    console.log('FILM chapter link, single active caption, restart and invalid start OK')
   }
   if (!part || part === 'memory' || part === 'saved') {
     const p = await tab(390, 844)
