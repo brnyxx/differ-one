@@ -4,7 +4,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createCatalog } from '../match.js'
 import { dataDir, readIndex } from '../sync.js'
-import { illustration } from '../public/art.js'
+import { topicFrame } from '../public/art.js'
 import { byGame, games } from '../public/arcade/games.js'
 import { portraitFrame, sceneFrame, wordmark, spriteFrame } from '../public/arcade/art.js'
 import { pageFor, pageMeta, sitemap } from '../pages.js'
@@ -65,27 +65,22 @@ try {
     type +
     ';base64,' +
     (await readFile(new URL('../public/' + name, import.meta.url))).toString('base64')
-  const svg = (image, w, h) =>
-    'data:image/svg+xml;base64,' +
-    Buffer.from(
-      image
-        .replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `)
-        .replace(/ width="48" height="38"/, '')
-    ).toString('base64')
   const asSvg = (str) => 'data:image/svg+xml;base64,' + Buffer.from(str).toString('base64')
   const pictures = {
     logo: asSvg(wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#8dffd0')),
     home: await embedded('arcade/moon.webp', 'image/webp'),
+    topics: await embedded('arcade/topics.webp', 'image/webp'),
+    cinema: await embedded('arcade/movie-night.webp', 'image/webp'),
     sprites: await embedded('arcade/cartridges.webp', 'image/webp'),
   }
   for (const kind of ['codes', 'scenes']) {
     for (let i = 1; i <= (kind === 'codes' ? 2 : 4); i++)
       pictures[kind + i] = await embedded(`arcade/${kind}-${i}.webp`, 'image/webp')
   }
-  for (const key of Object.keys(catalog)) pictures[key] = svg(illustration(key), 480, 430)
+  const frames = Object.fromEntries(Object.keys(catalog).map((key) => [key, topicFrame(key)]))
   await tab.setContent('<canvas width="1200" height="630"></canvas>')
   await tab.evaluate(
-    async ({ pictures, font }) => {
+    async ({ pictures, font, frames }) => {
       const face = new FontFace('Differ', 'url(' + font + ')', { weight: '45 930' })
       document.fonts.add(await face.load())
       const images = {}
@@ -117,7 +112,7 @@ try {
         }
         return out.map((v) => v.trim()).filter(Boolean)
       }
-      window.drawCard = ({ title, art, subtitle, topic, pet, scene, frame }) => {
+      window.drawCard = ({ title, art, subtitle, topic, pet, scene, frame, path }) => {
         ctx.fillStyle = { movie: '#322039', trip: '#332445', game: '#1a2740', outing: '#16333b' }[art] || '#181431'
         ctx.fillRect(0, 0, 1200, 630)
         ctx.imageSmoothingEnabled = false
@@ -141,6 +136,8 @@ try {
           fade.addColorStop(1, '#18143100')
           ctx.fillStyle = fade
           ctx.fillRect(400, 0, 500, 630)
+        } else if (path === '/weekend') {
+          ctx.drawImage(images.cinema, 715, 138, 464, 309)
         } else if (art === 'home') {
           ctx.drawImage(images.home, 248, 0, 1120, 630)
           const mask = ctx.createLinearGradient(250, 0, 862, 0)
@@ -150,8 +147,8 @@ try {
           ctx.fillStyle = mask
           ctx.fillRect(245, 0, 620, 630)
         } else {
-          ctx.imageSmoothingEnabled = true
-          ctx.drawImage(images[art], 760, 145, 375, 336)
+          const { x, y } = frames[art]
+          ctx.drawImage(images.topics, x, y, 627, 627, 736, 87, 435, 435)
         }
         ctx.drawImage(images.logo, 70, 66, 265, 43)
         ctx.fillStyle = '#ddd7f6'
@@ -179,7 +176,7 @@ try {
         return canvas.toDataURL().split(',')[1]
       }
     },
-    { pictures, font: await embedded('pretendard.woff2', 'font/woff2') }
+    { pictures, frames, font: await embedded('pretendard.woff2', 'font/woff2') }
   )
   if (process.argv.includes('--fallbacks')) {
     for (const key of ['home', 'room', ...Object.keys(catalog)]) {
