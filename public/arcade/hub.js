@@ -105,11 +105,14 @@ if (picker && typeof picker.showModal === 'function') {
     const untried = batch.filter((g) => !pass?.stamps.includes(g.slug))
     const pool = untried.length ? untried : batch
     const game = pool[Math.floor(Math.random() * pool.length)]
-    const [question, answer] = examples[game.slug]
+    const soloCards = game.slug === 'fingerprint' && mode === 'minute'
+    const [question, answer] = soloCards
+      ? ['좋아하는 영화, 가고 싶은 곳, 해 보고 싶은 게임이 있나요?', '이름이나 초성으로 검색해서 세 장을 고르세요. 순서는 상관없어요.']
+      : examples[game.slug]
     seen.add(game.slug)
     lastGame = game.slug
     const forTwo = mode === 'duo' && game.slug === 'fingerprint'
-    const tip = forTwo ? '‘친구와 비교하기’를 누르면 친구도 같은 카드 12장 중 3장을 골라요.' : game.tip
+    const tip = forTwo ? '세 장을 고른 뒤 링크를 보내세요. 친구도 같은 열두 장을 보고 골라요.' : game.tip
     const price = game.slug === 'gacha' ? '무료 팩 남음' : game.price
     const details = forTwo ? '2인 · 링크로 비교' : game.people + ' · ' + game.time
     recommendation.innerHTML = `<div class="picker-match">

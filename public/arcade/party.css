@@ -802,6 +802,7 @@
   }
   .pt-pair-result .pt-score strong { font-size: 25px }
   .pt-pair-result .pt-score small { margin-left: auto }
+  .pt-pair-result .pt-score span { order: 1; flex-basis: 100% }
   .pt-trial { grid-template-columns: minmax(0, 1fr); gap: 6px }
   .pt-clock { max-width: 135px }
   .pt-clock b { font-size: 44px }

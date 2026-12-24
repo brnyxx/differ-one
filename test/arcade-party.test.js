@@ -257,7 +257,7 @@ test('offer must satisfy two different questions, stay blind until judgement and
   const options = pitchCards(data, a, b)
   const target = options[0]
   assert.throws(() => run(alice, 'offer', { id: target.id, text: '같이 보자' }), { status: 403 })
-  assert.throws(() => run(bob, 'offer', { id: top.id, text: '같이 보자' }), /조건에 없는/)
+  assert.throws(() => run(bob, 'offer', { id: top.id, text: '같이 보자' }), { status: 400, message: /조건에 맞지 않는 카드/ })
   assert.throws(() => run(bob, 'offer', { id: target.id, text: ' ' }))
   const rollover = { week: '2026-12-27', catalog: {}, data: {} }
   const sent = run(bob, 'offer', { id: target.id, text: '볼 만해요!' }, rollover).room

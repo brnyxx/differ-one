@@ -233,7 +233,8 @@ export async function checkParty({ page, site, capture, newPage }) {
       await complete(p, 'telepathy')
       const match = root(p).locator('.pt-match')
       assert.equal(await match.locator('h3').textContent(), rare.name)
-      assert.match(await match.innerText(), /세 판 중 2판 일치/)
+      assert.match(await match.innerText(), /함께 고른 카드 2장/)
+      assert.match(await root(p).locator('.pt-score').innerText(), /두 번이나 같은 카드를 골랐어요/)
       assert.equal(await match.locator('[data-measurement] strong').textContent(), rare.d + '회 중 ' + rare.n + '회')
       assert.equal(await target(p, 'match', 1).getAttribute('aria-pressed'), 'true')
       await click(p, 'match', 0)
@@ -268,14 +269,14 @@ export async function checkParty({ page, site, capture, newPage }) {
     for (const p of [page, guest, third]) {
       await complete(p, 'telepathy')
       assert.equal(await root(p).locator('.pt-pair').count(), 3)
-      assert.match(await root(p).locator('.pt-prize').innerText(), p === page ? /0판 일치/ : /3판 일치/)
+      assert.match(await root(p).locator('.pt-prize').innerText(), p === page ? /세 판 모두 다른 카드를 골랐어요/ : /세 판 모두 같은 카드를 골랐어요/)
       assert.equal(await root(p).locator('.pt-match').count(), p === page ? 0 : 1)
     }
     await photo(page, 'telepathy-three')
     assert.equal(await root(page).locator('[data-proposal]').count(), 0)
     await page.locator('#game-end [data-share]').click()
     await ready(page)
-    assert.match((await shared(page)).text, /0판 일치/)
+    assert.match((await shared(page)).text, /세 판 모두 다른 카드를 골랐어요/)
     await third.context().close()
 
     // #23. The defender sees the recommendation and message but no counts.

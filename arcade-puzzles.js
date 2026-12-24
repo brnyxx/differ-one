@@ -111,7 +111,7 @@ function identity(ctx) {
   if (game === 'fingerprint') return fingerprint(ctx)
   if (game === 'universe') {
     const courses = universes(data)
-    check(action === 'choose' && validIndex(input.index, courses.length), '떠날 우주를 선택해 주세요.')
+    check(action === 'choose' && validIndex(input.index, courses.length), '마음에 드는 하루 코스를 골라 주세요.')
     award(50)
     return { index: input.index }
   }
@@ -223,7 +223,7 @@ function chosung(ctx) {
     : requireRun(ctx)
   const deal = chosungDeal(data, run.seed)
   let current = deal(run.step)
-  check(current, '초성을 낼 후보를 찾지 못했어요.', 409)
+  check(current, '지금은 초성 문제를 만들 수 없어요. 잠시 뒤에 다시 시도해 주세요.', 409)
   let previous
   if (action !== 'start') requireStep(ctx, run.step)
   if (action === 'answer' && now < run.end) {

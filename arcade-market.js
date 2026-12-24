@@ -214,14 +214,14 @@ function futures(ctx) {
 }
 
 function portfolio({ data, action, input, award, check, pass }) {
-  check(action === 'publish' && Array.isArray(input.picks) && input.picks.length === 5, '다섯 후보를 담아 주세요.')
+  check(action === 'publish' && Array.isArray(input.picks) && input.picks.length === 5, '카드를 다섯 장 담아 주세요.')
   const groups = opportunities(data)
   const picks = input.picks.map((p) => {
     const s = p && typeof p.kind === 'string' && Object.hasOwn(groups, p.kind) && groups[p.kind].find((s) => s.q === p.q && s.id === p.id)
-    check(s, '목록에 있는 후보만 담을 수 있어요.')
+    check(s, '목록에 있는 카드만 담을 수 있어요.')
     return { id: s.id, q: s.q, kind: p.kind }
   })
-  check(hasFive(picks.map((s) => s.id)), '서로 다른 다섯 후보를 담아 주세요.')
+  check(hasFive(picks.map((s) => s.id)), '서로 다른 카드 다섯 장을 담아 주세요.')
   pass.market.portfolio = { week: data.week, picks }
   award(pass.stamps.includes('arbitrage') ? 0 : 40)
   return { picks }
@@ -318,7 +318,7 @@ function toto(ctx, state) {
     return run.ticket ? { ...view, ticket: run.ticket } : state.write(run, view)
   }
   const run = state.require()
-  check(action === 'bet' && validAmount(input.index, 0, 3), '후보를 한 장 골라 주세요.')
+  check(action === 'bet' && validAmount(input.index, 0, 3), '카드를 한 장 골라 주세요.')
   check(run.day === day, '날짜가 바뀌었어요. 새로고침하고 오늘의 네 장을 확인해 주세요.', 409)
   // Only the first reveal of a KST day changes the wallet, even on a miss.
   // Practice cannot build tomorrow's streak or turn a wager into an award.

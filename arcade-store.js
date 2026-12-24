@@ -186,7 +186,7 @@ export function openArcade(db, check) {
       } else if (game === 'quiz') {
         check(action === 'score', '취향 테스트를 다시 시작해 주세요.')
         const scored = scoreQuiz(catalog, input.choices)
-        check(scored, '12문항을 모두 선택해 주세요.')
+        check(scored, '질문 12개에 모두 답해 주세요.')
         const stats = rooms.recordDiagnosis(week, scored.type.slug)
         pass.code = { number: scored.code, slug: scored.type.slug, mask: scored.mask, week,
           name: scored.type.name, deviation: scored.deviation }

@@ -550,6 +550,14 @@ function pickHighlight(o) {
   </article>`
 }
 
+function describeChoices(total, rarer, tied) {
+  if (tied === total) return `질문 ${total}개 모두 두 답의 추천 비율이 같았어요.`
+  if (rarer === total) return `${total}번 모두 AI가 덜 추천한 쪽을 골랐어요.`
+  if (!rarer && !tied) return `${total}번 모두 AI가 더 자주 추천한 쪽을 골랐어요.`
+  if (!rarer) return `추천 비율이 같았던 ${tied}번을 빼면 모두 AI가 자주 추천한 쪽을 골랐어요.`
+  return `${total}번 중 ${rarer}번은 AI가 덜 추천한 쪽을 골랐어요.`
+}
+
 export function codePage(catalog, slug, params, stats, reactions) {
   const type = TYPE_MAP.get(slug)
   const { week } = catalog.movie
@@ -559,6 +567,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
   const result = score?.type.slug === slug ? score : null
   const rarer = result?.report.filter((o) => o.n * o.otherD < o.otherN * o.d).length
   const tied = result?.report.filter((o) => o.n * o.otherD === o.otherN * o.d).length
+  const choiceSummary = result && describeChoices(result.totalRounds, rarer, tied)
   const code = 'CODE ' + shortNumber(type.code)
   const rx = result?.prescriptions || typePrescriptions(catalog, slug)
   const reaction = reactions(rx)
@@ -573,7 +582,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
   const cert = {
     slug, name: heading, week, mask: result?.mask ?? null, number: type.code,
     headline: type.headline, score: result?.deviation, topAi: result?.doctorAi?.name,
-    niche: rarer, highlight: shared ? `${shared.qLabel} · ${shared.name}  ${shared.n}/${shared.d}` : '',
+    niche: rarer, choiceSummary, highlight: shared ? `${shared.qLabel} · ${shared.name}  ${shared.n}/${shared.d}` : '',
     picks: rx.map((o) => o.name),
     suggestions: rx.map((o) => ({ name: o.name, topic: topics[o.topic] })),
     // A shared result can be compared locally, without submitting the other
@@ -604,9 +613,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
           ${result ? `<div class="escape-rate">
             <div class="between"><span>AI와 다르게 고른 정도</span><strong>${result.deviation}%</strong></div>
             <progress aria-label="AI와 다르게 고른 정도" max="100" value="${result.deviation}"></progress>
-            <p>${rarer || tied
-              ? `${result.totalRounds}번 중 <b>${rarer}번</b>은 AI가 덜 추천한 쪽을 골랐어요.${tied ? ' 추천 비율이 같은 질문은 ' + tied + '개예요.' : ''}`
-              : `${result.totalRounds}번 모두 AI가 더 자주 추천한 쪽을 골랐어요.`}</p>
+            <p>${choiceSummary}${rarer && tied ? ' 추천 비율이 같은 질문은 ' + tied + '개예요.' : ''}</p>
             <small>두 답의 추천 비율이 비슷하면 어느 쪽을 골라도 점수 차이가 작아요.</small>
           </div>` : `<p class="id-range">${h(type.stageLabel)} · ${h(type.range)}</p>`}
           ${total >= 10 && number ? `<small>이번 주 테스트 ${count(total)}회 중 ${count(number)}회 나온 캐릭터예요.</small>` : ''}

@@ -507,7 +507,7 @@ export const QUIZ_SPECS = [
     aQ: 'travel-countries-best-general-4',
     bQ: 'travel-countries-best-general-4',
     tag: 'global',
-    prompt: '오랜만에 연차 5일! 물가 싼 해외여행지, 딱 한 곳만 고른다면?',
+    prompt: '연차가 닷새 생겼어요. 경비 부담이 적은 나라로 떠난다면 어디가 좋을까요?',
     bPreds: [
       (x) => x.s.by.length === 1 && !isNaver(x.s.by[0][0]) && x.s.by[0][1] >= 3,
       (x) => x.s.by.length === 1 && x.s.by[0][1] >= 2,
@@ -522,7 +522,7 @@ export const QUIZ_SPECS = [
     aQ: 'travel-attractions-best-general-2',
     bQ: 'places-best-general',
     tag: 'deep',
-    prompt: '비 오는 토요일 오후, 실내로 피신해야 한다면?',
+    prompt: '비 오는 토요일 오후, 실내에서 놀기 좋은 곳은 어디일까요?',
     bPreds: [
       (x) => x.s.n <= 2 && x.e.signals.has('places-best-general-2') && x.s.by.length === 1,
       (x) => x.s.n <= 2 && x.s.by.length === 1 && x.e.signals.size >= 2,
@@ -537,7 +537,7 @@ export const QUIZ_SPECS = [
     aQ: 'travel-attractions-best-general-4',
     bQ: 'travel-attractions-best-general-4',
     tag: 'quirky',
-    prompt: '썸 타는 사람과 첫 데이트! 은근히 제안해보고 싶은 곳은?',
+    prompt: '첫 데이트에 어디로 가자고 할까요?',
     bPreds: [
       (x) => x.s.by.length === 1 && isNaver(x.s.by[0][0]) && x.s.by[0][1] >= 3,
       (x) => x.s.by.length === 1 && x.s.by[0][1] >= 3,
@@ -552,7 +552,7 @@ export const QUIZ_SPECS = [
     aQ: 'korean-films-all-time-ko',
     bQ: 'film-best-general',
     tag: 'quirky',
-    prompt: '토요일 밤 11시, 불 끄고 혼자 틀어놓을 영화는?',
+    prompt: '토요일 밤 11시, 불을 끄고 혼자 볼 영화는?',
     bPreds: [
       (x) => x.s.by.length === 1 && x.s.by[0][1] >= 3,
       (x) => x.s.by.length === 1 && x.s.by[0][1] >= 2,
@@ -567,7 +567,7 @@ export const QUIZ_SPECS = [
     aQ: 'places-best-general-2',
     bQ: 'places-best-general',
     tag: 'antiHot',
-    prompt: '주말에 바람 쐬러 나갈 때 솔직한 내 속마음은?',
+    prompt: '주말에 바람 쐬러 간다면 어디가 더 끌리나요?',
     bPreds: [
       (x) => !x.e.signals.has('places-best-general-2') && x.s.n >= 4 && x.s.by.length <= 3,
       (x) => !x.e.signals.has('places-best-general-2') && x.s.by.length <= 3,
@@ -582,7 +582,7 @@ export const QUIZ_SPECS = [
     aQ: 'gaming-pc-best-general-3',
     bQ: 'gaming-pc-best-general-3',
     tag: 'nostalgia',
-    prompt: '친구가 오늘 밤 PC 온라인 게임 같이 시작하자고 불렀다!',
+    prompt: '오늘 밤 친구와 함께 시작할 온라인 게임은?',
     bPreds: [
       (x) => x.s.by.length === 1 && isNaver(x.s.by[0][0]) && x.s.by[0][1] >= 3,
       (x) => x.s.by.length === 1 && x.s.by[0][1] >= 3,
@@ -597,7 +597,7 @@ export const QUIZ_SPECS = [
     aQ: 'film-japanese-best-general-2',
     bQ: 'film-japanese-best-general-2',
     tag: 'classic',
-    prompt: '잔잔한 일본 멜로 영화가 당기는 밤, 내 손이 가는 쪽은?',
+    prompt: '잔잔한 일본 멜로 영화를 보고 싶은 밤, 어떤 작품을 고를까요?',
     bPreds: [
       (x) => x.s.by.length === 1 && !isNaver(x.s.by[0][0]) && x.s.by[0][1] >= 3,
       (x) => x.s.by.length === 1 && x.s.by[0][1] >= 2,
@@ -612,7 +612,7 @@ export const QUIZ_SPECS = [
     aQ: 'cultural-best-general-8',
     bQ: 'cultural-best-general-8',
     tag: 'classic',
-    prompt: '지방 여행 중 박물관 하나를 들른다면 더 끌리는 곳은?',
+    prompt: '여행 중 박물관에 들른다면 어디가 더 끌리나요?',
     bPreds: [
       (x) => x.s.by.length === 1 && x.s.by[0][1] >= 3,
       (x) => x.s.by.length === 1 && x.s.by[0][1] >= 2,
@@ -627,7 +627,7 @@ export const QUIZ_SPECS = [
     aQ: 'film-korean-best-general',
     bQ: 'korean-films-all-time-ko',
     tag: 'cine',
-    prompt: '한국 영화 명작 한 편을 추천해 달라고 하면?',
+    prompt: '친구에게 한국 영화 한 편을 추천한다면?',
     bPreds: [
       (x) => !x.e.signals.has('film-korean-best-general') && x.s.n >= 5 && x.s.n <= 12,
       (x) => !x.e.signals.has('film-korean-best-general'),
@@ -642,7 +642,7 @@ export const QUIZ_SPECS = [
     aQ: 'indie-games-casual-players-ko',
     bQ: 'indie-games-casual-players-ko',
     tag: 'indie',
-    prompt: '마지막! 주말 오후 가볍게 켤 인디 게임, 어느 쪽이 더 끌려?',
+    prompt: '주말 오후에 가볍게 즐길 인디 게임은?',
     bPreds: [
       (x) => x.s.n === 1 && x.s.by.length === 1,
       (x) => x.s.by.length === 1,

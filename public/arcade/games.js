@@ -9,7 +9,7 @@ export const stampBonuses = [
 const shelf = [
   ['quiz', '내 취향 테스트', '12번 고르면 나를 닮은 고양이가 나와요', 35, 5],
   ['universe', '내 취향을 맞힌 AI', '하루 코스를 고르면 어느 AI의 추천인지 알려 줘요', 25, 7],
-  ['fingerprint', '친구와 취향 비교', '각자 고른 세 장이 얼마나 겹칠까요?', 40, 20],
+  ['fingerprint', '친구와 취향 비교', '같은 열두 장을 보고 각자 세 장씩 골라요', 40, 20, '', '1~2인'],
   ['bingo', '해 봤어? 빙고', '해 본 일에 표시해서 한 줄을 채워요', 60, 12],
   ['sniper', '드문 답 찾기', 'AI가 딱 한두 번 추천한 답을 찾아요', 45, 17],
   ['updown', '추천 횟수 업다운', '다음 카드가 더 자주 나왔을까요?', 30, 8],
@@ -28,7 +28,7 @@ const shelf = [
   ['poker', '숫자 카드 포커', '같은 숫자나 주제로 묶어 점수를 올려요', 90, 17, '20 NC'],
   ['fandom', '내 최애를 추천한 AI', '좋아하는 영화나 게임을 검색해 보세요', 20, 3],
   ['liar', 'AI가 낸 카드 찾기', '친구들이 낸 카드에 섞인 AI의 답을 찾아요', 180, 24, '', '2~6인'],
-  ['telepathy', '친구와 같은 카드 고르기', '말없이 같은 카드를 고르면 둘 다 득점!', 120, 21, '', '2~6인'],
+  ['telepathy', '친구와 같은 카드 고르기', '말없이 같은 카드를 고른 친구끼리 득점!', 120, 21, '', '2~6인'],
   ['pitch', '한 줄 설득 대결', '친구가 고른 두 조건에 맞춰 한 줄로 설득해요', 30, 22, '', '2인 이상'],
   ['escape', '주말 약속 찾기', '갈 곳이나 볼 영화를 골라 친구에게 제안해요', 60, 22, '', '1~6인'],
 ]
@@ -42,7 +42,7 @@ export const ranked = ['updown', 'chosung', 'poker']
 export const parties = ['liar', 'telepathy', 'pitch']
 
 // A timed action (a new bid, a prediction) is not always a complete round.
-export const quickRound = (game, seconds = 60) => game.people === '1인' && game.seconds <= seconds &&
+export const quickRound = (game, seconds = 60) => (game.people === '1인' || game.slug === 'fingerprint') && game.seconds <= seconds &&
   !['updown', 'futures'].includes(game.slug)
 
 export function gamePicks(mode, pass, day) {
@@ -53,5 +53,8 @@ export function gamePicks(mode, pass, day) {
     const free = game.price === '무료' || (game.slug === 'gacha' && freePacks)
     return free && quickRound(game, mode === 'short' ? 30 : 60)
   })
-  return choices.sort((a, b) => Number(!!pass?.stamps.includes(a.slug)) - Number(!!pass?.stamps.includes(b.slug)))
+  const ordered = choices.sort((a, b) => Number(!!pass?.stamps.includes(a.slug)) - Number(!!pass?.stamps.includes(b.slug)))
+  return ordered.map((game) => game.slug === 'fingerprint' && mode === 'minute'
+    ? { ...game, people: '1인', href: game.href + '?mode=solo', tip: '나와 같은 세 장을 고른 기록이 있는지 찾아봐요' }
+    : game)
 }

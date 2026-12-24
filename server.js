@@ -425,7 +425,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
             return json(rooms.arcade.play(key, { ...input, game: 'quiz', action: 'score' },
               store.catalog(), store.programme || store.catalog, rooms))
           const scored = (legacy ? classic.scoreQuiz : scoreQuiz)(catalog, input.choices)
-          check(scored, legacy ? '10문항 선택을 다시 확인해 주세요.' : '12문항을 모두 선택해 주세요.')
+          check(scored, legacy ? '질문 10개에 모두 답했는지 확인해 주세요.' : '질문 12개에 모두 답해 주세요.')
           const stats = rooms.recordDiagnosis(store.snapshot.week, scored.type.slug)
           const rxKeys = scored.prescriptions.map((p) => ({ topic: p.topic, slug: p.slug }))
           const reactions = rooms.getReactions(store.snapshot.week, rxKeys)

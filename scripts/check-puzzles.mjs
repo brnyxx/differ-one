@@ -82,7 +82,9 @@ export async function checkPuzzles({ page, site, capture }) {
   assert.match(await root.innerText(), /이 AI만 추천한 횟수/)
   await done('universe')
 
-  await go('fingerprint', 'add')
+  await go('fingerprint?mode=solo', 'free')
+  assert.equal(await button('free').getAttribute('aria-pressed'), 'true')
+  assert.equal(await root.locator('#pz-query').isVisible(), true)
   await root.locator('input[type=search]').fill(initialsOf(data.cards.find((c) => /^[가-힣]{3}$/.test(c.name))))
   for (let i = 0; i < 3; i++) await click('add')
   const print = await move('imprint')
@@ -90,7 +92,15 @@ export async function checkPuzzles({ page, site, capture }) {
   assert.match(await root.innerText(), /이 조합은 아직 내 기록만 있어요|같은 조합을 고른 기록 [\d,]+건/)
   await photo('fingerprint')
   await done('fingerprint', true)
+  const retry = page.locator('#game-end').getByRole('link', { name: '다시 고르기' })
+  assert.equal(await retry.getAttribute('href'), '/arcade/fingerprint?mode=solo')
+  await retry.click()
+  await root.locator('#pz-query').waitFor()
+  assert.equal(await button('free').getAttribute('aria-pressed'), 'true')
 
+  await go('fingerprint', 'today')
+  assert.equal(await button('today').getAttribute('aria-pressed'), 'true')
+  assert.equal(await root.locator('[data-play="add"]').count(), 12)
   const favorite = data.cards[0]
   await go('fingerprint?pick=' + encodeURIComponent(favorite.id), 'remove')
   assert.ok((await button('remove', 0).innerText()).includes(favorite.name))
@@ -108,7 +118,7 @@ export async function checkPuzzles({ page, site, capture }) {
   for (const i of [2, 3, 4]) await click('add', i)
   const guest = await move('imprint')
   assert.deepEqual(guest.friend, table.deck.slice(0, 3))
-  assert.match(await root.innerText(), /친구와 1장 일치/)
+  assert.match(await root.innerText(), /친구와 한 장이 같아요/)
   await photo('fingerprint-match')
 
   await go('bingo', 'mark')

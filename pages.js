@@ -1025,7 +1025,7 @@ function routesFor(catalog) {
   const subjects = Object.values(catalog)
   const count = subjects.reduce((n, t) => n + t.questions.length, 0)
   return `<section class="question-index"><h2>어떤 질문에서 내 취향을 찾을까?</h2>
-    <p>GenRank.com이 물어본 질문 ${count}개 중 원하는 것부터 골라 보세요. 질문마다 최근 4주에 나온 후보와 원문을 볼 수 있어요.</p>
+    <p>GenRank.com에서 AI에 물어본 질문 ${count}개예요. 질문을 고르면 최근 4주간 어떤 답이 나왔는지 볼 수 있어요.</p>
     ${subjects
       .map((t) => {
         const q = t.questions[0]
@@ -1103,7 +1103,7 @@ function discoveries(catalog) {
                   changed.find((q) => !qs.includes(q))
                 )} 적용 → ${entitySource({ name: first, slug })}${count > 1 ? ' 외 ' + (count - 1) + '개' : ''} · ${h(t.week)} 기준</p>
                 <a href="${tryReasons(t, changed)}">바뀐 결과 보기 ${icon('right', 14)}</a>`
-              : `<span>한 조건만 바꾸는 대안 없음 · ${h(t.week)} 기준</span>`
+              : `<span>조건을 하나만 바꿔서는 겹치는 답을 찾을 수 없어요 · ${h(t.week)} 기준</span>`
           }</article>`
           )
           .join('')}
@@ -1139,8 +1139,8 @@ function sharedProgram(t, params, latest = t.week, verifyReceipt) {
     ...page,
     status: 400,
     title: '두 약속을 다시 확인해 주세요',
-    desc: '공유 주소가 잘렸거나 새 측정에서 후보나 조건이 달라졌어요.',
-    body: `<div class="narrow">${secondaryHeader(t, '두 약속을 다시 확인해 주세요', '공유 주소가 잘렸거나 새 측정에서 후보나 조건이 달라졌어요.')}
+    desc: '링크가 중간에 잘렸거나 이번 주에 AI 추천이 달라졌어요.',
+    body: `<div class="narrow">${secondaryHeader(t, '두 약속을 다시 확인해 주세요', '링크가 중간에 잘렸거나 이번 주에 AI 추천이 달라졌어요.')}
       <a class="btn solid" href="/try/${t.key}">현재 자료로 다시 고르기 ${icon('right', 15)}</a></div>`,
   })
   if (!valid || !qs.every((q) => validatePick(t, { q }))) return unavailable()

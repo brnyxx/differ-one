@@ -83,11 +83,11 @@ function ticket(c, character, face, cert, mark) {
   panel(457, 445, 550, 20, '#514970', 12)
   if (cert.score > 0) panel(457, 445, cert.score * 5.5, 20, color, 12)
   text(cert.headline, 68, 584, 42, 745, 944)
-  text(cert.niche ? `열두 번 중 ${cert.niche}번, AI가 덜 추천한 쪽을 골랐어요.` : '내가 고른 답을 최근 4주간의 AI 추천과 비교했어요.', 68, 645, 34, 640, 940, '#c5c1df')
+  text(cert.choiceSummary || '내가 고른 답을 최근 4주간의 AI 추천과 비교했어요.', 68, 645, 34, 640, 940, '#c5c1df')
   for (let x = 70; x < 1000; x += 28) panel(x, 696, 15, 4, '#74699a', 0)
   text('내가 고른 답', 70, 776, 34, 700, 213, color)
   text(cert.highlight || '이번 주의 새로운 선택', 323, 776, 39, 765, 680)
-  text('내 취향과 닮은 AI', 70, 846, 34, 700, 220, color)
+  text('자주 추천한 AI', 70, 846, 34, 700, 220, color)
   if (mark) {
     panel(323, 806, 51, 51, '#fff', 11)
     c.drawImage(mark, 330, 813, 37, 37)

@@ -227,7 +227,7 @@ function sharedPick(ctx, room, data) {
   const best = [...matches].sort((a, b) => linkPoints(b.card) - linkPoints(a.card) || ratio(a.card) - ratio(b.card))[0]
   return `<section class="pt-match">
     <div class="between"><h2>${matches.length > 1 ? '어떤 약속을 잡을까요?' : '함께 고른 한 장'}</h2>
-      <span class="pt-tip">${room.joined > 2 ? `친구와 함께 고른 카드 ${matches.length}장` : `세 판 중 ${matches.length}판 일치`}</span></div>
+      ${matches.length > 1 ? `<span class="pt-tip">함께 고른 카드 ${matches.length}장</span>` : ''}</div>
     ${matches.length > 1 ? `<div class="pt-matches" role="group" aria-label="약속으로 제안할 카드 선택">
       ${matches.map(({ card, round }) => `<button type="button" data-party="match" data-value="${round}"
           class="choice" aria-pressed="${round === best.round}" aria-controls="pt-match-detail">
@@ -283,9 +283,10 @@ function resultPairs(ctx, room, data) {
   const lines = room.results.map((plays, i) => {
     if (!hits) return misses[i].mine.name + ' ↔ ' + misses[i].theirs.name
     const card = data.byId.get(plays.find((p) => p.name === room.name).id)
-    return `${i + 1}판 · ${best.hits[i] ? card.name + ' +' + best.hits[i] + '점' : '엇갈림'}`
+    return `${i + 1}판 · ${best.hits[i] ? card.name + ' +' + best.hits[i] + '점' : '서로 다른 카드'}`
   })
-  const subtitle = `세 판 중 ${hits}판 일치 · ${best.score}/300점`
+  const summary = ['', '한 번은 같은 카드를 골랐어요', '두 번이나 같은 카드를 골랐어요', '세 판 모두 같은 카드를 골랐어요'][hits]
+  const subtitle = [summary, `${best.score}/300점`].filter(Boolean).join(' · ')
   const text = `${byGame.get(ctx.game).name} · ${title} · ${subtitle} · ${lines.join(' / ')}`
   ctx.finish({
     title, subtitle, lines, week: room.week,
@@ -297,7 +298,7 @@ function resultPairs(ctx, room, data) {
       <h2>${title}</h2>
       <p>${h(winnerNames(best))}</p>
     </div>
-    <div class="pt-score"><strong>${best.score}점</strong> <span>세 판 중 ${hits}판 일치</span>
+    <div class="pt-score"><strong>${best.score}점</strong>${summary ? ` <span>${summary}</span>` : ''}
       ${room.practice ? '' : `<small>${best.score < 50 ? '기본 보상' : '내 보상'} +${room.reward} NC</small>`}
     </div>
     </div>

@@ -49,7 +49,7 @@ export function pairScores(members, rounds, data) {
 
 export function pairTitle(score) {
   if (score >= 150) return '영혼의 단짝'
-  if (score > 60) return '취향 주파수 일치'
+  if (score > 60) return '말 안 해도 통하네요!'
   return score ? '우리, 좀 통하네요!' : '세 판 모두 다른 카드를 골랐어요'
 }
 

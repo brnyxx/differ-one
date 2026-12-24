@@ -31,6 +31,12 @@ test('recommendations respect party size, time and the remaining free card packs
   assert.equal(gamePicks('minute', pass, week).some((g) => ['gacha', 'toto', 'updown', 'futures'].includes(g.slug)), false)
   assert.ok(gamePicks('short', pass, '2026-12-27').some((g) => g.slug === 'gacha'))
   assert.ok(gamePicks('duo', pass, week).some((g) => g.slug === 'telepathy'))
+  const solo = gamePicks('minute', pass, week).find((g) => g.slug === 'fingerprint')
+  assert.equal(solo.href, '/arcade/fingerprint?mode=solo')
+  assert.equal(solo.people, '1인')
+  const duo = gamePicks('duo', pass, week).find((g) => g.slug === 'fingerprint')
+  assert.equal(duo.href, '/arcade/fingerprint')
+  assert.equal(duo.people, '1~2인')
   assert.ok(gamePicks('group', null, week).every((g) => g.people.endsWith('6인')))
 })
 
@@ -318,6 +324,7 @@ test('HTTP pass, compact pack, quiz, archived result, request replay and crew me
   assert.match(archived, /noindex/)
   const best = scoreBitmask(previous, 4095).doctorAi
   assert.ok(archived.includes('내가 고른 답을 가장 자주 추천한 AI'))
+  assert.ok(archived.includes('12번 모두 AI가 덜 추천한 쪽을 골랐어요.'))
   assert.ok(archived.includes(Math.round(best.trials) + '번 중 ' + best.mentions + '번'))
   assert.match(archived, /2026-10-25 기준으로 저장한 결과예요.*링크를 공유한 뒤/)
   assert.ok(archived.includes(`data-week="2026-10-25" data-live-week="${week}"`))

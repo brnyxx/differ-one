@@ -1,5 +1,6 @@
 import { icon } from '../art.js'
 import { aiName } from '../ai.js'
+import { byGame } from './games.js'
 import { actionLink } from '../ui.js'
 import { action, aiBadge, h, sourceLinks } from './common.js'
 import { cleanName, randomFor, searchCards, shuffle, solo, topics } from './data.js'
@@ -146,15 +147,17 @@ async function fingerprint(ctx) {
     if (previous && table && previous.day !== table.day) today.length = 0
     if (table && today.some((s) => !table.deck.includes(s.id))) today.length = 0
     selected = table ? today : free
-    const intro = table ? (table.invited ? '친구도 이 12장 중에서 골랐어요. 세 장을 고르면 서로 비교할 수 있어요.' :
+    const tip = document.querySelector('.game-banner p')
+    if (tip) tip.textContent = table ? byGame.get(ctx.game).tip : '좋아하는 장소나 작품을 세 개 골라요'
+    const intro = table ? (table.invited ? '친구가 먼저 골랐어요. 세 장을 고르면 친구와 몇 장이나 같은지 알 수 있어요.' :
       invite ? '초대 링크가 만료됐어요. 오늘의 12장으로 새 링크를 만들어 보세요.' :
-        '친구도 똑같은 12장 중에서 골라요. 세 장을 고르고 친구에게 링크를 보내세요.') :
+        '카드 열두 장 중 세 장을 골라 링크를 보내세요. 친구도 같은 열두 장을 보고 골라요.') :
       invited ? '친구가 고른 세 장을 맞혀 보세요. 순서는 상관없어요.' :
-        preset ? '미리 담아 둔 카드를 누르면 뺄 수 있어요.' : '같은 세 장을 고른 기록이 몇 건인지 확인해 보세요. 순서는 상관없어요.'
+        preset ? '미리 담아 둔 카드를 누르면 뺄 수 있어요.' : '나와 같은 세 장을 고른 기록이 있는지 알아봐요. 순서는 상관없어요.'
     root.innerHTML = `<div class="stack pz-fingerprint">
       <div class="pz-tabs">
-        ${action('전체에서 고르기', 'data-play="free" aria-pressed="' + !table + '"', table ? 'secondary' : 'primary')}
         ${action('친구와 비교하기', 'data-play="today" aria-pressed="' + !!table + '"', table ? 'primary' : 'secondary')}
+        ${action('혼자 고르기', 'data-play="free" aria-pressed="' + !table + '"', table ? 'secondary' : 'primary')}
       </div>
       <div><h2 id="pz-remaining" aria-live="polite"></h2><p class="muted">${h(intro)}</p></div>
       <div id="pz-slots" class="pz-slots ${table ? 'pz-short' : ''}" aria-live="polite"></div>
@@ -163,7 +166,7 @@ async function fingerprint(ctx) {
         <input id="pz-query" type="search" maxlength="70" aria-label="이름이나 초성으로 검색" placeholder="이름이나 초성 검색 · 성수동, ㅅㅅㄷ" autocomplete="off">
       </label>
       <div id="pz-search" class="pz-cards ${table ? 'pz-twelve' : ''}"></div>
-      ${table ? '<p class="tiny muted">친구는 세 장을 골라야 내 선택도 볼 수 있어요. 링크는 한국 시간으로 오늘 자정까지 쓸 수 있어요. 새 조합 보상은 하루에 한 번만 받아요.</p>' : ''}
+      ${table ? '<p class="tiny muted">링크를 받은 친구도 세 장을 골라야 내 답을 볼 수 있어요. 링크는 오늘 밤 12시(한국 시간)까지 열려요. 새 조합 보상은 하루에 한 번 받아요.</p>' : ''}
     </div>`
     query = root.querySelector('#pz-query')
     submit = root.querySelector('[data-play="imprint"]')
@@ -172,7 +175,9 @@ async function fingerprint(ctx) {
     query.addEventListener('input', search)
     render()
   }
-  await open(!!invite)
+  // A comparison starts on the shared set. A saved card or a solo link
+  // should still open the full collection with the original choice intact.
+  await open(!!invite || (!preset && !invited && params.get('mode') !== 'solo'))
   onPlay(ctx, async (play, i) => {
     if (play === 'today' || play === 'free') {
       if ((play === 'today') !== !!table) await open(play === 'today')
@@ -205,8 +210,8 @@ async function fingerprint(ctx) {
     const same = friend?.filter((s) => selected.includes(s)) || []
     const sharedTopics = friend && [...new Set(friend.map((s) => s.topic))].filter((t) => selected.some((s) => s.topic === t))
     const comparison = same.length ? '함께 고른 카드　' + same.map((s) => s.name).join(' · ') :
-      sharedTopics?.length ? '고른 카드는 달라도 둘 다 ' + sharedTopics.map((t) => topics[t]).join('·') + ' 카드를 골랐어요.' :
-        '겹치는 카드가 한 장도 없어요. 이번 주말엔 친구가 고른 걸 같이 해 볼까요?'
+      sharedTopics?.length ? '그래도 둘 다 ' + sharedTopics.map((t) => topics[t]).join('·') + ' 카드를 골랐어요.' :
+        '이번 주말엔 친구가 고른 걸 같이 해 볼까요?'
     const art = fingerprintArt(res.hash)
     const title = '취향 코드 #' + res.hash.slice(0, 10).toUpperCase()
     const url = new URL(location.pathname, location.origin)
@@ -216,7 +221,7 @@ async function fingerprint(ctx) {
       invited ? (res.hash.startsWith(hash) ? '친구와 세 장 모두 일치!' : '친구와 다른 조합이에요.') : '내가 고른 세 장으로 만들었어요.'
     root.innerHTML = `<div class="stack">
       ${friend ? `<article class="stack pz-friend">
-        <h2>친구와 ${same.length}장 일치!</h2><p class="bright">${h(comparison)}</p>
+        <h2>${['세 장 모두 달랐어요', '친구와 한 장이 같아요', '친구와 두 장이 같아요', '세 장 모두 같아요!'][same.length]}</h2><p class="bright">${h(comparison)}</p>
         <div class="grid2">${[selected, friend].map((list, n) => `<div><b>${n ? '친구의 선택' : '내 선택'}</b>
           ${list.map((s) => `<p class="${same.includes(s) ? 'bright' : ''}">${same.includes(s) ? '✓ ' : ''}${h(s.name)}</p>`).join('')}</div>`).join('')}</div>
         ${proof(data, friend.map((c) => c.low), '친구가 고른 카드의 출처')}
@@ -241,11 +246,11 @@ async function fingerprint(ctx) {
       total.textContent = countText
       ctx.finish(table ? {
         title: gameName(ctx), subtitle, url: url.href, shareLabel: '친구와 비교하기',
-        lines: ['같은 12장 중 몇 장이 겹칠까?', '세 장을 고르면 내가 고른 카드도 보여요.', '오늘 밤 12시까지 · 한국 시간'],
+        lines: ['우리 둘이 같은 카드를 몇 장이나 고를까?', '세 장을 고르면 내가 고른 카드도 보여요.', '오늘 밤 12시까지 · 한국 시간'],
         text: `${table.day} 오늘의 12장. 세 장만 골라 봐! 나랑 몇 장이나 같을까? 오늘 자정까지.`,
       } : {
-        title, subtitle: countText, url: url.href,
-        text: `${gameName(ctx)} · ${title} · ${countText}. 너도 나랑 같은 세 장을 고를까?`,
+        title, subtitle: countText, url: url.href, retryUrl: '/arcade/fingerprint?mode=solo',
+        text: `${gameName(ctx)} · ${title} · ${countText}. 우리 같은 세 장을 고를 수 있을까?`,
         draw: drawFingerprint(art, cards, res.hash),
       })
     }

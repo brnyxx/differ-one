@@ -104,7 +104,7 @@ function createParty(ctx) {
     room.topic = question.topic
     room.q = question.slug
     const rows = data.byQuestion.get(room.q)
-    check(rows.length > size, '후보가 부족해요. 다른 질문을 골라 주세요.')
+    check(rows.length > size, '인원에 비해 카드가 부족해요. 다른 질문을 골라 주세요.')
     if (room.topic === 'game') {
       const people = catalog.game.people
       room.eligible = rows
@@ -127,7 +127,7 @@ function createParty(ctx) {
       const topic = catalog[q.topic]
       const next = rank(topic, [{ q: a }, { q: b }]).changes.find((v) => v.from === b)
       const alt = data.bySlug.get(next?.alternatives[0]?.q) || alternatives(data, a, b)[0]?.q
-      check(false, '두 조건에 모두 나온 후보가 없어요.' + (alt ? ' 두 번째를 ‘' + alt.label + '’로 바꿔 보세요.' : ''))
+      check(false, '두 조건에 다 맞는 카드가 없어요.' + (alt ? ' 두 번째 조건을 ‘' + alt.label + '’로 바꿔 보세요.' : ''))
     }
     room.a = a
     room.b = b
@@ -161,7 +161,7 @@ function liar(ctx, room, me, owner) {
   const { action, input, check, data, catalog, rooms } = ctx
   if (action === 'submit') {
     check(room.phase === 'submit' && !me.pick, roomConflict, 409)
-    check(data.signal(input.id, room.q), '이 질문에 실제로 나온 후보를 골라 주세요.')
+    check(data.signal(input.id, room.q), '이 질문에서 AI가 추천한 카드 중 한 장을 골라 주세요.')
     check(!room.eligible || room.eligible.includes(input.id), '함께 플레이할 수 있는 게임을 골라 주세요.')
     me.pick = input.id
     if (room.practice) {
@@ -179,7 +179,7 @@ function liar(ctx, room, me, owner) {
     openVote(room, data)
   } else if (action === 'vote') {
     check(room.phase === 'vote' && !me.vote, roomConflict, 409)
-    check(room.ballot.includes(input.id) && input.id !== me.pick, '내가 내지 않은 후보 한 장을 골라 주세요.')
+    check(room.ballot.includes(input.id) && input.id !== me.pick, '내가 낸 카드는 고를 수 없어요. 다른 카드를 골라 주세요.')
     me.vote = input.id
     if (room.practice) {
       const bot = room.members[1]
@@ -236,7 +236,7 @@ function pitch(ctx, room, me, owner) {
     check(!owner, '조건을 고른 사람은 친구가 추천을 보낼 때까지 기다려 주세요.', 403)
     check(room.phase === 'offer', roomConflict, 409)
     for (const q of [room.a, room.b]) {
-      check(data.signal(input.id, q), '‘' + data.bySlug.get(q).label + '’ 조건에 없는 후보예요.')
+      check(data.signal(input.id, q), '‘' + data.bySlug.get(q).label + '’ 조건에 맞지 않는 카드예요.')
     }
     room.offer = { id: input.id, text: line(check, input.text, 90, '추천 글') }
     room.phase = 'judge'
@@ -309,7 +309,7 @@ function hearing(ctx) {
   const event = pass.hearing
   check(event && event.code === input.code && event.week === week && now <= event.ends + 10 * 60000,
     '이미 판결했거나 시간이 지났어요. 새 사건을 맡아 주세요.', 409)
-  check(now >= event.ends, '30초 변론이 끝나면 판결할 수 있어요.', 409)
+  check(now >= event.ends, '친구가 30초 동안 설명을 마치면 판정해 주세요.', 409)
   check(typeof input.accept === 'boolean', '판결을 선택해 주세요.')
   delete pass.hearing
   const reward = input.accept ? 70 : 0
