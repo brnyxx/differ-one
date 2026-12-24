@@ -147,22 +147,25 @@ document.addEventListener('theone:saved', ({ detail }) => {
 })
 new IntersectionObserver(navState, { rootMargin: '0px 0px -63% 0px' }).observe(library)
 search.addEventListener('focus', () => { hints.hidden = !!search.value })
+search.addEventListener('click', () => { hints.hidden = !!search.value })
 search.addEventListener('input', () => {
   hints.hidden = !!search.value
   saveFilters()
 })
 const searchBox = search.closest('.game-search')
-searchBox.addEventListener('focusout', (event) => {
-  if (!searchBox.contains(event.relatedTarget)) hints.hidden = true
-})
+// WebKit can blur the field before dispatching the suggestion's click.
+// Keep native touch events intact and dismiss only on interaction outside.
+function dismissSearch(event) {
+  if (!hints.hidden && !searchBox.contains(event.target)) hints.hidden = true
+}
+document.addEventListener('pointerdown', dismissSearch, true)
+document.addEventListener('focusin', dismissSearch)
 searchBox.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !hints.hidden) {
     search.focus()
     hints.hidden = true
   }
 })
-// Keep focus until the suggestion click on browsers that blur inputs before tapping a button.
-hints.addEventListener('pointerdown', (event) => event.preventDefault())
 hints.addEventListener('click', (event) => {
   const word = event.target.closest('[data-hint]')?.dataset.hint
   if (!word) return
