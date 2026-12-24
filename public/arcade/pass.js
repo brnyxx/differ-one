@@ -112,6 +112,49 @@ export async function request(path, body, bearer = key) {
   return data
 }
 
+export async function openInvite(code) {
+  await ready()
+  const { game } = await request('/api/arcade/invite', { code })
+  location.assign('/arcade/' + game + '/' + code)
+}
+
+// Bookmarks are device preferences and have no effect on the point balance.
+const savedKey = 'theone:games:1'
+export function savedGames() {
+  try {
+    const values = JSON.parse(localStorage.getItem(savedKey))
+    return new Set(Array.isArray(values) ? values.filter((k) => byGame.has(k)) : [])
+  } catch { return new Set() }
+}
+function paintSaved() {
+  const list = savedGames()
+  for (const button of document.querySelectorAll('[data-save-game]')) {
+    const on = list.has(button.dataset.saveGame)
+    button.setAttribute('aria-pressed', String(on))
+    const label = button.querySelector('span')
+    if (label) label.textContent = on ? '저장됨' : '저장'
+  }
+  for (const count of document.querySelectorAll('[data-saved-total]')) count.textContent = list.size
+  document.dispatchEvent(new Event('theone:saved'))
+}
+if ($('[data-save-game]')) {
+  paintSaved()
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-save-game]')
+    if (!button) return
+    const list = savedGames()
+    const slug = button.dataset.saveGame
+    if (!list.delete(slug)) list.add(slug)
+    try { localStorage.setItem(savedKey, JSON.stringify([...list])) }
+    catch { return notify('브라우저 저장 공간을 확인해 주세요.') }
+    paintSaved()
+    notify(list.has(slug) ? '내 패스에 게임을 저장했어요.' : '저장 목록에서 뺐어요.')
+    if (button.closest('[hidden]')) $('#saved-filter')?.focus()
+  })
+  window.addEventListener('storage', (e) => { if (e.key === savedKey || e.key === null) paintSaved() })
+  window.addEventListener('pageshow', (e) => { if (e.persisted) paintSaved() })
+}
+
 async function connect() {
   const cached = readCache()
   if (cached) {
@@ -189,6 +232,10 @@ function renderPass() {
       <p class="tiny muted">탈출 파편 ${shards}개 · 빨간 약 팩 ${boosters}개</p>
       ${eligible(player) ? rescueButton : ''}
     </div>
+    <div class="pass-shortcuts">
+      <a href="/?saved=1#games">${icon('bookmark', 16)} 저장한 게임 <b data-saved-total>${savedGames().size}</b> ${icon('right', 14)}</a>
+      <a href="/?zone=6#games">${icon('join', 17)} 게임방 찾기</a>
+    </div>
     <section><div class="between"><h3>스탬프 ${stamps.length} / 24</h3><a href="/types">코드 도감 ${icon('right', 15)}</a></div>
       <p class="tiny muted">${remaining}</p>
       ${suggested ? `<a class="stamp-suggest" href="${suggested.href}">다음 도장 · ${suggested.name} ${icon('right', 14)}</a>` : ''}
@@ -221,6 +268,7 @@ function renderPass() {
 
 if (dialog) {
   document.addEventListener('click', async (event) => {
+    if (dialog.open && event.target.closest('#pass-body a')) dialog.close()
     const button = event.target.closest('[data-open-pass], [data-rescue], [data-close-pass]')
     if (!button) return
     if (button.hasAttribute('data-close-pass')) return dialog.close()

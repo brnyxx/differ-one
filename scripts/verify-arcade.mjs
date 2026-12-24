@@ -116,6 +116,49 @@ async function layouts({ page }) {
   }
 }
 
+async function library({ page }) {
+  await page.goto(site + '/')
+  await page.locator('[data-tab=games]').click()
+  await page.waitForURL(/#games$/)
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-shelf="1"] img')].every((i) => i.naturalWidth))
+  await capture(page, 'choose-game')
+  await page.locator('[data-filter="7"]').click()
+  const quick = await page.locator('.tile:visible').evaluateAll((nodes) => nodes.map((el) => el.dataset.tile))
+  assert.ok(quick.includes('quiz') && quick.includes('sniper'))
+  assert.ok(['liar', 'updown', 'futures', 'bridge', 'telepathy'].every((k) => !quick.includes(k)))
+  assert.equal(await page.locator('.shelf-title:visible').count(), 0)
+  await page.locator('[data-save-game=quiz]').click()
+  await page.locator('[data-save-game=sniper]').click()
+  await page.locator('#saved-filter').click()
+  assert.equal(await page.locator('.tile:visible').count(), 2)
+  await page.reload()
+  await page.locator('#saved-filter[aria-pressed=true]').waitFor()
+  await page.locator('[data-tile=sniper] a').click()
+  await page.locator('[data-save-game=sniper][aria-pressed=true]').click()
+  await page.locator('.pass-summary').click()
+  await page.locator('.pass-shortcuts a').first().click()
+  await page.locator('#saved-filter[aria-pressed=true]').waitFor()
+  assert.equal(await page.locator('.tile:visible').count(), 1)
+  await page.locator('[data-save-game=quiz]').click()
+  await page.locator('#no-games').waitFor()
+  await capture(page, 'saved-empty')
+  await page.locator('[data-tab=party]').click()
+  await page.locator('#invite-code').fill('x')
+  await page.locator('#join-game button').click()
+  await page.locator('#invite-error').waitFor()
+  await page.locator('#invite-code').fill('')
+  await page.locator('#invite-code').blur()
+  await capture(page, 'party-find')
+  await page.locator('[data-tab=home]').click()
+  assert.equal(await page.locator('.tile:visible').count(), 24)
+  await page.locator('#find-game').fill('한글')
+  await page.locator('#find-game').press('Enter')
+  await page.waitForURL(/arcade\/chosung/)
+  await page.goBack()
+  await page.locator('[data-tile=chosung]').waitFor()
+  assert.equal(await page.locator('.tile:visible').count(), 1)
+}
+
 async function onboarding({ page }) {
   const pass = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('theone:pass:1')))
   const pickAll = async (p, start, parity) => {
@@ -203,7 +246,7 @@ try {
       executablePath: process.env.CHROME, args: ['--disable-background-networking','--disable-gpu','--mute-audio'],
     } : {}),
   })
-  const checks = { covers, onboarding, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
+  const checks = { covers, library, onboarding, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
   for (const [name, check] of Object.entries(checks)) {
     if (groups && !groups.includes(name)) continue
     const page = await newPage()

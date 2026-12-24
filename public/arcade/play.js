@@ -1,4 +1,4 @@
-import { ready, getPass, currentWeek, act, request, notify, rewardText } from './pass.js'
+import { ready, openInvite, getPass, currentWeek, act, request, notify, rewardText } from './pass.js'
 import { byGame, games, modules, parties } from './games.js'
 import { indexPack } from './data.js'
 import { h, sprite } from './common.js'
@@ -66,7 +66,7 @@ async function launch() {
   const data = indexPack(wire)
   if (!data.cards.length) throw new Error('이번 주 후보가 아직 없어요. 잠시 후 다시 열어 주세요.')
   const ctx = {
-    root, game, code, data, busy, notify, share, finish,
+    root, game, code, data, busy, notify, share, finish, openInvite,
     get pass() { return getPass() },
     png: (card) => png({ ...card, game }),
     board: async () => (await request('/api/arcade/leaderboard?game=' + game)).rows,

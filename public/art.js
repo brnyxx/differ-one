@@ -1,5 +1,8 @@
 // All interface symbols use the same round ink stroke.
 const paths = {
+  house: 'M2 10.6 12 2l10 8.6M4 9.3V21h5v-7h6v7h5V9.3',
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  pass: 'M2 4h20v16H2zM5 15c0-3 6-3 6 0M8 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM14 9h5m-5 4h4',
   compare: 'M3 6h7v13H3zM14 4h7v15h-7z',
   clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2',
   phone: 'M5 5q0-3 3-3h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3ZM11 18h2',

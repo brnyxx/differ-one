@@ -2,6 +2,13 @@ import { groupedDraw, randomFor, ratio, shuffle, sum } from './data.js'
 
 export const partyCode = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/
 
+export function readPartyCode(raw) {
+  const text = raw.trim()
+  const path = text.match(/(?:^|\/)arcade\/(?:liar|telepathy|pitch)\/([A-Z0-9]{9})(?=$|[/?#\s])/i)
+  const id = (path?.[1] || text.replace(/[\s-]/g, '')).toUpperCase()
+  return partyCode.test(id) ? id : ''
+}
+
 export function telepathyRounds(data, code) {
   const rng = randomFor(code + ':' + data.week)
   const topics = shuffle([...new Set(data.questions.map((q) => q.topic))], rng)

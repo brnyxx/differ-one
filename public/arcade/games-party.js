@@ -1,7 +1,7 @@
 import { inviteCode } from '../invite.js'
 import { action, h, sourceLinks, sprite } from './common.js'
-import { indexPack, randomFor, searchCards, shuffle, shortNumber, topics } from './data.js'
-import { alternatives, linkPoints, pairTitle, partyCode, pitchCards } from './party.js'
+import { indexPack, randomFor, ratio, searchCards, shuffle, shortNumber, topics } from './data.js'
+import { alternatives, linkPoints, pairTitle, partyCode, pitchCards, readPartyCode } from './party.js'
 
 const urlFor = (game, code = '') => '/arcade/' + game + (code ? '/' + code : '')
 const button = (label, cmd, kind = 'primary', attrs = '') =>
@@ -104,8 +104,45 @@ function resultLiar(ctx, room, data) {
     }).join('')}</section>`
 }
 
+// The game may be using a previous week's deck. The appointment picker takes
+// a current raw entity ID and a question that actually contains that answer.
+function propose(current, candidates, label) {
+  const s = candidates.find((row) => current.signal(row.id, row.q))
+  if (!s) return `<p class="pt-tip">이번 주에는 같은 질문에 이 후보가 없어요.</p>
+    <a class="secondary full pt-link" href="/new/${candidates[0].topic}">다른 후보로 약속 잡기</a>`
+  const { topic, raw } = current.byId.get(s.id)
+  const url = `/new/${topic}?id=${encodeURIComponent(raw)}&q=${encodeURIComponent(s.q)}`
+  return `<a class="primary full pt-link" data-proposal href="${h(url)}">${label}</a>`
+}
+
+// Pairs are ordered by score. In a larger room my best partner may differ
+// from the room's winners, including when every one of my own picks missed.
+const myPair = (room) => room.pairs.find((p) => p.left === room.name || p.right === room.name)
+
+function sharedPick(ctx, room, data) {
+  const pair = myPair(room)
+  if (room.practice || !pair.score) return ''
+  const matches = room.results.flatMap((plays, i) => {
+    if (!pair.hits[i]) return []
+    const mine = plays.find((p) => p.name === room.name)
+    return [data.signal(mine.id, mine.q)]
+  })
+  const card = matches.sort((a, b) => ratio(a) - ratio(b))[0]
+  const question = data.bySlug.get(card.q)
+  return `<section class="pt-match">
+    <div class="between">${tag(matches.length > 1 ? '둘이 맞힌 가장 희귀한 한 장' : '둘이 고른 한 장')}
+      <b class="gold">${pair.score}점</b></div>
+    <p class="pt-tip">${h(winnerNames(pair))} · 세 판 중 ${matches.length}판 일치</p>
+    <h3>${h(card.name)}</h3>
+    <p data-measurement>두 사람 모두 이 카드를 골랐어요. ‘${h(question.label)}’에 대한
+      AI 답변 <strong>${card.d}회 중 ${card.n}회</strong> 등장했어요.</p>
+    ${sourceLinks(card)}
+    ${propose(ctx.data, [card], '이 카드로 주말 약속 잡기')}
+  </section>`
+}
+
 function missedPicks(room, data) {
-  const partner = room.pairs.find((p) => p.left === room.name || p.right === room.name)
+  const partner = myPair(room)
   if (partner.score) return []
   const other = partner.left === room.name ? partner.right : partner.left
   return room.results.map((plays) => {
@@ -157,7 +194,7 @@ function resultPairs(ctx, room, data) {
     <h2>${title}</h2>
     ${ties.length === 1 ? `<p>${h(winnerNames(best))}</p>` : ''}
     ${room.practice ? '' : `<p>내 최고 조합 기준 +${room.reward} NC</p>`}</div></div>
-    ${misses.length ? comparePicks(misses) : ''}
+    ${misses.length ? comparePicks(misses) : sharedPick(ctx, room, data)}
     ${room.pairs.length > 1 ? `<section><h3>전체 조합</h3>${room.pairs.map((p) =>
       `<div class="pt-pair"><span>${p.score === best.score ? '★ ' : ''}${h(winnerNames(p))}</span><b>${p.score}점</b></div>`).join('')}</section>` : ''}
     ${room.results.map((plays, i) => `<details class="pt-log" ${i === 2 && !misses.length ? 'open' : ''}>
@@ -193,6 +230,7 @@ function resultPitch(ctx, room, data) {
     <h2>${headline}</h2><p>${score} · 내 보상 +${room.reward} NC</p></div></div>
     <section class="pt-file"><h3>${h(a.name)}</h3><blockquote>“${h(text)}”</blockquote>
       ${evidence(data, a)}${evidence(data, b)}</section>
+    ${room.accept ? propose(ctx.data, [a, b], '이 카드로 주말 약속 제안하기') : ''}
     <p class="muted tiny">솔깃하면 100점에서 두 조건의 평균 언급률 × 90을 뺀 점수를 받아요.</p>`
 }
 
@@ -611,12 +649,9 @@ export function mount(ctx) {
     const { party: cmd, value } = target.dataset
     if (cmd === 'copy') return copy()
     if (cmd === 'enter') {
-      const raw = $('input[name="invite"]').value.trim()
-      const path = raw.match(/(?:^|\/)arcade\/(liar|telepathy|pitch)\/([A-Z0-9]{9})(?=$|[/?#\s])/i)
-      const id = (path?.[2] || raw.replace(/[\s-]/g, '')).toUpperCase()
-      if (!partyCode.test(id)) return ctx.notify('친구가 보낸 아홉 자리 코드나 초대 링크를 확인해 주세요.')
-      location.assign(urlFor(path ? path[1].toLowerCase() : game, id))
-      return
+      const id = readPartyCode($('input[name="invite"]').value)
+      if (!id) return ctx.notify('친구가 보낸 아홉 자리 코드나 초대 링크를 확인해 주세요.')
+      return ctx.busy(() => ctx.openInvite(id))
     }
     if (cmd === 'more') {
       const previous = $('.pt-pocket').scrollTop

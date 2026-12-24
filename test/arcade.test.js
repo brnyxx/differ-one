@@ -142,6 +142,16 @@ test('HTTP pass, compact pack, quiz, archived result, request replay and crew me
   assert.equal((await call(pass, {}, null, 'https://other.example.org')).status, 403)
   const { key, pass: fresh } = await (await call(pass, {})).json()
   assert.equal(fresh.nc, 500)
+  const joinPath = '/api/arcade/invite'
+  assert.equal((await call(joinPath, { code: '123' })).status, 401)
+  assert.equal((await call(joinPath, { code: 'bad' }, key)).status, 400)
+  assert.equal((await call(joinPath, { code: 'ABCD23456' }, key)).status, 404)
+  const created = await (await call('/api/arcade/play', {
+    game: 'telepathy', action: 'create', size: 2, name: '별', requestId: randomUUID(), week,
+  }, key)).json()
+  const otherKey = (await (await call(pass, {})).json()).key
+  assert.deepEqual(await (await call(joinPath, { code: created.room.code }, otherKey)).json(), { game: 'telepathy' })
+  assert.equal((await (await call(pass, null, otherKey)).json()).pass.party, undefined)
   const zipped = await call('/api/arcade/pack?week=' + week)
   assert.equal(zipped.headers.get('content-encoding'), 'gzip')
   assert.equal((await zipped.json()).week, week)

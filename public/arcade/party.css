@@ -223,6 +223,26 @@
 .pt-pair b {
   color: var(--mint);
 }
+.pt-screen .pt-match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid #417968;
+  background: linear-gradient(140deg, #153a3c, var(--panel) 85%);
+  overflow-wrap: anywhere;
+}
+.pt-match h3 {
+  font-size: clamp(21px, 5vw, 28px);
+}
+.pt-match strong {
+  color: var(--mint);
+  white-space: nowrap;
+}
+.pt-match .source-links {
+  font-size: 13px;
+}
 .pt-screen .pt-differences {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -4,6 +4,7 @@ import { handleSolo, setupSolo } from './arcade-puzzles.js'
 import { handleMarket, setupMarket, settleMarket } from './arcade-market.js'
 import { handleParty, setupParty } from './arcade-party.js'
 import { byGame, ranked, parties, stampBonuses } from './public/arcade/games.js'
+import { partyCode } from './public/arcade/party.js'
 import { kstDay } from './public/arcade/data.js'
 import { scoreQuiz } from './diagnosis.js'
 
@@ -197,5 +198,14 @@ export function openArcade(db, check) {
     db.prepare('DELETE FROM arcade_operations WHERE expires<=?').run(now)
     db.prepare('DELETE FROM arcade_scores WHERE updated<?').run(now - 28 * dayMs)
   }
-  return { issue, play, board, settle, clean, read: (key) => authenticate(key).pass }
+  // A pasted game code opens a preview. Resolving it does not join the room.
+  function invite(key, code) {
+    authenticate(key)
+    check(typeof code === 'string' && partyCode.test(code), '게임 코드는 영문과 숫자 아홉 자리예요.', 400)
+    const row = db.prepare('SELECT body FROM party_rooms WHERE code=? AND expires>?').get(code, Date.now())
+    const room = row && JSON.parse(row.body)
+    check(room && !room.practice && parties.includes(room.game), '방을 찾지 못했어요. 초대 코드와 남은 시간을 확인해 주세요.', 404)
+    return { game: room.game }
+  }
+  return { issue, play, board, settle, clean, invite, read: (key) => authenticate(key).pass }
 }

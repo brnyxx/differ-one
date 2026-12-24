@@ -1,84 +1,168 @@
-import { currentWeek, getPass, passUrl } from './pass.js'
-import { games, byGame, stampBonuses } from './games.js'
+import { currentWeek, getPass, passUrl, savedGames, openInvite } from './pass.js'
+import { games, byGame, stampBonuses, zones } from './games.js'
 import { kstDay, shortNumber } from './data.js'
+import { readPartyCode } from './party.js'
 import { h } from './common.js'
 import { icon } from '../art.js'
 
 const $ = (selector) => document.querySelector(selector)
+const library = $('#games')
 const search = $('#find-game')
 const toggle = $('#unplayed')
+const saved = $('#saved-filter')
 const tiles = [...document.querySelectorAll('[data-tile]')]
 const filters = [...document.querySelectorAll('[data-filter]')]
+const tabs = [...document.querySelectorAll('[data-tab]')]
 const notes = [
   '', '정답 없이 고르면 내 취향이 드러나요.', '첫 판이라면 스나이퍼의 조준 보조를 켜 보세요.',
   '지뢰밭은 무료 연습부터 시작할 수 있어요.',
-  'NC는 오락실 안에서만 쓰는 점수예요. 구매·환전할 수 없고, 50 NC 미만이면 하루 한 번 300 NC를 받아요.',
+  'NC는 구매·환전할 수 없는 게임 포인트예요. 50 NC 미만이면 하루 한 번 300 NC를 받아요.',
   '하루 세 팩은 무료예요. 카드가 없어도 대여 덱으로 배틀할 수 있어요.',
-  '방 링크를 보내면 가입 없이 참여해요. 친구를 기다리는 동안 혼자 연습할 수도 있어요.',
+  '각자 휴대폰으로 방 링크를 열어요. 라이어와 텔레파시는 혼자 연습할 수도 있어요.',
+  '혼자 한 판에 약 1분이면 충분해요. 시간 제한이 없거나 다음 주 정산을 기다리는 게임은 뺐어요.',
 ]
 const aliases = {
-  quiz: '심테 성격 진단 유형', universe: '나들이', fingerprint: '최애', liar: '마피아',
-  gacha: '가챠 도감', battle: 'TCG', mines: '지뢰찾기', sniper: '데일리 사격',
-  telepathy: '커플 둘이서', escape: '친구 주말 모임 데이트 두 주',
+  quiz: '심테 성격 진단 유형 심리테스트 밸런스게임', universe: '나들이 여행', fingerprint: '최애 심테 친구 비교',
+  liar: '마피아 단톡방 투표 추리', gacha: '가챠 도감', battle: 'TCG', mines: '지뢰찾기', sniper: '데일리 사격 친구 도전',
+  chosung: '초성퀴즈 한글', telepathy: '커플 둘이서 궁합', escape: '친구 주말 모임 데이트 두 주',
+  roulette: '랜덤 돌림판 뽑기', pitch: '방어전 변호사 단톡방', bingo: '영화 추억', fandom: '덕질',
 }
 const normalize = (value) => value.toLowerCase().replace(/\s+/g, '')
 const text = games.map((g) =>
-  normalize([g.name, shortNumber(g.id), g.tip, g.people, g.price, aliases[g.slug], g.slug].join(' ')))
-const getZone = () => {
-  const value = new URL(location.href).searchParams.get('zone')
-  return /^[1-6]$/.test(value) ? Number(value) : 0
+  normalize([g.name, shortNumber(g.id), g.tip, g.people, g.price, zones[g.zone], aliases[g.slug], g.slug].join(' ')))
+const isOn = (button) => button.getAttribute('aria-pressed') === 'true'
+const set = (button, on) => button.setAttribute('aria-pressed', String(on))
+let zone = 0
+function readFilters() {
+  const params = new URL(location.href).searchParams
+  const id = params.get('zone')
+  zone = params.get('quick') === '1' ? 7 : /^[1-6]$/.test(id) ? Number(id) : 0
+  set(saved, params.get('saved') === '1')
+  set(toggle, history.state?.unplayed === true)
+  search.value = history.state?.search || ''
 }
-let zone = getZone()
+function saveFilters(push = false) {
+  const url = new URL('/', location.href)
+  if (zone === 7) url.searchParams.set('quick', '1')
+  else if (zone) url.searchParams.set('zone', String(zone))
+  if (isOn(saved)) url.searchParams.set('saved', '1')
+  // Keep search text and unfinished filters out of copied URLs.
+  url.hash = 'games'
+  const state = { search: search.value, unplayed: isOn(toggle) }
+  history[push ? 'pushState' : 'replaceState'](state, '', url)
+  filter()
+}
+
+function navState() {
+  const current = library.getBoundingClientRect().top > innerHeight * 0.37 ? 'home' : zone === 6 ? 'party' : 'games'
+  for (const link of tabs) {
+    if (link.dataset.tab === current) link.setAttribute('aria-current', 'location')
+    else link.removeAttribute('aria-current')
+  }
+}
 function filter() {
-  const unplayed = toggle.getAttribute('aria-pressed') === 'true'
   const query = normalize(search.value)
   const stamped = getPass()?.stamps || []
+  const bookmarks = savedGames()
   let count = 0
-  tiles.forEach((tile, i) => {
-    tile.hidden = (zone !== 0 && Number(tile.dataset.zone) !== zone) ||
-      (unplayed && stamped.includes(tile.dataset.tile)) || !text[i].includes(query)
+  for (const tile of tiles) {
+    const game = byGame.get(tile.dataset.tile)
+    const quick = game.people === '1인' && game.seconds <= 60 && !['updown', 'futures'].includes(game.slug)
+    tile.hidden = (zone === 7 ? !quick : zone && zone !== game.zone + 1) ||
+      (isOn(toggle) && stamped.includes(game.slug)) || (isOn(saved) && !bookmarks.has(game.slug)) ||
+      !text[game.id - 1].includes(query)
     if (!tile.hidden) count++
-  })
+  }
+  // A narrowed list flows as a single grid, with no gaps where games were hidden.
+  const narrowed = !!(query || zone || isOn(toggle) || isOn(saved))
+  $('#games-list').classList.toggle('filtered', narrowed)
   for (const shelf of document.querySelectorAll('[data-shelf]')) {
     shelf.hidden = !shelf.querySelector('[data-tile]:not([hidden])')
-    $('.shelf-title', shelf).hidden = !!zone
+    shelf.querySelector('.shelf-title').hidden = narrowed
   }
   $('#no-games').hidden = count > 0
+  $('#empty-games').textContent = !bookmarks.size && isOn(saved)
+    ? '저장한 게임이 없어요. 표지의 책갈피를 누르면 여기에 모여요.'
+    : isOn(toggle) && stamped.length === games.length ? '24개 게임의 도장을 모두 모았어요!' : '조건에 맞는 게임이 없어요.'
   $('#game-count').textContent = count
   $('#zone-note').textContent = notes[zone]
   $('#zone-note').hidden = !zone
+  $('#friend-guide').hidden = zone !== 6
   for (const link of filters) {
     if (Number(link.dataset.filter) === zone) link.setAttribute('aria-current', 'true')
     else link.removeAttribute('aria-current')
   }
+  navState()
 }
-function select(index) {
-  if (zone !== index) history.pushState(null, '', filters[index].href)
-  zone = index
-  filter()
+function clearFilters() {
+  search.value = ''
+  set(toggle, false)
+  set(saved, false)
+  zone = 0
 }
 for (const link of filters) {
   link.addEventListener('click', (event) => {
     if (event.metaKey || event.shiftKey || event.ctrlKey || event.altKey) return
     event.preventDefault()
-    select(Number(link.dataset.filter))
-    if (link.getBoundingClientRect().top < 0) $('#games').scrollIntoView()
+    const next = Number(link.dataset.filter)
+    const changed = zone !== next
+    zone = next
+    saveFilters(changed)
   })
 }
-window.addEventListener('popstate', () => {
-  zone = getZone()
-  filter()
+for (const link of tabs) {
+  link.addEventListener('click', (event) => {
+    if (event.metaKey || event.shiftKey || event.ctrlKey || event.altKey) return
+    event.preventDefault()
+    clearFilters()
+    if (link.dataset.tab === 'home') {
+      if (location.search || location.hash) history.pushState(null, '', '/')
+      filter()
+      window.scrollTo(0, 0)
+      return
+    }
+    zone = link.dataset.tab === 'party' ? 6 : 0
+    saveFilters(true)
+    library.scrollIntoView()
+    navState()
+  })
+}
+window.addEventListener('popstate', () => { readFilters(); filter() })
+document.addEventListener('theone:saved', filter)
+new IntersectionObserver(navState, { rootMargin: '0px 0px -63% 0px' }).observe(library)
+search.addEventListener('input', () => saveFilters())
+search.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing && $('#game-count').textContent === '1')
+    $('[data-tile]:not([hidden]) > a').click()
 })
-search.addEventListener('input', filter)
-toggle.addEventListener('click', () => {
-  toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'))
-  filter()
-})
+for (const control of [toggle, saved]) {
+  control.addEventListener('click', () => {
+    set(control, !isOn(control))
+    saveFilters()
+  })
+}
 $('#show-all').addEventListener('click', () => {
-  search.value = ''
-  toggle.setAttribute('aria-pressed', 'false')
-  select(0)
+  clearFilters()
+  saveFilters()
   filters[0].focus()
+})
+$('#join-game').addEventListener('submit', async (event) => {
+  event.preventDefault()
+  const form = event.currentTarget
+  const button = form.querySelector('button')
+  const feedback = $('#invite-error')
+  if (button.disabled) return
+  button.disabled = true
+  feedback.hidden = true
+  try {
+    const code = readPartyCode(form.elements.invite.value)
+    if (!code) throw new Error('게임방 코드는 영문과 숫자 아홉 자리예요. 약속 코드는 아래에서 입력해 주세요.')
+    await openInvite(code)
+  } catch (e) {
+    feedback.textContent = e.message
+    feedback.hidden = false
+    form.elements.invite.select()
+  } finally { button.disabled = false }
 })
 function resume(pass) {
   const links = []
@@ -105,6 +189,7 @@ function resume(pass) {
   filter()
 }
 
+readFilters()
 filter()
 document.addEventListener('theone:pass', ({ detail }) => resume(detail))
 if (getPass()) resume(getPass())

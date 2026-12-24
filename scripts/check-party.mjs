@@ -43,10 +43,15 @@ export async function checkParty({ page, site, capture, newPage }) {
     assert.ok(invite.text.includes(code))
     if (game === 'liar') await photo(page, 'liar-invite')
     if (byCode) {
-      await landing(guest, game)
+      await landing(guest, 'telepathy')
       await root(guest).locator('details').filter({ has: guest.locator('[data-party="enter"]') }).locator('summary').click()
       await root(guest).locator('[name="invite"]').fill(code.toLowerCase())
       await target(guest, 'enter').click()
+    } else if (game === 'pitch') {
+      await guest.goto(site + '/?zone=6#games')
+      await guest.locator('#invite-code').fill(invite.url)
+      await guest.locator('#join-game button').click()
+      await guest.waitForURL(page.url())
     } else await guest.goto(invite.url)
     await target(guest, 'join').waitFor()
     await root(guest).locator('[name="party-name"]').fill('별이')
@@ -58,6 +63,18 @@ export async function checkParty({ page, site, capture, newPage }) {
     assert.ok((await pass(p)).stamps.includes(game), game + ' stamp')
     assert.ok(await root(p).locator('a[href*="genrank.com/ko-kr/q/"]').count(), game + ' question')
     assert.ok(await root(p).locator('a[href*="genrank.com/ko-kr/e/"]').count(), game + ' candidate')
+  }
+  const proposal = async (card) => {
+    const { raw } = data.byId.get(card.id)
+    const path = '/new/' + card.topic
+    const href = path + '?id=' + encodeURIComponent(raw) + '&q=' + encodeURIComponent(card.q)
+    for (const p of [page, guest]) assert.equal(await root(p).locator('[data-proposal]').getAttribute('href'), href)
+    await root(page).locator('[data-proposal]').click()
+    await page.waitForURL((url) => url.pathname === path)
+    await page.locator('#flow [data-action="next"]').click()
+    assert.equal(await page.locator('#pick-list .selected-item strong').textContent(), card.name)
+    assert.equal(await page.locator('#pick-list [aria-pressed=true]').getAttribute('data-q'), card.q)
+    assert.ok(await page.locator('[data-action="submit-pick"]').isEnabled())
   }
   const practice = async (game) => {
     await landing(page, game)
@@ -81,6 +98,7 @@ export async function checkParty({ page, site, capture, newPage }) {
     assert.equal(after.plays, before.plays)
     assert.deepEqual(after.stamps, before.stamps)
     assert.equal(await target(page, 'promise').count(), 0)
+    assert.equal(await root(page).locator('[data-proposal]').count(), 0)
   }
   try {
     // #21. The first-ranked answer is a human pick. The server must insert
@@ -166,6 +184,7 @@ export async function checkParty({ page, site, capture, newPage }) {
     }
     await complete(page, 'telepathy')
     await complete(guest, 'telepathy')
+    assert.equal(await root(page).locator('[data-proposal]').count(), 0)
     assert.equal(await target(page, 'compare').count(), 3)
     assert.equal(await root(page).locator('.pt-versus span:first-child em').count(), 3)
     assert.equal(await root(guest).locator('.pt-versus span:last-child em').count(), 3)
@@ -179,21 +198,53 @@ export async function checkParty({ page, site, capture, newPage }) {
     assert.ok(!pitch.url.includes(pairCode) && !pitch.text.includes(pairCode))
     assert.ok(pitch.url.includes('/e/' + mine[1].topic + '/'))
 
+    // Two matches and a miss. Only the rarer shared answer should transfer,
+    // preserving the round's question instead of the item's top question.
+    await landing(page, 'telepathy')
+    const matchCode = await shareRoom('telepathy')
+    let rare
+    for (const [i, board] of telepathyRounds(data, matchCode).entries()) {
+      if (i) {
+        await click(page, 'next')
+        await click(guest, 'next')
+      }
+      const pool = board.cards.map((card) => data.signal(card.id, card.q))
+      const low = pool.findIndex((s) => s.n <= 3)
+      const high = pool.findIndex((s) => s.n >= 14)
+      if (i === 1) rare = pool[low]
+      await click(page, 'choose', i === 0 ? high : low)
+      await click(guest, 'choose', i === 1 ? low : high)
+    }
+    for (const p of [page, guest]) {
+      await complete(p, 'telepathy')
+      const match = root(p).locator('.pt-match')
+      assert.equal(await match.locator('h3').textContent(), rare.name)
+      assert.match(await match.innerText(), /세 판 중 2판 일치/)
+      assert.equal(await match.locator('[data-measurement] strong').textContent(), rare.d + '회 중 ' + rare.n + '회')
+    }
+    await photo(page, 'telepathy-matched')
+    await proposal(rare)
+
     // #23. The defender sees the recommendation and message but no counts.
     await landing(page, 'pitch')
+    const firstCondition = await root(page).locator('select[name="first"]').inputValue()
     await shareRoom('pitch')
+    const offered = await target(guest, 'card').first().getAttribute('data-value')
     await click(guest, 'card')
     await root(guest).locator('textarea[name="memo"]').fill('내가 고른 한 장, 토요일에 같이 볼래?')
     await click(guest, 'submit')
     await target(page, 'accept').waitFor()
     assert.ok((await root(page).innerText()).includes('토요일에 같이 볼래'))
     assert.equal(await root(page).locator('.pt-evidence').count(), 0)
+    assert.equal(await root(page).locator('[data-proposal]').count(), 0)
     await photo(page, 'pitch-blind')
     await click(page, 'accept')
     await complete(page, 'pitch')
     await complete(guest, 'pitch')
     assert.equal(await root(page).locator('.pt-evidence').count(), 2)
     assert.match(await root(guest).innerText(), /영업 성공/)
+    await photo(page, 'pitch-accepted')
+    await proposal(data.signal(offered, firstCondition))
 
     // Let the real 30-second clock run while trying the solo practice modes.
     await landing(guest, 'pitch')
