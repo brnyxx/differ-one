@@ -37,8 +37,10 @@ const prompts = {
   game: '지금 같이 하고 싶은 게임은?',
   trip: '지금 함께 떠나고 싶은 나라는?',
 }
-const inputName = (name) => `<label class="pt-field">내 별명
-  <input name="party-name" autocomplete="off" maxlength="12" placeholder="12자 이내" value="${h(name)}" required></label>`
+const inputName = (name) => `<div class="pt-field">
+  <label for="pt-name">내 별명</label>
+  <input id="pt-name" name="party-name" autocomplete="off" maxlength="12" placeholder="12자 이내" value="${h(name)}" required>
+  <small class="pt-error tiny" role="alert" id="pt-name-error" hidden></small></div>`
 const notice = (text) => `<p class="pt-wait" role="status">${h(text)}</p>`
 const canJoin = (room) => !room.member && room.joined < room.size && ['submit', 'waiting', 'offer'].includes(room.phase)
 const joinTiming = (room) => room.joined + 1 === room.size ? '들어가면 바로 시작해요.' : '다 모이면 자동으로 시작해요.'
@@ -821,6 +823,8 @@ export function mount(ctx) {
     if (name === 'party-name') {
       nickname = value
       ev.target.removeAttribute('aria-invalid')
+      ev.target.removeAttribute('aria-describedby')
+      $('#pt-name-error').hidden = true
     }
     if (name === 'invite') {
       inviteDraft = value
@@ -970,10 +974,15 @@ export function mount(ctx) {
           working = false
           await poll(true)
         }
-        if (error.message?.includes('별명')) {
-          const input = $('[name="party-name"]')
-          input?.setAttribute('aria-invalid', 'true')
-          input?.focus()
+        if (error.reason === 'party_name' && $('#pt-name')) {
+          const input = $('#pt-name')
+          const hint = $('#pt-name-error')
+          hint.textContent = error.message
+          hint.hidden = false
+          input.setAttribute('aria-invalid', 'true')
+          input.setAttribute('aria-describedby', hint.id)
+          input.focus()
+          return
         }
         throw error
       } finally {

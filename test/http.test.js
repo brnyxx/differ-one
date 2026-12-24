@@ -414,7 +414,7 @@ test('first measurement outage is visible, retryable and never exposes API error
   assert.equal(html.status, 503)
   assert.equal(html.headers.get('retry-after'), '60')
   const content = await html.text()
-  assert.ok(content.includes('측정 자료를 기다리고 있어요'))
+  assert.ok(content.includes('AI 답변을 기다리고 있어요'))
   assert.ok(content.includes('다시 시도') && content.includes('noindex'))
   assert.ok(!content.includes('private network detail'))
   const health = await get('/api/health')
@@ -474,7 +474,9 @@ test('public forms include working controls before hydration, and stale tabs can
   for (const key of ['topic', 'picks']) {
     const response = await get('/api/' + key + '/movie?week=' + old)
     assert.equal(response.status, 409)
-    assert.match((await response.json()).error, /새로고침/)
+    const warning = await response.json()
+    assert.equal(warning.reason, 'week_changed')
+    assert.match(warning.error, /새로고침/)
   }
   assert.equal((await post('/api/preview', { topic: 'movie', week: old })).status, 409)
   assert.equal((await post('/api/rooms', { topic: 'movie', week: old })).status, 409)

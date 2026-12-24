@@ -311,7 +311,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           'Retry-After',
           String(Math.max(1, Math.ceil(((store.retryAt || Date.now() + 60000) - Date.now()) / 1000)))
         )
-        const message = 'GenRank 측정 자료를 아직 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+        const message = 'GenRank에서 AI 답변을 아직 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'
         if (api) return json({ ok: false, error: message }, 503)
         return send(
           503,
@@ -320,9 +320,9 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
               path: '/',
               status: 503,
               private: true,
-              title: '측정 자료를 기다리고 있어요',
+              title: 'AI 답변을 기다리고 있어요',
               desc: message,
-              body: `<div class="narrow error-box"><h1>측정 자료를 기다리고 있어요</h1>
+              body: `<div class="narrow error-box"><h1>AI 답변을 기다리고 있어요</h1>
             <p role="alert">${message}</p><a class="btn solid" href="">다시 시도</a></div>`,
             },
             site
@@ -372,8 +372,8 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           check(all && Object.hasOwn(all, key), '주제를 찾을 수 없어요.', 404)
           check(
             !expected || all[key].week === expected,
-            '새 측정 자료가 도착했어요. 페이지를 새로고침해 주세요.',
-            409
+            '이번 주 AI 추천이 바뀌었어요. 페이지를 새로고침한 뒤 다시 골라 주세요.',
+            409, 'week_changed'
           )
           return all[key]
         }
@@ -388,7 +388,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         if (!post && path === '/api/arcade/pack') {
           const source = s.has('week') && s.get('week') !== store.snapshot.week
             ? store.programme?.(s.get('week')) : catalog
-          check(source, '보관 기간이 지난 측정 자료예요.', 404)
+          check(source, '이 기록은 보관 기간이 지났어요. 이번 주 게임을 열어 주세요.', 404)
           const pack = arcadePack(source)
           const compressed = (req.headers['accept-encoding'] || '').split(',').some((v) =>
             /^\s*gzip\s*(;\s*q=(?:1(?:\.0*)?|0\.\d*[1-9]\d*))?\s*$/i.test(v))
@@ -418,8 +418,8 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         if (post && path === '/api/quiz/score') {
           check(
             !input.week || input.week === store.snapshot.week,
-            '새 측정 자료가 도착했어요. 페이지를 새로고침해 주세요.',
-            409
+            '이번 주 AI 추천이 바뀌었어요. 페이지를 새로고침한 뒤 다시 골라 주세요.',
+            409, 'week_changed'
           )
           if (key && !legacy)
             return json(rooms.arcade.play(key, { ...input, game: 'quiz', action: 'score' },
@@ -432,7 +432,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           return json({ ...scored, stats, reactions })
         }
         if (post && path === '/api/react') {
-          check(!input.week || input.week === store.snapshot.week, '지난주의 후보예요. 새로고침해 주세요.', 409)
+          check(!input.week || input.week === store.snapshot.week, '이전 기록을 보고 있어요. 이번 주 목록을 열고 다시 투표해 주세요.', 409, 'week_changed')
           const targetTopic = input.topic
           check(Object.hasOwn(catalog, targetTopic), '주제를 찾을 수 없어요.', 404)
           const entity = [...catalog[targetTopic].people.values()].find((e) => e.slug === input.slug)
@@ -443,8 +443,8 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         if (post && path === '/api/crews') {
           check(
             !input.week || input.week === store.snapshot.week,
-            '새 측정 자료가 도착했어요. 페이지를 새로고침해 주세요.',
-            409
+            '이번 주 AI 추천이 바뀌었어요. 페이지를 새로고침한 뒤 다시 골라 주세요.',
+            409, 'week_changed'
           )
           const scored = (legacy ? classic.scoreBitmask : scoreBitmask)(catalog, input.mask)
           check(scored, '취향 테스트 결과를 다시 확인해 주세요.')
@@ -469,7 +469,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           return json({ crew: { ...crew, members }, report: crewReport(members, catalog) })
         }
         if (route === 'crews' && parts.length === 4 && post && sub === 'join') {
-          check(!input.week || input.week === store.snapshot.week, '이번 주 질문으로 바뀌었어요. 취향 테스트를 다시 풀고 참여해 주세요.', 409)
+          check(!input.week || input.week === store.snapshot.week, '이번 주 질문으로 바뀌었어요. 취향 테스트를 다시 풀고 참여해 주세요.', 409, 'week_changed')
           const scored = (legacy ? classic.scoreBitmask : scoreBitmask)(catalog, input.mask)
           check(scored, '취향 테스트 결과를 다시 확인해 주세요.')
           const joined = rooms.joinCrew(
@@ -588,7 +588,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         s.get('week') !== store.snapshot.week
       ) {
         page.body =
-          `<aside class="delayed">요청한 주의 자료를 더 이상 볼 수 없어 ${store.snapshot.week} 측정 결과를 보여드려요.</aside>` +
+          `<aside class="delayed">요청한 주의 기록은 보관 기간이 지났어요. ${store.snapshot.week} 기준으로 보여 드려요.</aside>` +
           page.body
       }
       if (saved && requested !== store.snapshot.week) {
@@ -609,7 +609,10 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       if (res.headersSent) return res.end()
       if (api)
         return json(
-          { error: e.status ? e.message : '처리하지 못했어요. 잠시 후 다시 시도해 주세요.' },
+          {
+            error: e.status ? e.message : '처리하지 못했어요. 잠시 후 다시 시도해 주세요.',
+            reason: e.status ? e.publicReason : undefined,
+          },
           code
         )
       return send(code, frame(errorPage(code), site))

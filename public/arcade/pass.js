@@ -114,7 +114,7 @@ export async function request(path, body, bearer = key) {
   }
   const data = await response.json().catch(() => null)
   if (!response.ok || !data) throw Object.assign(
-    new Error(data?.error || '결과를 불러오지 못했어요. 페이지를 다시 열어 주세요.'), { status: response.status })
+    new Error(data?.error || '결과를 불러오지 못했어요. 페이지를 다시 열어 주세요.'), { status: response.status, reason: data?.reason })
   return data
 }
 

@@ -197,7 +197,7 @@ async function fingerprint(ctx) {
     const payload = { ids: selected.map((c) => c.id) }
     if (table) Object.assign(payload, { mode: 'today', day: table.day, invite: table.invited ? invite : undefined })
     const res = await ctx.act('imprint', payload).catch(async (error) => {
-      if (table && error.status === 409 && error.message.includes('초대')) await open(true)
+      if (table && error.status === 409 && error.reason === 'deck_changed') await open(true)
       throw error
     })
     const cards = selected.map((c) => c.low)

@@ -194,13 +194,13 @@ function futures(ctx) {
   check(action === 'predict', '예측을 선택해 주세요.')
   const { id, q, side, stake } = input
   const signal = data.signal(id, q)
-  check(signal && typeof side === 'string' && Object.hasOwn(directions, side), '종목과 방향을 다시 확인해 주세요.')
+  check(signal && typeof side === 'string' && Object.hasOwn(directions, side), '고른 카드와 예측을 다시 확인해 주세요.')
   check(validAmount(stake, 20, 300), '20~300 NC 범위에서 골라 주세요.')
-  check(side !== 'breakout' || solo(signal), '확산은 AI 한 곳이 고른 후보에만 걸 수 있어요.')
-  check(side !== 'long' || signal.n < signal.d, '이미 모든 답변에 나온 후보는 더 오를 수 없어요.')
+  check(side !== 'breakout' || solo(signal), '‘다른 AI도’는 한 AI만 추천한 카드에서 고를 수 있어요.')
+  check(side !== 'long' || signal.n < signal.d, '모든 답변에 나온 카드라 추천 횟수가 더 늘 수 없어요.')
   const pending = records().filter((p) => p.status === 'open')
   check(pending.length < 16, '한 주에 16건까지 예측할 수 있어요.')
-  check(!pending.some((p) => p.id === id && p.q === q), '이 후보는 같은 질문에 이미 예측을 걸었어요.', 409)
+  check(!pending.some((p) => p.id === id && p.q === q), '이 질문에서 이 카드의 추천 횟수는 이미 예측했어요.', 409)
   const { name, topic, slug, raw } = data.byId.get(id)
   const position = {
     status: 'open', week, due: nextWeek(week), label: data.bySlug.get(q).label,
@@ -233,7 +233,7 @@ function gacha({ data, input, action, spend, pass, check, award }) {
   check(action === 'open' && typeof kind === 'string' && Object.hasOwn(packPrice, kind), '열고 싶은 팩을 골라 주세요.')
   const openings = market.openings || 0
   check(input.openings === undefined || input.openings === openings,
-    '다른 창에서 이미 팩을 열었어요. 새로고침해서 최근 카드를 확인해 주세요.', 409)
+    '다른 창에서 이미 팩을 열었어요. 페이지를 다시 열어 최근에 뽑은 카드를 확인해 주세요.', 409)
   const owned = new Set(pass.cards)
   const voucher = kind === 'red' && pass.boosters > 0
   const free = kind === 'normal' && market.daily.opened < 3
@@ -273,7 +273,7 @@ function gacha({ data, input, action, spend, pass, check, award }) {
 }
 
 function fandom({ data, input, action, pass, check, award }) {
-  check(action === 'issue', '성적표를 발급해 주세요.')
+  check(action === 'issue', '최애 성적표를 만들어 주세요.')
   const id = input.id
   const unknown = typeof input.query === 'string' && input.query.trim()
   check(data.byId.has(id) || (unknown && unknown.length <= 48 && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(unknown)),

@@ -65,19 +65,19 @@ function nextMove(room, me) {
   }
 }
 
-function line(check, text, limit, label) {
-  check(typeof text === 'string', label + '을 확인해 주세요.')
+function line(check, text, limit, label, reason) {
+  check(typeof text === 'string', label + '을 확인해 주세요.', 400, reason)
   const result = text.normalize('NFC').trim().replace(/\s+/gu, ' ')
   check(
     result.length >= 1 && result.length <= limit && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(result),
-    label + '은 1~' + limit + '자로 적어 주세요.'
+    label + '은 1~' + limit + '자로 적어 주세요.', 400, reason
   )
   return result
 }
 function addMember(ctx, room) {
   const { check, player, input, pass } = ctx
-  const name = line(check, input.name || pass.name, 12, '별명')
-  check(!room.members.some((m) => m.name === name), '이 방에 같은 별명이 있어요. 다른 별명으로 들어와 주세요.')
+  const name = line(check, input.name || pass.name, 12, '별명', 'party_name')
+  check(!room.members.some((m) => m.name === name), '이 방에 같은 별명이 있어요. 다른 별명으로 들어와 주세요.', 400, 'party_name')
   room.members.push({ player, name, answers: [] })
   const history = (pass.party || []).filter((v) => v.expires > ctx.now && v.code !== room.code)
   pass.party = [{ game: room.game, code: room.code, expires: room.expires, practice: room.practice }, ...history].slice(0, 18)
@@ -85,7 +85,7 @@ function addMember(ctx, room) {
 
 function createParty(ctx) {
   const { db, check, input, game, week, now, data, catalog } = ctx
-  check(!input.week || week === input.week, '이번 주 AI 추천 목록이 바뀌었어요. 페이지를 다시 열어 주세요.', 409)
+  check(!input.week || week === input.week, '이번 주 AI 추천 목록이 바뀌었어요. 페이지를 다시 열어 주세요.', 409, 'week_changed')
   const practice = game !== 'pitch' && input.practice === true
   const size = game === 'pitch' || practice ? 2 : input.size
   check(Number.isInteger(size) && size >= 2 && size <= 6, '2~6명 중 몇 명이 함께할지 정해 주세요.')
@@ -352,7 +352,7 @@ export function handleParty(ctx) {
         (input.version === room.version || (parallel && input.version < room.version)), roomConflict, 409)
       if (room.week !== ctx.week) {
         const catalog = ctx.archive(room.week)
-        check(catalog, '이 방의 측정 자료를 다시 불러올 수 없어요.', 410)
+        check(catalog, '이 방을 만들 때 쓴 AI 추천을 불러오지 못했어요.', 410)
         ctx = { ...ctx, catalog, data: arcadePack(catalog).data, week: room.week }
       }
       if (game === 'liar') liar(ctx, room, me, owner)

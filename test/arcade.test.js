@@ -284,6 +284,21 @@ test('HTTP pass, compact pack, quiz, archived result, request replay and crew me
   }, key)).json()
   const otherKey = (await (await call(pass, {})).json()).key
   assert.deepEqual(await (await call(joinPath, { code: created.room.code }, otherKey)).json(), { game: 'telepathy' })
+  // Clients act on these reasons even when the explanation for a player changes.
+  const rejectedPlay = async (payload, status, reason) => {
+    const response = await call('/api/arcade/play', { week, requestId: randomUUID(), ...payload }, otherKey)
+    assert.equal(response.status, status)
+    const data = await response.json()
+    assert.equal(data.reason, reason)
+    assert.equal(typeof data.error, 'string')
+    assert.equal(Object.hasOwn(data, 'code'), false)
+  }
+  const joinRoom = { game: 'telepathy', action: 'join', code: created.room.code }
+  await rejectedPlay({ ...joinRoom, name: '우주에서제일길고긴별명열세자' }, 400, 'party_name')
+  await rejectedPlay({ ...joinRoom, name: '별' }, 400, 'party_name')
+  await rejectedPlay({ ...joinRoom, code: '123' }, 404, undefined)
+  await rejectedPlay({ game: 'fingerprint', action: 'table', week: previous.movie.week }, 409, 'week_changed')
+  await rejectedPlay({ game: 'fingerprint', action: 'imprint', mode: 'today', day: '2000-01-01' }, 409, 'deck_changed')
   assert.equal((await (await call(pass, null, otherKey)).json()).pass.party, undefined)
   const zipped = await call('/api/arcade/pack?week=' + week)
   assert.equal(zipped.headers.get('content-encoding'), 'gzip')

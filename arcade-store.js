@@ -136,7 +136,7 @@ export function openArcade(db, check) {
     const week = catalog.movie.week
     check((item || game === 'pass') && typeof action === 'string', '게임과 동작을 확인해 주세요.')
     check(parties.includes(game) || !input.week || week === input.week,
-      '새 측정 자료가 도착했어요. 새로고침한 뒤 다시 플레이해 주세요.', 409)
+      '이번 주 AI 추천이 바뀌었어요. 페이지를 다시 열고 게임을 시작해 주세요.', 409, 'week_changed')
     check(poll || (typeof requestId === 'string' && requestPattern.test(requestId)), '요청 번호를 확인해 주세요.')
     const now = Date.now()
     const day = kstDay(now)

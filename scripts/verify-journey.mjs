@@ -471,7 +471,7 @@ try {
     await a.waitForSelector('dialog .search-list')
     await a.route(
       '**/api/picks/**',
-      (r) => r.fulfill({ status: 409, json: { error: '새 측정 자료가 도착했어요.' } }),
+      (r) => r.fulfill({ status: 409, json: { reason: 'week_changed', error: '이번 주 AI 추천이 바뀌었어요.' } }),
       { times: 1 }
     )
     const title = first.dates[0].name

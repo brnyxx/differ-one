@@ -23,7 +23,7 @@ function finish(card) {
   end.hidden = false
   const reward = rewardText(latest)
   const retry = card.retryLabel || ({
-    auction: '경매장 보기', futures: '다른 후보 예측', battle: '덱 바꿔 재도전',
+    auction: '경매장 보기', futures: '다른 카드로 예측하기', battle: '덱 바꿔 재도전',
     poker: '20 NC로 재도전', roulette: '코스 다시 보기', fingerprint: '다시 고르기',
   }[game] || (parties.includes(game) ? '새 방 만들기' : '한 판 더'))
   const showRetry = !['sniper', 'toto', 'gacha', 'fandom'].includes(game)
@@ -48,8 +48,8 @@ async function busy(fn) {
   root.setAttribute('aria-busy', 'true')
   try { return await fn() }
   catch (error) {
-    if (error.status === 409 && error.message.includes('측정 자료')) {
-      root.innerHTML = `<div class="panel stack"><p>${h(error.message)}</p><a href="" class="primary">새로고침</a></div>`
+    if (error.status === 409 && error.reason === 'week_changed') {
+      root.innerHTML = `<div class="panel stack"><p>${h(error.message)}</p><a href="" class="primary">이번 주 게임 열기</a></div>`
     } else notify(error.message || '다시 시도해 주세요.')
   } finally {
     working = false
@@ -64,7 +64,7 @@ async function launch() {
     ready(),
   ])
   const data = indexPack(wire)
-  if (!data.cards.length) throw new Error('이번 주 후보가 아직 없어요. 잠시 후 다시 열어 주세요.')
+  if (!data.cards.length) throw new Error('아직 이번 주 AI 추천을 불러올 수 없어요. 잠시 뒤에 다시 열어 주세요.')
   const ctx = {
     root, game, code, data, busy, notify, share, finish, openInvite,
     get pass() { return getPass() },

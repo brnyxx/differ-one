@@ -5,8 +5,10 @@ import { validatePick, rank, measuredPair } from './match.js'
 import { matchOrder, orderId, strongestMiss } from './public/bill.js'
 
 export const codePattern = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/
-export function check(ok, message, status = 400) {
-  if (!ok) throw Object.assign(new Error(message), { status })
+// UI recovery must survive changes to the Korean message. Only explicit public
+// reasons cross the HTTP boundary, never a database or operating system code.
+export function check(ok, message, status = 400, reason) {
+  if (!ok) throw Object.assign(new Error(message), { status, publicReason: reason })
 }
 const day = 86400000
 const alphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'

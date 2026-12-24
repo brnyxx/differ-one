@@ -78,7 +78,7 @@ function fingerprint(ctx) {
     board = hashOf(deck)
     friend = invited(ctx, board)
     if (action === 'table') return { day, deck, invited: !!friend }
-    check(input.day === day && (!input.invite || friend), '초대가 끝났어요. 오늘의 열두 장을 다시 열어 주세요.', 409)
+    check(input.day === day && (!input.invite || friend), '카드가 바뀌었거나 초대가 끝났어요. 오늘의 카드 12장에서 다시 골라 주세요.', 409, 'deck_changed')
   }
   check(action === 'imprint' && Array.isArray(input.ids) && input.ids.length === 3, '카드 세 장을 골라 주세요.')
   const cards = input.ids.map((id) => data.byId.get(id))
