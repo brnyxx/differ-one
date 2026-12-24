@@ -52,7 +52,7 @@ export function arcadeHeader(page) {
       <a href="/mine"${page.path === '/mine' ? ' aria-current="page"' : ''}>내 모임<span id="mine-count" hidden></span></a>
     </nav>
     <button type="button" class="pass-summary" data-open-pass aria-label="내 패스와 보상 보기" aria-haspopup="dialog">
-      <span class="pass-identity"><b data-pass-code>테스트 전</b></span>
+      <span class="pass-identity"><b data-pass-code>내 기록</b></span>
       <span>${tokenIcon('stamp', 18)}<span><b data-stamps>0</b>/24</span></span>
       <span>${tokenIcon('coin', 18)} <b><span data-balance>500</span> NC</b></span>
       <span>${tokenIcon('deck', 18)} <span><b data-dex>0</b>/${count(page.cardCount || 0)}</span></span>
@@ -72,8 +72,8 @@ export function arcadeHeader(page) {
 export function arcadeFooter(week) {
   return `<footer class="one-footer"><div class="arcade-wrap">
     <div class="foot-index"><a href="/#games">모든 게임</a><a href="/types">코드 도감</a>
-    <a href="/explore">주말 약속 찾기</a><a href="/weekend">주말 약속</a><a href="/mine">내 모임</a>
-    <a href="/discover">이번 주 발견</a><a href="/topics">질문과 후보</a><a href="/demo">시연 영상</a><a href="/about">이용 방법</a></div>
+    <a href="/explore">약속 후보 찾기</a><a href="/weekend">두 주 상영표</a><a href="/mine">내 모임</a>
+    <a href="/discover">이번 주 발견</a><a href="/topics">질문과 후보</a><a href="/demo">홍보 영상</a><a href="/about">이용 방법</a></div>
     <div class="foot-data"><a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 12)}</a> <span data-measured-week>${week ? h(week) + ' 측정 주' : ''}</span> · NC는 구매·환전할 수 없는 게임 포인트예요.</div>
   </div></footer>`
 }
@@ -152,12 +152,12 @@ export function lobby(catalog) {
             ${question ? `<div class="first-move"><p><b>01</b> / 12　${h(question.prompt)}</p>
               <div class="grid2">${question.options.map((o, i) =>
                 `<a class="opening-pick" href="/quiz?first=${i}&amp;week=${report.week}"><b>${i ? 'B' : 'A'}</b>${h(o.name)}</a>`).join('')}</div></div>` : link(games[0], '내 취향 코드 받기')}
-            <div class="hero-meta">${tag('/quiz', '취향 테스트')}<span>35초 · 무료</span>
+            <div class="hero-meta"><a href="/quiz" aria-label="취향 테스트 CODE 24 처음부터 풀기">취향 테스트 ${icon('right', 15)}</a><span>35초 · 무료</span>
               <a class="watch-demo" href="/demo" aria-label="취향 테스트부터 주말 약속까지 1분 영상 보기">${icon('play', 16)} 1분 영상 보기</a></div>
           </div>
         </div>
         <div class="quick-games">
-          ${quickPlay(games[4], '오늘의 3문제', '여섯 장 중 AI가 드물게 추천한 한 장을 찾아요.')}
+          ${quickPlay(games[4], '오늘의 3문제', 'AI가 가장 적게 추천한 답은? 0회는 함정이에요.')}
           ${quickPlay(games[21], '2~6인', '말없이 친구와 같은 카드를 골라요.')}
         </div>
       </section>
@@ -291,7 +291,7 @@ export function typesPage(catalog, stats) {
     path: '/types', arcade: true, title: '24가지 취향 코드 도감 · ' + week + ' 측정 주',
     desc: '아키텍트의 모범 답안부터 유일한 그까지, 내 취향을 설명하는 스물네 가지 코드와 이번 주 어울리는 후보를 확인하세요.',
     body: `<div class="arcade-wrap sub-page">
-      <div class="between"><div><h1>24가지 취향 코드</h1><p class="muted">${week} 측정 주 · ${total ? '누적 판독 ' + count(total) + '회' : '12번의 선택으로 내 코드를 찾아요.'}</p></div>
+      <div class="between"><div><h1>24가지 취향 코드</h1><p class="muted">${week} 측정 주 · ${total ? '테스트 ' + count(total) + '회' : '12번의 선택으로 내 코드를 찾아요.'}</p></div>
         <a class="primary" id="my-result" href="/quiz">내 코드 받기 ${icon('arrow', 17)}</a></div>
       <nav class="code-index" aria-label="코드 번호로 이동">${tiers.map((name, i) =>
         `<a class="tier-${i}" href="#codes-${i + 1}">${portrait(i * 6 + 1, 31)} ${shortNumber(6 * i + 1)}~${shortNumber(i * 6 + 6)}</a>`).join('')}</nav>
@@ -301,7 +301,7 @@ export function typesPage(catalog, stats) {
           `<a href="/type/${t.slug}" class="code-tile tier-${index}">
             ${portrait(t.code, 75)}<div><span>CODE ${shortNumber(t.code)}</span>
             <h3>${h(t.name)}</h3><p>${t.headline}</p>
-            ${stats.byType[t.slug] ? `<small>이번 주 ${count(stats.byType[t.slug])}회 판독</small>` : ''}</div>
+            ${stats.byType[t.slug] ? `<small>이번 주 ${count(stats.byType[t.slug])}회 나왔어요</small>` : ''}</div>
           </a>`).join('')}</div></section>`).join('')}
     </div>`,
   }
@@ -397,7 +397,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
             <small>다른 쪽은 ${h(shared.otherName)}　${shared.otherN}/${shared.otherD}</small>
             ${sourceLinks(shared)}
           </div>` : ''}` : `<p class="id-range">${type.stageLabel} · ${type.range}</p>`}
-        ${total >= 10 && number ? `<small>이번 주 판독 ${count(total)}회 중 ${count(number)}회가 이 코드예요.</small>` : ''}
+        ${total >= 10 && number ? `<small>이번 주 테스트 ${count(total)}회 중 ${count(number)}회가 이 코드예요.</small>` : ''}
       </article>
       <div class="report-actions stack">
         ${result ? `<button type="button" class="primary" data-crew-toggle aria-expanded="false" aria-controls="crew-create-form" disabled>${icon('users', 20)} 친구와 취향 비교하기</button>

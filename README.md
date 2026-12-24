@@ -1,6 +1,6 @@
 # THE ONE · 1/24 AI 통계 오락실
 
-**AI 여섯 곳이 4주 동안 추천한 답과 내 선택은 얼마나 겹칠까?** 첫 화면에서 두 여행지 중 한 곳을 고르면 취향 판독이 시작됩니다. 친구와 같은 카드를 맞혔다면 그 카드로 약속을 잡을 수 있습니다.
+**AI 여섯 곳이 4주 동안 추천한 답과 내 선택은 얼마나 겹칠까?** 첫 화면에서 두 여행지 중 한 곳을 고르면 취향 테스트가 시작됩니다. 친구와 같은 카드를 맞혔다면 그 카드로 약속을 잡을 수 있습니다.
 
 [오락실 열기](https://differ.brian-dev.cloud/) · [전체 24개](https://differ.brian-dev.cloud/#games) · [코드 도감](https://differ.brian-dev.cloud/types) · [친구와 함께](https://differ.brian-dev.cloud/?zone=6#games) · [주말 상영표](https://differ.brian-dev.cloud/weekend)
 
@@ -12,12 +12,12 @@
 
 | 바로 첫 선택 | 조건에 맞는 한 판 | 내 코드 | 같이 정한 주말 |
 |---|---|---|---|
-| ![휴대폰 로비](docs/screens/arcade-mobile.png) | ![1분 컷과 카드·수집](docs/screens/quick-cards.png) | ![판독 근거](docs/screens/code.png) | ![주말 상영표](docs/screens/weekend.png) |
+| ![휴대폰 로비](docs/screens/arcade-mobile.png) | ![1분 이내과 카드·수집](docs/screens/quick-cards.png) | ![테스트 결과 근거](docs/screens/code.png) | ![주말 상영표](docs/screens/weekend.png) |
 
 ## 어디부터 눌러볼까요?
 
-- **혼자 35초** · [판독기](https://differ.brian-dev.cloud/quiz)에서 12개를 고릅니다. 더 드물게 나온 답을 고른 횟수와 같은 질문의 비교 사례를 보고, 내 코드에 어울리는 새 후보 네 개를 찾습니다.
-- **딱 1분** · [1분 컷](https://differ.brian-dev.cloud/?quick=1#games)에 장르와 도장 여부를 더합니다. ‘심테’, ‘마피아’, ‘초성’으로도 검색할 수 있습니다. 책갈피를 누르면 ‘저장’에서 다시 찾습니다.
+- **혼자 35초** · [내 취향 코드 테스트](https://differ.brian-dev.cloud/quiz)에서 12개를 고릅니다. 더 드물게 나온 답을 고른 횟수와 같은 질문의 비교 사례를 보고, 내 코드에 어울리는 새 후보 네 개를 찾습니다.
+- **딱 1분** · [1분 이내](https://differ.brian-dev.cloud/?quick=1#games)에 장르와 도장 여부를 더합니다. 제목과 초성, 이전 게임명, ‘심테’나 ‘마피아’ 같은 별칭으로 검색합니다. 표지의 ‘방법’을 누르면 플레이 예시와 규칙을 봅니다. 카드 가운데를 누르면 바로 게임이 열립니다. 책갈피를 누르면 ‘저장’에서 다시 찾습니다.
 - **모은 카드로 한 판** · [카드 팩](https://differ.brian-dev.cloud/arcade/gacha)을 열고 [내 도감](https://differ.brian-dev.cloud/arcade/gacha?dex=1)에서 이름이나 초성, 주제와 등급을 함께 고릅니다. 한 장을 누르면 AI가 어떤 질문에 추천했는지 읽고, 그 카드를 출전 덱 첫 자리에 넣을 수 있습니다.
 - **친구 둘이서** · [텔레파시](https://differ.brian-dev.cloud/arcade/telepathy)에서 2인 방을 만들고 다른 브라우저나 휴대폰으로 초대 주소를 엽니다. 세 판 중 둘 다 고른 후보가 있으면 같은 질문과 함께 약속으로 제안합니다. 한 기기를 나눠 쓸 때는 [모임 만들기](https://differ.brian-dev.cloud/new)에서 돌아가며 선택할 수 있습니다.
 - **결과 주소를 받았다면** · ‘내 답과 비교하기’나 ‘나도 풀고 비교하기’를 누릅니다. 같은 측정 주의 두 답을 문항별로 비교합니다. 함께 고른 답에서 둘이 약속을 잡거나 텔레파시를 이어갈 수 있습니다. 여러 명이면 결과에서 ‘친구와 취향 비교하기’로 취향 보드를 만듭니다.
@@ -33,35 +33,35 @@
 | 번호 | 게임 | 한 판에서 할 일 | 시간 · 인원 | 비용 |
 |---|---|---|---|---|
 | | **취향 테스트** | | | |
-| 01 | [CODE 24 판독기](https://differ.brian-dev.cloud/quiz) | 둘 중 끌리는 쪽을 12번 골라 내 취향 코드 찾기 | 35초 · 1인 | 무료 |
-| 02 | [6개의 평행우주](https://differ.brian-dev.cloud/arcade/universe) | 토요일 계획만 보고 나와 통하는 AI 찾기 | 25초 · 1인 | 무료 |
-| 03 | [세 장의 취향 지문](https://differ.brian-dev.cloud/arcade/fingerprint) | 내 최애 세 개와 똑같은 조합이 또 있을까? | 40초 · 1인 | 무료 |
-| 04 | [내 인생 경험 빙고](https://differ.brian-dev.cloud/arcade/bingo) | 가 본 곳, 본 영화, 해 본 게임에 도장 찍기 | 1분 · 1인 | 무료 |
+| 01 | [내 취향 코드 테스트](https://differ.brian-dev.cloud/quiz) | 둘 중 하나씩 12번 골라 내 캐릭터를 찾아요 | 35초 · 1인 | 무료 |
+| 02 | [나와 통하는 AI](https://differ.brian-dev.cloud/arcade/universe) | 끌리는 토요일 코스를 골라 추천한 AI를 확인해요 | 25초 · 1인 | 무료 |
+| 03 | [세 장의 취향 지문](https://differ.brian-dev.cloud/arcade/fingerprint) | 세 장을 고르고 친구와 몇 장이 겹치는지 봐요 | 40초 · 1인 | 무료 |
+| 04 | [해 봤어? 빙고](https://differ.brian-dev.cloud/arcade/bingo) | 가 본 곳, 본 영화, 해 본 게임으로 한 줄을 채워요 | 1분 · 1인 | 무료 |
 | | **추리·스피드** | | | |
-| 05 | [1/24 스나이퍼](https://differ.brian-dev.cloud/arcade/sniper) | 두 개의 함정을 피해 가장 드문 답 맞히기 | 45초 · 1인 | 무료 |
-| 06 | [업 앤 다운](https://differ.brian-dev.cloud/arcade/updown) | 두 번째 후보가 AI 추천에 더 자주 나왔을까? | 무제한 · 1인 | 무료 |
-| 07 | [범인 AI 프로파일러](https://differ.brian-dev.cloud/arcade/profiler) | 남몰래 같은 답을 고집한 AI 잡기 | 1분 · 1인 | 무료 |
-| 08 | [심해 초성 타임어택](https://differ.brian-dev.cloud/arcade/chosung) | 60초 안에 초성으로 숨은 작품과 장소 맞히기 | 1분 · 1인 | 무료 |
+| 05 | [1/24 스나이퍼](https://differ.brian-dev.cloud/arcade/sniper) | 보기 6개 중 AI가 드물게 고른 답을 맞혀요 | 45초 · 1인 | 무료 |
+| 06 | [추천 횟수 업다운](https://differ.brian-dev.cloud/arcade/updown) | 다음 카드가 더 자주 추천됐을지 맞혀요 | 무제한 · 1인 | 무료 |
+| 07 | [이 답을 고른 AI는?](https://differ.brian-dev.cloud/arcade/profiler) | 이 답을 여러 번 고른 단 하나의 AI를 찾아요 | 1분 · 1인 | 무료 |
+| 08 | [60초 초성 퀴즈](https://differ.brian-dev.cloud/arcade/chosung) | 영화·장소의 초성을 보고 이름을 맞혀요 | 1분 · 1인 | 무료 |
 | | **퍼즐·탈출** | | | |
-| 09 | [클론 지뢰밭](https://differ.brian-dev.cloud/arcade/mines) | 세 개의 지뢰를 피해 한 칸 더 열까, 멈출까? | 30초 · 1인 | 연습 무료 · 실전 20 NC |
-| 10 | [취향의 징검다리](https://differ.brian-dev.cloud/arcade/bridge) | 접점 없는 두 후보를 이어 주는 한 장 찾기 | 90초 · 1인 | 무료 |
-| 11 | [차집합 연금술](https://differ.brian-dev.cloud/arcade/alchemy) | 질문 하나를 빼서 목표 후보를 3위 안에 올리기 | 90초 · 1인 | 무료 |
-| 12 | [랜덤 데이 룰렛](https://differ.brian-dev.cloud/arcade/roulette) | 오늘 갈 곳과 저녁 영화, 밤에 할 게임 뽑기 | 20초 · 1인 | 첫 회 무료 |
+| 09 | [아홉 칸 지뢰밭](https://differ.brian-dev.cloud/arcade/mines) | 지뢰 3개를 피해 칸을 열고 멈출 때를 정해요 | 30초 · 1인 | 연습 무료 · 실전 20 NC |
+| 10 | [두 질문의 징검다리](https://differ.brian-dev.cloud/arcade/bridge) | 두 질문에 모두 나온 답 하나를 찾아요 | 90초 · 1인 | 무료 |
+| 11 | [추천 순위 뒤집기](https://differ.brian-dev.cloud/arcade/alchemy) | 겹친 답을 빼서 목표 카드를 3위 안에 올려요 | 90초 · 1인 | 무료 |
+| 12 | [하루 코스 룰렛](https://differ.brian-dev.cloud/arcade/roulette) | 나들이 장소와 영화, 게임을 한 번에 뽑아요 | 20초 · 1인 | 첫 회 무료 |
 | | **예측 시장** | | | |
-| 13 | [역배당 토토](https://differ.brian-dev.cloud/arcade/toto) | 진짜 추천과 가짜 보기를 구분해 배당 맞히기 | 30초 · 1인 | 하루 1판 · 10~200 NC |
-| 14 | [블라인드 경매](https://differ.brian-dev.cloud/arcade/auction) | 다섯 번 입찰해 희귀 점수 1위 되기 | 1분 · 1인 | 30 NC |
-| 15 | [다음 주 예측 거래소](https://differ.brian-dev.cloud/arcade/futures) | 다음 주에 더 자주 추천될 후보 예측하기 | 45초 · 1인 | 연습 무료 · 예치 20~300 NC |
-| 16 | [취향 차익 스캐너](https://differ.brian-dev.cloud/arcade/arbitrage) | 질문에 따라 추천이 갈리는 다섯 장 찾기 | 1분 · 1인 | 무료 |
+| 13 | [진짜 추천을 찾아라](https://differ.brian-dev.cloud/arcade/toto) | 네 장 중 가짜 한 장을 피하고 드문 답을 찾아요 | 30초 · 1인 | 하루 1판 · 10~200 NC |
+| 14 | [희귀 카드 경매](https://differ.brian-dev.cloud/arcade/auction) | 봇 셋과 겨뤄 점수 높은 카드를 사 모아요 | 1분 · 1인 | 30 NC |
+| 15 | [다음 주 추천 예측](https://differ.brian-dev.cloud/arcade/futures) | AI 추천 횟수가 늘지 줄지 미리 맞혀요 | 45초 · 1인 | 연습 무료 · 예치 20~300 NC |
+| 16 | [숨은 추천 모으기](https://differ.brian-dev.cloud/arcade/arbitrage) | AI의 추천이 엇갈린 답 중 끌리는 다섯 장을 담아요 | 1분 · 1인 | 무료 |
 | | **카드·수집** | | | |
-| 17 | [역전 UR 카드 뽑기](https://differ.brian-dev.cloud/arcade/gacha) | 질문마다 한 번씩만 나온 UR 카드 모으기 | 10초 · 1인 | 하루 3팩 무료 |
-| 18 | [1/24 카드 배틀](https://differ.brian-dev.cloud/arcade/battle) | 모은 카드나 대여 카드로 AI 보스 세 명 격파하기 | 1분 · 1인 | 무료 |
-| 19 | [통계 포커](https://differ.brian-dev.cloud/arcade/poker) | 숫자와 주제를 맞춰 한 번에 높은 점수 내기 | 90초 · 1인 | 20 NC |
-| 20 | [내 최애 성적표](https://differ.brian-dev.cloud/arcade/fandom) | 내가 좋아하는 이름을 제일 많이 부른 AI 찾기 | 20초 · 1인 | 무료 |
+| 17 | [희귀 카드 뽑기](https://differ.brian-dev.cloud/arcade/gacha) | 한 팩에 다섯 장! 뽑은 카드로 도감을 채워요 | 10초 · 1인 | 하루 3팩 무료 |
+| 18 | [1/24 카드 배틀](https://differ.brian-dev.cloud/arcade/battle) | AI 보스에게 한 장씩 내고 층마다 두 번 이겨요 | 1분 · 1인 | 무료 |
+| 19 | [추천 숫자 포커](https://differ.brian-dev.cloud/arcade/poker) | 숫자나 주제가 맞는 카드로 목표 점수를 넘겨요 | 90초 · 1인 | 20 NC |
+| 20 | [내 최애 성적표](https://differ.brian-dev.cloud/arcade/fandom) | 내가 좋아하는 걸 가장 많이 추천한 AI를 찾아요 | 20초 · 1인 | 무료 |
 | | **친구와 함께** | | | |
-| 21 | [역 튜링 라이어](https://differ.brian-dev.cloud/arcade/liar) | 친구들 사이에 몰래 끼어든 AI의 답 찾기 | 3분 · 2~6인 | 무료 |
-| 22 | [소울메이트 텔레파시](https://differ.brian-dev.cloud/arcade/telepathy) | 말하지 않고 친구와 같은 카드 고르기 | 2분 · 2~6인 | 무료 |
-| 23 | [친구 영업 방어전](https://differ.brian-dev.cloud/arcade/pitch) | 상대 취향을 뚫는 한 줄 영업 또는 30초 변론 | 링크 대결 · 변론 30초 · 2인 이상 | 무료 |
-| 24 | [클론 대피 내비](https://differ.brian-dev.cloud/explore) | 뻔한 추천을 피하고 이번 주 약속 정하기 | 1분 · 1~6인 | 무료 |
+| 21 | [AI 라이어 찾기](https://differ.brian-dev.cloud/arcade/liar) | 친구들이 낸 카드에 섞인 AI의 답을 찾아요 | 3분 · 2~6인 | 무료 |
+| 22 | [소울메이트 텔레파시](https://differ.brian-dev.cloud/arcade/telepathy) | 말없이 친구와 같은 카드를 고르면 득점해요 | 2분 · 2~6인 | 무료 |
+| 23 | [친구 설득 대결](https://differ.brian-dev.cloud/arcade/pitch) | 친구가 건 두 조건에 맞춰 딱 한 줄로 설득해요 | 링크 대결 · 변론 30초 · 2인 이상 | 무료 |
+| 24 | [주말 약속 찾기](https://differ.brian-dev.cloud/explore) | 흔한 답과 숨은 답을 비교해 친구에게 제안해요 | 1분 · 1~6인 | 무료 |
 
 ## 측정값이 게임에 쓰이는 방식
 
@@ -120,7 +120,7 @@ node scripts/verify-findings.mjs --cards
 node scripts/verify-findings.mjs --cards --simulate-refresh
 ```
 
-- `verify-arcade.mjs`의 `QA_PART`는 `covers,library,onboarding,compare,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `verify-arcade.mjs`의 `QA_PART`는 `covers,guides,library,onboarding,compare,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
 - 12월 20일 자료에서 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)의 공개 페이지 2,581개에 대해 제목, 설명, 이미지와 원문 링크를 검증합니다. 측정 주가 넘어가는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
 

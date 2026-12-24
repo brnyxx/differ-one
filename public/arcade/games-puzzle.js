@@ -60,7 +60,7 @@ async function mines(ctx) {
         'AI 5곳 이상이 추천했거나 14번 이상 나온 답이 지뢰예요.'}</p>
       ${done ? proof(data, rows, '아홉 칸의 추천 기록') : ''}</div>`
     if (done) {
-      ctx.finish({ title, subtitle: amount, lines: log.split(' / '), text: `클론 지뢰밭 ${log} · ${title} ${amount}` })
+      ctx.finish({ title, subtitle: amount, lines: log.split(' / '), text: `아홉 칸 지뢰밭 ${log} · ${title} ${amount}` })
     }
   }
   onPlay(ctx, async (play, index, button) => {
@@ -150,12 +150,12 @@ async function bridge(ctx) {
     const title = hits + '개 연결 · ' + points + '점'
     const lines = deck.map((s, i) => (s.answer.id === answers[i].id ? '○ ' : '× ') + route(s))
     root.innerHTML = `<div class="stack">
-      ${receipt('취향의 징검다리', title, `정답 ${hits}개 × 100점 · 추가 힌트 ${answers.filter((a) => a.hint).length}회 × −10점`,
+      ${receipt('두 질문의 징검다리', title, `정답 ${hits}개 × 100점 · 추가 힌트 ${answers.filter((a) => a.hint).length}회 × −10점`,
         `<ol>${lines.map((s) => `<li class="pz-proof">${h(s)}</li>`).join('')}</ol>`)}
       ${proof(data, deck.flatMap(evidence), '문제별 추천 기록')}</div>`
     scrollToBoard(root)
-    ctx.finish({ title, subtitle: '취향의 징검다리', lines,
-      text: `취향의 징검다리 ${title}! ${lines[deck.findIndex((s, i) => s.answer.id === answers[i].id)] || lines[0]}` })
+    ctx.finish({ title, subtitle: '두 질문의 징검다리', lines,
+      text: `두 질문의 징검다리 ${title}! ${lines[deck.findIndex((s, i) => s.answer.id === answers[i].id)] || lines[0]}` })
   })
   render()
 }
@@ -244,7 +244,7 @@ async function alchemy(ctx) {
         ${receipt('3위 안에 드는 조합', title, hits === 5 ? '다섯 장 모두 3위 안에 들었어요!' : '건너뛴 문제에는 성공 예시를 표시했어요.',
           `<ol>${recipes.map((r, i) => `<li class="pz-proof">${h(lines[i])}${links(r.target, r)}</li>`).join('')}</ol>`)}</div>`
       scrollToBoard(root)
-      ctx.finish({ title, subtitle: '차집합 연금술', lines, text: `차집합 연금술 ${title}! ${lines[0]}` })
+      ctx.finish({ title, subtitle: '추천 순위 뒤집기', lines, text: `추천 순위 뒤집기 ${title}! ${lines[0]}` })
       return
     }
     if (play === 'place') {

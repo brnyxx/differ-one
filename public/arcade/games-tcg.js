@@ -530,8 +530,8 @@ async function poker(ctx) {
     if (done) {
       const lines = records.map((record, i) =>
         `${i + 1}라운드 ${record.title} ×${record.multiplier} · ${count(record.score)}칩`)
-      ctx.finish({ title, subtitle: `통계 포커 · ${count(total)}칩`, lines,
-        text: `통계 포커 ${count(total)}칩! ${title}\n${lines.join('\n')}` })
+      ctx.finish({ title, subtitle: `추천 숫자 포커 · ${count(total)}칩`, lines,
+        text: `추천 숫자 포커 ${count(total)}칩! ${title}\n${lines.join('\n')}` })
       void ctx.board().then((board) => {
         const target = root.querySelector('[data-tcg-board]')
         if (target) target.innerHTML = `<details class="tcg-info"><summary>이번 주 TOP 10</summary>${board.map((row, i) =>

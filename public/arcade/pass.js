@@ -61,7 +61,7 @@ function syncUI() {
   for (const tag of document.querySelectorAll('[data-stamps]')) tag.textContent = stamps.length
   for (const tag of document.querySelectorAll('[data-dex]')) tag.textContent = display(cards.length)
   for (const tag of document.querySelectorAll('[data-pass-code]')) {
-    tag.textContent = code ? 'CODE ' + shortNumber(code.number) : '테스트 전'
+    tag.textContent = code ? 'CODE ' + shortNumber(code.number) : '내 기록'
     if (code) tag.title = code.name
   }
   for (const tag of document.querySelectorAll('[data-cleared]')) {
@@ -244,7 +244,7 @@ function renderPass() {
         <strong>${tokenIcon('coin')} ${display(nc)} NC</strong>
         <a href="/arcade/gacha?dex=1">${tokenIcon('deck')} 내 도감 ${display(cards.length)}장</a>
       </div>
-      <p class="tiny muted">탈출 파편 ${shards}개 · 빨간 약 팩 ${boosters}개</p>
+      <p class="tiny muted">중복 카드 파편 ${shards}개 · 부스터권 ${boosters}개</p>
       ${eligible(player) ? rescueButton : ''}
     </div>
     <div class="pass-shortcuts">
@@ -259,7 +259,7 @@ function renderPass() {
         const done = stamps.includes(g.slug)
         return `<a href="${g.href}" class="${done ? 'stamped' : ''}" title="${g.name}" aria-label="${g.name} · ${done ? '획득' : '미획득'}">${done ? sprite(g.slug, 40) : shortNumber(g.id)}</a>`
       }).join('')}</div>
-      <p class="tiny muted">번호를 누르면 해당 게임이 열려요.</p>
+      <p class="tiny muted">번호를 누르면 게임이 열려요. 한 판을 마치고 도장을 모아 보세요.</p>
       ${badges.length ? `<p class="pass-badges">${badges.map((b) => tokenIcon('star', 14) + ' ' + h(b)).join('　')}</p>` : ''}
     </section>
     ${settle?.week === currentWeek ? `<a class="secondary" href="/arcade/futures?history=1">이번 주 예측 ${settle.count}건 정산 · ${display(settle.payout)} NC 지급 ${icon('right', 15)}</a>` : ''}
@@ -311,7 +311,7 @@ if (dialog) {
           renderPass()
           $('[data-close-pass]').focus()
         } else $('.pass-summary')?.focus({ preventScroll: true })
-        notify('구제 보상 +300 NC')
+        notify('오늘의 보상 +300 NC')
       } else {
         await ready()
         if (dialog.open) return

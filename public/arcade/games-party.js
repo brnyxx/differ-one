@@ -97,10 +97,10 @@ function resultLiar(ctx, room, data) {
     '이 질문에 대한 AI 답변에서 가장 자주 나온 카드예요.'
   const picked = room.vote && data.byId.get(room.vote).name
   const caught = clone.id === room.vote
-  const headline = caught ? 'AI 검거 성공!' : room.vote ? 'AI가 빠져나갔어요' : '투표가 마감됐어요'
-  const text = '역 튜링 라이어 · ' + headline + ' AI가 낸 후보는 ‘' + s.name + '’ (' + s.n + '/' + s.d + ')'
+  const headline = caught ? 'AI의 카드를 찾았어요!' : room.vote ? 'AI가 빠져나갔어요' : '투표가 마감됐어요'
+  const text = 'AI 라이어 찾기 · ' + headline + ' AI가 낸 후보는 ‘' + s.name + '’ (' + s.n + '/' + s.d + ')'
   ctx.finish({
-    title: headline, subtitle: '역 튜링 라이어 · ' + s.name + ' ' + s.n + '/' + s.d,
+    title: headline, subtitle: 'AI 라이어 찾기 · ' + s.name + ' ' + s.n + '/' + s.d,
     lines: room.result.map((r) => `${r.clone ? 'AI' : '친구'} · ${data.byId.get(r.id).name} · ${r.voters.length}표`),
     text: (room.practice ? '[연습] ' : '') + text, url: location.origin + urlFor('liar'),
   })
@@ -245,13 +245,13 @@ function resultPitch(ctx, room, data) {
   const { id, text } = room.offer
   const a = data.signal(id, room.a)
   const b = data.signal(id, room.b)
-  const headline = room.accept ? '영업 성공!' : '방어 성공!'
+  const headline = room.accept ? '설득 성공!' : '추천을 거절했어요'
   const score = '추천 점수 ' + room.score + '점'
   const verdict = room.owner ? (room.accept ? '친구의 추천이 마음에 들었어요.' : '친구의 추천을 거절했어요.') :
     (room.accept ? '친구가 내 추천을 받아들였어요.' : '내 추천이 친구의 마음에 들지 않았어요.')
   const lines = [a, b].map((s) => data.bySlug.get(s.q).label + ' · ' + s.n + '/' + s.d)
   ctx.finish({ title: headline, subtitle: a.name + ' · ' + score, lines,
-    text: '취향 방어전 ' + headline + ' ‘' + a.name + '’ · ' + score,
+    text: '친구 설득 대결 · ' + headline + ' ‘' + a.name + '’ · ' + score,
     url: location.origin + urlFor('pitch') })
   return `<div class="pt-prize">${sprite('pitch', 64)}<div><p class="bright">${h(room.members[room.accept ? 1 : 0].name)} 승리</p>
     <h2>${headline}</h2><p>${verdict}</p><p>${score} · ${rewardText(room.reward)}</p></div></div>

@@ -105,7 +105,7 @@ async function toto(ctx) {
       ${button('새 카드로 무료 연습하기', 'again')}
     </div>`
     ctx.finish({ title, subtitle: result, lines: res.rows.map((row, i) =>
-      `${i === res.index ? '▶ ' : ''}${row.name}  ${row.n}/${row.d}회`), text: `역배당 토토 · ${title} · ${result}` })
+      `${i === res.index ? '▶ ' : ''}${row.name}  ${row.n}/${row.d}회`), text: `진짜 추천을 찾아라 · ${title} · ${result}` })
   }
   watchWallet(ctx, () => {
     if (root.querySelector('[data-move="bet"]')) draw()
@@ -191,7 +191,7 @@ async function auction(ctx) {
         </section>` : ''}
     </div>`
     if (done) ctx.finish({ title: result, subtitle: `내 경매 점수 ${scores[0]}점`,
-      lines: sales.map(saleLine), text: `블라인드 희귀도 경매 · ${result}\n${sales.map(saleLine).join('\n')}` })
+      lines: sales.map(saleLine), text: `희귀 카드 경매 · ${result}\n${sales.map(saleLine).join('\n')}` })
   }
   watchWallet(ctx, () => { if (!run.ticket && !run.done) draw() })
   onMove(ctx, async (move, value) => {

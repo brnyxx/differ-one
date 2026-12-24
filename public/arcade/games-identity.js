@@ -382,7 +382,7 @@ function bingo(ctx) {
         <div class="tiny muted">${h(label(data, next))} · ${count(next)}회　${sourceLinks(next)}</div></div>` : ''}
       ${proof(data, checks.map((n) => board[n]), '내가 찍은 칸')}</div>`
     scrollToBoard(root)
-    ctx.finish({ title: res.title, subtitle, text: `내 인생 경험 빙고! ${subtitle} · 가장 드문 내 경험은 ${rare.name} ${count(rare)}회.`, draw: drawBingo(board, checks) })
+    ctx.finish({ title: res.title, subtitle, text: `해 봤어? 빙고! ${subtitle} · 가장 드문 내 경험은 ${rare.name} ${count(rare)}회.`, draw: drawBingo(board, checks) })
   })
 }
 

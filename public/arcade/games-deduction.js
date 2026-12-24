@@ -215,8 +215,8 @@ async function updown(ctx) {
     </div>`
     if (done || !wins) void leaderboard(ctx, '연승')
     if (done) ctx.finish({
-      title: '업 앤 다운 ' + title, subtitle: record ? '이번 주 내 신기록!' : '마지막 대결',
-      text: `업 앤 다운 ${title}! ${left.name} vs ${right.name}, AI가 더 자주 추천한 쪽은?`,
+      title: '추천 횟수 업다운 ' + title, subtitle: record ? '이번 주 내 신기록!' : '마지막 대결',
+      text: `추천 횟수 업다운 ${title}! ${left.name} vs ${right.name}, AI가 더 자주 추천한 쪽은?`,
       lines: [left, right].map((s) => label(data, s) + ' · ' + s.name + '　' + count(s)),
     })
   }
@@ -321,7 +321,7 @@ async function profiler(ctx) {
       `<ol>${lines.map((s, i) => `<li class="pz-proof"><div>${h(s)}${hit(i) ? '' : `<small>내 선택 · ${h(shortAI(answers[i]))}</small>`}</div></li>`).join('')}</ol>`)}
       ${proof(data, deck, '사건별 질문과 원문')}</div>`
     scrollToBoard(root)
-    ctx.finish({ title, subtitle: '범인 AI 프로파일러', lines, text: '범인 AI 프로파일러 ' + title + '! ' +
+    ctx.finish({ title, subtitle: '이 답을 고른 AI는?', lines, text: '이 답을 고른 AI는? ' + title + '! ' +
       deck.filter((s, i) => hit(i)).map((s) => shortAI(s.by[0][0])).join(' · ') })
   })
   render()
@@ -360,13 +360,13 @@ function chosung(ctx) {
       .map((p) => `${p.answer.name}　${count(p.answer)}　+${p.points}점`)
     if (!lines.length) lines.push(...rows.slice(0, 3).map((s) => `${initialsOf(s)}　→　${s.name}`))
     root.innerHTML = `<div class="stack">
-      ${receipt('심해 초성 타임어택', title, step + '문제 도전 · 건너뛴 문제 ' + prior.filter((p) => p.passed).length + '개')}
+      ${receipt('60초 초성 퀴즈', title, step + '문제 도전 · 건너뛴 문제 ' + prior.filter((p) => p.passed).length + '개')}
       ${expired ? `<p class="tiny center">시간 종료　${h(initialsOf(expired))}의 정답은 <b>${h(expired.name)}</b>　${sourceLinks(expired)}</p>` : ''}
       ${proof(data, rows, '문제별 정답과 AI 추천 기록')}
       <div data-pz-board></div></div>`
     scrollToBoard(root)
     void leaderboard(ctx, '점')
-    ctx.finish({ title, subtitle: '심해 초성 타임어택', lines, text: `심해 초성 타임어택 ${title}!` })
+    ctx.finish({ title, subtitle: '60초 초성 퀴즈', lines, text: `60초 초성 퀴즈 ${title}!` })
   }
   function render() {
     const { previous, hard, q, grade, hint, combo, points, step } = state
