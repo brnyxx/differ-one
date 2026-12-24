@@ -15,6 +15,8 @@
 - **혼자 35초** · [판독기](https://differ.brian-dev.cloud/quiz)에서 12개를 고릅니다. 더 드물게 나온 답을 고른 횟수와 같은 질문의 비교 사례를 보고, 내 코드에 어울리는 새 후보 네 개를 찾습니다.
 - **딱 1분** · [1분 컷](https://differ.brian-dev.cloud/?quick=1#games)에 장르와 도장 여부를 더합니다. ‘심테’, ‘마피아’, ‘초성’으로도 검색할 수 있습니다. 책갈피를 누르면 ‘저장’에서 다시 찾습니다.
 - **친구 둘이서** · [텔레파시](https://differ.brian-dev.cloud/arcade/telepathy)에서 2인 방을 만들고 다른 브라우저나 휴대폰으로 초대 주소를 엽니다. 세 판 중 둘 다 고른 후보가 있으면 같은 질문과 함께 약속으로 제안합니다. 한 기기를 나눠 쓸 때는 [모임 만들기](https://differ.brian-dev.cloud/new)에서 돌아가며 선택할 수 있습니다.
+- **결과 주소를 받았다면** · ‘내 답과 비교하기’나 ‘나도 풀고 비교하기’를 누릅니다. 같은 측정 주의 두 답을 문항별로 비교합니다. 함께 고른 답에서 둘이 약속을 잡거나 텔레파시를 이어갈 수 있습니다. 여러 명이면 결과에서 ‘친구와 취향 비교하기’로 취향 보드를 만듭니다.
+- **찾는 후보가 있다면** · [대피 내비](https://differ.brian-dev.cloud/explore)의 이름·초성 찾기에 ‘기생충’이나 ‘ㄱㅅㅊ’을 입력합니다. 질문을 바꿔 보고 싶을 때는 후보 이름을 누릅니다. 이름과 질문을 함께 저장하거나 약속을 제안할 수 있습니다.
 - **주말 합의** · [대피 내비](https://differ.brian-dev.cloud/explore)에서 같은 질문의 대세와 대안을 비교합니다. 한 번에 다 맞지 않으면 [두 주 상영표](https://differ.brian-dev.cloud/weekend)에서 순서를 정합니다. 전원 동의 후 달력 파일과 [결정 카드 예시](docs/screens/weekend-card.png)를 받을 수 있습니다.
 
 [기획·콘텐츠 총괄 검토](docs/product-review.md) · [107곳 벤치마크와 출처](docs/benchmark.md) · [새 시연 촬영안](docs/shooting-guide.md)
@@ -113,7 +115,7 @@ node scripts/verify-findings.mjs --cards
 node scripts/verify-findings.mjs --cards --simulate-refresh
 ```
 
-- `verify-arcade.mjs`의 `QA_PART`는 `covers,library,onboarding,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_SKIP_VIDEO=1`은 기존 시연 영상의 재생 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다.
+- `verify-arcade.mjs`의 `QA_PART`는 `covers,library,onboarding,compare,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_SKIP_VIDEO=1`은 기존 시연 영상의 재생 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
 - 12월 20일 자료에서 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)의 공개 페이지 2,581개에 대해 제목, 설명, 이미지와 원문 링크를 검증합니다. 측정 주가 넘어가는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
 
@@ -121,7 +123,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 
 - `/api/arcade/pack`은 측정 자료별로 한 번 만든 압축 팩입니다. 개인 기록은 별도 JSON 응답으로 받습니다. 로비에서는 각 게임의 구현과 팩을 미리 불러오지 않습니다.
 - `theone:pass:1`에 브라우저의 패스가 저장됩니다. 서버에는 패스 키의 해시와 진행 기록을 보관합니다. 게임 책갈피는 로컬에 남고, 저장한 약속 후보는 고른 질문과 함께 패스에 연결됩니다. 브라우저의 사이트 데이터를 삭제하면 참여 권한을 복구할 수 없습니다.
-- 판독 링크에는 12개의 선택이 포함됩니다. 저장한 이미지의 QR은 코드 소개로 연결됩니다. 게임 초대 링크와 약속 초대 코드는 함께할 사람에게만 보냅니다. 결과 카드에는 방 코드, 개인별 투표와 참여 권한을 넣지 않습니다.
+- 판독 링크에는 12개의 선택이 포함됩니다. 저장한 이미지의 QR은 코드 소개로 연결됩니다. 판독 도중 새로고침을 대비해 답을 이 탭의 방문 기록에 보관합니다. 친구 비교는 이 탭에서만 진행하며 상대의 답을 내 공유 주소에 붙이지 않습니다. 게임 초대 링크와 약속 초대 코드는 함께할 사람에게만 보냅니다. 결과 카드에는 방 코드, 개인별 투표와 참여 권한을 넣지 않습니다.
 - 온라인 모임은 기본 7일입니다. 두 약속을 확정한 모임은 합의한 날부터 21일간 유지하며 둘째 약속이 더 늦으면 끝난 다음 날까지 연장합니다. 저장해 둔 두 약속은 [내 모임](https://differ.brian-dev.cloud/mine)에서 개별 삭제할 수 있습니다. 시간 포함 공유는 받은 사람이 일정도 볼 수 있습니다.
 - 단일 서버 프로세스에서 SQLite 트랜잭션과 요청 ID를 사용해 중복 보상과 표의 중복 반영을 막습니다. 배포 시 데이터 디렉터리, API 키와 기존 DB를 코드에서 분리합니다. 운영 DB 백업에는 SQLite 온라인 백업을 사용합니다.
 - 구 진단 결과와 `/weekend`, `/new`, `/join`, `/r/:code`, `/try/*`, `/discover`, `/q/*`, `/e/*` 주소를 유지합니다. `/demo`, `/demo/short`, `/demo/night`는 기존 이견일치의 시연 보관본입니다.
