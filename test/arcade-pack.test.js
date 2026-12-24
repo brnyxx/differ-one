@@ -70,10 +70,13 @@ test('the filmed choices reproduce the published GenRank counts and game results
   const duel = fight(card, movie)
   assert.deepEqual([duel.turns, duel.remaining], [1, [2, 0]])
 
-  const { qs, plans } = movieNight(catalog.movie)
+  const { qs, groups, plans } = movieNight(catalog.movie)
   assert.deepEqual(qs, weekend.questions.map((q) => q.slug))
   const mentions = qs.map((q) => data.byQuestion.get(q).find((c) => c.name === '기생충')?.n ?? 0)
   assert.deepEqual(mentions, [0, 23, 24])
+  assert.deepEqual(groups.map((group) => group.rows.length), [4, 2, 9])
+  assert.ok(groups[0].rows.some((row) => row.name === '극한직업'))
+  assert.ok(groups[2].rows.some((row) => row.name === '기생충'))
   assert.equal(countPairs(plans), 62)
 })
 
