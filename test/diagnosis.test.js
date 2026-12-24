@@ -14,7 +14,7 @@ import {
   exploreItems,
   crewReport,
   crewPromiseSpec,
-} from '../diagnosis.js'
+} from '../diagnosis-classic.js'
 import { openRooms } from '../rooms.js'
 import { makeServer } from '../server.js'
 import { topics } from '../topics.js'
@@ -139,13 +139,13 @@ test('HTTP diagnosis, reactions, and crew-to-room promise lifecycle work end-to-
   }
 
   // Quiz API & scoring
-  const quiz = await (await get('/api/quiz')).json()
+  const quiz = await (await get('/api/quiz?v=1')).json()
   assert.equal(quiz.rounds.length, 10)
-  assert.equal((await post('/api/quiz/score', { week: '2026-01-01', choices: Array(10).fill(0) })).status, 409)
+  assert.equal((await post('/api/quiz/score?v=1', { week: '2026-01-01', choices: Array(10).fill(0) })).status, 409)
 
   // Choose role B for all rounds
   const allBChoices = buildWeeklyQuiz(catalog).map((r) => r.options.findIndex((o) => o.role === 'B'))
-  const scoreRes = await post('/api/quiz/score', { week: quiz.week, choices: allBChoices })
+  const scoreRes = await post('/api/quiz/score?v=1', { week: quiz.week, choices: allBChoices })
   assert.equal(scoreRes.status, 200)
   const scored = await scoreRes.json()
   assert.equal(scored.mask, 1023)
@@ -164,7 +164,7 @@ test('HTTP diagnosis, reactions, and crew-to-room promise lifecycle work end-to-
   assert.deepEqual(await reactRes.json(), { keep: 1, pass: 0 })
 
   // Crew create -> join -> report -> promise room bridge
-  const createdRes = await post('/api/crews', {
+  const createdRes = await post('/api/crews?v=1', {
     week: quiz.week,
     title: '주말 테스트팟',
     nickname: '철수',
@@ -174,7 +174,7 @@ test('HTTP diagnosis, reactions, and crew-to-room promise lifecycle work end-to-
   const created = await createdRes.json()
   assert.ok(created.code && created.memberKey)
 
-  const joinRes = await post(`/api/crews/${created.code}/join`, {
+  const joinRes = await post(`/api/crews/${created.code}/join?v=1`, {
     nickname: '영희',
     mask: 0,
   })

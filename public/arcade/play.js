@@ -1,0 +1,80 @@
+import { ready, getPass, currentWeek, act, request, notify, rewardText } from './pass.js'
+import { byGame, games, modules, parties } from './games.js'
+import { indexPack } from './data.js'
+import { h, sprite } from './common.js'
+import { icon } from '../art.js'
+import { png, share } from './share.js'
+
+const root = document.querySelector('#game-play')
+const end = document.querySelector('#game-end')
+const game = root.dataset.game
+const config = byGame.get(game)
+const code = root.dataset.code
+let latest, working = false
+
+function finish(card) {
+  if (!card) {
+    latest = null
+    end.hidden = true
+    end.replaceChildren()
+    return
+  }
+  const next = games[config.next - 1]
+  end.hidden = false
+  const reward = rewardText(latest)
+  end.innerHTML = `<div class="result-tools">
+      ${reward ? `<p class="bright">${icon('check', 17)} ${h(reward)}</p>` : ''}
+      <div class="grid2">
+        <button type="button" class="secondary" data-export>${icon('download', 18)} 카드 저장</button>
+        <button type="button" class="primary" data-share>${icon('share', 18)} ${game === 'sniper' ? '점수로 도전하기' : '결과 공유'}</button>
+      </div>
+      <a class="play-next" href="${next.href}">${sprite(next.slug, 52)}<span><small>다음 추천 · ${next.people} · ${next.time} · ${next.price}</small>
+        <b>${next.name}</b>${next.tip}</span>${icon('arrow', 22)}</a>
+      <div class="${game === 'sniper' ? 'center' : 'grid2'}">${game === 'sniper' ? '' : `<a href="${config.href}" class="ghost">${icon('reset', 16)} ${parties.includes(game) ? '새 방 만들기' : '한 판 더'}</a>`}<a href="/#games" class="ghost">모든 게임 ${icon('right', 16)}</a></div>
+    </div>`
+  const url = card.url || new URL(config.href, location.origin).href
+  end.querySelector('[data-share]').onclick = () => busy(() => share(card.text || card.title, url))
+  end.querySelector('[data-export]').onclick = () => busy(() => png({ ...card, game, url }))
+}
+async function busy(fn) {
+  if (working) return
+  working = true
+  root.setAttribute('aria-busy', 'true')
+  try { return await fn() }
+  catch (error) {
+    if (error.status === 409 && error.message.includes('측정 자료')) {
+      root.innerHTML = `<div class="panel stack"><p>${h(error.message)}</p><a href="" class="primary">새로고침</a></div>`
+    } else notify(error.message || '다시 시도해 주세요.')
+  } finally {
+    working = false
+    root.removeAttribute('aria-busy')
+  }
+}
+
+async function launch() {
+  const [wire, mod] = await Promise.all([
+    request('/api/arcade/pack?week=' + encodeURIComponent(currentWeek), undefined, ''),
+    import('./games-' + modules[config.zone] + '.js'),
+    ready(),
+  ])
+  const data = indexPack(wire)
+  if (!data.cards.length) throw new Error('이번 주 후보가 아직 없어요. 잠시 후 다시 열어 주세요.')
+  const ctx = {
+    root, game, code, data, busy, notify, share, finish,
+    get pass() { return getPass() },
+    png: (card) => png({ ...card, game }),
+    board: async () => (await request('/api/arcade/leaderboard?game=' + game)).rows,
+    act: async (action, payload) => {
+      const result = await act(game, action, payload)
+      if (result.award) latest = result.award
+      return result
+    },
+  }
+  await mod.mount(ctx)
+  if (location.hash === '#result') end.scrollIntoView()
+}
+launch().catch((error) => {
+  root.innerHTML = `<section class="panel stack" role="alert"><h2>이 판을 열 수 없어요</h2>
+    <p>${h(error.message)}</p><div class="grid2"><a href="" class="primary">다시 시도</a>
+    <a href="/#games" class="secondary">다른 게임</a></div></section>`
+})

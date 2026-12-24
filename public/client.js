@@ -902,7 +902,7 @@ function renderRoom() {
   const full = joined === size
   const title = room.title || t.title
   const adjust =
-    owner && !final
+    owner && !final && !room.survivors
       ? `<button type="button" class="quiet" data-action="resize">${icon('users', 16)} 인원 변경</button>`
       : ''
   const progress = `<div class="attendance">${faces(size, joined)}<strong>${joined} / ${size}명 참여</strong>${adjust}</div>`
@@ -928,11 +928,11 @@ function renderRoom() {
     ? ''
     : `<div class="room-controls">
     <span>${dateOf(expires)} 만료 · ${formatCode(code)}</span>
-    ${owner ? '<button class="quiet" data-action="close">모임 삭제</button>' : final ? '' : '<button class="quiet" data-action="leave">모임 나가기</button>'}
+    ${owner ? '<button class="quiet" data-action="close">모임 삭제</button>' : final || room.survivors ? '' : '<button class="quiet" data-action="leave">모임 나가기</button>'}
   </div>`
   const ownIndex = Math.max(0, room.qs?.indexOf(pick?.q) ?? 0)
   const mine =
-    final || room.paired
+    final || room.paired || room.survivors
       ? ''
       : `<div class="my-pick">${face(ownIndex)}<span>내 의견<b>${h(pick.name ? pick.name + ' · ' : '')}${h(label(t, pick.q))}</b></span>
     <button class="quiet" data-action="edit" data-index="0">${icon('edit', 15)} 변경</button></div>`
@@ -969,7 +969,7 @@ function renderRoom() {
       : `<div class="change-party">${adjust}</div>`
   flow.innerHTML = `${reconnect()}<div class="decision-board">
     <div class="decision-context">
-      ${secondaryHeader(t, final ? '우리, 이걸로 정했어요!' : title, room.local ? size + '명이 한 기기에서 골랐어요. 결정은 이 탭에만 남아요.' : final ? (room.title ? room.title + ' · ' : '') + size + '명 모두 동의했어요.' : room.paired ? '두 약속을 확인하고 원하는 순서에 동의해 주세요.' : size + '명이 고른 조건이에요. 같은 조건은 한 번만 반영해요.', room.local ? sampleUrl(picks, true) : '/mine')}
+      ${secondaryHeader(t, final ? '우리, 이걸로 정했어요!' : title, room.local ? size + '명이 한 기기에서 골랐어요. 결정은 이 탭에만 남아요.' : final ? (room.title ? room.title + ' · ' : '') + size + '명 모두 동의했어요.' : room.survivors ? 'AI가 낸 한 장은 탈락! 친구들이 직접 낸 후보 중 모두가 동의한 하나로 약속을 정해요.' : room.paired ? '두 약속을 확인하고 원하는 순서에 동의해 주세요.' : size + '명이 고른 조건이에요. 같은 조건은 한 번만 반영해요.', room.local ? sampleUrl(picks, true) : '/mine')}
       ${final ? '' : mine}${conditions}
       ${final ? '<div class="knot">' + logo + '</div>' : ballotSummary()}
     </div>
@@ -1482,7 +1482,7 @@ async function initialize() {
     const context = await request(roomPath + '?context=1')
     room = context.room
     t = context.topic
-    $('.credit span').textContent = t.week + ' 측정 주'
+    $('[data-measured-week]').textContent = t.week + ' 측정 주'
     renderRoom()
     if (room.member) {
       const track = readMine()

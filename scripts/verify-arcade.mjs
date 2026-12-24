@@ -1,0 +1,229 @@
+// Exercise public controls in one local browser. No credentials or external requests.
+import { createRequire } from 'node:module'
+import { once } from 'node:events'
+import { mkdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import assert from 'node:assert/strict'
+import { openRooms } from '../rooms.js'
+import { readIndex } from '../sync.js'
+import { makeServer } from '../server.js'
+import { createCatalog } from '../match.js'
+import { games } from '../public/arcade/games.js'
+import { checkPuzzles } from './check-puzzles.mjs'
+import { checkMarket } from './check-market.mjs'
+import { checkParty } from './check-party.mjs'
+
+const require = createRequire(import.meta.url)
+const pw = require(process.env.PW || 'playwright-core')
+const engine = process.argv.includes('--webkit') ? 'webkit' : 'chromium'
+const dir = process.env.QA_OUTPUT || 'output/arcade-qa/' + engine
+const groups = process.env.QA_PART?.split(',')
+const port = Number(process.env.QA_PORT || 39124)
+const site = 'http://127.0.0.1:' + port
+const snapshot = await readIndex()
+if (!snapshot) throw new Error('Run npm run sync first.')
+const catalog = createCatalog(snapshot)
+const rooms = openRooms(':memory:')
+const server = makeServer({ catalog: () => catalog, snapshot }, rooms, site)
+const errors = []
+const screenshots = []
+let browser
+await mkdir(dir, { recursive: true })
+server.listen(port, '127.0.0.1')
+await once(server, 'listening')
+
+async function newPage(width = 390, height = 844) {
+  const p = await browser.newPage({
+    viewport: { width, height }, isMobile: width < 600, hasTouch: width < 600,
+    reducedMotion: 'reduce', locale: 'ko-KR', timezoneId: 'Asia/Seoul',
+    acceptDownloads: true,
+    ...(engine === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}),
+  })
+  p.setDefaultTimeout(10500)
+  p.on('pageerror', (e) => errors.push([p.url(), e.stack || String(e)]))
+  p.on('response', (r) => {
+    if (r.status() >= 400) errors.push([r.request().method(), r.url(), r.status()])
+  })
+  p.on('console', (msg) => {
+    if (msg.type() === 'error' || msg.text().includes('Content Security Policy'))
+      errors.push([p.url(), msg.text()])
+  })
+  await p.route('**/*', (route) =>
+    route.request().url().startsWith(site + '/') ? route.continue() : route.abort())
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true, value: async (data) => { window.lastShare = data },
+    })
+  })
+  return p
+}
+
+async function capture(page, name, fullPage = false) {
+  const issues = await page.evaluate(async () => {
+    await document.fonts.ready
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const inspected = 'header,main,main h1,main h2,main h3,dialog[open],button,.tile,.hero-game,.grid2,.grid3, .zone-tabs,.panel,.choice,footer'
+    const widths = [...document.querySelectorAll(inspected), document.documentElement]
+      .filter((el) => el.clientWidth > 0 && el.scrollWidth - el.clientWidth > 2)
+      .map((el) => [el.className || el.tagName, el.scrollWidth - el.clientWidth, el.innerText?.slice(0, 55)])
+    if (/undefined|NaN|\[object Object\]/.test(document.body.innerText)) widths.push('missing text')
+    if (document.querySelector('script:not([src],[type="application/json"]),[style]')) widths.push([...document.querySelectorAll('[style],script:not([src],[type="application/json"])')].slice(0,3).map((e) => [e.tagName, e.getAttribute('style')]))
+    return widths
+  })
+  if (issues.length) {
+    errors.push([name, issues])
+    console.warn('Layout', name, JSON.stringify(issues).slice(0, 700))
+  }
+  await page.screenshot({ path: join(dir, name + '.png'), caret: 'initial', fullPage })
+  screenshots.push(name)
+}
+
+async function covers({ page }) {
+  for (const [width, height] of [[390,844],[320,640],[768,1024],[1366,850]]) {
+    const p = width === 390 ? page : await newPage(width, height)
+    await p.goto(site + '/')
+    await p.waitForFunction(() => localStorage.getItem('theone:pass:1'))
+    await capture(p, 'lobby-' + width)
+    if (width === 390 || width > 1100) await capture(p, 'library-' + width, true)
+    await p.locator('.pass-summary').click()
+    await p.locator('#player-pass[open]').waitFor()
+    await capture(p, 'pass-' + width)
+    await p.locator('[data-close-pass]').click()
+    if (p !== page) await p.context().close()
+  }
+}
+
+async function layouts({ page }) {
+  const paths = [...games.map((g) => g.href), '/types', '/type/code-01', '/type/code-24?r=4095&w=' + snapshot.week,
+    '/weekend', '/new', '/about', '/mine']
+  for (const path of paths) {
+    if (process.env.QA_PATH && !path.match(process.env.QA_PATH)) continue
+    const response = await page.goto(site + path)
+    assert.equal(response.status(), 200, path)
+    const name = path.split('?')[0].split('/').at(-1)
+    if (path.startsWith('/arcade/')) {
+      await page.locator('#game-play .boot').waitFor({ state: 'hidden' })
+      const root = page.locator('#game-play')
+      assert.ok(await root.locator('button').count(), path + '\n' + (await root.innerText()).slice(0, 300))
+    }
+    if (path === '/quiz') await page.locator('[data-pick="0"]').waitFor()
+    for (const [width, height] of [[390,844],[320,625],[1366,850]]) {
+      await page.setViewportSize({ width, height })
+      await capture(page, name + '-' + width)
+    }
+    console.log('Layout OK', path)
+    await page.setViewportSize({ width: 390, height: 844 })
+  }
+}
+
+async function onboarding({ page }) {
+  const pass = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('theone:pass:1')))
+  const pickAll = async (p, start, parity) => {
+    for (let n = start; n <= 12; n++) {
+      await p.locator(`.question-panel progress[value="${n}"]`).waitFor()
+      await p.waitForTimeout(205)
+      await p.locator(`[data-pick="${(n + parity) % 2}"]`).click()
+    }
+    await p.waitForURL(/\/type\/code-\d{2}\?r=/)
+    await p.locator('.identity-ticket').waitFor()
+  }
+  await page.goto(site)
+  await page.locator('[data-filter="6"]').click()
+  assert.equal(await page.locator('.tile:visible').count(), 4)
+  await page.locator('#find-game').fill('텔레파시')
+  assert.equal(await page.locator('.tile:visible').count(), 1)
+  await page.locator('#find-game').fill('결과 없음')
+  await page.locator('#show-all').click()
+  assert.equal(await page.locator('.tile:visible').count(), 24)
+  await page.locator('.opening-pick').first().click()
+  await page.locator('.question-panel progress[value="2"]').waitFor()
+  await page.locator('[data-back]').click()
+  await pickAll(page, 1, 1)
+  const player = await pass(page)
+  assert.equal(player.nc, 700)
+  assert.equal(player.code.mask, 0)
+  await capture(page, 'quiz-identity')
+  await page.locator('[data-cert-share]').click()
+  assert.equal((await page.evaluate(() => window.lastShare.url)), page.url())
+  const pending = page.waitForEvent('download')
+  await page.locator('[data-cert-save]').click()
+  const image = await readFile(await (await pending).path())
+  assert.equal(image.readUInt32BE(16), 1080)
+  assert.equal(image.readUInt32BE(20), 1350)
+  await (await pending).saveAs(join(dir, 'code-card.png'))
+  await page.locator('[data-react-btn]').first().click()
+  await page.locator('[data-react-btn][aria-pressed=true]').waitFor()
+  await page.locator('[data-crew-toggle]').click()
+  await page.locator('#crew-create-form [name=nickname]').fill('하늘')
+  await page.locator('#crew-create-form button').click()
+  await page.waitForURL(/\/crew\//)
+  const room = page.url()
+  await page.locator('[data-crew-share]').click()
+  const guest = await newPage()
+  await guest.goto(await page.evaluate(() => window.lastShare.url))
+  await guest.locator('a[href*="/quiz?crew="]').first().click()
+  await pickAll(guest, 1, 0)
+  assert.equal((await pass(guest)).code.mask, 4095)
+  await guest.locator('#crew-add-self input').fill('바다')
+  await guest.locator('#crew-add-self button').click()
+  await guest.waitForURL(room)
+  await page.locator('[data-refresh]').click()
+  await page.locator('.crew-member').nth(1).waitFor()
+  assert.match(await page.locator('.pair-results').innerText(), /12개 중 0개/)
+  await capture(page, 'crew-summary')
+  await page.locator('[data-promise-topic=movie]').click()
+  await page.waitForURL(/\/r\//)
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('theone:pass:1')).stamps.includes('escape'))
+  assert.equal((await pass(page)).nc, 750)
+  await page.goto(site + '/explore')
+  await page.locator('select[name="topic"]').selectOption('movie')
+  await page.locator('.filter-form button').click()
+  await page.waitForURL(/topic=movie/)
+  await page.locator('[data-list-share]').click()
+  assert.match(await page.evaluate(() => window.lastShare.url), /topic=movie/)
+  await page.locator('.propose').first().click()
+  await page.waitForURL(/\/new\/movie/)
+  await capture(page, 'propose')
+  await page.goto(site)
+  await page.locator('.pass-summary').click()
+  await page.locator('#rename').click()
+  await page.locator('#player-name input').fill('취향탐험대')
+  await page.locator('#player-name button').click()
+  await page.getByText('취향탐험대', { exact: true }).waitFor()
+  await capture(page, 'pass-after')
+  await page.locator('[data-close-pass]').click()
+  await page.locator('#unplayed').click()
+  assert.equal(await page.locator('.tile:visible').count(), 22)
+  await guest.context().close()
+}
+
+try {
+  browser = await pw[engine].launch({
+    headless: true, ...(engine === 'chromium' ? {
+      executablePath: process.env.CHROME, args: ['--disable-background-networking','--disable-gpu','--mute-audio'],
+    } : {}),
+  })
+  const checks = { covers, onboarding, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
+  for (const [name, check] of Object.entries(checks)) {
+    if (groups && !groups.includes(name)) continue
+    const page = await newPage()
+    try {
+      console.log('Checking', name)
+      await check({ page, site, capture, newPage })
+      console.log('Passed', name)
+    } catch (error) {
+      await capture(page, 'failed-' + name).catch(() => {})
+      console.error(name, page.url(), (await page.locator('body').innerText().catch(() => '')).slice(0, 420))
+      console.error(error)
+      errors.push([name, error.message])
+    } finally {
+      for (const context of browser.contexts()) await context.close()
+    }
+  }
+  console.log(screenshots.length + ' captures.')
+  assert.ok(!errors.length, JSON.stringify(errors, null, 2))
+} finally {
+  await browser?.close()
+  server.close()
+  rooms.close()
+}

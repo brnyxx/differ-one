@@ -3,21 +3,15 @@ import { createHash } from 'node:crypto'
 import { topics } from './topics.js'
 import { rank, validatePick, topicView, measuredPair } from './match.js'
 import { movieStudy, movieNight, pairStudy } from './findings.js'
+import { TYPES, getType, catalogReport, scoreBitmask, typePrescriptions, flagshipFor } from './diagnosis-classic.js'
+import { TYPES as codes } from './diagnosis.js'
+import { games } from './public/arcade/games.js'
 import {
-  TYPES,
-  getType,
-  catalogReport,
-  buildWeeklyQuiz,
-  publicQuiz,
-  scoreBitmask,
-  typePrescriptions,
-  flagshipFor,
-  exploreItems,
-  crewReport,
-} from './diagnosis.js'
+  arcadeHeader, arcadeFooter, lobby, gamePage, quizPage, typesPage, codePage, explorePage, crewPage,
+} from './arcade-pages.js'
 import { countPairs, selectionFrom, planPath, strongestMiss } from './public/bill.js'
 import { durations } from './public/appointment.js'
-import { icon, logo, underline, spark, illustration, face, typeStamp } from './public/art.js'
+import { icon, underline, spark, illustration, face, typeStamp } from './public/art.js'
 import {
   escapeHtml as h,
   ext,
@@ -37,17 +31,15 @@ import {
   sizeForm,
 } from './public/ui.js'
 
-const brand = `<a href="/" class="brand" aria-label="이견일치 · 홍대병 정밀 진단 홈">${logo}이견일치</a>`
-const homeDesc =
-  'AI 6곳이 4주간 내놓은 실측 추천으로 대세(성수병)와 단독 비주류(홍대병)를 가르는 30초 정밀 진단과 단톡방 약속 서비스.'
-export const assetVersion = '10'
+const homeDesc = '6개 AI의 4주 추천 기록으로 즐기는 THE ONE 오락실. 취향 판독부터 친구와 주말 약속까지, 24가지 게임을 만나 보세요.'
+export const assetVersion = '24'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
 export function pageMeta(page) {
   const title = page.home
-    ? page.title || '홍대병 정밀 진단 · 이견일치'
-    : page.title + ' · 이견일치'
+    ? page.title || 'THE ONE · AI 통계 오락실'
+    : page.title + ' · THE ONE'
   const desc = page.desc || homeDesc
   const art = page.art || 'home'
   // Private pages get no public image. A shared plan can preview the two catalog titles.
@@ -73,9 +65,9 @@ export function frame(page, origin) {
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${h(title)}</title><meta name="description" content="${h(desc)}">
-<meta name="theme-color" content="#fffaf0">
+<meta name="theme-color" content="#110f23">
 ${page.private ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${path}">`}
-<meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="이견일치">
+<meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="THE ONE">
 ${video ? `<meta property="og:type" content="video.other"><meta property="og:video" content="${h(origin)}/${video.file}.mp4?v=${assetVersion}"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="${video.width}"><meta property="og:video:height" content="${video.height}">` : '<meta property="og:type" content="website">'}<meta property="og:title" content="${h(title)}">
 <meta property="og:description" content="${h(desc)}"><meta property="og:url" content="${path}">
 <meta property="og:image" content="${h(origin + share)}"><meta property="og:image:width" content="${video?.width ?? 1200}"><meta property="og:image:height" content="${video?.height ?? 630}">
@@ -83,161 +75,29 @@ ${video ? `<meta property="og:type" content="video.other"><meta property="og:vid
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${h(title)}">
 <meta name="twitter:description" content="${h(desc)}"><meta name="twitter:image" content="${h(origin + share)}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
-<link rel="preload" href="/differ-ui.woff2?v=7" as="font" type="font/woff2" crossorigin>
+${page.arcade ? '<link rel="preload" href="/pretendard.woff2" as="font" type="font/woff2" crossorigin>' :
+  `<link rel="preload" href="/differ-ui.woff2?v=7" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v=${assetVersion}">
 <link rel="stylesheet" href="/weekend.css?v=${assetVersion}">
 <link rel="stylesheet" href="/quiz.css?v=${assetVersion}">
-<script type="module" src="/client.js?v=${assetVersion}"></script>
-<script type="module" src="/quiz.js?v=${assetVersion}"></script>
-</head><body>
+<script type="module" src="/client.js?v=${assetVersion}"></script>`}
+<link rel="stylesheet" href="/arcade.css?v=${assetVersion}">
+${page.zoneStyle ? `<link rel="stylesheet" href="/arcade/${page.zoneStyle}.css?v=${assetVersion}">` : ''}
+<script type="module" src="/arcade/pass.js"></script>
+${page.script === 'quiz' || (!page.arcade && page.path.startsWith('/type/')) ?
+  `<script type="module" src="/quiz.js?v=${assetVersion}"></script>` : page.script ?
+  `<script type="module" src="/arcade/${page.script}.js"></script>` : ''}
+</head><body class="${page.arcade ? 'arcade' : 'legacy'}" data-week="${h(page.week || '')}">
 <a class="skip" href="#main">본문으로</a>
-<header class="site-header"><div class="shell">${brand}
-<nav><a href="/quiz">30초 진단</a><a href="/types" class="hide-xs">12유형</a><a href="/explore" class="hide-xs">비주류 탐색</a><a href="/new">모임</a><a class="mine" href="/mine">${icon('users', 19)} 내 모임<span id="mine-count" hidden></span></a></nav>
-</div></header>
+${arcadeHeader(page)}
 ${page.delayed ? `<aside class="delayed" role="status">최신 자료를 확인하지 못해 ${h(page.week)} 측정 주의 저장된 자료를 사용해요. 진행 중인 모임은 시작할 때의 자료를 유지해요.</aside>` : ''}
 <main id="main" class="${page.home ? 'home' : 'inside'}">${page.body}</main>
-<footer class="site-footer"><div class="shell"><div class="credit"><a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 13)}</a><span>${h(page.week || '')}${page.week ? ' 측정 주' : ''}</span></div>
-<div><a href="/types">12가지 진단명</a><a href="/explore">비주류 탐색기</a><a href="/weekend">주말 상영표</a><a href="/discover">이번 주 발견</a><a href="/topics">주제 둘러보기</a><a href="/about">이용 방법</a></div></div></footer>
+${arcadeFooter(page.week)}
 <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 <div id="connection-status" role="status" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div><div id="room-status" class="sr-only" role="status"></div>
 </body></html>`
 }
-function home(catalog, stats = { total: 0, byType: {} }) {
-  const report = catalogReport(catalog)
-  const rounds = buildWeeklyQuiz(catalog)
-  const previews = rounds.slice(0, 3)
-  const sampleStages = [
-    TYPES.find((x) => x.slug === 'seongsu-syndrome'),
-    TYPES.find((x) => x.slug === 'anti-hotplace'),
-    TYPES.find((x) => x.slug === 'global-hongdae'),
-  ].filter(Boolean)
-  const maxObs = Math.max(1, report.models[0]?.obsessCount || 1)
-  const maxSolo = Math.max(1, report.models[0]?.soloCount || 1)
-  return {
-    home: true,
-    path: '/',
-    title: `홍대병 정밀 진단 — 대세 ${report.mainstreamPct}% 밖 ${report.soloPct}% 구석 취향 검진 · ${report.week} 측정 주`,
-    desc: `${report.week} 측정 주 AI ${report.totalModels}곳의 ${report.totalSignals}개 실측 추천 중 대세 합의는 ${report.mainstreamPct}%, 단독 비주류는 ${report.soloPct}%입니다. 30초 10문항 검진으로 나의 홍대병 농도와 12가지 진단명을 확인하세요.`,
-    body: `<div class="diag-shell">
-      <div id="resume" hidden></div>
-      <section class="diag-hero">
-        <div class="diag-pills">
-          <span class="diag-pill accent">${h(report.week)} 측정 주 · AI ${report.totalModels}곳</span>
-          <span class="diag-pill">누적 ${stats.total || 0}명 검진</span>
-        </div>
-        <h1><span class="hl">홍대병${underline}</span><br>정밀 진단</h1>
-        <p class="diag-subtitle">당신은 정상인가, 성수병인가, 진성 홍대병 말기인가?<br>AI ${report.totalModels}곳의 실측 추천 ${report.totalSignals.toLocaleString('ko-KR')}건으로 판별해요.</p>
-        <div class="split-meter">
-          <div class="split-meter-labels">
-            <span class="main">대세 · 성수병 구역 ${report.mainstreamPct}%</span>
-            <span class="niche">단독 비주류 · 홍대병 ${report.soloPct}%</span>
-          </div>
-          <meter class="diag-meter" min="0" max="100" value="${Math.round(Number(report.soloPct))}" aria-label="단독 비주류 비율 ${report.soloPct}%"></meter>
-          <div class="diag-meter-note">
-            <span>단독 집착 ${report.obsessCount}건 · 심해(1/24) ${report.deepCount}건</span>
-            <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 11)}</a>
-          </div>
-        </div>
-        <a class="diag-cta orange" href="/quiz">30초 정밀 진단 시작 ${icon('arrow', 20)}</a>
-        <div class="diag-subnav">
-          <a href="/types">12가지 진단명 도감</a>
-          <a href="/explore">비주류 탐색기</a>
-          <a href="/weekend">주말 상영표</a>
-        </div>
-      </section>
-
-      <section class="diag-section" aria-labelledby="vs-preview-title">
-        <div class="diag-section-head">
-          <h2 id="vs-preview-title">이번 주 실제 출제 미리보기</h2>
-          <p>매주 새 측정 주가 열리면 문제지와 선택지도 GenRank 데이터로 자동 교체돼요.</p>
-        </div>
-        <div class="vs-preview-list">
-          ${previews
-            .map((r) => {
-              const a = r.options.find((o) => o.role === 'A') || r.options[0]
-              const b = r.options.find((o) => o.role === 'B') || r.options[1] || r.options[0]
-              return `<article class="vs-preview">
-                <p class="vs-preview-q">Q${r.round}. ${h(r.prompt)}</p>
-                <div class="vs-preview-pair">
-                  <div class="vs-chip"><strong>${h(a.name)}</strong><small>${h(a.badge)}</small></div>
-                  <span class="vs-badge">VS</span>
-                  <div class="vs-chip niche"><strong>${h(b.name)}</strong><small>${h(b.badge)}</small></div>
-                </div>
-                <div class="vs-preview-src">
-                  <span><a href="${source('q', a.q)}" ${ext}>${h(a.qLabel)} 원문 ${icon('open', 10)}</a> · <a href="${source('e', b.slug)}" ${ext}>${h(b.name)} ${icon('open', 10)}</a></span>
-                  <span>${h(report.week)} 측정 주</span>
-                </div>
-              </article>`
-            })
-            .join('')}
-        </div>
-      </section>
-
-      <section class="diag-section" aria-labelledby="ai-rank-title">
-        <div class="diag-section-head">
-          <h2 id="ai-rank-title">AI ${report.totalModels}대장 홍대병 순위표</h2>
-          <p>한 모델만 3~4주 연속 집착한 후보와 단독 언급 수를 실측 비교했어요.</p>
-        </div>
-        <div class="ai-board">
-          ${report.models
-            .map(
-              (m) => `<div class="ai-row">
-              <div class="ai-row-top">
-                <strong>${h(m.name)}</strong>
-                <span>단독 집착 ${m.obsessCount}건 · 단독 ${m.soloCount}건</span>
-              </div>
-              <meter class="diag-meter ${m.obsessCount === 0 ? 'blue' : m.obsessCount >= maxObs * 0.5 ? '' : 'gold'}" min="0" max="${maxSolo}" value="${m.soloCount}" aria-label="${h(m.name)} 단독 언급 ${m.soloCount}건"></meter>
-              <div class="ai-row-meta">
-                ${m.sample ? `<span>대표 단독 픽: <a href="${source('e', m.sample.slug)}" ${ext}>${h(m.sample.name)} (${m.sample.n}/${m.sample.d}) ${icon('open', 10)}</a></span>` : '<span>이번 주 단독 픽 집계 중</span>'}
-                <span>${h(report.week)} 측정 주</span>
-              </div>
-            </div>`
-            )
-            .join('')}
-        </div>
-      </section>
-
-      <section class="diag-section" aria-labelledby="stage-title">
-        <div class="diag-section-head">
-          <h2 id="stage-title">12가지 진단명 미리보기</h2>
-          <p>음성·성수병부터 초기·중기, 말기 홍대병까지 실측 수치로 판정해요.</p>
-        </div>
-        <div class="stage-cards">
-          ${sampleStages
-            .map(
-              (t) => `<a class="stage-card" href="/type/${t.slug}">
-              ${typeStamp(t.slug)}
-              <div>
-                <span class="stage-tag ${t.stage}">${h(t.stageLabel)} · ${h(t.range)}</span>
-                <strong>${h(t.name)}</strong>
-                <small>${h(t.headline)}</small>
-              </div>
-            </a>`
-            )
-            .join('')}
-        </div>
-        <div class="bridge-links">
-          <a class="btn line" href="/types">12가지 진단명 전체 도감 ${icon('right', 16)}</a>
-          <a class="btn soft" href="/explore">비주류 탐색기 ${icon('arrow', 16)}</a>
-        </div>
-      </section>
-
-      <section class="bridge-box" aria-labelledby="bridge-title">
-        <h2 id="bridge-title">진단이 끝났다면, 이제 약속까지.</h2>
-        <p>성수병과 홍대병이 단톡방에서 충돌하면 한 번에 정하지 말고 두 주로 나눠서 합의할 수 있어요. 혼자 먼저 의견을 합쳐 보세요.</p>
-        ${topicCards(topics)}
-        <div class="bridge-links">
-          <a class="btn solid" href="/new">${icon('plus', 18)} 모임 만들기</a>
-          <a class="btn line" href="/join">${icon('join', 18)} 초대 코드 입력</a>
-          <a class="btn soft" href="/weekend">주말 두 편 상영표</a>
-          <a class="btn soft" href="/discover">이번 주 발견</a>
-        </div>
-      </section>
-    </div>`,
-  }
-}
-
 function weekendHome(catalog) {
   const t = catalog.movie
   const night = movieNight(t)
@@ -265,7 +125,7 @@ function weekendHome(catalog) {
           <p>주말에 어디 갈지, 오늘 뭘 볼지 고민될 때.<br>각자의 조건이 겹치는 후보를 찾아요.</p>
           <div class="hero-actions"><a class="btn solid large" href="/new">${icon('plus', 22)} 모임 만들기</a>
           <a class="btn line large" href="/join">${icon('join', 21)} 초대 코드 입력</a></div>
-          <div class="hero-note">가입 없이 2~6명 <span></span><a href="/demo" class="watch-link">${icon('play', 17)} ${feature.duration}초 시연</a></div>
+          <div class="hero-note">가입 없이 2~6명 <span></span><a href="/?zone=6#games" class="watch-link">친구와 한 판 ${icon('right', 17)}</a></div>
         </div>
         <div class="hero-art"><img src="/friends.webp" width="1536" height="1024" fetchpriority="high" alt="주황색, 노란색, 파란색 실뭉치 친구들이 서로의 실을 모아 매듭을 묶어요."></div>
       </section>`
@@ -278,70 +138,6 @@ function weekendHome(catalog) {
       ${night ? storyProof(t, night, study) : ''}
       ${nightStory(catalog.outing)}
       ${routesFor(catalog)}
-    </div>`,
-  }
-}
-
-function quizPage(catalog) {
-  const data = publicQuiz(catalog)
-  return {
-    path: '/quiz',
-    title: `30초 홍대병 정밀 진단 검진지 · ${data.week} 측정 주`,
-    desc: `${data.week} 측정 주 AI 실측 데이터로 자동 출제된 ${data.totalRounds}문항 VS 검진지입니다. 30초 만에 나의 홍대병 농도와 12가지 진단명을 확인해 보세요.`,
-    art: 'home',
-    body: `<div class="diag-shell">
-      ${stateFor('quiz-data', data)}
-      <div id="quiz-app">
-        <div class="quiz-card">
-          <h1>30초 홍대병 정밀 진단</h1>
-          <p class="quiz-prompt">${data.totalRounds}문항을 1초 직감으로 고르면 ${h(data.week)} 측정 주 AI 실측 데이터로 농도를 계산해요.</p>
-          <noscript>검진을 진행하려면 자바스크립트를 켜주세요.</noscript>
-        </div>
-      </div>
-    </div>`,
-  }
-}
-
-function typesPage(catalog, stats = { total: 0, byType: {} }) {
-  const week = catalog.movie?.week || catalogReport(catalog).week
-  const groups = [
-    ['mainstream', '음성 · 성수병 구역 (0~37%)'],
-    ['mid', '초기 · 중기 홍대병 (38~69%)'],
-    ['terminal', '말기 · 중증 홍대병 (70~100%)'],
-  ]
-  return {
-    path: '/types',
-    title: `12가지 홍대병 진단명 전체 도감 · ${week} 측정 주`,
-    desc: `성수병 1기부터 심해 1/24 유물 발굴단장까지 AI 6곳 실측 데이터로 판별하는 12가지 취향 진단명과 주간 처방전을 모아 보세요.`,
-    art: 'home',
-    body: `<div class="diag-wide">
-      ${secondaryHeader(null, '12가지 진단명 도감', `${week} 측정 주 기준 · 지금까지 ${stats.total || 0}명이 검진을 마쳤어요.`, '/')}
-      <div class="bridge-links"><a class="btn solid" href="/quiz">30초 정밀 진단 시작 ${icon('arrow', 16)}</a><a class="btn line" href="/explore">비주류 탐색기</a></div>
-      ${groups
-        .map(
-          ([stage, heading]) => `<section class="types-group">
-          <h2><span class="stage-tag ${stage}">${h(heading)}</span></h2>
-          <div class="types-grid">
-            ${TYPES.filter((t) => t.stage === stage)
-              .map((t) => {
-                const count = stats.byType?.[t.slug] || 0
-                const pct = stats.total ? ((count / stats.total) * 100).toFixed(1) + '%' : t.range
-                const flag = flagshipFor(catalog, t.slug)
-                return `<a class="type-tile" href="/type/${t.slug}">
-                  <div class="type-tile-head">
-                    ${typeStamp(t.slug)}
-                    <div><h3>${h(t.name)}</h3><small>${stats.total ? `누적 ${pct} (${count}명)` : `농도 ${t.range}`}</small></div>
-                  </div>
-                  <p>${h(t.headline)}</p>
-                  ${flag ? `<small>이번 주 대표 픽: ${h(flag.name)}</small>` : ''}
-                </a>`
-              })
-              .join('')}
-          </div>
-        </section>`
-        )
-        .join('')}
-      <p class="hint center">출처: <a href="${source()}" ${ext}>GenRank.com ${icon('open', 12)}</a> · ${h(week)} 측정 주</p>
     </div>`,
   }
 }
@@ -542,101 +338,13 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
         </form>
         <div class="bridge-links">
           <a class="btn soft" href="/quiz">다시 진단하기</a>
-          <a class="btn soft" href="/types">12가지 진단명 도감</a>
+          <a class="btn soft" href="/types">새 취향 코드 도감</a>
         </div>
       </div>
     </div>`,
   }
 }
 
-function explorePage(catalog, params, getReactions = () => ({})) {
-  const tier = params.get('tier') || 'obsess'
-  const topic = params.get('topic') || 'all'
-  const model = params.get('model') || 'all'
-  const data = exploreItems(catalog, { tier, topic, model, limit: 36 })
-  const reactionsMap = getReactions(data.items.map((x) => ({ topic: x.topic, slug: x.slug })))
-  const tiers = [
-    ['obsess', `단독 집착 (${data.counts.obsess})`],
-    ['diff', `차집합 A−B (${data.counts.diff})`],
-    ['deep', `심해 1/24 (${data.counts.deep})`],
-    ['mainstream', `대세 성수병 (${data.counts.mainstream})`],
-  ]
-  const filtered = params.has('tier') || params.has('topic') || params.has('model')
-  return {
-    path: '/explore',
-    private: filtered,
-    art: topic === 'all' ? 'home' : topic,
-    title: `비주류 탐색기 — 단독 집착 ${data.counts.obsess}건 · 심해 ${data.counts.deep}건 · ${data.week} 측정 주`,
-    desc: `${data.week} 측정 주 GenRank 실측 추천에서 단독 AI 집착, 차집합(A−B), 심해 1/24 후보를 직접 필터링하고 나만 알기에 투표해 보세요.`,
-    body: `<div class="diag-wide" id="explore-page" data-week="${h(data.week)}">
-      ${secondaryHeader(null, '비주류 탐색기', `${data.week} 측정 주 · 대세 밖 구석 추천을 깊이·주제·AI별로 직접 파보세요.`, '/')}
-      <div class="explore-tabs" role="tablist" aria-label="비주류 깊이">
-        ${tiers
-          .map(
-            ([k, label]) => `<a class="tab-pill ${data.tier === k ? 'active' : ''}" href="/explore?tier=${k}&amp;topic=${encodeURIComponent(data.topic)}&amp;model=${encodeURIComponent(data.model)}">${h(label)}</a>`
-          )
-          .join('')}
-      </div>
-      <form class="explore-filters" id="explore-filter-form" method="get" action="/explore">
-        <input type="hidden" name="tier" value="${h(data.tier)}">
-        <select name="topic" aria-label="주제 필터">
-          <option value="all"${data.topic === 'all' ? ' selected' : ''}>모든 주제</option>
-          ${Object.entries(topics)
-            .map(([k, t]) => `<option value="${k}"${data.topic === k ? ' selected' : ''}>${h(t.name)}</option>`)
-            .join('')}
-        </select>
-        <select name="model" aria-label="AI 모델 필터">
-          <option value="all"${data.model === 'all' ? ' selected' : ''}>모든 AI 모델</option>
-          ${data.models
-            .map((m) => `<option value="${h(m)}"${data.model === m ? ' selected' : ''}>${h(m)}</option>`)
-            .join('')}
-        </select>
-        <button type="submit" class="btn soft">필터 적용</button>
-      </form>
-      <p class="hint">총 ${data.total}건 중 상위 ${data.items.length}건을 표시해요. · <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 11)}</a></p>
-      <div class="explore-grid">
-        ${data.items
-          .map((item) => {
-            const key = item.topic + ':' + item.slug
-            const rc = reactionsMap[key] || { keep: 0, pass: 0 }
-            return `<article class="rx-card">
-              <div class="rx-head">
-                <div><span class="rx-topic">${h(item.topicName)} · ${h(item.qLabel)}</span>
-                <h3><a href="${entityUrl({ key: item.topic }, item)}?week=${h(data.week)}">${h(item.name)}</a></h3></div>
-                <span class="rx-badge">${h(item.badge)}</span>
-              </div>
-              <div class="rx-links">
-                <a href="${source('q', item.q)}" ${ext}>질문 원문 ${icon('open', 11)}</a>
-                <a href="${source('e', item.slug)}" ${ext}>후보 원문 ${icon('open', 11)}</a>
-                <span>${item.n}/${item.d}회</span>
-              </div>
-              <div class="rx-react">
-                <button type="button" class="react-btn" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="keep" aria-pressed="false">나만 알기 <b data-count="keep">${rc.keep}</b></button>
-                <button type="button" class="react-btn" data-react-btn data-topic="${h(item.topic)}" data-slug="${h(item.slug)}" data-vote="pass" aria-pressed="false">이건 좀 <b data-count="pass">${rc.pass}</b></button>
-              </div>
-            </article>`
-          })
-          .join('')}
-      </div>
-      ${data.items.length ? '' : '<p class="empty-state">이 조건에 맞는 항목이 없어요. 다른 AI나 깊이를 골라 주세요.</p>'}
-    </div>`,
-  }
-}
-
-function crewPage(catalog, code) {
-  const week = catalog.movie?.week || catalogReport(catalog).week
-  return {
-    path: '/crew/' + code,
-    private: true,
-    art: 'room',
-    title: '단톡방 홍대병 집단 검진',
-    desc: '친구들의 진단 결과를 한곳에 모아 평균 홍대병 농도와 궁합을 확인하고, 이번 주 약속까지 바로 잡아요.',
-    body: `<div class="diag-shell" id="crew-page" data-code="${h(code)}" data-week="${h(week)}">
-      ${secondaryHeader(null, '단톡방 집단 검진', '링크를 공유해 친구들의 홍대병 농도와 궁합을 모아 보세요.', '/')}
-      <div id="crew-body"><div class="loader" role="status">단톡방 보드를 불러오는 중…</div></div>
-    </div>`,
-  }
-}
 function nightStory(t) {
   if (
     !t?.questions.some((q) => q.slug === 'travel-attractions-best-general-3') ||
@@ -741,17 +449,23 @@ function demonstration(video) {
 function about() {
   return {
     path: '/about',
-    title: '의견을 모으는 방법',
-    desc: '초대부터 전원 동의까지. GenRank의 4주 답변에서 공통 후보를 찾는 원리와 모임 정보 보관 기간을 알려드립니다.',
+    title: '오락실과 주말 약속 이용 방법',
+    desc: '취향 코드와 플레이 패스, 초대부터 전원 동의까지. GenRank의 4주 답변에서 공통 후보를 찾는 원리와 모임 정보 보관 기간을 알려드립니다.',
     body: `
-  <div class="narrow guide">${secondaryHeader(null, '의견을 모으는 방법', '“아무거나”라고 말하기 전에, 딱 한 가지씩만 정해 봐요.')}
-    <section><ol class="instructions">
+  <div class="narrow guide">${secondaryHeader(null, 'THE ONE 이용 방법', 'AI 6곳의 추천 기록으로 게임을 하고, 친구와 다음 약속을 정해요.')}
+    <section id="method"><h2>1/24는 무슨 뜻인가요?</h2>
+    <p>GenRank.com이 같은 질문을 AI 6곳에 4주 동안 물었어요. 24번의 답변 중 딱 한 번 나온 후보가 1/24예요. 질문마다 등장 횟수가 달라요. 여러 질문에 나온 후보는 카드 한 장으로 묶고, 주제가 다르면 따로 세요.</p>
+    <p>이 수치는 AI가 답변에 포함한 횟수예요. 실제 이용자 수, 혼잡도, 작품 평점과는 달라요. <a href="/quiz">CODE 24 판독기</a>는 12번의 선택을 추천 빈도와 비교하는 놀이예요. 선택 기록과 계산 방법은 결과에 표시해요.</p>
+    <h3>무료로 시작하고 도장을 모아요.</h3>
+    <p>처음 방문하면 이 브라우저에 500 NC가 담긴 내 패스가 생겨요. NC는 게임 안에서만 쓰는 점수예요. 구매·양도·환전할 수 없어요. 잔액이 50 NC보다 적으면 한국 시간 하루 한 번 300 NC를 받을 수 있어요. 각 게임의 첫 완료 도장을 6개, 12개, 18개, 24개 모을 때마다 보상이 있어요.</p>
+    <div class="actions"><a class="btn solid" href="/#games">게임 고르기 ${icon('arrow')}</a><a class="btn line" href="/types">코드 도감</a></div></section>
+    <section><h2>의견을 모으는 방법</h2><ol class="instructions">
     <li>${face(0)}<div><h2>각자 제안하거나 이유만 골라요.</h2><p>“난 수족관!”이라고 했다면, 가고 싶은 이유가 실내라서인지, 아이와 함께라서인지 골라요. 떠오르는 장소가 없어도 괜찮아요.</p></div></li>
     <li>${face(1)}<div><h2>서로 다른 질문에 함께 나온 후보를 찾아요.</h2><p>실내 명소, 아이와 배울 거리, 전시를 묻는 세 질문의 답변에서 같은 장소가 나왔다면 모두에게 보여줘요. 아무도 처음에 말하지 않은 장소도요.</p></div></li>
     <li>${face(2)}<div><h2>한 사람도 빠짐없이 동의하면 결정!</h2><p>어려운 후보는 뺄 수 있어요. 근거가 부족한 이유가 있다면 짚어드려요. 그 이유를 바꿀지는 직접 정해요.</p></div></li></ol>
-    <div class="actions"><a href="/new" class="btn solid">모임 만들기 ${icon('arrow')}</a><a href="/demo/night" class="btn line">${icon('play', 17)} ${weekend.duration}초 시연 보기</a></div></section>
-    <section id="method"><h2>누구의 이유도 빠지지 않도록</h2>
-    <p>GenRank.com은 여러 AI 서비스에 같은 질문을 매주 묻습니다. 이견일치는 API에서 한국어 전국 측정이 끝난 최신 주를 확인하고, 그 주에 참여한 AI의 최근 4주 답변을 모아요. 제안 이름을 검색하면 그 후보가 실제로 언급된 질문만 이유로 연결해요.</p>
+    <div class="actions"><a href="/new" class="btn solid">모임 만들기 ${icon('arrow')}</a><a href="/explore" class="btn line">약속 후보 비교하기</a></div></section>
+    <section><h2>누구의 이유도 빠지지 않도록</h2>
+    <p>GenRank.com은 여러 AI 서비스에 같은 질문을 매주 묻습니다. THE ONE은 API에서 한국어 전국 측정이 끝난 최신 주를 확인하고, 그 주에 참여한 AI의 최근 4주 답변을 모아요. 제안 이름을 검색하면 그 후보가 실제로 언급된 질문만 이유로 연결해요.</p>
     <p>같은 질문은 한 번만 세요. 세 사람이 영화를 볼 때 두 사람이 같은 취향이어도 나머지 한 사람의 이유는 그대로 남아요. 각 질문의 언급 비율을 낮은 순서부터 비교해요. 가령 두 이유에서 각각 90%와 10%인 후보보다 40%와 40%인 후보가 앞서요. 동률이면 모든 질문에서 이 후보를 언급한 AI의 수, 다음은 이름순이에요.</p>
     <h3>한 번에 겹치지 않으면 두 번으로 나눠요.</h3>
     <p>원래 조건을 그대로 두고 두 후보를 묶어요. 어느 한쪽에도 나오지 않은 조건이 있으면 그 조합은 보여주지 않아요. 두 번 다 나오는 조건이 많은 조합부터 고르고, 같다면 가장 낮은 언급 비율부터 비교해요. 각자 뺀 후보와 게임 인원 제한은 두 번 모두 지켜요.</p>
@@ -762,16 +476,18 @@ function about() {
     <p>PC 게임은 별도 확인한 함께 플레이할 수 있는 최대 인원을 적용해요. 각 게임에 표시한 모드와 서버를 기준으로 해요. 다른 모드의 한도는 다를 수 있어요. 인원 정보가 없는 게임은 공통 후보에서 보류해요.</p>
     <a class="text-link" href="https://www.genrank.com/methodology?hl=ko" ${ext}>GenRank.com 측정 방법 ${icon('open', 15)}</a></section>
     <section id="privacy"><h2>누가 무엇을 볼 수 있나요?</h2>
+    <p>닉네임, 판독 결과, 스탬프, NC와 수집 기록은 익명 패스에 연결해 서버에 저장해요. 이 브라우저의 사이트 데이터를 지우면 패스에 다시 접근할 수 없어요. 이름과 점수는 주간 순위표에 공개될 수 있어요. 실명이나 연락처는 쓰지 마세요.</p>
+    <p>판독 결과 주소에는 12개 선택이 포함돼요. 코드 설명만 공유하려면 코드 도감에서 해당 코드를 열어 주소를 보내세요. 단톡방 취향 보드에서는 링크가 있는 사람이 닉네임과 판독 결과를 확인할 수 있어요.</p>
     <p>회원 가입과 실명 입력은 없어요. 초대 링크를 아는 사람은 모임 이름과 주제, 인원, 참여 현황을 보고 빈자리에 참여할 수 있어요. 링크는 함께 정할 사람에게만 보내세요. 모두 모이면 참여자에게 이유 목록과 후보별 동의 수를 보여 줘요. 소수의 모임에서는 선택을 추측할 수 있어요.</p>
     <p>모임 이름은 선택 사항이에요. 연락처나 민감한 정보는 적지 마세요. 모임 안에서는 참여자만 정한 약속 시간을 볼 수 있어요.</p>
     <p>브라우저에 모임 코드와 참여 권한을 저장해요. 시크릿 모드 종료, 저장소 삭제, 다른 브라우저로 이동 시 기존 권한을 되찾을 수 없어요. 한자리에 있다면 ‘한 기기로 돌아가며 고르기’를 사용해 보세요. 이때는 별도의 모임을 만들지 않아요. 함께 고른 의견은 주소에, 결정과 약속 시간은 이 탭의 방문 기록에 남습니다.</p>
     <p>두 번의 약속을 저장하면 당시 두 후보와 조건, 인원, 측정 주, 합의 여부, 약속 시간과 완료 여부가 이 브라우저에 남아요. 약속 시간을 바꾸면 다시 저장해 주세요. 모임 만료와 별개로 유지되고 <a href="/mine">내 모임</a>에서 삭제할 수 있어요. 공유 링크를 받으면 두 후보의 순서, 인원, 조건, 측정 주, 결정과 완료 상태를 볼 수 있어요. ‘시간 포함 공유’를 누르면 정해 둔 약속 시간도 볼 수 있어요. 링크는 모임이 끝나도 열릴 수 있으니 함께할 사람에게만 보내세요.</p>
     <p>모임은 기본 7일간 유지돼요. 두 약속을 확정한 새 모임은 합의한 날부터 21일간 유지돼요. 둘째 약속이 더 늦으면 끝난 다음 날까지 연장해요. 연장된 날짜를 당기거나 지워도 최소 하루 동안은 확인할 수 있어요. 모임 이름, 의견, 제외, 동의, 약속 시간과 참여 권한은 서버에서 만료 후 한 시간 안에 정리해요. 만든 사람은 언제든 모임을 삭제할 수 있어요. 개인 의견과 검색어를 GenRank에 보내지 않아요. 공개 예시 링크에 담은 의견은 링크를 가진 사람이 볼 수 있어요.</p></section>
     <section id="credits"><h2>만든 도구와 데이터</h2>
-    <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. 이견일치의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
-    <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 실뭉치 일러스트를 만들었습니다. Claude Code의 Claude Opus 5.6으로 이전 리뷰와 개선된 코드, 화면을 독립 검토했습니다.</p>
+    <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
+    <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 오락실의 밤하늘, 게임별 픽셀 그림과 실뭉치 일러스트를 만들었습니다. Claude Code의 Claude Opus 5.6으로 이전 리뷰와 개선된 코드, 화면을 독립 검토했습니다.</p>
     <p><a href="/demo/night#script">가족 영화 편</a>과 <a href="/demo#script">친구들과 게임 편</a>은 실제 앱으로 촬영했습니다. ChatGPT와 Codex로 대본을 쓰고 캐릭터 애니메이션과 자막을 제작해 화면과 소리를 편집했습니다. ElevenLabs에서 영화 편의 한국어 음성(Eunji), 게임 편의 내레이션(Eunji)과 세 친구의 대사(주황 Yongkwang, 노랑 Yeonmi, 파랑 Jay), 두 영상의 음악과 효과음을 만들었습니다.</p>
-    <p>화면 글꼴은 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
+    <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
   </div>`,
   }
 }
@@ -987,11 +703,16 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
   const suffix = params.get('week') === catalog.movie?.week ? '?week=' + catalog.movie.week : ''
   const stats = extra.diagnosisStats || { total: 0, byType: {} }
   const getReactions = extra.getReactions || (() => ({}))
-  if (path === '/') return home(catalog, stats)
+  if (path === '/') return lobby(catalog)
+  if (route === 'arcade' && (parts.length === 2 || (parts.length === 3 && slug)))
+    return gamePage(catalog, key, slug) || errorPage()
   if (path === '/weekend') return weekendHome(catalog)
-  if (path === '/quiz') return quizPage(catalog)
+  if (path === '/quiz') return quizPage(catalog, params)
   if (path === '/types') return typesPage(catalog, stats)
-  if (route === 'type' && parts.length === 2) return typePage(catalog, key, params, stats, getReactions)
+  if (route === 'type' && parts.length === 2)
+    return codes.some((t) => t.slug === key)
+      ? codePage(catalog, key, params, stats, getReactions)
+      : typePage(catalog, key, params, stats, getReactions)
   if (path === '/explore') return explorePage(catalog, params, getReactions)
   if (route === 'crew' && parts.length === 2 && /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/.test(key))
     return crewPage(catalog, key)
@@ -1079,7 +800,8 @@ export function sitemap(catalog, origin) {
     '/topics',
     '/join',
   ])
-  for (const tp of TYPES) paths.add('/type/' + tp.slug)
+  for (const game of games) paths.add('/arcade/' + game.slug)
+  for (const tp of [...codes, ...TYPES]) paths.add('/type/' + tp.slug)
   for (const t of Object.values(catalog)) {
     paths.add('/topic/' + t.key)
     paths.add('/try/' + t.key)
@@ -1130,7 +852,7 @@ function firstNight(t, night) {
     <p>영화부터 나들이까지, 원하는 조건들이 겹치는 후보를 찾아요.</p></div>
     <div class="start-buttons"><a class="btn solid" href="/new">${icon('plus', 18)} 모임 만들기</a>
     <a class="btn line" href="/join">${icon('join', 18)} 초대 코드 입력</a></div>
-    <a href="/demo/night" class="watch-link">${icon('play', 17)} ${weekend.duration}초 시연</a>
+    <a href="/explore?topic=movie" class="watch-link">다른 영화 찾기 ${icon('right', 17)}</a>
   </div>`
 }
 function storyProof(t, night, study) {

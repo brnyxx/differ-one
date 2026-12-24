@@ -16,6 +16,8 @@ import {
 import { check, openRooms, codePattern, pickFor, pageSize } from './rooms.js'
 import { feature, short, weekend } from './demo.js'
 import { frame, pageFor, pageMeta, sitemap, errorPage } from './pages.js'
+import { arcadePack } from './arcade-pack.js'
+import * as classic from './diagnosis-classic.js'
 import { coverCache } from './social.js'
 
 const port = Number(process.env.PORT || 8932)
@@ -30,6 +32,15 @@ const types = {
   txt: 'text/plain; charset=utf-8',
 }
 const assets = new Set([
+  'arcade.css',
+  ...['common', 'pass', 'hub', 'play', 'share', 'data', 'games', 'search', 'market', 'party',
+    'puzzles', 'puzzle-ui', 'games-identity', 'games-deduction', 'games-puzzle', 'games-market',
+    'games-tcg', 'games-party', 'art'].map((name) => 'arcade/' + name + '.js'),
+  'arcade/puzzles.css',
+  'arcade/party.css',
+  'arcade/market.css',
+  'arcade/cartridges.webp',
+  'arcade/moon.webp',
   'style.css',
   'art.js',
   'ui.js',
@@ -72,6 +83,7 @@ export async function openStore(dir, rooms, first) {
   const past = new Map()
   const published = new Map()
   let current
+  const programme = (week) => published.get(week) || past.get(week)
   async function replace(snapshot) {
     check(datePattern.test(snapshot.week), '잘못된 측정 주')
     check(!current || snapshot.week >= current.week, '측정 주를 이전으로 되돌릴 수 없어요.')
@@ -79,6 +91,7 @@ export async function openStore(dir, rooms, first) {
     const path = join(dir, archiveName(snapshot.week))
     await writeFile(path + '.tmp', JSON.stringify(snapshot), { mode: 0o600 })
     await rename(path + '.tmp', path)
+    if (current) rooms.arcade.settle(next, programme)
     past.set(snapshot.week, next)
     published.set(snapshot.week, next)
     current = snapshot
@@ -113,12 +126,13 @@ export async function openStore(dir, rooms, first) {
     past.set(week, createCatalog(data))
   }
   await cleanup()
+  if (first) rooms.arcade.settle(past.get(first.week), programme)
   return {
     get snapshot() {
       return current
     },
     catalog: (week = current?.week) => past.get(week),
-    programme: (week) => published.get(week) || past.get(week),
+    programme,
     replace,
     cleanup,
   }
@@ -262,12 +276,12 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       if (path === '/robots.txt')
         return send(
           200,
-          'User-agent: *\nDisallow: /api/\nDisallow: /r/\nDisallow: /crew/\nDisallow: /mine\nSitemap: ' +
+          'User-agent: *\nDisallow: /api/\nDisallow: /r/\nDisallow: /crew/\nDisallow: /arcade/liar/\nDisallow: /arcade/telepathy/\nDisallow: /arcade/pitch/\nDisallow: /mine\nSitemap: ' +
             site +
             '/sitemap.xml\n',
           types.txt
         )
-      const catalog = store.catalog()
+      let catalog = store.catalog()
       if (!catalog) {
         res.setHeader(
           'Retry-After',
@@ -318,9 +332,12 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       if (path === '/sitemap.xml')
         return send(200, sitemap(catalog, site), 'application/xml; charset=utf-8', 'public, max-age=3600')
       if (api) {
-        rate(req, post ? (path === '/api/rooms' ? 40 : 5) : 1)
+        const arcadeAction = post && path === '/api/arcade/play'
+        rate(req, post && !arcadeAction ? (path === '/api/rooms' || path === '/api/arcade/pass' ? 40 : 5) : 1)
         const key = req.headers.authorization?.match(/^Bearer ([\w-]{32})$/)?.[1]
         const input = post ? await body(req, site) : null
+        if (post) catalog = store.catalog()
+        if (arcadeAction && (!key || input.action !== 'poll')) rate(req, 4)
         // No asynchronous gap between reading a room and saving its next version.
         const room = (id) => {
           check(codePattern.test(id), '초대 코드를 다시 확인해 주세요.', 404)
@@ -344,8 +361,33 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
             questions: Object.keys(store.snapshot.questions).length,
           })
         }
+        if (!post && path === '/api/arcade/pack') {
+          const source = s.has('week') && s.get('week') !== store.snapshot.week
+            ? store.programme?.(s.get('week')) : catalog
+          check(source, '보관 기간이 지난 측정 자료예요.', 404)
+          const pack = arcadePack(source)
+          const compressed = (req.headers['accept-encoding'] || '').split(',').some((v) =>
+            /^\s*gzip\s*(;\s*q=(?:1(?:\.0*)?|0\.\d*[1-9]\d*))?\s*$/i.test(v))
+          res.setHeader('Vary', 'Accept-Encoding')
+          if (compressed) res.setHeader('Content-Encoding', 'gzip')
+          return send(200, compressed ? pack.gzip : pack.json, 'application/json; charset=utf-8', 'public, max-age=3600')
+        }
+        if (path === '/api/arcade/pass') {
+          if (post && !req.headers.authorization) return json(rooms.arcade.issue(), 201)
+          return json({ pass: rooms.arcade.read(key) })
+        }
+        if (post && path === '/api/arcade/play') {
+          const active = store.catalog()
+          return json(rooms.arcade.play(key, input, active, store.programme || store.catalog, rooms))
+        }
+        if (!post && path === '/api/arcade/leaderboard') {
+          const game = s.get('game')
+          const week = store.snapshot.week
+          return json({ week, game, rows: rooms.arcade.board(week, game, key) })
+        }
+        const legacy = s.get('v') === '1'
         if (!post && path === '/api/quiz') {
-          return json(publicQuiz(catalog))
+          return json(legacy ? classic.publicQuiz(catalog) : publicQuiz(catalog))
         }
         if (post && path === '/api/quiz/score') {
           check(
@@ -353,14 +395,18 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
             '새 측정 자료가 도착했어요. 페이지를 새로고침해 주세요.',
             409
           )
-          const scored = scoreQuiz(catalog, input.choices)
-          check(scored, '10문항 선택을 다시 확인해 주세요.')
+          if (key && !legacy)
+            return json(rooms.arcade.play(key, { ...input, game: 'quiz', action: 'score' },
+              store.catalog(), store.programme || store.catalog, rooms))
+          const scored = (legacy ? classic.scoreQuiz : scoreQuiz)(catalog, input.choices)
+          check(scored, legacy ? '10문항 선택을 다시 확인해 주세요.' : '12문항을 모두 선택해 주세요.')
           const stats = rooms.recordDiagnosis(store.snapshot.week, scored.type.slug)
           const rxKeys = scored.prescriptions.map((p) => ({ topic: p.topic, slug: p.slug }))
           const reactions = rooms.getReactions(store.snapshot.week, rxKeys)
           return json({ ...scored, stats, reactions })
         }
         if (post && path === '/api/react') {
+          check(!input.week || input.week === store.snapshot.week, '지난주의 후보예요. 새로고침해 주세요.', 409)
           const targetTopic = input.topic
           check(Object.hasOwn(catalog, targetTopic), '주제를 찾을 수 없어요.', 404)
           const entity = [...catalog[targetTopic].people.values()].find((e) => e.slug === input.slug)
@@ -373,7 +419,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
             '새 측정 자료가 도착했어요. 페이지를 새로고침해 주세요.',
             409
           )
-          const scored = scoreBitmask(catalog, Number(input.mask))
+          const scored = (legacy ? classic.scoreBitmask : scoreBitmask)(catalog, input.mask)
           check(scored, '진단 결과를 다시 확인해 주세요.')
           const created = rooms.createCrew(store.snapshot.week, {
             title: input.title || '',
@@ -393,15 +439,17 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
             ...m,
             typeName: TYPE_MAP.get(m.typeSlug)?.name || m.typeSlug,
           }))
-          return json({ crew: { ...crew, members }, report: crewReport(members) })
+          return json({ crew: { ...crew, members }, report: crewReport(members, catalog) })
         }
         if (route === 'crews' && parts.length === 4 && post && sub === 'join') {
-          const scored = scoreBitmask(catalog, Number(input.mask))
+          check(!input.week || input.week === store.snapshot.week, '새 측정 주가 시작됐어요. 이번 주 판독 후 다시 참여해 주세요.', 409)
+          const scored = (legacy ? classic.scoreBitmask : scoreBitmask)(catalog, input.mask)
           check(scored, '진단 결과를 다시 확인해 주세요.')
           const joined = rooms.joinCrew(
             id,
             {
               nickname: input.nickname,
+              week: store.snapshot.week,
               typeSlug: scored.type.slug,
               score: scored.hongdaeScore,
               topAi: scored.doctorAi?.name || '',
@@ -413,7 +461,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
             ...m,
             typeName: TYPE_MAP.get(m.typeSlug)?.name || m.typeSlug,
           }))
-          return json({ ...joined, crew: { ...joined.crew, members }, report: crewReport(members) })
+          return json({ ...joined, crew: { ...joined.crew, members }, report: crewReport(members, catalog) })
         }
         if (route === 'crews' && parts.length === 4 && post && sub === 'promise') {
           const crew = rooms.findCrew(id)
@@ -491,17 +539,19 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         check(false, '요청을 찾을 수 없어요.', 404)
       }
       const dated = /^\/(plan|e|q|topic|c)\//.test(path) && s.has('week')
-      const saved = dated && store.programme?.(s.get('week'))
-      const activeWeek = saved ? s.get('week') : store.snapshot.week
+      const reportWeek = path.startsWith('/type/') && s.has('r') && s.get('w')
+      const requested = reportWeek || (dated && s.get('week'))
+      const saved = requested && store.programme?.(requested)
+      const activeWeek = saved ? requested : store.snapshot.week
       const page = pageFor(saved || catalog, url, store.snapshot.week, rooms.verifyReceipt, {
         diagnosisStats: rooms.diagnosisSummary(activeWeek),
         getReactions: (list) => rooms.getReactions(activeWeek, list),
       })
-      if (saved && s.get('week') !== store.snapshot.week) page.private = true
+      if (saved && requested !== store.snapshot.week) page.private = true
       if (!page.private && !page.status && !page.video) {
         const { hash, art } = pageMeta(page)
         if (!publicCovers.has(catalog)) publicCovers.set(catalog, new Map())
-        publicCovers.get(catalog).set(hash, { art, title: page.title || '이견일치' })
+        publicCovers.get(catalog).set(hash, { art, title: page.title || 'THE ONE' })
       }
       if (
         dated &&
@@ -514,14 +564,14 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           `<aside class="delayed">요청한 주의 자료를 더 이상 볼 수 없어 ${store.snapshot.week} 측정 결과를 보여드려요.</aside>` +
           page.body
       }
-      if (saved && s.get('week') !== store.snapshot.week) {
+      if (saved && requested !== store.snapshot.week) {
         page.body =
-          `<aside class="delayed">공유할 때의 ${s.get('week')} 측정 주 자료예요. 현재 측정 결과와 다를 수 있어요.</aside>` +
+          `<aside class="delayed">공유할 때의 ${requested} 측정 주 자료예요. 현재 측정 결과와 다를 수 있어요.</aside>` +
           page.body
       }
       return send(
         page.status || 200,
-        frame({ ...page, week: saved ? s.get('week') : store.snapshot.week, delayed: store.delayed }, site),
+        frame({ ...page, week: activeWeek, cardCount: Object.values(catalog).reduce((n, t) => n + t.people.size, 0), delayed: store.delayed }, site),
         'text/html; charset=utf-8',
         page.private || url.search ? 'no-store' : 'public, max-age=60, must-revalidate'
       )

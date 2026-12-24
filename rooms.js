@@ -1,3 +1,4 @@
+import { openArcade } from './arcade-store.js'
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { validatePick, rank, measuredPair } from './match.js'
@@ -207,7 +208,7 @@ export function openRooms(path) {
   }
   function createCrew(week, { title = '', nickname, typeSlug, score, topAi, mask }) {
     const nick = nicknameFor(nickname)
-    const label = roomTitle(title) || '우리 단톡방 집단 검진'
+    const label = roomTitle(title) || '우리 단톡방 취향 코드'
     const memberKey = token()
     let id = code()
     while (readCrew.get(id, 0)) id = code()
@@ -227,6 +228,7 @@ export function openRooms(path) {
           score,
           topAi: topAi || '',
           mask,
+          week,
           joinedAt: Date.now(),
         },
       ],
@@ -234,7 +236,7 @@ export function openRooms(path) {
     writeCrew.run(id, crew.expires, JSON.stringify(crew))
     return { code: id, memberKey, expires: crew.expires, crew: publicCrew(crew) }
   }
-  function joinCrew(id, { nickname, typeSlug, score, topAi, mask }, memberKey) {
+  function joinCrew(id, { nickname, typeSlug, score, topAi, mask, week }, memberKey) {
     const crew = findCrewRaw(id)
     const nick = nicknameFor(nickname)
     const existing = memberKey && crew.members.find((m) => m.memberKey === memberKey)
@@ -244,11 +246,12 @@ export function openRooms(path) {
       existing.score = score
       existing.topAi = topAi || ''
       existing.mask = mask
+      existing.week = week || crew.week
       existing.joinedAt = Date.now()
       writeCrew.run(crew.code, crew.expires, JSON.stringify(crew))
       return { code: crew.code, memberKey: existing.memberKey, expires: crew.expires, crew: publicCrew(crew) }
     }
-    check(crew.members.length < 12, '단톡방 집단 검진은 최대 12명까지 참여할 수 있어요.', 409)
+    check(crew.members.length < 12, '단톡방 취향 보드는 최대 12명까지 참여할 수 있어요.', 409)
     const nextKey = token()
     crew.members.push({
       id: token().slice(0, 12),
@@ -258,6 +261,7 @@ export function openRooms(path) {
       score,
       topAi: topAi || '',
       mask,
+      week: week || crew.week,
       joinedAt: Date.now(),
     })
     writeCrew.run(crew.code, crew.expires, JSON.stringify(crew))
@@ -308,9 +312,32 @@ export function openRooms(path) {
     save(room)
     return { key, code: id, expires: room.expires }
   }
+  // Only the party engine can create a fixed ballot. The public room API
+  // never accepts a list of survivors or another participant's credentials.
+  function createSurvivorRoom(t, q, ids) {
+    check(Array.isArray(ids) && ids.length >= 2 && ids.length <= 6, '참여 인원을 확인해 주세요.')
+    const picks = ids.map((id) => {
+      check(t?.people.has(id), '제출한 후보를 찾을 수 없어요.')
+      if (t.key === 'game') check(t.people.get(id).game?.max >= ids.length, '함께 플레이할 수 없는 게임이에요.')
+      return pickFor(t, { q, id })
+    })
+    const title = '라이어 생존자 · ' + t.name
+    const created = create(t, picks.length, picks[0], { title })
+    const room = find(created.code)
+    room.survivors = true
+    for (const pick of picks.slice(1)) room.members.push({ key: token(), pick, vote: null, exclude: [] })
+    save(room)
+    return { code: room.code, expires: room.expires, topic: t.key, title, keys: room.members.map((m) => m.key) }
+  }
   function result(r, t, limit = 5, target, viewer) {
     if (r.proposal)
       return { count: 0, top: [], plans: [r.proposal.pair], options: [], tooSmall: [], unknown: 0 }
+    if (r.survivors) {
+      const q = r.members[0].pick.q
+      const ids = new Set(r.members.map((m) => m.pick.id))
+      const candidates = t.byQuestion.get(q).filter((e) => ids.has(e.id))
+      t = { ...t, byQuestion: new Map([[q, candidates]]) }
+    }
     // Names only personalize explanations. Do not let someone else's proposal affect
     // which examples appear as undersized games or proposed answers in my view.
     return rank(
@@ -333,6 +360,7 @@ export function openRooms(path) {
       version: r.version,
       member: !!me,
       paired: !!r.proposal,
+      ...(r.survivors ? { survivors: true } : {}),
       week: r.week,
     }
     if (!me) return base
@@ -458,6 +486,8 @@ export function openRooms(path) {
       return snapshot()
     }
     check(!r.final, '이미 모두 동의한 모임이에요.', 409)
+    if (r.survivors)
+      check(['vote', 'exclude', 'restore'].includes(action), '라이어에서 정한 인원과 후보는 고정돼요.')
     if (r.proposal)
       check(['leave', 'vote', 'resize'].includes(action), '제안한 두 약속은 모임에서 변경할 수 없어요.')
     if (['pick', 'leave', 'resize', 'restore'].includes(action)) {
@@ -539,13 +569,17 @@ export function openRooms(path) {
     save(r)
     return action === 'leave' ? { left: true } : snapshot()
   }
+  const arcade = openArcade(db, check)
   const activeWeeks = () =>
     db
-      .prepare("SELECT DISTINCT json_extract(body, '$.week') AS week FROM rooms WHERE expires>?")
-      .all(Date.now())
+      .prepare(`SELECT json_extract(body, '$.week') AS week FROM rooms WHERE expires>?
+        UNION SELECT week FROM party_rooms WHERE expires>?`)
+      .all(Date.now(), Date.now())
       .map((r) => r.week)
   return {
     create,
+    createSurvivorRoom,
+    arcade,
     find,
     view,
     act,
@@ -563,6 +597,7 @@ export function openRooms(path) {
       const now = Date.now()
       clean.run(now)
       cleanCrews.run(now)
+      arcade.clean(now)
     },
     close: () => db.close(),
   }

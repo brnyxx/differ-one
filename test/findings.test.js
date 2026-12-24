@@ -114,11 +114,13 @@ test('gap count distinguishes real alternatives from impossible changes', () => 
   assert.equal(pairStudy(three()).gaps, 0)
 })
 
-test('home shows Hongdae diagnosis and weekend preserves the two-week movie bill in HTML', () => {
+test('home launches all 24 games and weekend preserves the two-week movie bill in HTML', () => {
   const catalog = three()
   const home = pageFor(catalog, new URL('/', site))
   const homeHtml = frame({ ...home, week }, site)
-  assert.ok(homeHtml.includes('홍대병'))
+  assert.ok(homeHtml.includes('CODE 24'))
+  assert.equal(new Set([...homeHtml.matchAll(/data-tile="([^"]+)"/g)].map((m) => m[1])).size, 24)
+  assert.ok(homeHtml.includes('href="/arcade/telepathy"'))
   assert.ok(homeHtml.includes('href="/quiz"'))
   assert.ok(homeHtml.includes('출처: GenRank.com'))
   assert.ok(homeHtml.includes(week + ' 측정 주'))

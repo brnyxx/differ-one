@@ -1,650 +1,303 @@
-import { icon, typeStamp } from './art.js'
+import { icon } from './art.js'
 import { escapeHtml as h } from './ui.js'
+import { mascot } from './arcade/art.js'
+import { shortNumber, topics } from './arcade/data.js'
+import { act, currentWeek, getPass, notify, passUrl, ready, request } from './arcade/pass.js'
+import { png, share } from './arcade/share.js'
 
-const DIAG_KEY = 'igyeon:diagnosis:1'
 const REACT_KEY = 'igyeon:reactions:1'
 const CREW_KEY = 'igyeon:crews:1'
 const ROOM_KEY = 'igyeon:rooms:1'
-const TOPIC_NAMES = { outing: '나들이', movie: '영화', game: 'PC 게임', trip: '해외여행' }
-
-const $ = (sel, root = document) => root.querySelector(sel)
-const readJson = (key, fallback = {}) => {
+const $ = (selector, root = document) => root.querySelector(selector)
+const crewParam = new URLSearchParams(location.search).get('crew')
+const invite = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/.test(crewParam) ? crewParam : ''
+function read(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || {} }
+  catch { return {} }
+}
+function store(key, entry, value) {
   try {
-    return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback
+    localStorage.setItem(key, JSON.stringify({ ...read(key), [entry]: value }))
   } catch {
-    return fallback
+    notify('저장이 꺼져 있어요. 페이지를 닫으면 참여 권한을 잃을 수 있어요.')
   }
 }
-const writeJson = (key, value) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {}
+async function run(button, fn) {
+  if (button.disabled) return
+  button.disabled = true
+  try { await fn() }
+  catch (error) { notify(error.message) }
+  finally { button.disabled = false }
 }
 
-let toastTimer
-function notify(msg) {
-  const el = $('#toast')
-  if (!el) return
-  el.textContent = msg
-  el.classList.add('show')
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2600)
-}
-
-async function postJson(url, payload, token) {
-  const headers = { 'Content-Type': 'application/json' }
-  if (token) headers.Authorization = 'Bearer ' + token
-  const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.')
-  return data
-}
-
-async function shareOrCopy(title, text, url) {
-  if (navigator.share) {
-    try {
-      await navigator.share({ title, text, url })
-      return
-    } catch (e) {
-      if (e?.name === 'AbortError') return
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url)
-    notify('링크를 복사했어요!')
-  } catch {
-    notify('주소창의 링크를 복사해 주세요.')
-  }
-}
-
-/* ---------------- /quiz runner ---------------- */
 function initQuiz(root) {
-  const raw = $('#quiz-data')
-  if (!raw) return
-  const quiz = JSON.parse(raw.textContent)
-  const crewCode = new URLSearchParams(location.search).get('crew') || ''
-  const rounds = quiz.rounds || []
-  let step = 0
-  const choices = []
-  let busy = false
-
-  function render() {
-    if (step >= rounds.length) {
-      root.innerHTML = `<div class="quiz-card quiz-loading" role="status" aria-live="polite">
-        <div class="quiz-scanner" aria-hidden="true"></div>
-        <h2>AI 6곳의 답변과 대조하는 중…</h2>
-        <p>${h(quiz.week)} 측정 주 실측 데이터로 홍대병 농도를 계산하고 있어요.</p>
-      </div>`
+  const { rounds, first, totalRounds, week } = JSON.parse($('#quiz-data').textContent)
+  const answers = first === undefined ? [] : [first]
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  let submitting = false
+  let lastTap = 0
+  function show() {
+    const q = rounds[answers.length]
+    if (!q) {
+      root.innerHTML = '<p class="panel">이번 주 문제를 준비하고 있어요. <a href="/#games">다른 게임 고르기</a></p>'
       return
     }
-    const r = rounds[step]
-    const pct = Math.round(((step + 1) / rounds.length) * 100)
-    root.innerHTML = `<div class="quiz-card">
-      <div class="quiz-top">
-        <button type="button" class="quiz-back" data-q-back aria-label="이전 문항">${icon('back', 20)}</button>
-        <progress class="diag-progress" max="${rounds.length}" value="${step + 1}" aria-label="진행률 ${pct}%"></progress>
-        <span class="quiz-counter">${String(step + 1).padStart(2, '0')} / ${String(rounds.length).padStart(2, '0')}</span>
+    const step = shortNumber(q.round)
+    root.innerHTML = `<div class="quiz-top between">
+        <a class="back-lobby" href="${invite ? '/crew/' + invite : '/#games'}">${icon('back', 16)} ${invite ? '취향 보드' : '오락실'}</a>
+        <span>CODE 24 판독기</span>
       </div>
-      <span class="quiz-topic-tag">${h(r.topicName)}</span>
-      <h1 class="quiz-prompt">${h(r.prompt)}</h1>
-      <div class="quiz-options">
-        ${r.options
-          .map(
-            (o, i) => `<button type="button" class="quiz-opt" data-q-pick="${i}">
-          <span class="quiz-opt-key">${i === 0 ? 'A' : 'B'}</span>
-          <span class="quiz-opt-body"><strong>${h(o.name)}</strong><small>${h(o.sub)}</small></span>
-        </button>`
-          )
-          .join('')}
-      </div>
-      <div class="quiz-error" id="quiz-error" hidden></div>
-    </div>`
+      <div class="question-panel">
+        <div class="between"><span>${h(q.topicName)}</span>
+          <span class="mono"><b>${step}</b> / ${totalRounds}</span></div>
+        <progress max="${totalRounds}" value="${q.round}" aria-label="질문 순서"></progress>
+        <div class="question-head">
+          ${mascot(q.round, 74)}
+          <h1 aria-live="polite" tabindex="-1">${h(q.prompt)}</h1>
+        </div>
+        <div class="question-options stack">${q.options.map((o, i) =>
+          `<button type="button" class="opening-pick" data-pick="${i}"><b>${i ? 'B' : 'A'}</b>
+            <span>${h(o.name)}<small>${h(o.sub)}</small></span>${icon('right', 20)}</button>`).join('')}
+        </div>
+        <button type="button" class="ghost" data-back ${answers.length ? '' : 'disabled'}>${icon('back', 16)} 이전 질문</button>
+      </div>`
+    if (answers.length) $('h1', root).focus({ preventScroll: true })
   }
-
   async function submit() {
-    busy = true
-    render()
-    const wait = new Promise((resolve) => setTimeout(resolve, 1150))
+    if (submitting) return
+    submitting = true
+    root.innerHTML = `<div class="scanner" role="status">${mascot(6, 114)}<h1>내 코드 판독 중</h1>
+      <p>${totalRounds}개 선택을 AI 추천과 비교하고 있어요.</p><progress aria-label="판독 중"></progress></div>`
     try {
-      const [result] = await Promise.all([
-        postJson('/api/quiz/score', { week: quiz.week, choices }),
-        wait,
+      const [res] = await Promise.all([
+        act('quiz', 'score', { choices: answers }),
+        new Promise((resolve) => setTimeout(resolve, reduce.matches ? 0 : 1200)),
       ])
-      writeJson(DIAG_KEY, {
-        week: result.week,
-        mask: result.mask,
-        typeSlug: result.type.slug,
-        typeName: result.type.name,
-        score: result.hongdaeScore,
-        topAi: result.doctorAi?.name || '',
-      })
-      const q = new URLSearchParams({ r: String(result.mask), w: result.week })
-      if (/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/.test(crewCode)) q.set('crew', crewCode)
-      location.href = `/type/${result.type.slug}?${q.toString()}`
-    } catch (e) {
-      busy = false
-      step = Math.max(0, rounds.length - 1)
-      render()
-      const box = $('#quiz-error', root)
-      if (box) {
-        box.hidden = false
-        box.innerHTML = `${h(e.message)} <button type="button" class="btn soft" data-q-retry>다시 계산하기</button>`
-      }
+      const code = res.pass.code
+      const url = passUrl(code) + (invite ? '&crew=' + invite : '')
+      location.replace(url)
+    } catch (error) {
+      submitting = false
+      root.innerHTML = `<div class="panel stack" role="alert"><h1>판독을 마치지 못했어요</h1>
+        <p>${h(error.message)}</p>${error.status === 409 ? '' : '<button class="primary" data-retry>다시 제출</button>'}
+        <a class="secondary" href="/quiz${invite ? '?crew=' + invite : ''}">이번 주 다시 시작</a></div>`
     }
   }
-
-  root.addEventListener('click', (ev) => {
-    if (busy) return
-    const back = ev.target.closest('[data-q-back]')
-    if (back) {
-      if (step > 0) {
-        step--
-        choices.pop()
-        render()
-      } else {
-        location.href = crewCode ? '/crew/' + crewCode : '/'
-      }
-      return
+  function pick(index) {
+    if (submitting || answers.length >= totalRounds || Date.now() - lastTap < 180) return
+    lastTap = Date.now()
+    answers.push(index)
+    if (answers.length === totalRounds) void submit()
+    else show()
+  }
+  root.addEventListener('click', (event) => {
+    const button = event.target.closest('button')
+    if (!button || button.disabled || submitting) return
+    if (button.hasAttribute('data-pick')) pick(Number(button.dataset.pick))
+    if (button.hasAttribute('data-back')) {
+      answers.pop()
+      show()
     }
-    if (ev.target.closest('[data-q-retry]')) {
-      step = rounds.length
-      void submit()
-      return
-    }
-    const pick = ev.target.closest('[data-q-pick]')
-    if (pick) {
-      choices[step] = Number(pick.dataset.qPick)
-      step++
-      if (step >= rounds.length) void submit()
-      else render()
-    }
+    if (button.hasAttribute('data-retry')) void submit()
   })
-
-  render()
+  document.addEventListener('keydown', (event) => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || $('dialog[open]')) return
+    if (event.code === 'KeyA' || event.code === 'KeyB') pick(Number(event.code === 'KeyB'))
+  })
+  if (week === currentWeek) show()
 }
 
-/* ---------------- Reactions (shared) ---------------- */
-function applyReactionUI(container, week) {
-  const saved = readJson(REACT_KEY, {})
-  for (const btn of container.querySelectorAll('[data-react-btn]')) {
-    const key = `${week}:${btn.dataset.topic}:${btn.dataset.slug}`
-    const vote = saved[key]
-    btn.classList.toggle('active-keep', vote === 'keep' && btn.dataset.vote === 'keep')
-    btn.classList.toggle('active-pass', vote === 'pass' && btn.dataset.vote === 'pass')
-    btn.setAttribute('aria-pressed', String(vote === btn.dataset.vote))
+function reactions(root, week) {
+  function apply() {
+    const saved = read(REACT_KEY)
+    for (const button of root.querySelectorAll('[data-react-btn]')) {
+      const { topic, slug, vote } = button.dataset
+      const value = saved[`${week}:${topic}:${slug}`]
+      button.setAttribute('aria-pressed', String(value === vote))
+      button.classList.toggle('active-' + vote, value === vote)
+      button.disabled = !!value
+    }
   }
-}
-
-function bindReactions(container, week) {
-  applyReactionUI(container, week)
-  container.addEventListener('click', async (ev) => {
-    const btn = ev.target.closest('[data-react-btn]')
-    if (!btn || btn.disabled) return
-    const { topic, slug, vote } = btn.dataset
+  apply()
+  root.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-react-btn]')
+    if (!button || button.disabled) return
+    const { topic, slug, vote } = button.dataset
     const key = `${week}:${topic}:${slug}`
-    const saved = readJson(REACT_KEY, {})
-    if (saved[key] === vote) {
-      notify(vote === 'keep' ? '이미 나만 알기에 담았어요.' : '이미 이건 좀에 눌렀어요.')
-      return
-    }
-    btn.disabled = true
+    const related = [...root.querySelectorAll('[data-react-btn]')]
+      .filter((b) => b.dataset.topic === topic && b.dataset.slug === slug)
+    for (const b of related) b.disabled = true
     try {
-      const counts = await postJson('/api/react', { week, topic, slug, vote })
-      saved[key] = vote
-      writeJson(REACT_KEY, saved)
-      const group = btn.closest('.rx-react')
-      if (group) {
-        const keepEl = group.querySelector('[data-count="keep"]')
-        const passEl = group.querySelector('[data-count="pass"]')
-        if (keepEl) keepEl.textContent = counts.keep
-        if (passEl) passEl.textContent = counts.pass
-      }
-      applyReactionUI(container, week)
-      notify(vote === 'keep' ? '나만 알기 목록에 표를 보탰어요!' : '이건 좀… 표를 남겼어요.')
-    } catch (e) {
-      notify(e.message)
-    } finally {
-      btn.disabled = false
+      const counts = await request('/api/react', { week, topic, slug, vote }, '')
+      store(REACT_KEY, key, vote)
+      for (const b of related) $('[data-count]', b).textContent = counts[b.dataset.vote]
+      notify('이번 주 투표에 한 표를 보탰어요.')
+    } catch (error) { notify(error.message) }
+    finally { apply() }
+  })
+}
+
+function joinForm(code, saved) {
+  const joined = !!read(CREW_KEY)[code]
+  return `<form class="panel stack" id="crew-add-self">
+    <label>${joined ? '내 결과 갱신' : '내 취향을 보드에 올리기'} · ${h(saved.name)}
+      <input required name="nickname" maxlength="12" placeholder="방에서 쓸 이름"></label>
+    <p class="tiny muted">링크를 가진 사람이 이름과 코드, 판독 결과를 볼 수 있어요.</p>
+    <button class="primary">${joined ? '보드에 새 결과 올리기' : '이름과 결과 올리기'}</button>
+  </form>`
+}
+function bindJoin(root, code, saved) {
+  const form = $('#crew-add-self', root)
+  if (!form) return
+  form.onsubmit = (event) => {
+    event.preventDefault()
+    void run($('button', form), async () => {
+      const nickname = form.elements.nickname.value.trim()
+      const result = await request(`/api/crews/${code}/join`, {
+        nickname, mask: saved.mask, week: saved.week,
+      }, read(CREW_KEY)[code] || '')
+      store(CREW_KEY, code, result.memberKey)
+      location.href = '/crew/' + code
+    })
+  }
+}
+
+async function initReport(root) {
+  const cert = JSON.parse($('#cert-data').textContent)
+  reactions(root, cert.week)
+  const classic = !cert.number
+  const number = classic ? '' : 'CODE ' + shortNumber(cert.number) + ' · '
+  const score = classic ? '홍대병 ' : 'AI 추천 이탈률 '
+  const own = Number.isSafeInteger(cert.mask)
+  const url = new URL('/type/' + cert.slug, location.origin)
+  if (own) url.search = `?r=${cert.mask}&w=${cert.week}`
+  const form = $('#crew-create-form', root)
+  const toggle = $('[data-crew-toggle]', root)
+  if (toggle && !own) toggle.hidden = true
+  if (form && toggle && own) {
+    toggle.onclick = () => {
+      form.hidden = !form.hidden
+      toggle.setAttribute('aria-expanded', String(!form.hidden))
+      if (!form.hidden) form.elements.nickname.focus()
     }
-  })
-}
-
-/* ---------------- Diagnosis Certificate PNG ---------------- */
-async function drawCertificatePng(cert) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 1080
-  canvas.height = 1350
-  const ctx = canvas.getContext('2d')
-  await document.fonts.ready
-
-  const ink = '#202127'
-  const muted = '#646261'
-  const paper = '#fffbf3'
-  const orange = '#fa5529'
-  const blue = '#2459db'
-  const gold = '#ffbd14'
-  const font = (size, weight = 700) => {
-    ctx.font = `${weight} ${size}px 'Differ UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif`
-  }
-
-  ctx.fillStyle = '#f4ede0'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-
-  // Outer card
-  ctx.fillStyle = paper
-  ctx.strokeStyle = ink
-  ctx.lineWidth = 6
-  ctx.beginPath()
-  ctx.roundRect(54, 54, 972, 1242, 44)
-  ctx.fill()
-  ctx.stroke()
-
-  // Header
-  ctx.textBaseline = 'middle'
-  ctx.textAlign = 'left'
-  ctx.fillStyle = muted
-  font(28, 760)
-  ctx.fillText('AI 6대장 실측 취향 소견서', 102, 126)
-  font(24, 650)
-  ctx.fillText(`${cert.week} 측정 주`, 102, 168)
-
-  // Rotated stamp
-  ctx.save()
-  ctx.translate(840, 140)
-  ctx.rotate(0.06)
-  const stampColor = cert.stage === 'terminal' ? '#c2330f' : cert.stage === 'mid' ? '#945d00' : '#1f48aa'
-  const stampBg = cert.stage === 'terminal' ? '#ffe9e1' : cert.stage === 'mid' ? '#fff4c8' : '#eaf0ff'
-  ctx.fillStyle = stampBg
-  ctx.strokeStyle = stampColor
-  ctx.lineWidth = 5
-  ctx.beginPath()
-  ctx.roundRect(-140, -34, 280, 68, 16)
-  ctx.fill()
-  ctx.stroke()
-  ctx.fillStyle = stampColor
-  ctx.textAlign = 'center'
-  font(26, 880)
-  ctx.fillText(cert.stageLabel, 0, 2)
-  ctx.restore()
-
-  // Dashed divider
-  ctx.strokeStyle = '#cfc7b6'
-  ctx.lineWidth = 4
-  ctx.setLineDash([12, 12])
-  ctx.beginPath()
-  ctx.moveTo(100, 214)
-  ctx.lineTo(980, 214)
-  ctx.stroke()
-  ctx.setLineDash([])
-
-  // Big type name
-  ctx.fillStyle = ink
-  ctx.textAlign = 'center'
-  font(74, 900)
-  ctx.fillText(cert.name, 540, 326, 860)
-
-  // Headline wrap
-  font(30, 640)
-  ctx.fillStyle = '#4a4640'
-  const words = cert.headline.split(/\s+/)
-  const lines = ['']
-  for (const w of words) {
-    const next = (lines.at(-1) + ' ' + w).trim()
-    if (ctx.measureText(next).width <= 840) lines[lines.length - 1] = next
-    else lines.push(w)
-  }
-  lines.slice(0, 2).forEach((line, i) => ctx.fillText(line, 540, 412 + i * 44))
-
-  // Score gauge
-  ctx.fillStyle = '#f3ece0'
-  ctx.beginPath()
-  ctx.roundRect(102, 520, 876, 150, 28)
-  ctx.fill()
-  ctx.textAlign = 'left'
-  ctx.fillStyle = ink
-  font(30, 780)
-  ctx.fillText('홍대병 농도', 142, 568)
-  ctx.textAlign = 'right'
-  ctx.fillStyle = cert.stage === 'terminal' ? orange : cert.stage === 'mid' ? '#b07200' : blue
-  font(54, 900)
-  ctx.fillText(`${cert.score}%`, 938, 568)
-
-  ctx.fillStyle = '#e0d7c7'
-  ctx.beginPath()
-  ctx.roundRect(142, 616, 796, 28, 14)
-  ctx.fill()
-  ctx.fillStyle = cert.stage === 'terminal' ? orange : cert.stage === 'mid' ? gold : blue
-  ctx.beginPath()
-  ctx.roundRect(142, 616, Math.max(28, (796 * cert.score) / 100), 28, 14)
-  ctx.fill()
-
-  // Hashtags
-  ctx.textAlign = 'center'
-  ctx.fillStyle = ink
-  font(30, 760)
-  ctx.fillText(cert.tags.join('   '), 540, 728, 860)
-
-  // Prescriptions
-  ctx.textAlign = 'left'
-  ctx.fillStyle = ink
-  font(32, 850)
-  ctx.fillText('이번 주 맞춤 처방전 4종', 102, 816)
-
-  const rx = cert.prescriptions.slice(0, 4)
-  rx.forEach((item, i) => {
-    const col = i % 2
-    const row = Math.floor(i / 2)
-    const x = 102 + col * 448
-    const y = 858 + row * 136
-    ctx.fillStyle = '#fff5e4'
-    ctx.strokeStyle = '#dfd6c5'
-    ctx.lineWidth = 3
-    ctx.beginPath()
-    ctx.roundRect(x, y, 428, 118, 22)
-    ctx.fill()
-    ctx.stroke()
-    ctx.fillStyle = muted
-    font(22, 740)
-    ctx.fillText(item.topicName, x + 24, y + 32)
-    ctx.fillStyle = ink
-    font(30, 840)
-    ctx.fillText(item.name, x + 24, y + 68, 380)
-    ctx.fillStyle = '#b52b09'
-    font(20, 700)
-    ctx.fillText(item.badge, x + 24, y + 98, 380)
-  })
-
-  // Footer
-  ctx.fillStyle = '#202127'
-  font(28, 820)
-  ctx.textAlign = 'left'
-  ctx.fillText('홍대병 정밀 진단 · 이견일치', 102, 1218)
-  ctx.fillStyle = muted
-  font(24, 600)
-  ctx.textAlign = 'right'
-  ctx.fillText('출처: GenRank.com', 978, 1218)
-
-  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
-}
-
-/* ---------------- /type/:slug ---------------- */
-function initDiagnosis(root) {
-  const dataEl = $('#cert-data')
-  if (!dataEl) return
-  const cert = JSON.parse(dataEl.textContent)
-  bindReactions(root, cert.week)
-
-  const params = new URLSearchParams(location.search)
-  const crewInvite = params.get('crew') || ''
-  const saved = readJson(DIAG_KEY, null)
-
-  // If user landed on /type/:slug from a crew link, show 1-tap join banner
-  if (/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/.test(crewInvite)) {
-    const slot = $('#crew-invite-slot', root)
-    if (slot) {
-      slot.innerHTML = `<div class="crew-invite-banner">
-        <strong>단톡방 집단 검진 결과가 준비됐어요!</strong>
-        <form class="crew-inline-form" id="crew-join-quick">
-          <label>단톡방에 표시할 닉네임
-            <input name="nickname" maxlength="12" placeholder="예: 민수" required>
-          </label>
-          <button type="submit" class="diag-cta orange">단톡방 보드에 내 진단서 붙이기</button>
-        </form>
-      </div>`
-      $('#crew-join-quick', slot)?.addEventListener('submit', async (ev) => {
-        ev.preventDefault()
-        const nick = new FormData(ev.currentTarget).get('nickname')?.toString().trim()
-        const mask = params.has('r') ? Number(params.get('r')) : saved?.mask
-        if (!Number.isSafeInteger(mask)) {
-          location.href = `/quiz?crew=${crewInvite}`
-          return
-        }
-        try {
-          const crews = readJson(CREW_KEY, {})
-          const res = await postJson(
-            `/api/crews/${crewInvite}/join`,
-            { nickname: nick, mask },
-            crews[crewInvite]
-          )
-          crews[crewInvite] = res.memberKey
-          writeJson(CREW_KEY, crews)
-          location.href = `/crew/${crewInvite}`
-        } catch (err) {
-          notify(err.message)
-        }
+    form.onsubmit = (event) => {
+      event.preventDefault()
+      void run($('button', form), async () => {
+        const { code, memberKey } = await request('/api/crews' + (classic ? '?v=1' : ''), {
+          nickname: form.elements.nickname.value.trim(), title: form.elements.title.value.trim(),
+          mask: cert.mask, week: cert.week,
+        }, '')
+        store(CREW_KEY, code, memberKey)
+        location.href = '/crew/' + code
       })
     }
-  } else if (!params.has('r') && saved?.typeSlug === cert.slug && saved.week === cert.week && Number.isSafeInteger(saved.mask)) {
-    const slot = $('#crew-invite-slot', root)
-    if (slot) {
-      slot.innerHTML = `<div class="crew-invite-banner">
-        <strong>내가 방금 측정한 진단 결과(${saved.score}%)가 있어요.</strong>
-        <a class="btn solid" href="/type/${h(cert.slug)}?r=${saved.mask}&amp;w=${h(saved.week)}">내 10문항 검사 기록지 펼쳐보기 ${icon('right', 16)}</a>
-      </div>`
-    }
   }
-
-  root.addEventListener('click', async (ev) => {
-    if (ev.target.closest('[data-cert-save]')) {
-      const btn = ev.target.closest('[data-cert-save]')
-      btn.disabled = true
-      try {
-        const blob = await drawCertificatePng(cert)
-        if (!blob) throw new Error('이미지를 만들지 못했어요.')
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `홍대병진단서-${cert.slug}.png`
-        document.body.appendChild(a)
-        a.click()
-        a.remove()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
-        notify('진단서 이미지를 저장했어요!')
-      } catch (e) {
-        notify(e.message)
-      } finally {
-        btn.disabled = false
-      }
-      return
-    }
-    if (ev.target.closest('[data-cert-share]')) {
-      const url = location.href
-      await shareOrCopy(
-        `${cert.name} · 홍대병 정밀 진단`,
-        `나 홍대병 ${cert.score}% '${cert.name}' 나옴! 너도 30초 진단해봐.`,
-        url
-      )
-      return
-    }
-    if (ev.target.closest('[data-crew-toggle]')) {
-      const form = $('#crew-create-form', root)
-      if (form) form.hidden = !form.hidden
-    }
-  })
-
-  $('#crew-create-form', root)?.addEventListener('submit', async (ev) => {
-    ev.preventDefault()
-    const fd = new FormData(ev.currentTarget)
-    const nickname = String(fd.get('nickname') || '').trim()
-    const title = String(fd.get('title') || '').trim()
-    const mask = Number.isSafeInteger(cert.mask)
-      ? cert.mask
-      : saved?.mask ?? 0
-    try {
-      const res = await postJson('/api/crews', {
-        week: cert.week,
-        title,
-        nickname,
-        mask,
-      })
-      const crews = readJson(CREW_KEY, {})
-      crews[res.code] = res.memberKey
-      writeJson(CREW_KEY, crews)
-      location.href = `/crew/${res.code}`
-    } catch (e) {
-      notify(e.message)
-    }
-  })
+  const save = $('[data-cert-save]', root)
+  if (save) save.onclick = () => run(save, () => png({
+    title: number + cert.name, subtitle: score + cert.score + '%',
+    lines: [cert.headline, cert.highlight, cert.topAi && '가장 많이 겹친 AI · ' + cert.topAi,
+      '내 주말 후보', ...(cert.picks || cert.prescriptions.map((p) => p.name))].filter(Boolean),
+    code: cert.number, url: url.href, week: cert.week, filename: 'the-one-' + cert.slug,
+  }))
+  const shareButton = $('[data-cert-share]', root)
+  if (shareButton) shareButton.onclick = () =>
+    run(shareButton, () => share(`${number}${cert.name} · ${score}${cert.score}%\n너는 어떤 코드가 나올까?`, url.href))
+  if (classic) return
+  const slot = $('#crew-invite-slot')
+  const saved = (await ready()).code
+  const same = saved && saved.slug === cert.slug && saved.mask === cert.mask && saved.week === cert.week
+  if (invite && own && same) {
+    slot.innerHTML = joinForm(invite, saved)
+    bindJoin(slot, invite, saved)
+  } else if (own && !same) {
+    if (toggle) toggle.hidden = true
+    slot.innerHTML = `<div class="shared-code between">공유받은 코드예요.
+      <a href="/quiz${invite ? '?crew=' + invite : ''}" class="primary">내 코드 받기 ${icon('arrow', 18)}</a></div>`
+  } else if (saved?.slug === cert.slug && !own) {
+    slot.innerHTML = `<a class="secondary full" href="${h(passUrl(saved))}">내가 고른 12개 선택 보기</a>`
+  }
 }
 
-/* ---------------- /explore ---------------- */
-function initExplore(root) {
-  const week = root.dataset.week || ''
-  bindReactions(root, week)
-  const form = $('#explore-filter-form', root)
-  form?.addEventListener('change', () => form.requestSubmit())
-}
-
-/* ---------------- /crew/:code ---------------- */
-function initCrew(root) {
-  const code = root.dataset.code
-  const week = root.dataset.week
-  const body = $('#crew-body', root)
-  const crews = readJson(CREW_KEY, {})
-  const saved = readJson(DIAG_KEY, null)
-
-  function renderCrew(data) {
-    const rep = data.report
-    const members = data.crew.members || []
-    const linkedRooms = data.crew.rooms || {}
-    const joined = Boolean(crews[code])
-    const roomButtons = Object.entries(TOPIC_NAMES)
-      .map(([key, label]) => {
-        const existing = linkedRooms[key]
-        return `<button type="button" class="promise-btn" data-promise-topic="${key}">
-          <span>${h(label)}</span>
-          <small>${existing ? '열린 모임 이어가기' : '모임 방 만들기'}</small>
-        </button>`
-      })
-      .join('')
-
-    body.innerHTML = `<div class="crew-summary">
-      <span class="cert-kicker">${h(data.crew.title)} · ${h(data.crew.week)} 측정 주</span>
-      <div class="crew-avg">${rep.avgScore}%</div>
-      <p>${h(rep.verdict)}</p>
-      <div class="cert-actions">
-        <button type="button" class="btn solid" data-crew-share>${icon('share', 17)} 단톡방 초대 링크 복사</button>
-      </div>
+function pairSummary(report) {
+  const { bestPair: best, worstPair: other, mostMainstream: popular, mostTerminal: rare } = report
+  if (!best || !other) return ''
+  return `<div class="pair-results stack">
+    <div class="grid2">
+      <div class="panel"><small>대세에 가장 가까운</small><strong>${h(popular.nickname)} · ${popular.score}%</strong></div>
+      <div class="panel"><small>이탈률이 가장 높은</small><strong>${h(rare.nickname)} · ${rare.score}%</strong></div>
     </div>
-    <section class="diag-block">
-      <h2>참여한 멤버 (${members.length}명)</h2>
-      <div class="crew-members">
-        ${members
-          .map(
-            (m) => `<a class="crew-member" href="/type/${h(m.typeSlug)}">
-            ${typeStamp(m.typeSlug)}
-            <div class="crew-member-body">
-              <strong>${h(m.nickname)}</strong>
-              <small>${h(m.typeName)}${m.topAi ? ' · ' + h(m.topAi) : ''}</small>
-            </div>
-            <span class="crew-score">${m.score}%</span>
-          </a>`
-          )
-          .join('')}
-      </div>
-      ${
-        rep.bestPair && rep.worstPair
-          ? `<div class="crew-pair-grid">
-            <div class="crew-pair"><span class="match-label">환상의 공범</span><strong>${h(rep.bestPair.a)} × ${h(rep.bestPair.b)} (${rep.bestPair.sync}%)</strong></div>
-            <div class="crew-pair"><span class="match-label">파토 주의 상극</span><strong>${h(rep.worstPair.a)} × ${h(rep.worstPair.b)} (차이 ${rep.worstPair.gap}%)</strong></div>
-          </div>`
-          : ''
-      }
-      <div class="crew-inline-form">
-        ${
-          saved && Number.isSafeInteger(saved.mask)
-            ? `<form id="crew-add-self" class="crew-inline-form">
-                <label>${joined ? '내 닉네임·결과 업데이트' : '내 진단 결과로 바로 합류하기'} (${h(saved.typeName)} ${saved.score}%)
-                  <input name="nickname" maxlength="12" placeholder="단톡방 닉네임 (예: 영희)" required>
-                </label>
-                <button type="submit" class="btn soft">${joined ? '내 결과 갱신' : '보드에 합류하기'}</button>
-              </form>`
-            : `<a class="diag-cta orange" href="/quiz?crew=${h(code)}">30초 진단하고 이 방에 합류하기 ${icon('arrow', 18)}</a>`
-        }
-        ${saved ? `<a class="text-link" href="/quiz?crew=${h(code)}">다시 진단해서 합류하기 ${icon('right', 15)}</a>` : ''}
-      </div>
-    </section>
-    <section class="diag-block">
-      <h2>처방전대로 이번 주 약속 잡기</h2>
-      <p class="block-sub">우리 방 진단 조합을 바탕으로 실제 이견일치 합의 방(2주 분할 · 캘린더 포함)을 열어요.</p>
-      <div class="promise-grid">${roomButtons}</div>
-    </section>`
-  }
-
-  async function load() {
-    try {
-      const res = await fetch(`/api/crews/${code}`)
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || '단톡방을 찾을 수 없어요.')
-      renderCrew(data)
-    } catch (e) {
-      body.innerHTML = `<div class="quiz-error">${h(e.message)} <a class="btn line" href="/">처음으로</a></div>`
-    }
-  }
-
-  body.addEventListener('click', async (ev) => {
-    if (ev.target.closest('[data-crew-share]')) {
-      await shareOrCopy(
-        '단톡방 홍대병 집단 검진',
-        '30초 테스트하고 우리 단톡방 홍대병 농도랑 궁합 같이 확인해봐!',
-        location.href
-      )
-      return
-    }
-    const pBtn = ev.target.closest('[data-promise-topic]')
-    if (pBtn) {
-      pBtn.disabled = true
-      try {
-        const res = await postJson(`/api/crews/${code}/promise`, { topic: pBtn.dataset.promiseTopic })
-        if (res.key) {
-          const mine = readJson(ROOM_KEY, {})
-          mine[res.roomCode] = {
-            key: res.key,
-            topic: res.topic,
-            title: res.title || '',
-            expires: res.expires,
-          }
-          writeJson(ROOM_KEY, mine)
-        }
-        location.href = `/r/${res.roomCode}`
-      } catch (e) {
-        notify(e.message)
-        pBtn.disabled = false
-      }
-    }
-  })
-
-  body.addEventListener('submit', async (ev) => {
-    if (ev.target.id !== 'crew-add-self') return
-    ev.preventDefault()
-    const nickname = String(new FormData(ev.target).get('nickname') || '').trim()
-    try {
-      const res = await postJson(
-        `/api/crews/${code}/join`,
-        { nickname, mask: saved.mask },
-        crews[code]
-      )
-      crews[code] = res.memberKey
-      writeJson(CREW_KEY, crews)
-      notify('단톡방 보드에 등록했어요!')
-      await load()
-    } catch (e) {
-      notify(e.message)
-    }
-  })
-
-  void load()
+    ${best.overlap !== undefined ? `<div class="panel">
+      <b>${h(best.a)} × ${h(best.b)}</b>　12개 중 ${best.overlap}개를 똑같이 골랐어요.
+      ${best.pick ? `<p>둘이 고른 답 · ${h(best.pick)}</p>` : ''}
+    </div>` : ''}
+    ${report.count > 2 ? `<p>이탈률 차이가 가장 큰 두 사람은 ${h(other.a)}, ${h(other.b)} (차이 ${other.gap}%p)예요.</p>` : ''}
+  </div>`
 }
 
-/* ---------------- Boot ---------------- */
-const quizEl = $('#quiz-app')
-if (quizEl) initQuiz(quizEl)
+async function initCrew(root) {
+  const code = root.dataset.code
+  const body = $('#crew-body', root)
+  const endpoint = '/api/crews/' + code
+  async function update() {
+    const [{ crew, report }] = await Promise.all([request(endpoint, undefined, ''), ready()])
+    const player = getPass()
+    const joined = !!read(CREW_KEY)[code]
+    const saved = player?.code?.week === currentWeek ? player.code : null
+    const members = crew.members
+    const invitation = `/quiz?crew=${code}`
+    const roomUrl = new URL('/crew/' + code, location.origin).href
+    body.innerHTML = `<div class="panel crew-intro stack">
+        <h1>${h(crew.title)}</h1>
+        <p>${crew.week} 개설 · ${members.length}명의 평균 이탈률</p>
+        <strong class="big bright">${report.avgScore}%</strong>
+        <p>${h(report.verdict)}</p>
+        <button type="button" class="primary" data-crew-share>${icon('share', 17)} 친구 초대하기</button>
+        <p class="tiny muted">보드 주소를 받은 사람은 이름과 판독 결과를 볼 수 있어요.</p>
+      </div>
+      ${!joined && !saved ? `<a class="primary" href="${invitation}">취향 고르고 함께하기 ${icon('arrow', 16)}</a>` : ''}
+      <div class="between"><h2>우리의 취향 코드</h2>
+        <button class="ghost" type="button" data-refresh>${icon('reset', 14)} 새로고침</button></div>
+      <div class="crew-members">${members.map((m) =>
+        `<a class="crew-member" href="/type/${h(m.typeSlug)}">
+          ${mascot(Number(m.typeSlug.split('-')[1]) || 1, 46)}
+          <div><b>${h(m.nickname)}</b><span>${h(m.typeName)}${m.topAi ? ' · ' + h(m.topAi) : ''}</span></div>
+          <strong>${m.score}%</strong>${icon('right', 16)}</a>`).join('')}</div>
+      ${pairSummary(report)}
+      ${saved ? `<details class="explanation" ${joined ? '' : 'open'}><summary>${joined ? '내 이름이나 결과 바꾸기' : '내 코드로 바로 참여하기'}</summary>${joinForm(code, saved)}</details>` : ''}
+      ${saved || joined ? `<a class="secondary" href="${invitation}">다시 판독해서 참여하기</a>` : ''}
+      <section class="stack report-block"><h2>우리끼리 주말 약속</h2>
+        <p class="muted">주제를 고르면 우리 코드에 어울리는 후보로 모임이 열려요. 한 번에 의견이 안 맞으면 두 주로 나눠요.</p>
+        <div class="grid2">${Object.entries(topics).map(([topic, label]) =>
+          `<button class="secondary" data-promise-topic="${topic}">${label} ${crew.rooms?.[topic] ? '이어가기' : '시작'}</button>`).join('')}</div>
+      </section>`
+    if (saved) bindJoin(body, code, saved)
+    $('[data-crew-share]', body).onclick = () => share('우리 취향은 얼마나 비슷할까? 12개만 골라서 비교해 보자!', roomUrl)
+    $('[data-refresh]', body).onclick = (event) => run(event.currentTarget, update)
+    for (const button of body.querySelectorAll('[data-promise-topic]')) {
+      button.onclick = () => run(button, async () => {
+        const res = await request(endpoint + '/promise', { topic: button.dataset.promiseTopic }, read(CREW_KEY)[code] || '')
+        if (res.key) store(ROOM_KEY, res.roomCode, {
+          key: res.key, topic: res.topic, title: res.title || '', expires: res.expires,
+        })
+        location.href = '/r/' + res.roomCode
+      })
+    }
+  }
+  try { await update() }
+  catch (error) {
+    body.innerHTML = `<div role="alert" class="panel stack"><p>${h(error.message)}</p>
+      <a class="primary" href="/quiz">내 코드 받기</a><a href="/" class="secondary">오락실로</a></div>`
+  }
+}
 
-const diagEl = $('#diagnosis-page')
-if (diagEl) initDiagnosis(diagEl)
-
-const expEl = $('#explore-page')
-if (expEl) initExplore(expEl)
-
-const crewEl = $('#crew-page')
-if (crewEl) initCrew(crewEl)
+const quiz = $('#quiz-app')
+const report = $('#diagnosis-page')
+const explore = $('#explore-page')
+const crew = $('#crew-page')
+if (quiz) initQuiz(quiz)
+if (report) initReport(report).catch((error) => notify(error.message))
+if (explore) {
+  reactions(explore, currentWeek)
+  $('[data-list-share]', explore).onclick = () => share('이번 주 AI 추천에서 다른 코스를 골라볼까?')
+}
+if (crew) void initCrew(crew)

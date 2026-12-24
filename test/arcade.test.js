@@ -1,0 +1,172 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { readFile } from 'node:fs/promises'
+import { DatabaseSync } from 'node:sqlite'
+import { makeServer } from '../server.js'
+import { createCatalog } from '../match.js'
+import { pageFor, frame, pageMeta, sitemap } from '../pages.js'
+import { TYPES, buildWeeklyQuiz, publicQuiz, scoreQuiz, scoreBitmask, crewReport } from '../diagnosis.js'
+import { TYPES as formerTypes } from '../diagnosis-classic.js'
+import { openArcade } from '../arcade-store.js'
+import { openRooms, check } from '../rooms.js'
+import { games, stampBonuses } from '../public/arcade/games.js'
+
+const snapshot = JSON.parse(await readFile(new URL('../data/index.json', import.meta.url)))
+const catalog = createCatalog(snapshot)
+const site = 'https://example.org'
+const week = snapshot.week
+const rounds = buildWeeklyQuiz(catalog)
+const answers = (mask) => rounds.map((r, i) => r.options.findIndex((o) => o.role === (mask & (1 << i) ? 'B' : 'A')))
+
+test('12 ordered choices reach all 24 codes and preserve each question and alternative', () => {
+  const publicData = publicQuiz(catalog)
+  assert.equal(publicData.totalRounds, 12)
+  assert.equal(publicData.week, week)
+  assert.deepEqual(publicData, publicQuiz(createCatalog(snapshot)))
+  assert.ok(publicData.rounds.every((r) => r.options.every((o) => !('role' in o || 'n' in o || 'by' in o))))
+  for (const round of rounds) {
+    const [a, b] = round.options.slice().sort((x, y) => x.role.localeCompare(y.role))
+    assert.notEqual(a.id, b.id)
+    assert.ok(a.n / a.d > b.n / b.d, round.prompt)
+  }
+  const reached = new Map()
+  for (let mask = 0; mask < 4096; mask++) {
+    const result = scoreQuiz(catalog, answers(mask))
+    assert.equal(result.mask, mask)
+    assert.ok(result.deviation >= 0 && result.deviation <= 100)
+    assert.ok(result.variance >= 0 && result.variance <= .5)
+    assert.equal(result.report.length, 12)
+    assert.ok(result.report.every((s) => s.slug && s.otherQ && s.otherLabel && s.otherSlug))
+    assert.ok(result.aiAffinity.every((m) => m.syncPct >= 0 && m.syncPct <= 100))
+    assert.equal(result.prescriptions.length, 4)
+    assert.equal(result.type.slug, TYPES[result.code - 1].slug)
+    reached.set(result.code, (reached.get(result.code) || 0) + 1)
+  }
+  assert.equal(reached.size, 24, JSON.stringify([...reached]))
+  assert.equal(scoreBitmask(catalog, 0).deviation, 0)
+  assert.equal(scoreBitmask(catalog, 4095).deviation, 100)
+  for (const mask of [4096, -1, 1.1, '4', NaN, null]) assert.equal(scoreBitmask(catalog, mask), null)
+  for (const choices of [null, false, [], answers(0).slice(1), Array(12).fill(2), Array(12).fill('0')])
+    assert.equal(scoreQuiz(catalog, choices), null)
+})
+
+test('group similarity compares choices from the same week, not only the two scores', () => {
+  const member = (nickname, mask, score) => ({ nickname, mask, score, week, typeSlug: 'code-05' })
+  const members = [member('하늘', 0, 40), member('바다', 4095, 40), member('별', 3, 33)]
+  const report = crewReport(members, catalog)
+  assert.equal(report.bestPair.overlap, 10)
+  assert.equal(report.bestPair.b, '별')
+  assert.ok(report.bestPair.pick)
+  members[2].week = '2025-10-12'
+  assert.equal(crewReport(members, catalog).bestPair.overlap, 0)
+})
+
+test('catalog and game SSR have distinct titles, covers and canonical paths, including earlier code URLs', () => {
+  const map = sitemap(catalog, site)
+  const paths = [...games.map((g) => '/arcade/' + g.slug), ...[...TYPES, ...formerTypes].map((t) => '/type/' + t.slug)]
+  const ids = new Set()
+  for (const path of paths) {
+    const page = pageFor(catalog, new URL(path, site))
+    const html = frame({ ...page, week }, site)
+    assert.ok(map.includes('<loc>' + site + path + '</loc>'), path)
+    assert.ok(!page.private && !page.status && html.includes('href="' + site + path + '"'), path)
+    assert.ok(html.includes('출처: GenRank.com') && html.includes(week))
+    assert.doesNotMatch(html, /undefined|NaN|style="|<script>(?!<\/script>)/)
+    const meta = pageMeta(page)
+    for (const value of [meta.desc, meta.title, meta.hash]) {
+      assert.ok(value && !ids.has(value), path + ' ' + value)
+      ids.add(value)
+    }
+  }
+  for (const path of ['/arcade/not-a-game', '/arcade/gacha/222222222', '/arcade/liar/not-a-code', '/type/code-25'])
+    assert.equal(pageFor(catalog, new URL(path, site)).status, 404)
+  for (const path of ['/type/code-24?r=4095&w=' + week, '/arcade/liar/222222222', '/quiz?crew=333333333'])
+    assert.equal(pageFor(catalog, new URL(path, site)).private, true)
+})
+
+test('the first completion, milestone bonuses and low balance claim are atomic, once only', (t) => {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  const store = openArcade(db, check)
+  const rooms = { recordDiagnosis: () => ({}), getReactions: () => ({}) }
+  const play = (key, input) => store.play(key, { week, requestId: randomUUID(), ...input }, catalog, null, rooms)
+  const seed = (values) => {
+    const { key, pass } = store.issue()
+    db.prepare('UPDATE arcade_players SET body=? WHERE rowid=last_insert_rowid()')
+      .run(JSON.stringify({ ...pass, ...values }))
+    return key
+  }
+  for (const [count, badge, bonus] of stampBonuses) {
+    const key = seed({ stamps: games.slice(1, count).map((g) => g.slug) })
+    const input = { game: 'quiz', action: 'score', choices: answers(0), requestId: randomUUID() }
+    const first = play(key, input)
+    assert.equal(first.pass.nc, 700 + bonus)
+    assert.equal(first.pass.stamps.length, count)
+    assert.equal(first.pass.boosters, Number(count === 12))
+    assert.equal(first.award.badge, badge)
+    assert.ok(play(key, input).replayed)
+    assert.throws(() => play(key, { ...input, choices: answers(1099) }), /요청 번호/)
+    const repeat = play(key, { ...input, requestId: randomUUID() })
+    assert.equal(repeat.pass.nc, 780 + bonus)
+    assert.deepEqual(repeat.pass.badges, [badge])
+    assert.equal(repeat.pass.stamps.length, count)
+  }
+  const key = seed({ nc: 49 })
+  const rescue = { game: 'pass', action: 'rescue' }
+  assert.equal(play(key, rescue).pass.nc, 349)
+  const saved = store.read(key)
+  db.prepare('UPDATE arcade_players SET body=? WHERE rowid=(SELECT MAX(rowid) FROM arcade_players)')
+    .run(JSON.stringify({ ...saved, nc: 1 }))
+  assert.throws(() => play(key, rescue), /하루 한 번/)
+  assert.equal(store.read(key).nc, 1)
+  assert.throws(() => play(key, { game: 'gacha', action: 'open', kind: 'red' }), /부족/)
+  assert.equal(store.read(key).nc, 1)
+})
+
+test('HTTP pass, compact pack, quiz, archived result, request replay and crew membership', async (t) => {
+  const rooms = openRooms(':memory:')
+  const previous = createCatalog({ ...snapshot, week: '2026-10-25' })
+  const server = makeServer({ snapshot, catalog: () => catalog, programme: (w) => w === '2026-10-25' ? previous : null }, rooms, site)
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => { server.close(); rooms.close() })
+  const base = 'http://127.0.0.1:' + server.address().port
+  const call = (path, body, key, origin = site) => fetch(base + path, {
+    method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+    headers: { origin, 'Content-Type': 'application/json', ...(key && { Authorization: 'Bearer ' + key }) },
+  })
+  const pass = '/api/arcade/pass'
+  assert.equal((await call(pass)).status, 401)
+  assert.equal((await call(pass, {}, null, 'https://other.example.org')).status, 403)
+  const { key, pass: fresh } = await (await call(pass, {})).json()
+  assert.equal(fresh.nc, 500)
+  const zipped = await call('/api/arcade/pack?week=' + week)
+  assert.equal(zipped.headers.get('content-encoding'), 'gzip')
+  assert.equal((await zipped.json()).week, week)
+  assert.equal((await call('/api/arcade/pack?week=expired')).status, 404)
+  const post = { week, requestId: randomUUID(), choices: answers(4095) }
+  const score = '/api/quiz/score'
+  assert.equal((await call(score, { ...post, week: previous.movie.week }, key)).status, 409)
+  const scored = await (await call(score, post, key)).json()
+  assert.equal(scored.pass.nc, 700)
+  assert.equal(scored.pass.code.mask, 4095)
+  assert.ok((await (await call(score, post, key)).json()).replayed)
+  assert.equal(rooms.diagnosisSummary(week).total, 1)
+  assert.equal((await call('/api/arcade/play', { game: 'quiz', action: 'score', ...post })).status, 401)
+  assert.equal((await call('/api/arcade/play', { game: 'pass', action: 'name', name: '<i>', requestId: randomUUID() }, key)).status, 400)
+  const archived = await (await call('/type/code-24?r=4095&w=' + previous.movie.week)).text()
+  assert.match(archived, /noindex/)
+  assert.match(archived, /공유할 때의 2026-10-25/)
+  const board = await (await call('/api/crews', { nickname: '하늘', week, mask: 4095 })).json()
+  const join = '/api/crews/' + board.code + '/join'
+  assert.equal((await call(join, { nickname: '바다', week: previous.movie.week, mask: 0 })).status, 409)
+  const guest = await (await call(join, { nickname: '바다', week, mask: 0 })).json()
+  assert.equal(guest.report.bestPair.overlap, 0)
+  const updates = await (await call(join, { nickname: '파도', week, mask: 4095 }, guest.memberKey)).json()
+  assert.equal(updates.crew.members.length, 2)
+  assert.equal(updates.report.bestPair.overlap, 12)
+  const publicResponse = await (await call('/api/crews/' + board.code)).text()
+  assert.ok(!publicResponse.includes(board.memberKey) && !publicResponse.includes(guest.memberKey))
+})
