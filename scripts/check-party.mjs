@@ -125,7 +125,7 @@ export async function checkParty({ page, site, capture, newPage }) {
     for (const p of [page, guest]) {
       await complete(p, 'liar')
       assert.ok((await root(p).locator('.is-clone').innerText()).includes(clone.name))
-      assert.match(await root(p).innerText(), /AI 검거 성공/)
+      assert.match(await root(p).innerText(), /AI의 카드를 찾았어요/)
     }
     await photo(page, 'liar-result')
     await page.locator('#game-end [data-share]').click()
@@ -226,6 +226,34 @@ export async function checkParty({ page, site, capture, newPage }) {
     await photo(page, 'telepathy-matched')
     await proposal(rare)
 
+    // When only two other players match, keep their win on the room board.
+    // The host's result, proposal and share card must reflect their own picks.
+    await landing(page, 'telepathy')
+    await root(page).locator('[name="size"]').selectOption('3')
+    await shareRoom('telepathy')
+    const third = await newPage()
+    await third.goto(page.url())
+    await root(third).locator('[name="party-name"]').fill('하늘')
+    await click(third, 'join')
+    for (let i = 0; i < 3; i++) {
+      if (i) for (const p of [page, guest, third]) await click(p, 'next')
+      await click(page, 'choose', 0)
+      await click(guest, 'choose', 1)
+      await click(third, 'choose', 1)
+    }
+    for (const p of [page, guest, third]) {
+      await complete(p, 'telepathy')
+      assert.equal(await root(p).locator('.pt-pair').count(), 3)
+      assert.match(await root(p).locator('.pt-prize').innerText(), p === page ? /0판 일치/ : /3판 일치/)
+      assert.equal(await root(p).locator('.pt-match').count(), p === page ? 0 : 1)
+    }
+    await photo(page, 'telepathy-three')
+    assert.equal(await root(page).locator('[data-proposal]').count(), 0)
+    await page.locator('#game-end [data-share]').click()
+    await ready(page)
+    assert.match((await shared(page)).text, /0판 일치/)
+    await third.context().close()
+
     // #23. The defender sees the recommendation and message but no counts.
     await landing(page, 'pitch')
     const firstCondition = await root(page).locator('select[name="first"]').inputValue()
@@ -243,7 +271,7 @@ export async function checkParty({ page, site, capture, newPage }) {
     await complete(page, 'pitch')
     await complete(guest, 'pitch')
     assert.equal(await root(page).locator('.pt-evidence').count(), 2)
-    assert.match(await root(guest).innerText(), /영업 성공/)
+    assert.match(await root(guest).innerText(), /설득 성공/)
     await photo(page, 'pitch-accepted')
     await proposal(data.signal(offered, firstCondition))
 

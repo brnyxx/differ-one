@@ -120,6 +120,19 @@ async function layouts({ page }) {
       assert.ok(await root.locator('button').count(), path + '\n' + (await root.innerText()).slice(0, 300))
     }
     if (path === '/quiz') await page.locator('[data-pick="0"]').waitFor()
+    const game = games.find((g) => g.href === path)
+    if (game) {
+      await page.locator(`[data-guide="${game.slug}"]`).click()
+      await page.locator('#game-guide[open]').waitFor()
+      assert.equal(await page.locator('#guide-title').textContent(), game.name)
+      assert.equal(await page.locator('#game-guide a').count(), 0)
+      if (game.slug === 'quiz') {
+        await page.keyboard.press('b')
+        assert.equal(await page.locator('.question-panel progress').getAttribute('value'), '1')
+      }
+      await page.locator('#game-guide .primary').click()
+      await page.locator('#game-guide').waitFor({ state: 'hidden' })
+    }
     for (const [width, height] of [[390,844],[320,625],[1366,850]]) {
       await page.setViewportSize({ width, height })
       await capture(page, name + '-' + width)
@@ -127,6 +140,43 @@ async function layouts({ page }) {
     console.log('Layout OK', path)
     await page.setViewportSize({ width: 390, height: 844 })
   }
+}
+
+async function guides({ page }) {
+  await page.setViewportSize({ width: 320, height: 625 })
+  await page.goto(site + '/#games')
+  await page.waitForFunction(() => localStorage.getItem('theone:pass:1'))
+  const pass = () => page.evaluate(() => localStorage.getItem('theone:pass:1'))
+  const before = await pass()
+  const dialog = page.locator('#game-guide')
+  const examples = new Set()
+  for (const game of games) {
+    const trigger = page.locator(`[data-guide="${game.slug}"]`)
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await dialog.locator('.guide-close:focus').waitFor()
+    assert.equal(await dialog.locator('h2').textContent(), game.name)
+    assert.equal(await dialog.locator('a').getAttribute('href'), game.href)
+    assert.ok((await dialog.locator('.guide-meta').textContent()).includes(game.price))
+    examples.add(await dialog.locator('.guide-example p').first().textContent())
+    assert.equal(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth), true, game.slug)
+    if (['alchemy', 'mines', 'telepathy'].includes(game.slug)) await capture(page, 'guide-' + game.slug)
+    await page.keyboard.press('Escape')
+    await page.locator(`[data-guide="${game.slug}"]:focus`).waitFor()
+  }
+  assert.equal(examples.size, games.length)
+  assert.equal(await pass(), before)
+  for (const [query, slug] of [['차집합 연금술', 'alchemy'], ['ㅌㄹㅍㅅ', 'telepathy'], ['1/24 스나이퍼', 'sniper']]) {
+    await page.locator('#find-game').fill(query)
+    assert.equal(await page.locator('.tile:visible').getAttribute('data-tile'), slug)
+  }
+  await page.locator('[data-guide="sniper"]').tap()
+  await dialog.locator('a').tap()
+  await page.waitForURL(site + '/arcade/sniper')
+  await page.goBack()
+  await page.locator('#game-guide').waitFor({ state: 'hidden' })
+  await page.locator('[data-tile="sniper"] > a').tap()
+  await page.waitForURL(site + '/arcade/sniper')
 }
 
 async function library({ page }) {
@@ -425,7 +475,7 @@ try {
       executablePath: process.env.CHROME, args: ['--disable-background-networking','--disable-gpu','--mute-audio'],
     } : {}),
   })
-  const checks = { covers, library, onboarding, compare, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
+  const checks = { covers, guides, library, onboarding, compare, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
   for (const [name, check] of Object.entries(checks)) {
     if (groups && !groups.includes(name)) continue
     const page = await newPage()

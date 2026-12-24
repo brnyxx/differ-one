@@ -167,7 +167,7 @@ export async function checkPuzzles({ page, site, capture }) {
     await click('accuse', data.models.indexOf(row.by[0][0]))
     await click('next')
   }
-  assert.match(await root.innerText(), /5\/5건 검거/)
+  assert.match(await root.innerText(), /5문제 중 5개 정답/)
   await done('profiler')
 
   await go('chosung', 'easy')
@@ -233,7 +233,7 @@ export async function checkPuzzles({ page, site, capture }) {
     await click('seal')
     await click('next')
   }
-  assert.match(await root.innerText(), /5\/5회 연성 성공/)
+  assert.match(await root.innerText(), /5문제 중 5개 성공/)
   await done('alchemy')
 
   await go('roulette', 'spin')
