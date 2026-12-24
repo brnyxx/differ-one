@@ -199,6 +199,7 @@ async function library({ page }) {
     ['gacha', 'battle', 'fandom'])
   await capture(page, 'quick-cards')
   await page.locator('[data-filter="6"]').click()
+  assert.equal(await page.locator('#empty-games').innerText(), '‘1분 이내’ 필터를 끄면 게임 4개를 볼 수 있어요.')
   await page.locator('#undo-quick').click()
   assert.equal(await page.locator('.tile:visible').count(), 4)
   await page.locator('[data-filter="0"]').click()

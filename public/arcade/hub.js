@@ -115,7 +115,7 @@ function filter() {
   $('#undo-quick').hidden = !!count || !longer || !undoSaved.hidden
   $('#empty-games').textContent = !bookmarks.size && isOn(saved)
     ? '저장한 게임이 없어요. 표지의 책갈피를 누르면 여기에 모여요.'
-    : longer ? `1분 이내을 해제하면 게임 ${longer}개가 더 보여요.`
+    : longer ? `‘1분 이내’ 필터를 끄면 게임 ${longer}개를 볼 수 있어요.`
     : isOn(toggle) && stamped.length === games.length ? '24개 게임의 도장을 모두 모았어요!' : '조건에 맞는 게임이 없어요.'
   $('#game-count').textContent = count
   $('#zone-note').textContent = notes[zone || (isOn(quick) ? 7 : 0)]
