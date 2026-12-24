@@ -1,7 +1,7 @@
 import { face, icon } from '../art.js'
 import { inviteCode } from '../invite.js'
 import { byGame } from './games.js'
-import { action, h, sourceLinks, sprite } from './common.js'
+import { action, aiBadge, h, sourceLinks, sprite } from './common.js'
 import { indexPack, packUrl, randomFor, ratio, searchCards, shuffle, shortNumber, topics } from './data.js'
 import { alternatives, linkPoints, pairTitle, partyCode, pitchCards, readPartyCode } from './party.js'
 
@@ -591,7 +591,7 @@ export function mount(ctx) {
     screen(`${tabs('lawyer')}<section class="pt-trial">
         <article class="pt-file stack">${tag('사건 기록 · ' + label)}
         <h2>${h(s.name)}</h2>
-        <p>${h(model)}만 ${total}번 중 ${n}번 이 카드를 추천했어요.</p>
+        <p>${aiBadge(model, 20, model)}만 ${total}번 중 ${n}번 이 카드를 추천했어요.</p>
         <p class="tiny muted">나머지 ${data.models.length - 1}곳의 추천은 0회</p>${evidence(data, s)}</article>
         ${done ? `<div class="pt-prize">${sprite('pitch', 56)}<div><h2>${title}</h2><p>${rewardText(reward)}</p></div></div>` :
           `<div class="pt-clock">

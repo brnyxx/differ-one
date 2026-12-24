@@ -1,6 +1,8 @@
-import { h, sourceLinks, action } from './common.js'
+import { h, sourceLinks, action, aiBadge } from './common.js'
+import { aiIcon, aiMark, aiName } from '../ai.js'
 import { icon, illustration } from '../art.js'
 import { byGame } from './games.js'
+import { loadImage } from './share.js'
 import { grades, kstDay, obsessed, searchCards, shortAI, shuffle, topics, unique } from './data.js'
 import {
   attackToWin, attributes, chipTargets, drawRates, drawWeight, fandomReport, fight, floors, hands,
@@ -22,7 +24,7 @@ const activate = (ctx, callback) => {
   })
 }
 const oddsText = (pct) => pct > 0 && pct < 0.01 ? '<0.01%' : Number(pct.toFixed(2)) + '%'
-const affinity = (c) => h(shortAI(c.ai))
+const affinity = (c) => aiBadge(c.ai)
 const topicSign = { game: '✜', movie: '▶', outing: '✦', trip: '✈' }
 const withPick = (game, id) => `/arcade/${game}?pick=${encodeURIComponent(id)}`
 
@@ -51,7 +53,7 @@ function collectorCard(c, attr, footer, selected = false) {
 function recorded(data, s) {
   return `<div class="tcg-source">
     <div class="between"><strong>${q(data, s)}</strong><b class="mono">${fraction(s)}회</b></div>
-    ${sub(s.by.map(([name, n, d]) => `${h(shortAI(name))} ${n}/${d}`).join(' · '))}${proof(s)}
+    ${sub(s.by.map(([name, n, d]) => aiBadge(name, 16, `${aiName(name)} ${n}/${d}`)).join(' · '))}${proof(s)}
   </div>`
 }
 const overview = (data, card) => `<div class="stack">
@@ -59,11 +61,35 @@ const overview = (data, card) => `<div class="stack">
   ${sub(`${card.signals.length}개 질문에서 총 ${card.total}회 추천 · 가장 많이 고른 AI ${affinity(card)}`)}
   ${card.signals.map((s) => recorded(data, s)).join('')}</div>`
 
+function cardAttribution(pen, card, mark) {
+  const topic = topics[card.topic] + '   /   '
+  const label = `${aiName(card.ai)}   /   ${fraction(card)}회`
+  pen.save()
+  pen.fillStyle = '#505b6b'
+  pen.font = '850 36px "One", "Differ UI", sans-serif'
+  pen.textAlign = 'left'
+  const lead = pen.measureText(topic).width
+  const space = mark ? 44 : 0
+  const width = lead + space + pen.measureText(label).width
+  const scale = Math.min(1, 600 / width)
+  pen.translate(540, 1010)
+  pen.scale(scale, scale)
+  pen.fillText(topic, -width / 2, 0)
+  if (mark) {
+    pen.imageSmoothingEnabled = true
+    pen.drawImage(mark, lead - width / 2, -31, 36, 36)
+  }
+  pen.fillText(label, lead + space - width / 2, 0)
+  pen.restore()
+}
+
 function cardArt(card) {
   return async (pen) => {
-    const image = new Image()
-    image.src = '/arcade/questions.webp'
-    const decoded = await image.decode().then(() => true, () => false)
+    const logo = aiIcon(card.ai)
+    const [image, mark] = await Promise.all([
+      loadImage('/arcade/questions.webp').catch(() => null),
+      logo && loadImage(logo).catch(() => null),
+    ])
     const ink = { N: '#49556c', R: '#2455df', SR: '#037954', SSR: '#6448bb', UR: '#925400' }[card.grade]
     const line = (text, y, size, color = '#171b24') => {
       pen.fillStyle = color
@@ -77,13 +103,13 @@ function cardArt(card) {
     pen.roundRect(200, 482, 680, 668, 30)
     pen.fill()
     line(card.grade, 573, 64, ink)
-    if (decoded) {
+    if (image) {
       const { x, y } = frame(cardFigure(card))
       pen.imageSmoothingEnabled = false
       pen.drawImage(image, x, y, 362, 362, 399, 592, 282, 282)
     } else line(topicSign[card.topic], 810, 154)
     line(card.name, 944, 54)
-    line(`${topics[card.topic]}   /   ${shortAI(card.ai)}   /   ${fraction(card)}회`, 1010, 36, '#505b6b')
+    cardAttribution(pen, card, mark)
     line(`공격 ${power(card).attack}     체력 ${power(card).hp}`, 1094, 39, ink)
     pen.restore()
   }
@@ -328,7 +354,7 @@ const combatRules = () => `<details class="tcg-info"><summary>어떤 카드가 �
   <p>추천이 드물수록 공격이 세요. 25에서 이 카드가 나온 질문 중 가장 적은 추천 횟수를 빼요. 1회면 공격력은 24예요.</p>
   <p>여러 질문에 나온 카드는 오래 버텨요. 기본 체력 6에 질문 하나마다 4씩 더해요.</p>
   <p>카드에 적힌 AI는 이 카드를 가장 많이 추천한 AI예요. 화살표 바로 다음 AI를 상대할 때 공격력이 1.3배가 돼요.</p>
-  <p class="bright">${attributes.join(' → ')} → ${attributes[0]}</p>
+  <p class="bright">${[...attributes, attributes[0]].map((name) => aiBadge(name)).join(' → ')}</p>
   <p>양쪽이 동시에 공격해요. 상대 체력을 먼저 0으로 만들면 이겨요. 동시에 쓰러지면 공격력이 높은 쪽, 공격력도 같으면 시작 체력이 낮은 쪽이 이겨요. 둘 다 같으면 내 승리예요.</p>
 </details>`
 
@@ -431,7 +457,7 @@ async function battle(ctx) {
               <meter value="${power(boss).hp}" min="0" max="${power(boss).hp}" aria-label="보스 체력"></meter></div>
             ${proof(boss.low)}</div>
           <div><h3>대결할 카드 한 장을 누르세요</h3>
-            ${counter ? sub(`이번엔 <strong class="bright">${counter} 카드</strong>의 공격력이 1.3배가 돼요.`) : ''}</div>
+            ${counter ? sub(`이번엔 <strong class="bright">${aiBadge(counter)} 카드</strong>의 공격력이 1.3배가 돼요.`) : ''}</div>
           <div class="tcg-grid tcg-hand">${available.map((id) => {
             const card = data.byId.get(id)
             return battleCard(card, `data-tcg="duel" data-value="${h(id)}"${shortAI(card.ai) === counter ? ' data-boost' : ''}`)
@@ -529,7 +555,7 @@ async function poker(ctx) {
             return `<button type="button" class="tcg-pip" data-tcg="select" data-value="${i}" aria-pressed="${on}"${yes(on || chosen.length < 5)}>
               <span>${h(topics[s.topic])}${s.corner && s.n > 3 ? ' · 차집합' : ''}</span>
               <b>${s.n}<small>회</small></b><strong>${h(s.name)}</strong>
-              <small>${s.by.length === 1 ? h(shortAI(s.by[0][0])) : 'AI ' + s.by.length + '곳'}</small></button>`
+              <small>${s.by.length === 1 ? aiBadge(s.by[0][0]) : 'AI ' + s.by.length + '곳'}</small></button>`
           }).join('')}</div>
           <div class="grid2">${button(discards ? `${chosen.length ? chosen.length + '장 ' : ''}교체 · ${discards}회 남음` : '교체 기회 없음', 'discard', '', 'secondary', chosen.length && discards)}
             ${button(submit, 'submit', '', enough ? 'primary' : 'danger', chosen.length >= 2)}</div>
@@ -619,7 +645,7 @@ function fandom(ctx) {
     const title = card ? '내 최애 성적표' : '나만의 최애 카드'
     const report = card && fandomReport(data, card)
     const nextUrl = card ? withPick('fingerprint', card.id) : undefined
-    const leaders = report && report.leaders.map((ai) => shortAI(ai.name)).join(' · ')
+    const leaders = report && report.leaders.map((ai) => aiName(ai.name)).join(' · ')
     const tied = report && report.leaders.length > 1
     const headline = !card ? '이번 주 측정 목록 밖에서 발견한 나만의 취향' :
       report.guardian ? `${leaders}만 추천했어요 · ${card.total}회` :
@@ -634,7 +660,7 @@ function fandom(ctx) {
           <strong>${card.signals.length}개 질문에서 총 ${card.total}회 추천</strong>
           <small>${report.ignored ? `AI ${report.ignored}곳은 0회` : '모든 AI가 추천'}</small></div>
           <div class="tcg-ais">${report.totals.map((ai) => `<div class="${report.leaders.includes(ai) ? 'tcg-leader' : ''}">
-            <strong>${h(ai.name)}</strong>
+            <strong>${aiMark(ai.name, 20)}${h(ai.name)}</strong>
             <meter min="0" max="${Math.max(1, report.totals[0].total)}" value="${ai.total}" aria-label="${h(ai.name)} 추천 횟수"></meter>
             <b>${ai.total}회</b>
           </div>`).join('')}</div>

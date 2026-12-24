@@ -1,7 +1,8 @@
 import { games, byGame, parties, zones } from './public/arcade/games.js'
 import { shortNumber, topics } from './public/arcade/data.js'
 import { cover, mascot, portrait, sprite, tokenIcon, wordmark } from './public/arcade/art.js'
-import { h, sourceLinks, candidateActions } from './public/arcade/common.js'
+import { aiBadge, h, sourceLinks, candidateActions } from './public/arcade/common.js'
+import { aiMark, aiName, aiServices } from './public/ai.js'
 import { ext, source, entityUrl } from './public/ui.js'
 import { icon, illustration } from './public/art.js'
 import {
@@ -102,6 +103,24 @@ function tile(game) {
   </li>`
 }
 
+export const aiList = (names = aiServices) =>
+  `<ul class="ai-list" aria-label="답변을 비교한 AI">${names.map((name) => `<li>${aiBadge(name, 21)}</li>`).join('')}</ul>`
+
+function firstModels(options, models) {
+  const names = models.map((m) => m.name)
+    .sort((a, b) => aiServices.indexOf(aiName(a)) - aiServices.indexOf(aiName(b)))
+  return `<details class="first-models">
+    <summary><span>${names.map((name) => aiMark(name, 17)).join('')}</span>AI별 추천 횟수 ${icon('down', 15)}</summary>
+    <table aria-label="두 여행지를 AI별로 추천한 횟수">
+      <thead><tr><th scope="col">AI</th>${options.map((o) => `<th scope="col">${h(o.name)}</th>`).join('')}</tr></thead>
+      <tbody>${names.map((name) => `<tr><th scope="row">${aiBadge(name, 17)}</th>${options.map((o) => {
+        const count = o.by.find(([model]) => model === name)?.[1] || 0
+        return `<td>${count ? `<b>${count}번</b>` : '0번'}</td>`
+      }).join('')}</tr>`).join('')}</tbody>
+    </table>
+  </details>`
+}
+
 // Use the same two choices and order as the quiz. The first response is local
 // until the player explicitly carries it into the remaining questions.
 function firstGame(catalog, report) {
@@ -117,7 +136,7 @@ function firstGame(catalog, report) {
     return `<a href="${source('q', q)}" ${ext}>${label} ${icon('open', 12)}</a>`
   }).join(' ')
   const explanation = comparable
-    ? `“${h(a.qText || a.qLabel)}”<br>AI ${report.totalModels}곳이 4주간 답했어요. 한 답변에 여러 곳이 나올 수 있어요.`
+    ? `“${h(a.qText || a.qLabel)}”<br>AI ${report.totalModels}곳에 4주 동안 매주 물었어요. 한 답에 여러 곳이 나올 수 있어요.`
     : '질문별 AI 답변 중 각 선택지가 나온 횟수예요.'
   return `<section class="hero-game" aria-label="내 취향 테스트 첫 문제">
     <img src="/arcade/travel.webp" alt="" width="1983" height="793" fetchpriority="high">
@@ -136,6 +155,7 @@ function firstGame(catalog, report) {
         <meter min="0" max="${o.d}" value="${o.n}" aria-label="${h(question.options[i].name)} 추천 횟수"></meter>
         <b>${o.n}${comparable ? '번' : '/' + o.d + '번'}</b>
       </div>`).join('')}</div>
+      ${comparable ? firstModels(round.options, report.models) : ''}
       <div class="first-actions"><a class="du-btn du-btn-primary" data-continue href="/quiz">취향 테스트 계속하기 ${icon('arrow', 17)}</a>
         <button type="button" data-change-pick>다시 고르기</button></div>
       <small>${quiz.totalRounds - 1}번 더 고르면 내 캐릭터를 알 수 있어요.</small>
@@ -171,7 +191,8 @@ function reality(catalog) {
   }
   return `<section class="measure" id="evidence">
     <div><h2>1/24가 무슨 뜻인가요?</h2>
-    <p>GenRank API로 AI ${report.totalModels}곳이 같은 질문에 4주 동안 내놓은 답을 모았어요. 24번 중 한 번만 등장했다면 <strong>1/24</strong>예요.</p>
+    <p>GenRank API로 AI ${report.totalModels}곳이 같은 질문에 4주 동안 내놓은 답을 모았어요. 답변 24개 중 한 번만 등장했다면 <strong>1/24</strong>예요.</p>
+    ${aiList(report.models.map((m) => m.name))}
     <p class="tiny">${report.week} 측정 주 · 주제별 카드 ${count(Object.values(catalog).reduce((n, t) => n + t.people.size, 0))}장<br>질문별 기록 ${count(report.totalSignals)}개 중 ${count(report.deepCount)}개가 한 번만 나왔어요. 실제 인기도와는 달라요.</p>
     <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 14)}</a></div>
     ${example.length ? `<div class="proof-demo">
@@ -362,7 +383,7 @@ const rxCard = (item, reactions, week, paired) => {
     <div class="between"><h3><a href="${entityUrl({ key: item.topic }, item)}?week=${week}">${h(item.name)} ${icon('right', 16)}</a></h3>
       <strong class="bright mono">${item.n}/${item.d}</strong></div>
     ${item.anchor ? `<p class="rx-anchor">${item.fromChoice ? shortNumber(item.anchorRound) + '번에서 고른 답' : '코드 대표 보기'} · ${h(item.anchor)} <b class="mono">${item.anchorN}/${item.anchorD}</b></p>` : ''}
-    <div class="between"><span class="tiny muted">${h(item.badge)}</span>${sourceLinks(item)}</div>
+    <div class="between"><span class="tiny muted">${item.by?.length === 1 ? aiBadge(item.by[0][0]) + '만 추천' : 'AI ' + item.by.length + '곳이 추천'}</span>${sourceLinks(item)}</div>
     ${candidateActions(item)}${other || ''}
     <div class="rx-votes">
     ${paired ? `<small>‘${h(item.name)}’에 한 표</small>` : ''}
@@ -374,7 +395,7 @@ const rxCard = (item, reactions, week, paired) => {
 function comparison(o) {
   return `<article class="choice-record"><div><small>${shortNumber(o.round)} · ${h(o.qLabel)}</small>
     <div class="between"><strong>${h(o.name)}</strong><b class="mono bright">${o.n}/${o.d}</b></div>
-    <p>${o.by.map(([m, n, d]) => `${h(m)} ${n}/${d}`).join(' · ')}</p>${sourceLinks(o)}
+    <p>${o.by.map(([m, n, d]) => aiBadge(m, 16, aiName(m) + ' ' + n + '/' + d)).join(' · ')}</p>${sourceLinks(o)}
     <p>다른 선택 · ${h(o.otherName)} ${o.otherN}/${o.otherD}</p>
     ${o.otherQ !== o.q ? `<small>${h(o.otherLabel)}</small> ` : ''}${sourceLinks({ q: o.otherQ, slug: o.otherSlug })}
     </div></article>`
@@ -460,7 +481,7 @@ export function codePage(catalog, slug, params, stats, reactions) {
         <h2>선택이 가장 많이 겹친 AI</h2>
         <p class="muted">고른 답을 각 AI가 얼마나 자주 추천했는지 세었어요.</p>
         <div class="affinity">${result.aiAffinity.map((m) => `<div>
-          <div class="between"><b>${h(m.name)}</b><span>${m.mentions}/${Math.round(m.trials)}회 · ${m.syncPct}%</span></div>
+          <div class="between"><b>${aiBadge(m.name, 20, m.name)}</b><span>${m.mentions}/${Math.round(m.trials)}회 · ${m.syncPct}%</span></div>
           <meter min="0" max="100" value="${m.syncPct}" aria-label="${h(m.name)} 일치율"></meter></div>`).join('')}</div>
         <details class="explanation"><summary>점수와 캐릭터는 어떻게 정하나요?</summary>
           <p>매번 더 자주 나온 답을 택하면 0%, 매번 덜 나온 답을 택하면 100%예요. 두 답의 언급률 차이가 클수록 점수에 더 크게 반영돼요.</p>

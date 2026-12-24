@@ -369,7 +369,18 @@ async function onboarding({ page }) {
   assert.match(await source.locator('a').first().getAttribute('href'), /^https:\/\/www\.genrank\.com\/ko-kr\/q\/.+/)
   assert.equal(new URL(page.url()).pathname, '/')
   assert.equal(await page.locator('.first-chart .mine').getAttribute('data-answer'), '1')
+  const detail = page.locator('.first-models')
+  await detail.locator('summary').click()
+  const rows = await detail.locator('tbody tr').evaluateAll((rows) => rows.map((row) =>
+    [...row.querySelectorAll('td')].map((cell) => parseInt(cell.textContent, 10))))
+  assert.equal(rows.length, 6)
+  assert.deepEqual(rows.reduce(([a, b], [x, y]) => [a + x, b + y], [0, 0]),
+    await page.locator('.first-chart meter').evaluateAll((meters) => meters.map((m) => m.value)))
+  assert.equal(await detail.locator('summary .ai-mark').count(), rows.length)
+  await detail.evaluate((el) => Promise.all([...el.querySelectorAll('img')].map((img) => img.decode())))
+  await capture(page, 'first-models')
   await page.locator('[data-change-pick]').click()
+  assert.equal(await detail.getAttribute('open'), null)
   await page.locator('[data-first="0"]').click()
   assert.equal(await page.locator('.first-chart .mine').getAttribute('data-answer'), '0')
   await capture(page, 'first-comparison')

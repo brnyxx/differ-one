@@ -93,6 +93,27 @@
   flex-shrink: 0;
   vertical-align: middle;
 }
+.ai-mark {
+  display: inline-block;
+  flex: none;
+  object-fit: contain;
+  margin-inline-end: .32em;
+  vertical-align: -.15em;
+}
+.ai-name { display: inline-block; max-width: 100%; vertical-align: baseline }
+.ai-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%,128px), 1fr));
+  gap: 12px 14px;
+  max-width: 536px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 650;
+  color: #263951;
+}
+.ai-list .ai-mark { margin-inline-end: 7px; vertical-align: -.35em }
 .cartridge-art {
   overflow: hidden;
   isolation: isolate;
@@ -490,6 +511,65 @@ body:has(:is(#player-pass, #game-guide)[open]) { overflow: hidden }
 .first-chart .mine { color: #163fba; font-weight: 790 }
 .first-chart .mine meter::-webkit-meter-optimum-value { background: var(--accent) }
 .first-chart .mine meter::-moz-meter-bar { background: var(--accent) }
+.first-models {
+  margin-bottom: 14px;
+  background: var(--panel);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.first-models summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 9px;
+  padding: 6px 10px;
+  border-radius: inherit;
+  font-weight: 720;
+  list-style: none;
+}
+.first-models summary::-webkit-details-marker { display: none }
+.first-models summary span { display: flex; gap: 4px }
+.first-models summary .ai-mark { margin: 0 }
+.first-models summary .ico { margin-left: auto }
+.first-models summary:hover, .first-models[open] summary { color: var(--accent) }
+.first-models[open] summary .ico { transform: rotate(180deg) }
+.first-models table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  background: var(--panel);
+  border-radius: 10px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.first-models :is(th,td) { padding: 7px 3px; border-top: 1px solid var(--edge-line) }
+.first-models th { font-weight: 650 }
+.first-models th:first-child { width: 49%; padding-left: 10px; text-align: left }
+.first-models th .ai-mark { vertical-align: -.26em }
+.first-models td { color: var(--dim) }
+.first-models td b { color: #163fba }
+@media (min-width: 701px) {
+  .hero-game:has(.first-result:not([hidden])) > img {
+    object-fit: contain;
+    object-position: right center;
+    mask-image: linear-gradient(to right, transparent 53%, #000 58%);
+  }
+  .hero-game:has(.first-result:not([hidden]) .first-models[open]) > img { display: none }
+  /* Keep the disclosure and next step still while the table replaces the illustration. */
+  .first-models[open] table {
+    position: absolute;
+    top: 50%;
+    right: 3%;
+    transform: translateY(-50%);
+    width: 42%;
+  }
+  .first-models thead th { border: 0 }
+}
+@media (min-width: 981px) and (max-width: 1100px) {
+  .first-models table { font-size: 12px }
+  .first-models th:first-child { width: 53%; padding-left: 7px }
+}
 .first-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
 .first-actions button { font-size: 14px; font-weight: 650; min-height: 44px }
 .first-actions .du-btn { min-height: 44px; font-size: 15px; padding: 9px 14px }
@@ -523,6 +603,9 @@ body:has(:is(#player-pass, #game-guide)[open]) { overflow: hidden }
   gap: 10px;
   align-items: center;
   min-width: 0;
+}
+@media (min-width: 981px) {
+  .featured:has(.first-result:not([hidden])) .quick-games { max-height: 320px }
 }
 .quick-games h2, .shelf-title h2 { font-size: 22px; font-weight: 765 }
 .quick-games h2 { margin-bottom: 3px }

@@ -1,3 +1,4 @@
+import { aiIcon } from '../ai.js'
 import { inviteMatrix } from '../invite.js'
 import { byGame } from './games.js'
 import { notify, currentWeek } from './pass.js'
@@ -20,7 +21,7 @@ export async function share(text, url = location.href) {
     window.prompt('아래 문구와 주소를 복사해 주세요.', text + ' ' + link)
   }
 }
-async function loadImage(src) {
+export async function loadImage(src) {
   const img = new Image()
   img.src = src
   await img.decode()
@@ -47,7 +48,7 @@ function barcode(ctx, url, game) {
 
 // The QR on a saved ticket leads only to the public code. Sharing all
 // twelve choices requires the separate, explicitly labelled link action.
-function ticket(c, character, face, cert) {
+function ticket(c, character, face, cert, mark) {
   const color = ['#91ffd4', '#96d5ff', '#efb3ff', '#ffe18c'][Math.floor((cert.number - 1) / 6)]
   const text = (str, x, y, size, weight, width, ink = '#ffffff') => {
     c.fillStyle = ink
@@ -87,7 +88,11 @@ function ticket(c, character, face, cert) {
   text('나의 한 표', 70, 776, 34, 700, 213, color)
   text(cert.highlight || '이번 주의 새로운 선택', 323, 776, 39, 765, 680)
   text('가장 겹친 AI', 70, 846, 34, 700, 220, color)
-  text(cert.topAi || '집계 중', 323, 846, 39, 765, 680)
+  if (mark) {
+    panel(323, 806, 51, 51, '#fff', 11)
+    c.drawImage(mark, 330, 813, 37, 37)
+  }
+  text(cert.topAi || '집계 중', mark ? 390 : 323, 846, 39, 765, mark ? 613 : 680)
   text('이런 주말은 어때요?', 70, 943, 44, 820, 850)
   cert.suggestions.slice(0, 4).forEach(({ name, topic }, i) => {
     const x = 68 + i % 2 * 481, y = 971 + Math.floor(i / 2) * 98
@@ -104,15 +109,17 @@ export async function png({ title, subtitle, lines = [], draw, filename, game = 
   const c = sheet.getContext('2d')
   const cover = game !== 'quiz' && byGame.has(game) ? sceneFrame(game) : null
   const face = code && portraitFrame(code)
-  const [scene, character] = await Promise.all([
+  const markUrl = face && aiIcon(cert?.topAi)
+  const [scene, character, mark] = await Promise.all([
     face && cert ? null : loadImage(cover ? '/arcade/' + cover.file + '.webp' : '/arcade/moon.webp'),
     face && loadImage('/arcade/codes-' + face.sheet + '.webp'),
+    markUrl && loadImage(markUrl).catch(() => null),
     document.fonts.load(font(850, 64), '나의 취향'),
   ])
   const ink = '#13112a', accent = '#86ffcd'
   c.fillStyle = ink
   c.fillRect(0, 0, 1080, 1350)
-  if (face && cert) ticket(c, character, face, cert)
+  if (face && cert) ticket(c, character, face, cert, mark)
   else {
     if (cover) c.drawImage(scene, cover.x, cover.y, cover.width, cover.height, 130, -24, 950, 632)
     else c.drawImage(scene, 0, 0, 1080, 608)

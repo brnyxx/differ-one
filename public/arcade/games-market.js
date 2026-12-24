@@ -1,8 +1,9 @@
-import { action, h, sourceLinks } from './common.js'
+import { action, h, modelBadges, sourceLinks } from './common.js'
+import { aiMark, aiName } from '../ai.js'
 import { icon, illustration } from '../art.js'
 import { sceneFrame } from './art.js'
 import { byGame } from './games.js'
-import { obsessed, pick, searchCards, shortAI, shortNumber, shuffle, topics } from './data.js'
+import { obsessed, pick, searchCards, shortNumber, shuffle, topics } from './data.js'
 import { forecast, odds, opportunities, watchWallet } from './market.js'
 
 const amount = (n) => n.toLocaleString('ko-KR')
@@ -18,7 +19,6 @@ const choice = (label, key, value, active, enabled = true) =>
   `<button type="button" class="choice mx-choice" data-move="${key}" data-value="${h(value)}" aria-pressed="${active}"${yes(enabled)}>${label}</button>`
 const questionName = (data, s) => data.bySlug.get(s.q)?.label || s.label || ''
 const question = (data, s) => h(questionName(data, s))
-const models = (s) => s.by.map(([name]) => h(shortAI(name))).join(' · ')
 const counts = (s) => `<b class="mono bright">${s.n}/${s.d}회</b>`
 const labels = ['A', 'B', 'C', 'D']
 const hint = (message) => `<p class="tiny muted">${message}</p>`
@@ -28,7 +28,7 @@ const proof = (s) => `<div class="mx-proof">${sourceLinks(s)}${s.otherQ
   ? `<a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(s.otherQ)}" target="_blank" rel="noopener noreferrer">실제 등장 질문</a>` : ''}</div>`
 const slip = (data, s) => `<div class="mx-line">
   <div class="between"><strong>${h(s.name)}</strong>${counts(s)}</div>
-  ${hint(`${question(data, s)} · ${s.n ? models(s) : '이 질문에는 없었어요.'}`)}${proof(s)}</div>`
+  ${hint(`${question(data, s)} · ${s.n ? modelBadges(s) : '이 질문에는 없었어요.'}`)}${proof(s)}</div>`
 
 function chips(stake, values, available, cap) {
   const max = Math.min(available, cap)
@@ -409,7 +409,7 @@ function arbitrage(ctx) {
   let kind = groups.gap.length ? 'gap' : 'solo', page = 0
   const pageSize = 8
   function summary(s) {
-    if (s.kind === 'solo') return `${shortAI(s.by[0][0])}만 ${s.by[0][1]}회`
+    if (s.kind === 'solo') return `${aiName(s.by[0][0])}만 ${s.by[0][1]}회`
     if (!s.other) return `AI ${s.by.length}곳 · ${s.n}회`
     if (s.d === s.other.d) return `${s.n - s.other.n}회 차이`
     return `${Math.round(100 * s.n / s.d)}% 대 ${Math.round(100 * s.other.n / s.other.d)}%`
@@ -419,7 +419,8 @@ function arbitrage(ctx) {
     return `<article class="mx-list-row">
       <span class="mx-rank">${index + 1}</span>
       <div>
-        <div class="between"><strong>${h(s.name)}</strong><b>${h(summary(s))}</b></div>
+        <div class="between"><strong>${h(s.name)}</strong>
+          <b>${s.kind === 'solo' ? aiMark(s.by[0][0], 16) : ''}${h(summary(s))}</b></div>
         ${hint(`${h(topics[s.topic])} · ${question(data, s)} ${s.n}/${s.d}${s.other ? ` → ${question(data, s.other)} ${s.other.n}/${s.other.d}` : ''}`)}
         <div class="mx-proof">${sourceLinks(s)}${s.other ? `<a href="https://www.genrank.com/ko-kr/q/${encodeURIComponent(s.other.q)}" target="_blank" rel="noopener noreferrer">비교 질문</a>` : ''}</div>
       </div>

@@ -5,6 +5,7 @@ import { makeServer, refreshStore } from '../server.js'
 import { topics } from '../topics.js'
 import { createCatalog } from '../match.js'
 import { openRooms } from '../rooms.js'
+import { aiIcon, aiMark, aiName, aiServices } from '../public/ai.js'
 
 const week = '2026-12-20'
 const site = 'https://example.org'
@@ -75,6 +76,28 @@ test('home and create routes use real topic keys and public content is present i
   const room = await (await get('/r/ABCDEFGH2')).text()
   assert.ok(room.includes('noindex'))
   assert.ok(!room.includes('Model'))
+})
+test('model aliases and versioned names use distinct local marks with text labels', async (test) => {
+  const { get } = await setup(test)
+  const names = ['GPT-6 Luna', 'Claude Haiku 5.5', 'Gemini 3.5 Flash-Lite', 'Google AI Overviews', 'Naver AI Briefing', 'Naver AI Tab']
+  const aliases = ['GPT', 'Claude', 'Gemini', 'Google', 'Naver Briefing', 'Naver Tab']
+  assert.deepEqual(names.map(aiName), ['ChatGPT', 'Claude', 'Gemini', '구글 AI 개요', '네이버 AI 브리핑', '네이버 AI탭'])
+  assert.deepEqual(names.map(aiName), aiServices)
+  assert.deepEqual(names.map(aiIcon), aliases.map(aiIcon))
+  assert.equal(new Set(names.map(aiIcon)).size, 6)
+  assert.equal(aiMark('unlisted model'), '')
+  assert.equal(aiIcon('Naver'), '')
+  assert.equal(aiName('unlisted model'), 'unlisted model')
+  const html = await (await get('/demo')).text()
+  for (const name of names) {
+    const path = aiIcon(name)
+    assert.ok(html.includes(aiMark(name, 21) + aiName(name)))
+    assert.ok(aiMark(name).includes('alt="" aria-hidden="true"'))
+    const res = await get(path)
+    assert.equal(res.status, 200)
+    assert.equal(res.headers.get('content-type'), path.endsWith('.svg') ? 'image/svg+xml' : 'image/png')
+  }
+  assert.equal((await get('/ai/other.svg')).status, 404)
 })
 test('only whitelisted assets and bounded same-origin mutations are served', async (test) => {
   const { get, post } = await setup(test)

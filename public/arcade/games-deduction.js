@@ -1,10 +1,10 @@
 import { illustration } from '../art.js'
-import { mascot } from './art.js'
-import { action, h, sourceLinks } from './common.js'
-import { initialsOf, shortAI, solo, topics } from './data.js'
+import { aiMark, aiName } from '../ai.js'
+import { action, aiBadge, h, modelBadges, sourceLinks } from './common.js'
+import { initialsOf, solo, topics } from './data.js'
 import { cases, comboMultiplier, evidence, shotPoints } from './puzzles.js'
 import {
-  count, gameName, label, lead, leaderboard, models, onPlay, proof, receipt, roundLead, scrollToBoard, waitMotion,
+  count, gameName, label, lead, leaderboard, onPlay, proof, receipt, roundLead, scrollToBoard, waitMotion,
 } from './puzzle-ui.js'
 
 const mark = (s) => s.n === 1 ? '🎯' : s.n === 0 ? '💥' : s.n <= 2 ? '🟢' : '🟡'
@@ -112,7 +112,7 @@ async function sniper(ctx) {
     const verdict = chosen.n === 0 ? '함정이에요' : chosen.n <= 2 ? '정답!' : '부분 점수!'
     const reason = chosen.n === 0
       ? `‘${h(chosen.name)}’ 추천은 이번 질문에선 0번, ‘${h(label(data, previous))}’에선 ${previous.n}번이었어요. ${sourceLinks(previous)}`
-      : `‘${h(chosen.name)}’ · AI 답변 ${chosen.d}번 중 ${chosen.n}번 · ${h(models(chosen))}　${sourceLinks(chosen)}`
+      : `‘${h(chosen.name)}’ · AI 답변 ${chosen.d}번 중 ${chosen.n}번 · ${modelBadges(chosen)}　${sourceLinks(chosen)}`
     root.innerHTML = `<div class="stack pz-sniper">
       ${lead(`${history.length}/3　${label(data, { q })}`, '누적 ' + score + '점')}
       <div class="pz-shot ${chosen.n ? 'hit' : 'miss'}" role="status">
@@ -122,7 +122,7 @@ async function sniper(ctx) {
         `<div class="pz-target pz-revealed ${s.n ? s.n <= 2 ? 'pz-rare' : '' : 'pz-blank'} ${i === index ? 'pz-hit' : ''}">
           <small>${i === index ? '내 선택　' : ''}${!s.n ? '함정' : s.n <= 2 ? '정답' : s.n >= 18 ? '자주 나온 답' : '다른 답'}</small>
           <strong>${h(s.name)}</strong><b>${count(s)}　+${shotPoints(s.n)}점</b>
-          <small>${h(models(s)) || '다른 질문에만 등장'}</small></div>`).join('')}</div>
+          <small>${modelBadges(s) || '다른 질문에만 등장'}</small></div>`).join('')}</div>
       ${chosen === rare ? '' : `<p class="tiny center">정답은 <b class="bright">${h(rare.name)}</b> · 추천 ${count(rare)}회　${sourceLinks(rare)}</p>`}
       ${action(round ? '다음 문제' : '세 문제 결과 보기', 'data-play="next"')}
       ${proof(data, options, '여섯 카드의 추천 기록')}
@@ -275,8 +275,8 @@ async function profiler(ctx) {
         <small>이 답을 고른 AI는 한 곳뿐이에요. ${d}번 물었더니 ${n}번 추천했어요.</small>
       </article>
       ${revealed ? `<div class="pz-verdict stack" role="status">
-          <b>${hit(i) ? '맞혔어요!' : '아쉬워요!'} 정답은 ${h(ai)}　${sourceLinks(item)}</b>
-          ${wrong ? `<p>내가 고른 ${h(shortAI(answers[i]))}도 혼자 추천한 답이 있어요.<br>
+          <b>${hit(i) ? '맞혔어요!' : '아쉬워요!'} 정답은 ${aiBadge(ai, 20, ai)}　${sourceLinks(item)}</b>
+          ${wrong ? `<p>내가 고른 ${aiBadge(answers[i])}도 혼자 추천한 답이 있어요.<br>
             ‘${h(label(data, wrong))}’에서 <b>${h(wrong.name)}</b> 추천 ${wrong.by[0][1]}회　${sourceLinks(wrong)}</p>` : ''}
           ${action(i === 4 ? '최종 결과 보기' : '다음 문제', 'data-play="next"')}
         </div>` :
@@ -291,14 +291,14 @@ async function profiler(ctx) {
           ${revealed && ai === name ? 'selected' : revealed && answers[i] === name ? 'pz-wrong' :
             investigate && !suspects.has(name) ? 'pz-alibi' : ''}"
           data-play="accuse" data-i="${j}" ${revealed || (investigate && !suspects.has(name)) ? 'disabled' : ''}>
-          ${mascot(7 + (j % 6), 34, 'pz-bot')}
-          <span class="pz-witness">${h(shortAI(name))}<small>${h(example(name)?.name || '다른 예시 없음')}</small></span></button>`).join('')}
+          ${aiMark(name, 30)}
+          <span class="pz-witness">${h(aiName(name))}<small>${h(example(name)?.name || '다른 예시 없음')}</small></span></button>`).join('')}
       </div>
       ${revealed ? '' :
         `<details class="pz-archive"><summary>AI별 추천 예시 더 보기</summary>
           <ul>${data.models.map((name) => {
             const s = example(name)
-            return `<li class="pz-proof"><b>${h(shortAI(name))}</b>
+            return `<li class="pz-proof"><b>${aiBadge(name)}</b>
               ${s ? `<div>${h(s.name)}<small>${h(label(data, s))} · ${s.by[0][2]}번 중 ${s.by[0][1]}번</small></div>${sourceLinks(s)}` : '다른 예시 없음'}</li>`
           }).join('')}</ul></details>
           <p class="tiny muted center">한 문제에 25 NC, 다섯 문제를 모두 맞히면 50 NC를 더 받아요.</p>`}
@@ -321,14 +321,16 @@ async function profiler(ctx) {
     if (answers.length < 5) return render()
     const { hits } = await ctx.act('finish', { ticket, answers })
     const title = `5문제 중 ${hits}개 정답`
-    const lines = deck.map((s, i) => `${hit(i) ? '○' : '×'}　${s.name} · ${shortAI(s.by[0][0])}`)
+    const prefix = (s, i) => `${hit(i) ? '○' : '×'}　${s.name} · `
+    const lines = deck.map((s, i) => prefix(s, i) + aiName(s.by[0][0]))
     root.innerHTML = `<div class="stack">${receipt(gameName(ctx), title,
       hits === 5 ? '모두 맞혀서 50 NC를 더 받았어요!' : '정답과 내가 고른 AI를 비교해 보세요.',
-      `<ol>${lines.map((s, i) => `<li class="pz-proof"><div>${h(s)}${hit(i) ? '' : `<small>내 선택 · ${h(shortAI(answers[i]))}</small>`}</div></li>`).join('')}</ol>`)}
+      `<ol>${deck.map((s, i) => `<li class="pz-proof"><div>${h(prefix(s, i))}${aiBadge(s.by[0][0])}
+        ${hit(i) ? '' : `<small>내 선택 · ${aiBadge(answers[i])}</small>`}</div></li>`).join('')}</ol>`)}
       ${proof(data, deck, '문제별 추천 기록')}</div>`
     scrollToBoard(root)
     ctx.finish({ title, subtitle: gameName(ctx), lines, text: gameName(ctx) + ' ' + title + '! ' +
-      deck.filter((s, i) => hit(i)).map((s) => shortAI(s.by[0][0])).join(' · ') })
+      deck.filter((s, i) => hit(i)).map((s) => aiName(s.by[0][0])).join(' · ') })
   })
   render()
 }

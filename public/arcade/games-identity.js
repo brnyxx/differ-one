@@ -1,7 +1,8 @@
 import { icon } from '../art.js'
+import { aiName } from '../ai.js'
 import { actionLink } from '../ui.js'
-import { action, h, sourceLinks } from './common.js'
-import { cleanName, randomFor, searchCards, shortAI, shuffle, solo, topics } from './data.js'
+import { action, aiBadge, h, sourceLinks } from './common.js'
+import { cleanName, randomFor, searchCards, shuffle, solo, topics } from './data.js'
 import { bingoBoard, bingoScore, bingoTopics, chance, universes } from './puzzles.js'
 import { count, evidenceRow, gameName, label, lead, onPlay, proof, receipt, scrollToBoard, waitMotion } from './puzzle-ui.js'
 
@@ -30,12 +31,12 @@ function universe(ctx) {
       button.querySelector('em').textContent = '이 코스 선택'
     }
     const chosen = courses[result.index]
-    const title = shortAI(chosen.model) + '의 토요일'
+    const model = aiName(chosen.model)
+    const title = model + '의 토요일'
     const subtitle = '코스 ' + (letters[index] || index + 1) + ' · 이 AI만 추천한 횟수 ' + chosen.exclusive + '회'
     const aiVote = (s) => s.by.find(([name]) => name === chosen.model)
     const mentions = (s) => aiVote(s)[1] + '/' + aiVote(s)[2]
     const [favorite] = chosen.stops.slice().sort((a, b) => a.by.length - b.by.length || aiVote(b)[1] - aiVote(a)[1])
-    const model = shortAI(chosen.model)
     root.innerHTML = `<div class="stack">
       ${receipt('내가 고른 코스 ' + (letters[index] || index + 1), title, chosen.model,
         `<div class="pz-isolation"><small>${h(model)}의 대표 추천 · ${h(label(data, favorite))}</small>
@@ -45,7 +46,7 @@ function universe(ctx) {
           <strong>${periods[s.topic]}　${h(s.name)}</strong>
           <small>${h(model)} ${mentions(s)}회 · ${solo(s) ? '이 AI만 추천했어요' : '다른 AI도 ' + (s.n - aiVote(s)[1]) + '회 추천'}</small>
           <small>${h(label(data, s))} · 전체 AI 답변 ${s.d}번 중 ${s.n}번</small></div>
-          <div>${sourceLinks(s)}</div></li>`).join('')}</ul>`)}
+          <div>${sourceLinks(s)}</div></li>`).join('')}</ul>`, chosen.model)}
       <details class="pz-archive"><summary>이 코스는 어떻게 만들었나요?</summary>
         <p class="tiny">각 주제에서 이 AI만 추천한 답 중 가장 자주 나온 답을 골랐어요.
           그런 답이 없으면 함께 추천한 AI가 가장 적은 답을 골랐어요.</p>
@@ -54,7 +55,7 @@ function universe(ctx) {
       <details class="pz-archive">
         <summary>다른 AI가 추천한 코스 보기</summary>
         <div class="pz-worlds">${courses.map((u, i) => i === index ? '' : `<article class="pz-world">
-          <b>${letters[i] || i + 1} · ${h(shortAI(u.model))}</b>${rows(u)}
+          <b><span>${letters[i] || i + 1}</span>${aiBadge(u.model)}</b>${rows(u)}
           <em>이 AI만 추천한 횟수 ${u.exclusive}회</em></article>`).join('')}</div>
       </details></div>`
     scrollToBoard(root)

@@ -651,7 +651,8 @@
 .tcg-profile [data-tcg-leaders] { font-weight: 730; color: var(--accent) }
 .tcg-ais { --bar: #8f9eb4; display: grid; gap: 14px }
 .tcg-ais > div { display: grid; grid-template-columns: minmax(0, 35%) 1fr 54px; gap: 14px; align-items: center }
-.tcg-ais strong { font-size: 14px; font-weight: 620 }
+.tcg-ais strong { display: flex; align-items: center; font-size: 14px; font-weight: 620 }
+.tcg-ais .ai-mark { flex: none; margin-inline-end: 7px }
 .tcg-ais b { text-align: right }
 .tcg-ais .tcg-leader { --bar: var(--accent); color: var(--accent) }
 #game-play .tcg-ais meter { height: 10px }
@@ -687,6 +688,7 @@
   .tcg-search-results { grid-template-columns: minmax(0, 1fr) }
   .tcg-poker, .mx-slots, .tcg-slots, .tcg-progress, .tcg-team { gap: 5px }
   #game-play .tcg-pip { min-height: 128px; padding: 7px 4px }
+  #game-play .tcg-pip .ai-mark { display: block; margin: 0 auto 3px }
   #game-play .tcg-pip strong { font-size: 13px }
   .tcg-boss { grid-template-columns: minmax(0, 24%) minmax(0, 1fr); gap: 5px 14px; padding: 12px 15px 7px }
   .tcg-boss .mx-proof { grid-column: 2 }
@@ -721,6 +723,7 @@
   .tcg-card > strong { font-size: 14px }
   .tcg-card .tcg-head b { font-size: 13px }
   .tcg-mark small, .tcg-card .tcg-foot { font-size: 12px }
+  .tcg-card .ai-mark { display: block; margin: 0 auto 3px }
   .tcg-power { gap: 0 5px; margin-top: 3px }
   #game-play .tcg-progress button { padding-inline: 2px }
   .tcg-progress button small { font-size: 11px }

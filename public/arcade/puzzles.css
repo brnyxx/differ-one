@@ -139,6 +139,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
   color: var(--accent);
   font-size: clamp(16px, 4cqw, 19px);
   margin-bottom: 12px;
@@ -489,7 +490,7 @@
   min-width: 0;
   padding: 14px 10px;
 }
-.pz-bot { image-rendering: pixelated }
+.pz-suspects .ai-mark { flex: none; margin-inline-end: 0 }
 .pz-witness small {
   display: block;
   color: var(--dim);
@@ -503,7 +504,6 @@
 #game-play :is(.pz-suspects, .pz-planks) button:disabled { opacity: .63 }
 #game-play :is(.pz-suspects, .pz-planks) button:is(.selected, .pz-wrong) { opacity: 1 }
 #game-play .pz-suspects button.pz-alibi { text-decoration: line-through; opacity: .48; background: var(--surface) }
-.pz-alibi .pz-bot { filter: grayscale(1) }
 
 /* 08 — keyboard keys for the example; no decorative motion on the clock. */
 .pz-spelling { padding-block: 12px 8px }

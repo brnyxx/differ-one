@@ -19,6 +19,7 @@ import { frame, pageFor, pageMeta, sitemap, errorPage } from './pages.js'
 import { arcadePack } from './arcade-pack.js'
 import * as classic from './diagnosis-classic.js'
 import { coverCache } from './social.js'
+import { aiIcon, aiServices } from './public/ai.js'
 
 const port = Number(process.env.PORT || 8932)
 const origin = new URL(process.env.SITE_ORIGIN || 'http://localhost:' + port).origin
@@ -32,6 +33,8 @@ const types = {
   txt: 'text/plain; charset=utf-8',
 }
 const assets = new Set([
+  'ai.js',
+  ...aiServices.map((name) => aiIcon(name).slice(1)),
   'arcade.css',
   'vendor/daisyui.css',
   'vendor/licenses.txt',

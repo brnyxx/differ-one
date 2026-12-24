@@ -5,9 +5,10 @@ import { rank, validatePick, topicView, measuredPair } from './match.js'
 import { movieStudy, movieNight, pairStudy } from './findings.js'
 import { TYPES, getType, catalogReport, scoreBitmask, typePrescriptions, flagshipFor } from './diagnosis-classic.js'
 import { TYPES as codes } from './diagnosis.js'
+import { aiBadge } from './public/arcade/common.js'
 import { games } from './public/arcade/games.js'
 import {
-  arcadeHeader, arcadeFooter, lobby, gamePage, quizPage, typesPage, codePage, explorePage, crewPage,
+  aiList, arcadeHeader, arcadeFooter, lobby, gamePage, quizPage, typesPage, codePage, explorePage, crewPage,
 } from './arcade-pages.js'
 import { countPairs, selectionFrom, planPath, strongestMiss } from './public/bill.js'
 import { durations } from './public/appointment.js'
@@ -32,7 +33,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = 'GenRank API로 모은 AI 6곳의 4주 추천 기록을 게임으로 즐겨 보세요. 취향 테스트부터 친구와 주말 약속 정하기까지 24가지가 있어요.'
-export const assetVersion = '30'
+export const assetVersion = '31'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -219,7 +220,7 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
       <article class="cert-card">
         <div class="cert-top">
           <div>
-            <span class="cert-kicker">AI 6대장 실측 취향 소견서</span>
+            <span class="cert-kicker">AI 6곳의 추천으로 본 내 취향</span>
             <span class="cert-week">${h(week)} 측정 주 · <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 10)}</a></span>
           </div>
           <span class="cert-stamp-pill ${type.stage}">${h(type.stageLabel)}</span>
@@ -259,21 +260,21 @@ function typePage(catalog, slug, params, stats = { total: 0, byType: {} }, getRe
       ${
         personal
           ? `<section class="diag-block">
-              <h2>주치의 AI & 6대장 싱크로율</h2>
-              <p class="block-sub">고른 ${personal.totalRounds}개 후보에서 각 AI가 실제로 언급한 횟수를 합산했어요. 주치의: <strong>${h(personal.doctorAi?.name || '')}</strong></p>
+              <h2>내 선택과 가장 많이 겹친 AI</h2>
+              <p class="block-sub">내가 고른 ${personal.totalRounds}개를 가장 자주 추천한 AI는 <strong>${aiBadge(personal.doctorAi?.name || '')}</strong>예요.</p>
               <div class="ai-board">
                 ${personal.aiAffinity
                   .map(
                     (m) => `<div class="ai-row">
-                    <div class="ai-row-top"><strong>${h(m.name)}</strong><span>${m.mentions}회 언급 · 싱크로 ${m.syncPct}%</span></div>
-                    <meter class="diag-meter ${m.name === personal.doctorAi?.name ? '' : 'blue'}" min="0" max="100" value="${m.syncPct}" aria-label="${h(m.name)} 싱크로율 ${m.syncPct}%"></meter>
+                    <div class="ai-row-top"><strong>${aiBadge(m.name, 19, m.name)}</strong><span>${m.mentions}회 추천 · 일치율 ${m.syncPct}%</span></div>
+                    <meter class="diag-meter ${m.name === personal.doctorAi?.name ? '' : 'blue'}" min="0" max="100" value="${m.syncPct}" aria-label="${h(m.name)} 일치율 ${m.syncPct}%"></meter>
                   </div>`
                   )
                   .join('')}
               </div>
             </section>
             <section class="diag-block">
-              <h2>검사 기록지 (${personal.totalRounds}문항 실측 폭로)</h2>
+              <h2>검사 기록지 (${personal.totalRounds}개 선택 비교)</h2>
               <p class="block-sub">방금 감으로 고른 선택지들의 실제 ${h(week)} 측정 주 AI 언급 수예요.</p>
               <div class="scorecard-list">
                 ${personal.report
@@ -453,6 +454,7 @@ function demonstration(video) {
         <section class="demo-finding">
           <h2>${h(finding[0])}</h2>
           <p>${h(finding[1])}</p>
+          ${aiList()}
           <div>${questions.map(({ slug, label }) =>
             `<a href="${source('q', slug)}" ${ext}>${questions.length > 1 ? h(label) : 'GenRank에서 질문과 답변 보기'} ${icon('open', 14)}</a>`
           ).join('')}</div>
@@ -480,7 +482,7 @@ function demonstration(video) {
   }
 }
 
-function about() {
+function about(catalog) {
   return {
     path: '/about',
     title: '오락실과 주말 약속 이용 방법',
@@ -489,6 +491,7 @@ function about() {
   <div class="narrow guide">${secondaryHeader(null, 'THE ONE 이용 방법', 'AI 6곳의 추천 기록으로 게임을 하고, 친구와 다음 약속을 정해요.')}
     <section id="method"><h2>1/24는 무슨 뜻인가요?</h2>
     <p>GenRank.com은 매주 같은 질문을 AI 6곳에 해요. THE ONE은 GenRank API로 최근 4주간의 추천 횟수를 가져와요. 24번의 답변 중 딱 한 번 나온 후보가 1/24예요. 질문마다 등장 횟수가 달라요. 여러 질문에 나온 후보는 카드 한 장으로 묶고, 주제가 다르면 따로 세요.</p>
+    ${aiList(catalogReport(catalog).models.map((m) => m.name))}
     <p>이 수치는 AI가 답변에 포함한 횟수예요. 실제 이용자 수, 혼잡도, 작품 평점과는 달라요. <a href="/quiz">내 취향 테스트</a>는 12번의 선택을 추천 빈도와 비교하는 놀이예요. 선택 기록과 계산 방법은 결과에 표시해요.</p>
     <h3>무료로 시작하고 도장을 모아요.</h3>
     <p>처음 방문하면 이 브라우저에 500 NC가 담긴 내 패스가 생겨요. NC는 게임 안에서만 쓰는 점수예요. 구매·양도·환전할 수 없어요. 잔액이 50 NC보다 적으면 한국 시간 하루 한 번 300 NC를 받을 수 있어요. 각 게임의 첫 완료 도장을 6개, 12개, 18개, 24개 모을 때마다 보상이 있어요.</p>
@@ -523,7 +526,7 @@ function about() {
     <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
     <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 첫 화면의 비행기와 고양이, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
     <p>홍보 영상 <a href="/demo">취향과 약속</a>, <a href="/demo/short">카드 대결</a>, <a href="/demo/night">두 토요일</a>은 실제 게임과 약속 만들기 화면을 녹화해 반복과 대기를 줄였습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다.</p>
-    <p>화면 구성은 daisyUI, 아이콘은 Lucide를 사용했어요. <a href="/vendor/licenses.txt">오픈소스 라이선스</a></p>
+    <p>화면 구성에는 daisyUI, 아이콘에는 Lucide와 Lobe Icons를 사용했어요. AI 로고는 답변의 출처를 구별하기 위한 표시예요. 각 상표의 권리는 해당 회사에 있어요. <a href="/vendor/licenses.txt">오픈소스 라이선스</a></p>
     <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 본편의 두 친구는 Yooni와 Taek, GenRank API 해설은 Eunji, 카드 대결은 Taek, 두 토요일은 Han Aim의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
     <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
   </div>`,
@@ -755,7 +758,7 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
   if (route === 'crew' && parts.length === 2 && /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/.test(key))
     return crewPage(catalog, key)
   if (path === '/discover') return discoveries(catalog)
-  if (path === '/about') return about()
+  if (path === '/about') return about(catalog)
   if (path === '/demo') return demonstration(feature)
   if (path === '/demo/night') return demonstration(weekend)
   if (path === '/demo/short') return demonstration(short)
@@ -912,7 +915,7 @@ function storyProof(t, night, study) {
           ? `<details class="model-proof">
         <summary>‘${h(reasonName(t, unanimous.q))}’에 답한 AI ${unanimous.by.length}곳 모두 언급 ${icon('down', 15)}</summary>
         <p>${originalQuestion(t, unanimous.q, h(t.questions.find((q) => q.slug === unanimous.q).text))}</p>
-        <ul>${unanimous.by.map(([name, n, d]) => `<li>${h(name)}<b>${n}/${d}회</b></li>`).join('')}</ul>
+        <ul>${unanimous.by.map(([name, n, d]) => `<li>${aiBadge(name, 18, name)}<b>${n}/${d}회</b></li>`).join('')}</ul>
         ${sourceLine(t, 'q', unanimous.q)}</details>`
           : ''
       }

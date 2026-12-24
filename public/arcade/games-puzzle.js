@@ -1,6 +1,6 @@
 import { illustration } from '../art.js'
 import { actionLink, ext, source } from '../ui.js'
-import { action, h, sourceLinks, sprite } from './common.js'
+import { action, h, modelBadges, sourceLinks, sprite } from './common.js'
 import { ratio, shortNumber, sum, topics } from './data.js'
 import { alchemyDeals, alchemyPool, bridgeDeals, chance, difference, multipliers, probability, stops } from './puzzles.js'
 import { count, gameName, label, lead, onPlay, proof, receipt, roundLead, scrollToBoard, waitMotion } from './puzzle-ui.js'
@@ -315,7 +315,7 @@ async function roulette(ctx) {
           <p class="tiny muted">${state.swapped ? '오늘은 이미 한 칸을 무료로 바꿨어요.' : '하루 한 번, 마음에 안 드는 한 칸을 무료로 바꿔요.'}</p>
           ${rows.map((s, i) => `<div class="pz-itinerary">
             <div><small>${time[i]} · ${h(label(data, s))} · AI 답변 ${s.d}번 중 ${s.n}번</small>
-              <h3>${h(s.name)}</h3>${sourceLinks(s)}</div>
+              <h3>${h(s.name)}</h3><small>추천한 AI · ${modelBadges(s)}</small>${sourceLinks(s)}</div>
             <div class="stack center">${actionLink({ key: s.topic }, s)}
               ${state.swapped || lock === i ? '' : action('무료로 바꾸기', 'data-play="swap" data-i="' + i + '" aria-label="' + time[i] + ' 코스 무료로 바꾸기"', 'ghost')}</div></div>`).join('')}
           <details class="pz-archive"><summary>AI가 얼마나 자주 추천했나요?</summary>

@@ -73,6 +73,7 @@ if (opening) {
     title.focus({ preventScroll: true })
   }))
   again.addEventListener('click', () => {
+    result.querySelector('.first-models')?.removeAttribute('open')
     result.hidden = true
     opening.hidden = false
     options[picked].focus({ preventScroll: true })

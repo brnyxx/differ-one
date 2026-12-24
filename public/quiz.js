@@ -1,7 +1,7 @@
 import { icon } from './art.js'
 import { escapeHtml as h, entityUrl } from './ui.js'
 import { mascot, portrait } from './arcade/art.js'
-import { sourceLinks, candidateActions, quizDraft, saveQuizDraft } from './arcade/common.js'
+import { aiBadge, sourceLinks, candidateActions, quizDraft, saveQuizDraft } from './arcade/common.js'
 import { normalize } from './arcade/search.js'
 import { indexPack, packUrl, searchCards, shortNumber, topics } from './arcade/data.js'
 import { act, currentWeek, getPass, notify, passUrl, ready, request } from './arcade/pass.js'
@@ -505,7 +505,7 @@ async function initCrew(root) {
       <div class="crew-members">${members.map((m) =>
         `<a class="crew-member" href="/type/${h(m.typeSlug)}">
           ${portrait(Number(m.typeSlug.split('-')[1]) || 1, 46)}
-          <div><b>${h(m.nickname)}</b><span>${h(m.typeName)}${m.topAi ? ' · ' + h(m.topAi) : ''}</span></div>
+          <div><b>${h(m.nickname)}</b><span>${h(m.typeName)}${m.topAi ? ' · ' + aiBadge(m.topAi) : ''}</span></div>
           <strong>${m.score}%</strong>${icon('right', 16)}</a>`).join('')}</div>
       ${pairSummary(report)}
       ${saved ? `<details class="explanation" ${joined ? '' : 'open'}><summary>${joined ? '내 이름이나 결과 바꾸기' : '내 코드로 바로 참여하기'}</summary>${joinForm(code, saved)}</details>` : ''}

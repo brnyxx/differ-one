@@ -1,5 +1,5 @@
-import { h, sourceLinks } from './common.js'
-import { shortAI } from './data.js'
+import { aiMark } from '../ai.js'
+import { h, modelBadges, sourceLinks } from './common.js'
 import { byGame } from './games.js'
 
 export function onPlay(ctx, handler) {
@@ -22,7 +22,6 @@ export function onPlay(ctx, handler) {
 
 export const count = (s) => s.n + '/' + s.d
 export const gameName = ({ game }) => byGame.get(game).name
-export const models = (s) => s.by.map(([name]) => shortAI(name)).join(' · ')
 export const label = (data, s) => data.bySlug.get(s.q)?.label || ''
 export const lead = (left, right) => `<div class="pz-lead"><span>${h(left)}</span><strong>${h(right)}</strong></div>`
 
@@ -35,7 +34,7 @@ export function roundLead(index, total, score) {
 
 export function evidenceRow(data, s, prefix = '') {
   return `<li class="pz-proof"><div><strong>${h(prefix)}${h(s.name)}</strong>
-    <small>${h(label(data, s))} · AI 답변 ${h(s.d)}번 중 ${h(s.n)}번${s.n ? ' · ' + h(models(s)) : ''}</small></div>
+    <small>${h(label(data, s))} · AI 답변 ${h(s.d)}번 중 ${h(s.n)}번${s.n ? ' · ' + modelBadges(s) : ''}</small></div>
     <div>${sourceLinks(s)}</div></li>`
 }
 
@@ -46,10 +45,10 @@ export function proof(data, rows, title = 'AI 추천 기록과 출처', open = f
     <ul>${rows.map((s) => evidenceRow(data, s)).join('')}</ul></details>`
 }
 
-export function receipt(label, title, subtitle, body = '') {
+export function receipt(label, title, subtitle, body = '', model) {
   return `<article class="pz-receipt">
     <small>${h(label)}</small>
-    <h2>${h(title)}</h2><p>${h(subtitle)}</p>${body}</article>`
+    <h2>${model ? aiMark(model, 28) : ''}${h(title)}</h2><p>${h(subtitle)}</p>${body}</article>`
 }
 
 export async function leaderboard(ctx, unit) {
