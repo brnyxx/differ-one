@@ -1,4 +1,6 @@
+import { face, icon } from '../art.js'
 import { inviteCode } from '../invite.js'
+import { byGame } from './games.js'
 import { action, h, sourceLinks, sprite } from './common.js'
 import { indexPack, packUrl, randomFor, ratio, searchCards, shuffle, shortNumber, topics } from './data.js'
 import { alternatives, linkPoints, pairTitle, partyCode, pitchCards, readPartyCode } from './party.js'
@@ -10,20 +12,15 @@ const winnerNames = (pair) => pair.left + ' × ' + pair.right
 const rewardText = (amount) => amount ? '내 보상 +' + amount + ' NC' : '내 보상 없음'
 const option = (key, label, match) => `<option value="${h(key)}"${match === key ? ' selected' : ''}>${h(label)}</option>`
 const tag = (text) => `<span class="pt-tag">${h(text)}</span>`
-const setupTitle = {
-  liar: '함께 답할 질문을 골라 보세요',
-  telepathy: '누구와 마음이 통할까요?',
-  pitch: '추천받을 조건 두 가지를 골라 보세요',
-}
 const instructions = {
-  liar: '각자 한 장씩 내면 AI가 한 장을 더 넣어요. 누가 냈는지 가리고 AI의 카드를 찾아요.',
-  telepathy: '모두가 같은 12장을 보고 말없이 한 장씩 골라요. 세 판 동안 같은 카드를 고른 짝끼리 점수를 쌓아요.',
-  pitch: '내가 조건 두 개를 정하면 친구가 한 장을 추천해요. 내 마음이 움직이면 친구가 이겨요.',
+  liar: '각자 답을 한 장씩 내요. 모두의 답에 AI가 몰래 넣은 한 장을 찾아보세요.',
+  telepathy: '12장 중 한 장을 말없이 골라요. 같은 카드를 고른 두 사람이 함께 점수를 받아요. 총 세 판이에요.',
+  pitch: '조건 두 개를 고르세요. 친구가 한 줄로 추천하고, 내가 받아들이면 친구가 이겨요.',
 }
-const votePrivacy = '투표가 끝나면 누가 어떤 카드를 냈고 어디에 투표했는지 별명과 함께 보여요.'
+const votePrivacy = '결과에서 각자 낸 카드와 투표한 카드가 별명과 함께 공개돼요.'
 const roomSteps = {
-  liar: { submit: '카드 내기', vote: 'AI 찾기', done: '정답 공개' },
-  pitch: { offer: '한 줄 추천', judge: '마음 정하기', done: '결과 공개' },
+  liar: { submit: '카드 내기', vote: 'AI 카드 투표', done: '정답 공개' },
+  pitch: { offer: '한 줄 추천', judge: '수락 또는 거절', done: '결과 공개' },
 }
 
 function progress(game, room) {
@@ -39,7 +36,7 @@ const prompts = {
   game: '지금 가장 켜고 싶은 게임은?',
   trip: '지금 함께 떠나고 싶은 나라는?',
 }
-const inputName = (name) => `<label class="pt-field">이 방에서 쓸 별명
+const inputName = (name) => `<label class="pt-field">내 별명
   <input name="party-name" autocomplete="off" maxlength="12" value="${h(name)}" required></label>`
 const notice = (text) => `<p class="pt-wait" role="status">${h(text)}</p>`
 const practiceText = '연습 상대는 무작위로 카드를 골라요. NC와 도장은 받지 않아요.'
@@ -64,24 +61,36 @@ function historyList(ctx) {
 
 function invite(room, link) {
   if (room.practice) return ''
-  return `<section class="pt-invite">
-    <div><p>초대 코드 <strong class="mono">${room.code}</strong></p>
-      <div class="row">${button('친구 초대', 'share')}${button('링크 복사', 'copy', 'secondary')}</div>
-      <p class="tiny muted">함께할 친구에게만 링크를 보내거나 QR 코드를 보여 주세요.</p>
-      <input aria-label="초대 주소" value="${h(link)}" readonly hidden></div>
-    <div>${inviteCode(link)}</div>
+  return `<section class="pt-invite" aria-label="친구 초대">
+    <div class="pt-code"><span>초대 코드</span><strong class="mono">${room.code}</strong>
+      <p class="tiny muted">친구에게 링크를 보내거나 QR 코드를 보여 주세요.</p>
+    </div>
+    ${inviteCode(link)}
+    <div class="pt-invite-actions">
+      <button type="button" class="primary" data-party="share">${icon('share', 17)} 친구 초대</button>
+      <button type="button" class="secondary" data-party="copy">${icon('copy', 16)} 링크 복사</button>
+    </div>
+    <input aria-label="초대 주소" value="${h(link)}" readonly hidden>
   </section>`
 }
 
-function roster(room) {
+function roster(room, game) {
   if (room.practice) return `<p class="pt-tip">${tag('혼자 연습')} ${practiceText}</p>`
   if (!room.member) return ''
   const count = room.members.filter((m) => m.ready).length
   const state = { vote: '투표', submit: '제출', choose: '선택' }[room.phase]
+  const status = room.joined < room.size || !state ? `입장 ${room.joined}/${room.size}명` : `${state} 완료 ${count}/${room.size}명`
   return `<div class="pt-roster" aria-live="polite">
-    <b>${room.joined < room.size || !state ? `입장 ${room.joined} / ${room.size}명` : `${state} 완료 ${count} / ${room.size}명`}</b>
-    ${room.members.map((m, i) => `<span class="${m.ready ? 'pt-ready' : ''}">${m.ready ? '✓ ' : ''}${!i ? '방장 ' : ''}${h(m.name)}${m.name === room.name ? ' (나)' : ''}</span>`).join('')}
-    </div>`
+    <b>${status}</b>
+    ${room.members.map((m, i) => {
+      const role = game === 'pitch' ? (i ? '추천' : '결정') : i ? '' : '방장'
+      return `<span class="pt-person${m.ready ? ' pt-ready' : ''}">
+        ${face(i)}<span>${h(m.name)}${m.name === room.name ? ' (나)' : ''}</span>
+        ${role ? `<small>${role}</small>` : ''}
+        ${m.ready ? icon('check', 15) + '<span class="sr-only">완료</span>' : ''}
+      </span>`
+    }).join('')}
+  </div>`
 }
 
 function evidence(data, s) {
@@ -97,29 +106,30 @@ function resultLiar(ctx, room, data) {
     '이 질문에 대한 AI 답변에서 가장 자주 나온 카드예요.'
   const picked = room.vote && data.byId.get(room.vote).name
   const caught = clone.id === room.vote
-  const headline = caught ? 'AI의 카드를 찾았어요!' : room.vote ? 'AI가 빠져나갔어요' : '투표가 마감됐어요'
-  const text = 'AI 라이어 찾기 · ' + headline + ' AI가 낸 후보는 ‘' + s.name + '’ (' + s.n + '/' + s.d + ')'
+  const headline = caught ? 'AI의 카드를 찾았어요!' : room.vote ? '다른 카드를 골랐어요' : '투표가 마감됐어요'
+  const name = byGame.get(ctx.game).name
+  const text = name + ' · ' + headline + ' AI가 낸 카드는 ‘' + s.name + '’ (' + s.n + '/' + s.d + ')'
   ctx.finish({
-    title: headline, subtitle: 'AI 라이어 찾기 · ' + s.name + ' ' + s.n + '/' + s.d,
+    title: headline, subtitle: name + ' · ' + s.name + ' ' + s.n + '/' + s.d,
     lines: room.result.map((r) => `${r.clone ? 'AI' : '친구'} · ${data.byId.get(r.id).name} · ${r.voters.length}표`),
     text: (room.practice ? '[연습] ' : '') + text, url: location.origin + urlFor('liar'),
   })
   return `<section class="pt-prize">
       ${sprite('liar', 64)}
-      <div>${tag('AI의 한 장')}<h2>${h(headline)}</h2>
-      <strong class="bright">${h(s.name)} · AI 답변 ${s.d}회 중 ${s.n}회</strong>
+      <div>${tag('투표 결과')}<h2>${h(headline)}</h2>
+      <p>AI가 낸 카드 <strong class="bright">${h(s.name)}</strong> · AI 답변 ${s.d}회 중 ${s.n}회</p>
       <p>${reason}</p>
-      <p>${picked && !caught ? '내가 지목한 카드 · ' + h(picked) + '<br>' : ''}${clone.voters.length}명이 맞혔어요.${room.practice ? '' : ' ' + rewardText(room.reward)}</p></div>
+      <p>${picked && !caught ? '내가 투표한 카드 · ' + h(picked) + '<br>' : ''}${clone.voters.length}명이 맞혔어요.${room.practice ? '' : ' ' + rewardText(room.reward)}</p></div>
     </section>
     ${room.practice ? `<a class="primary full pt-link" href="/arcade/liar">친구와 새 판 열기</a>` :
       `<div class="stack">${button(room.hasPromise ? '우리 약속 투표 열기' : '친구들이 낸 후보로 약속 잡기', 'promise')}
       <p class="muted tiny">우리가 낸 카드만 모아 한 번 더 투표해요. 모두 동의하면 날짜를 정해요.</p></div>`}
-    <section class="stack"><h3>누가 어떤 카드에 투표했을까요?</h3>
+    <section><h3>누가 어떤 카드에 투표했을까요?</h3>
     ${room.result.map((r) => {
       const item = data.signal(r.id, room.q)
       return `<article class="pt-file${r.clone ? ' is-clone' : ''}">
         <div class="between"><strong>${h(item.name)}</strong><b>${r.voters.length}표</b></div>
-        <p class="tiny">낸 사람 · ${r.clone ? 'AI' : h(r.owners.join(', '))} / 지목 · ${h(r.voters.join(', ') || '없음')}</p>
+        <p class="tiny">낸 사람 · ${r.clone ? 'AI' : h(r.owners.join(', '))} / 투표한 사람 · ${h(r.voters.join(', ') || '없음')}</p>
         ${evidence(data, item)}</article>`
     }).join('')}</section>`
 }
@@ -154,7 +164,7 @@ function sharedPick(ctx, room, data) {
   const card = matches.sort((a, b) => ratio(a) - ratio(b))[0]
   const question = data.bySlug.get(card.q)
   return `<section class="pt-match">
-    <div class="between">${tag(matches.length > 1 ? '함께 고른 카드 중 가장 드문 한 장' : '둘이 고른 한 장')}
+    <div class="between">${tag(matches.length > 1 ? '둘이 고른 카드 중 AI가 가장 적게 추천한 답' : '둘이 고른 한 장')}
       <b class="gold">이 카드 +${linkPoints(card)}점</b></div>
     <p class="pt-tip">${h(winnerNames(pair))} · 세 판 중 ${matches.length}판 일치</p>
     <h3>${h(card.name)}</h3>
@@ -185,7 +195,7 @@ function comparePicks(rows) {
   </span>`
   return `<section class="pt-differences">
     <h3>어디서 엇갈렸을까?</h3>
-    <p class="muted tiny">숫자는 질문별 AI 언급 횟수예요. 친구에게 추천하고 싶은 내 카드가 있는 줄을 눌러 보세요.</p>
+    <p class="muted tiny">친구에게 추천할 내 카드를 골라 보세요. 숫자는 각 카드가 AI 답변에 나온 횟수예요.</p>
     <div class="pt-column-labels"><b>내 선택</b><b>${h(rows[0].other)}의 선택</b></div>
     ${rows.map(({ mine, theirs }, i) => `<button type="button" class="pt-versus" data-party="compare"
       aria-pressed="${i === 0}" data-value="${i}">
@@ -209,16 +219,17 @@ function resultPairs(ctx, room, data) {
     return `${i + 1}판 · ${best.hits[i] ? card.name + ' +' + best.hits[i] + '점' : '엇갈림'}`
   })
   const subtitle = `세 판 중 ${hits}판 일치 · ${best.score}/300점`
-  const text = `소울메이트 텔레파시 · ${title} · ${subtitle} · ${lines.join(' / ')}`
+  const text = `${byGame.get(ctx.game).name} · ${title} · ${subtitle} · ${lines.join(' / ')}`
   ctx.finish({
     title, subtitle, lines, week: room.week,
     text: (room.practice ? '[연습] ' : '') + text, url: location.origin + urlFor('telepathy'),
   })
   return `<div class="pt-prize"><div class="pt-trophy">${sprite('telepathy', 58)}</div><div>
-    <span class="gold">${room.joined > 2 && hits ? '나와 가장 잘 맞는 짝 · ' : ''}${subtitle}</span>
-    <h2>${title}</h2>
-    <p>${h(winnerNames(best))}</p>
-    ${room.practice ? '' : `<p>${best.score < 50 ? '기본 보상' : '내 최고 점수 보상'} +${room.reward} NC</p>`}</div></div>
+    ${tag(room.joined > 2 && hits ? '나와 가장 잘 맞는 짝' : '세 판 결과')}
+    <h2>${h(winnerNames(best))}</h2>
+    <p>${hits ? '우리의 별명 · ' : ''}${title}</p>
+    <div class="pt-score"><strong>${best.score}점</strong> <span>세 판 중 ${hits}판 일치</span></div>
+    ${room.practice ? '' : `<p class="tiny">${best.score < 50 ? '기본 보상' : '내 점수로 받은 보상'} +${room.reward} NC</p>`}</div></div>
     ${misses.length ? comparePicks(misses) : sharedPick(ctx, room, data)}
     ${room.pairs.length > 1 ? `<section><h3>방 전체 짝별 점수</h3>${room.pairs.map((p) =>
       `<div class="pt-pair"><span>${p.score && p.score === room.pairs[0].score ? '★ ' : ''}${h(winnerNames(p))}</span><b>${p.score}점</b></div>`).join('')}</section>` : ''}
@@ -245,22 +256,22 @@ function resultPitch(ctx, room, data) {
   const { id, text } = room.offer
   const a = data.signal(id, room.a)
   const b = data.signal(id, room.b)
-  const headline = room.accept ? '설득 성공!' : '추천을 거절했어요'
+  const headline = room.owner ? (room.accept ? '추천을 받아들였어요' : '추천을 거절했어요') :
+    (room.accept ? '설득 성공!' : '친구가 추천을 거절했어요')
   const score = '추천 점수 ' + room.score + '점'
-  const verdict = room.owner ? (room.accept ? '친구의 추천이 마음에 들었어요.' : '친구의 추천을 거절했어요.') :
-    (room.accept ? '친구가 내 추천을 받아들였어요.' : '내 추천이 친구의 마음에 들지 않았어요.')
   const lines = [a, b].map((s) => data.bySlug.get(s.q).label + ' · ' + s.n + '/' + s.d)
   ctx.finish({ title: headline, subtitle: a.name + ' · ' + score, lines,
-    text: '친구 설득 대결 · ' + headline + ' ‘' + a.name + '’ · ' + score,
+    text: byGame.get(ctx.game).name + ' · ' + headline + ' ‘' + a.name + '’ · ' + score,
     url: location.origin + urlFor('pitch') })
-  return `<div class="pt-prize">${sprite('pitch', 64)}<div><p class="bright">${h(room.members[room.accept ? 1 : 0].name)} 승리</p>
-    <h2>${headline}</h2><p>${verdict}</p><p>${score} · ${rewardText(room.reward)}</p></div></div>
+  return `<div class="pt-prize">${sprite('pitch', 64)}<div>${tag(room.members[room.accept ? 1 : 0].name + ' 승리')}
+    <h2>${headline}</h2>
+    <div class="pt-score"><strong>${score}</strong><span>${rewardText(room.reward)}</span></div></div></div>
     <section class="pt-file"><h3>${h(a.name)}</h3><blockquote>“${h(text)}”</blockquote>
       ${evidence(data, a)}${evidence(data, b)}</section>
     ${room.accept ? propose(ctx.data, [a, b], '이 카드로 주말 약속 제안하기', room.joined) : ''}
     <details class="pt-log"><summary>추천 점수와 보상은 어떻게 달라요?</summary>
-      <p class="pt-tip">추천을 받아들이면 두 조건에서 AI가 드물게 언급한 카드일수록 높은 점수를 얻어요. 거절하면 추천 점수는 0점이에요.</p>
-      <p class="muted tiny">점수는 100에서 두 조건의 평균 언급률에 90을 곱한 값을 빼고 반올림해요. 승자는 점수와 별개로 70 NC를 받아요.</p>
+      <p class="pt-tip">추천을 거절하면 0점이에요. 받아들이면 두 조건에서 AI가 적게 추천한 카드일수록 점수가 높아요. 승자는 점수와 관계없이 70 NC를 받아요.</p>
+      <p class="muted tiny">두 조건에서 이 카드가 나온 비율의 평균을 구해요. 100에서 그 평균에 90을 곱한 값을 빼고 반올림해요.</p>
     </details>`
 }
 
@@ -305,6 +316,14 @@ export function mount(ctx) {
   function field(label, id, options) {
     return `<label class="pt-field">${label}<select name="${id}">${options}</select></label>`
   }
+  function preview() {
+    if (game === 'liar') return `${tag('친구에게 낼 질문')}<h2>${h(data.bySlug.get(first).text)}</h2>`
+    if (game === 'telepathy') return `<div class="pt-seats">
+      <div aria-hidden="true">${Array.from({ length: size }, (_, i) => face(i)).join('')}</div>
+      <h2>나와 친구 ${size - 1}명</h2>
+    </div>`
+    return `<h2>어떤 추천을 받고 싶나요?</h2>`
+  }
   function home() {
     clearInterval(timer)
     ctx.finish(null)
@@ -314,38 +333,37 @@ export function mount(ctx) {
       .filter(([key]) => data.questions.some((q) => q.topic === key))
       .map(([key, label]) => option(key, label, topic)).join(''))
     const count = field('인원 (나 포함)', 'size', [2, 3, 4, 5, 6].map((v) => option(v, v + '명', size)).join(''))
-    const selectQ = field(game === 'pitch' ? '첫 번째 조건' : '다 같이 답할 질문', 'first',
+    const selectQ = field(game === 'pitch' ? '① 첫 번째 조건' : '질문 바꾸기', 'first',
       choices().map((q) => option(q.slug, q.label, first)).join(''))
-    const selectB = field('두 번째 조건', 'second',
+    const selectB = field('② 두 번째 조건', 'second',
       choices().filter((q) => q.slug !== first).map((q) => option(q.slug, q.label, second)).join(''))
     screen(`${tabs('pitch')}
       <details class="pt-entry">
-        <summary>초대받았나요? <strong>코드로 입장</strong></summary>
+        <summary>${icon('join', 18)} 초대받았나요? <strong>코드로 입장</strong>${icon('down', 17)}</summary>
         <div class="pt-enter"><input name="invite" aria-label="초대 코드 9자리 또는 링크"
           placeholder="초대 코드 9자리 또는 링크" autocomplete="off" autocapitalize="characters" maxlength="256">
           ${button('입장', 'enter', 'secondary')}</div>
       </details>
-      <div class="panel stack pt-setup">
-        <div><h2>${setupTitle[game]}</h2>
-          <p class="pt-intro">${instructions[game]}</p></div>
-        <div class="grid2">
-          ${game === 'telepathy' ? '' : selectTopic}
-          ${game === 'pitch' ? inputName(nickname) : count}
-          ${game === 'liar' ? '' : game === 'pitch' ? selectQ + selectB : inputName(nickname)}
+      <section class="stack pt-setup">
+        <div>
+          <div class="pt-preview" aria-live="polite">${preview()}</div>
+          <p class="pt-intro">${instructions[game]}</p>
         </div>
-        ${game === 'liar' ? `${selectQ}${inputName(nickname)}
-          <p class="tiny muted">${topic === 'game' ? '모두 함께 할 수 있는 게임만 골라요. ' : ''}${votePrivacy}</p>` : ''}
-        ${game === 'pitch' ? (common ? `<p class="pt-tip" role="status">친구가 두 조건에 맞는 ${common}장 중 한 장을 골라요.</p>` :
-          `<div class="stack"><p class="pt-tip" role="status">두 조건에 다 맞는 카드가 없어요. 두 번째 조건을 바꿔 보세요.</p>
+        ${game === 'liar' ? `<div class="pt-fields">${selectTopic}${selectQ}</div>` : ''}
+        <div class="grid2">${game === 'pitch' ? selectTopic : count}${inputName(nickname)}</div>
+        ${game === 'liar' ? `<p class="tiny muted">${topic === 'game' ? '모두 함께 할 수 있는 게임만 골라요. ' : ''}${votePrivacy}</p>` : ''}
+        ${game === 'pitch' ? `<div class="pt-options">${selectQ}${selectB}</div>` : ''}
+        ${game === 'pitch' ? (common ? `<p class="pt-count" role="status">친구가 두 조건에 맞는 <strong>${common}장</strong> 중 하나를 추천해요.</p>` :
+          `<div class="stack"><p class="pt-tip pt-error" role="status">두 조건에 다 맞는 카드가 없어요. 두 번째 조건을 바꿔 보세요.</p>
           <div class="row">${alternatives(data, first, second).map(({ q, count }) =>
             button(`${q.label} · ${count}개`, 'change', 'secondary', `data-value="${h(q.slug)}"`)).join('')}</div></div>`) : ''}
-        ${game === 'pitch' ? button('친구에게 보낼 초대방 만들기', 'create', 'primary', common ? '' : 'disabled') :
+        ${game === 'pitch' ? button('이 조건으로 초대방 만들기', 'create', 'primary', common ? '' : 'disabled') :
           `<div class="grid2 pt-modes">
-            <button type="button" class="primary" data-party="create">초대방 만들기<small>링크로 친구 초대</small></button>
-            <button type="button" class="secondary" data-party="practice">혼자 연습하기<small>1대1 · 보상 없음</small></button>
+            <button type="button" class="primary" data-party="create">초대방 만들기</button>
+            <button type="button" class="secondary" data-party="practice">혼자 연습하기</button>
           </div>`}
-      </div>
-      <p class="tiny muted center">초대방은 만든 날부터 7일 동안 이어 할 수 있어요.</p>
+        <p class="tiny muted center">초대방은 7일간 유지돼요.${game === 'pitch' ? '' : ' 연습은 보상 없이 1대1로 진행해요.'}</p>
+      </section>
       ${historyList(ctx)}`)
     if (focused) $(`select[name="${focused}"]`)?.focus({ preventScroll: true })
   }
@@ -363,7 +381,7 @@ export function mount(ctx) {
   }
   function choiceBar() {
     const row = data.byId.get(selected)
-    return `<b>${row ? h(row.name) : '카드 한 장을 골라 주세요.'}</b>
+    return `<span>${row ? `${tag('내 선택')}<b>${h(row.name)}</b>` : '한 장을 골라 주세요'}</span>
       ${button(game === 'pitch' ? '추천 보내기' : '내 카드 제출', 'submit', 'primary', row ? '' : 'disabled')}`
   }
   function selector() {
@@ -381,8 +399,8 @@ export function mount(ctx) {
     }
     return `<div class="stack">
       ${game === 'pitch' ? `<div><h3>어떤 카드로 친구를 설득할까요?</h3>
-        <p class="muted tiny">①과 ②는 조건별 AI 언급 횟수예요. 드문 카드일수록 점수가 높아요. 친구는 결정한 뒤에만 숫자를 볼 수 있어요.</p></div>` :
-        `<div><h3>내가 추천하고 싶은 한 장은?</h3><p class="tiny muted">${room.practice ? '연습 상대도 한 장을 내요. 그다음 AI의 카드를 찾아요.' : votePrivacy}</p></div>`}
+        <p class="muted tiny">①과 ②는 각 조건에서 AI가 추천한 횟수예요. 적을수록 점수가 높아요. 친구는 수락하거나 거절한 뒤에 숫자를 봐요.</p></div>` :
+        `<div><h3>질문에 맞는 내 답을 고르세요</h3><p class="tiny muted">${room.practice ? '연습 상대도 한 장을 내요. 그다음 AI의 카드를 찾아요.' : votePrivacy}</p></div>`}
       <input type="search" name="query" aria-label="후보 이름 또는 초성 검색" autocomplete="off" placeholder="이름이나 초성으로 검색" value="${h(query)}">
       <div class="pt-pocket">${chooseFromDeck()}</div>
       ${game === 'pitch' ? `<label class="pt-field">친구에게 추천하는 이유 한 줄
@@ -400,10 +418,10 @@ export function mount(ctx) {
     return `<div class="stack"><div><h2>AI가 낸 한 장은?</h2>
       <p class="pt-intro">우리가 내지 않은 카드 중 AI 답변에 가장 자주 나온 한 장을 섞었어요.${room.ballot.length <= room.size ? ' 같은 카드는 한 장으로 합쳤어요.' : ''}</p></div>
       ${room.vote ? notice('투표 완료! 모두 투표하면 정답이 공개돼요.') : '<p class="pt-tip">내가 낸 카드는 고를 수 없어요. 한 장을 누르면 바로 투표돼요.</p>'}
-      <div class="grid2">${room.ballot.map((id, i) => `<button type="button" class="choice pt-target"
+      <div class="grid2 pt-ballot">${room.ballot.map((id, i) => `<button type="button" class="choice pt-target"
           data-party="vote" data-value="${h(id)}"${room.vote || id === room.pick ? ' disabled' : ''}
           aria-pressed="${id === room.vote}">
-          <span class="mono">${shortNumber(i + 1)} ${room.pick === id ? '· 내가 제출' : room.vote === id ? '· 내 지목' : ''}</span>
+          <span class="mono">${shortNumber(i + 1)} ${room.pick === id ? '· 내가 제출' : room.vote === id ? '· 내가 투표' : ''}</span>
           <strong>${h(data.byId.get(id).name)}</strong></button>`).join('')}</div>
       ${room.vote && room.owner ? button('남은 표를 기다리지 않고 결과 공개', 'reveal', 'ghost') : ''}</div>`
   }
@@ -428,9 +446,9 @@ export function mount(ctx) {
       <div class="between">${tag((room.round + 1) + '판 / 총 3판 · ' + topics[room.board.topic])}<b>${locked ? '내 선택 완료' : '한 장만 선택'}</b></div>
       <div><h2>${h(prompts[room.board.topic])}</h2>
       ${locked ? notice('모두 고를 때까지 내 선택은 비밀이에요.') :
-        '<p class="pt-intro">한 번 누르면 확정! 같은 카드를 고른 짝끼리 점수를 받아요.</p>'}</div>
+        '<p class="pt-intro">친구와 같은 카드를 고르면 득점! 한 번 누르면 바꿀 수 없어요.</p>'}</div>
       ${!locked && room.round === 0 ? `<div class="pt-scoring">
-        <b>AI가 드물게 언급한 카드일수록 고득점!</b>
+        <b>AI 답변에 적게 나온 카드일수록 점수가 높아요</b>
         <span>24회 중 1회 <strong>100점</strong></span><span>24회 중 24회 <strong>5점</strong></span>
       </div>` : ''}
       <div class="grid2 pt-twelve">
@@ -451,8 +469,8 @@ export function mount(ctx) {
       ${tag(room.owner ? '친구의 추천 · 내가 결정할 차례' : '내가 보낸 추천')}
       <h2>${h(item.name)}</h2>
       <blockquote>“${h(room.offer.text)}”</blockquote>
-      ${room.owner ? `<p class="muted tiny">친구의 추천이 마음에 드나요? 고르면 AI 언급 횟수와 승자가 공개돼요.</p>
-        <div class="grid2">${button('솔깃해요', 'accept')}${button('안 끌려요', 'decline', 'secondary')}</div>` :
+      ${room.owner ? `<p class="muted tiny">추천을 받아들이면 친구가, 거절하면 내가 이겨요.</p>
+        <div class="grid2 pt-decision">${button('받아들일게요', 'accept', 'secondary')}${button('거절할게요', 'decline', 'secondary')}</div>` :
         notice('친구가 결정할 차례예요. 나중에 이 링크에서 결과를 볼 수 있어요.')}
       </article>`
   }
@@ -462,25 +480,28 @@ export function mount(ctx) {
       game === 'pitch' ? `<div class="pt-conditions"><b>${h(data.bySlug.get(room.a).label)}</b><b>${h(data.bySlug.get(room.b).label)}</b></div>` : ''
     if (!room.member) {
       const joinable = room.joined < room.size && ['submit', 'waiting', 'offer'].includes(room.phase)
-      screen(`${prompt}<section class="panel stack"><h2>${joinable ? '친구가 초대했어요' : '지금은 입장할 수 없어요'}</h2>
-        ${joinable ? `<p class="pt-intro">${game === 'pitch' ?
-          '친구가 정한 두 조건에 맞는 카드와 한 줄을 보내세요. 친구의 마음을 움직이면 내가 이겨요.' : instructions[game]}</p>
-          ${game === 'liar' ? `<p class="tiny muted">${votePrivacy}</p>` : ''}${inputName(nickname)}
-          ${button(`방에 입장하기 · 현재 ${room.joined}/${room.size}명`, 'join')}` :
-          `<p class="muted">참여했던 브라우저에서 링크를 다시 열어 주세요.</p><a class="primary full pt-link" href="${urlFor(game)}">새 판 열기</a>`}
+      const closed = room.phase === 'done' ? '이미 끝난 게임이에요' :
+        room.joined >= room.size ? '빈자리가 없어요' : '이미 시작한 게임이에요'
+      screen(`<section class="pt-join stack"><h2>${joinable ? '친구가 초대했어요' : closed}</h2>
+        ${joinable ? `${prompt}<p class="pt-intro">${game === 'pitch' ?
+          '두 조건에 맞는 카드 한 장을 고르고 추천하는 이유를 한 줄로 적어 보세요. 친구가 받아들이면 내가 이겨요.' : instructions[game]}</p>
+          ${game === 'liar' ? `<p class="tiny muted">${votePrivacy}</p>` : ''}
+          ${inputName(nickname)}
+          <div class="pt-join-actions"><span>${icon('users', 17)} 현재 ${room.joined}/${room.size}명</span>${button('방에 입장하기', 'join')}</div>` :
+          `<p class="muted">이 방에 참여했다면 처음 들어온 브라우저에서 링크를 다시 열어 주세요.</p><a class="primary full pt-link" href="${urlFor(game)}">새 판 열기</a>`}
         </section>`)
       return
     }
-    const banner = room.week !== ctx.data.week ? `<p class="pt-tip">방을 만든 ${h(room.week)} 측정 주로 플레이 중이에요.</p>` : ''
+    const banner = room.week !== ctx.data.week ? `<p class="pt-tip">방을 만든 주(${h(room.week)})의 AI 답변을 사용해요.</p>` : ''
     if (room.phase === 'done') {
       if (game === 'liar' && !room.practice && !room.hasPromise && !waitForPromiseUntil)
         waitForPromiseUntil = Date.now() + 10 * 60000
       const results = { liar: resultLiar, telepathy: resultPairs, pitch: resultPitch }
-      screen(`${banner}${progress(game, room)}${prompt}${room.practice ? roster(room) : ''}${results[game](ctx, room, data)}`)
+      screen(`${banner}${progress(game, room)}${prompt}${room.practice ? roster(room, game) : ''}${results[game](ctx, room, data)}`)
       return
     }
     const stage = { liar: liarStage, telepathy: telepathyStage, pitch: pitchStage }[game]
-    screen(`${banner}${progress(game, room)}${prompt}<div class="pt-status">${roster(room)}</div>
+    screen(`${banner}${progress(game, room)}${prompt}<div class="pt-status">${roster(room, game)}</div>
       ${room.joined < room.size ? invite(room, link) : ''}
       ${stage()}<div class="pt-network" role="status"></div>`)
   }
@@ -503,7 +524,7 @@ export function mount(ctx) {
         previous.pos === room.pos && room.phase !== 'done' && room.phase !== 'waiting' &&
         game !== 'pitch' && (!room.owner || !room.pick)) {
       // Do not interrupt composing Korean in the search field when another person submits.
-      $('.pt-status').innerHTML = roster(room)
+      $('.pt-status').innerHTML = roster(room, game)
       if (room.joined === room.size) $('.pt-invite')?.remove()
       return
     }
@@ -553,10 +574,10 @@ export function mount(ctx) {
     const active = event?.week === data.week && event.ends > Date.now() - 600000
     if (active) return showHearing(event)
     screen(`${tabs('lawyer')}
-      <section class="panel stack">
+      <section class="stack pt-hearing">
         <h2>친구를 30초 안에 설득해 보세요</h2>
-        <p>AI 한 곳만 추천한 카드가 나와요. 왜 추천했을지 내가 대신 설명하고, 친구가 판결해요.</p>
-        <p class="pt-tip">친구와 한 화면을 보세요. 카드를 뽑으면 바로 시작해요.</p>
+        <p>여러 AI 중 하나만 추천한 카드가 나와요. 그 AI를 대신해 왜 이 카드가 좋은지 말해 보세요.</p>
+        <p class="pt-tip">카드를 뽑으면 30초가 시작돼요. 시간이 끝나면 친구에게 화면을 건네세요.</p>
         ${button('카드 뽑고 30초 시작', 'defend')}
       </section>`)
   }
@@ -581,10 +602,10 @@ export function mount(ctx) {
       </section>
       ${done ? button('다른 카드로 30초 도전', 'defend') :
         `<p class="center" role="status" id="pt-judge-text">내가 설명할 차례예요. 이 카드가 질문에 잘 맞는 이유를 말해 보세요.</p>
-        <div class="grid2">${button('인정해요 · 무죄', 'acquit', 'primary', 'disabled')}
+        <div class="grid2 pt-decision">${button('인정해요 · 무죄', 'acquit', 'secondary', 'disabled')}
           ${button('설득이 안 돼요', 'reject', 'secondary', 'disabled')}</div>`}`)
     if (done) {
-      const text = `AI 변호사 30초 · ${title} · ${label}에 ‘${s.name}’ 추천한 ${model} 변호 완료!`
+      const text = `${byGame.get(ctx.game).name} · AI 변호사 30초 · ${title} · ${model}의 추천 ‘${s.name}’`
       ctx.finish({ title, subtitle: 'AI 변호사 30초', lines: [label, s.name, model + ' ' + n + '/' + total], text })
       return
     }
@@ -681,7 +702,10 @@ export function mount(ctx) {
   })
   root.addEventListener('change', (ev) => {
     const { name, value } = ev.target
-    if (name === 'size') size = Number(value)
+    if (name === 'size') {
+      size = Number(value)
+      if (game === 'telepathy') $('.pt-preview').innerHTML = preview()
+    }
     if (name === 'topic') {
       topic = value
       setQuestions()
@@ -691,6 +715,7 @@ export function mount(ctx) {
       first = value
       if (first === second) second = alternatives(data, first, '')[0]?.q.slug || choices().find((q) => q.slug !== first)?.slug
       if (game === 'pitch') home()
+      else $('.pt-preview').innerHTML = preview()
     }
     if (name === 'second') {
       second = value
