@@ -33,7 +33,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = 'GenRank API로 모은 AI 6곳의 4주 추천 기록을 게임으로 즐겨 보세요. 취향 테스트부터 친구와 주말 약속 정하기까지 24가지가 있어요.'
-export const assetVersion = '31'
+export const assetVersion = '32'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -387,15 +387,15 @@ function nightStory(t) {
 }
 const films = [
   {
-    video: feature, path: '/demo', label: '취향과 약속',
-    actions: [['/quiz', '내 취향 테스트하기'], ['/arcade/telepathy', '친구와 카드 고르기']],
+    video: feature, path: '/demo', label: '친구와 한 판',
+    actions: [['/arcade/telepathy', '친구와 카드 고르기'], ['/#games', '게임 24개 보기']],
   },
   {
     video: short, path: '/demo/short', label: '카드 대결',
     actions: [['/arcade/gacha', '카드 팩 열기'], ['/arcade/battle', 'AI와 대결하기']],
   },
   {
-    video: weekend, path: '/demo/night', label: '두 토요일',
+    video: weekend, path: '/demo/night', label: '가족 영화',
     actions: [['/weekend#movie-night', '두 주 상영표 짜기'], ['/new/movie?size=3', '셋이 모임 만들기']],
   },
 ]
@@ -470,7 +470,7 @@ function demonstration(video) {
       <details id="script">
         <summary>대본과 장면 설명 ${icon('down', 17)}</summary>
         <p>장면 제목을 누르면 그 장면부터 재생돼요. 대괄호는 말하는 사람, 괄호는 효과음과 음악을 나타내요.</p>
-        <p>GenRank API로 받은 ${filmWeek} 측정 주의 자료예요. 원문 링크의 최신 결과와 다를 수 있어요.${video === weekend ? '' : ' 촬영용 게임에서 이전에 나온 카드를 다시 불러왔어요. 실제 게임에서는 나오는 카드가 달라져요.'}</p>
+        <p>GenRank API로 받은 ${filmWeek} 측정 주의 자료예요. 원문 링크의 최신 결과와 다를 수 있어요.${video === weekend ? '' : ' 촬영할 때는 이전 판에 나온 카드를 다시 불러왔어요. 직접 플레이하면 다른 카드가 나올 수 있어요.'}</p>
         ${transcript}
       </details>
       <section class="demo-downloads" id="downloads">
@@ -525,9 +525,9 @@ function about(catalog) {
     <section id="credits"><h2>만든 도구와 데이터</h2>
     <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
     <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 첫 화면의 비행기와 고양이, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
-    <p>홍보 영상 <a href="/demo">취향과 약속</a>, <a href="/demo/short">카드 대결</a>, <a href="/demo/night">두 토요일</a>은 실제 게임과 약속 만들기 화면을 녹화해 반복과 대기를 줄였습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다.</p>
+    <p>홍보 영상 <a href="/demo">우리 언제 한번 놀자</a>, <a href="/demo/short">과학관으로 어떻게 이겨?</a>, <a href="/demo/night">한 편만 골라야 해?</a>는 실제 게임과 약속 잡기 화면을 녹화하고, 영상에 맞춰 만든 3D 고양이와 소품을 더해 편집했습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다.</p>
     <p>화면 구성에는 daisyUI, 아이콘에는 Lucide와 Lobe Icons를 사용했어요. AI 로고는 답변의 출처를 구별하기 위한 표시예요. 각 상표의 권리는 해당 회사에 있어요. <a href="/vendor/licenses.txt">오픈소스 라이선스</a></p>
-    <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 본편의 두 친구는 Yooni와 Taek, GenRank API 해설은 Eunji, 카드 대결은 Taek, 두 토요일은 Han Aim의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
+    <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 별이는 Yooni, 하늘은 Taek, 엄마는 Silver, 해설은 Eunji의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
     <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
   </div>`,
   }

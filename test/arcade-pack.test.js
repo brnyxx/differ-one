@@ -50,7 +50,7 @@ test('the weekly pack round trips every named answer, source, AI and denominator
   assert.ok(!matchesAnswer(data, card, initialsOf(card)))
 })
 
-test('the filmed choices reproduce the published GenRank counts and game results', async (t) => {
+test('the opening comparison and films match the recorded GenRank counts and game results', async (t) => {
   const snapshot = JSON.parse(await readFile(new URL('../data/index.json', import.meta.url)))
   if (snapshot.week !== filmWeek || filmWeek !== '2026-12-20') return t.skip('different recording week')
   const catalog = createCatalog(snapshot)
@@ -62,11 +62,14 @@ test('the filmed choices reproduce the published GenRank counts and game results
 
   const game = data.byQuestion.get(feature.questions[0].slug).find((card) => card.name === '마인크래프트')
   assert.deepEqual([game.n, game.d, linkPoints(game)], [1, 24, 100])
+  assert.deepEqual(game.by, [['Google AI Overviews', 1, 4]])
+  assert.equal(linkPoints({ n: 24, d: 24 }), 5)
 
   const place = data.byQuestion.get(short.questions[0].slug).find((card) => card.name === '서울하수도과학관')
   const card = data.byId.get(place.id)
   const movie = data.cards.find((c) => c.topic === 'movie' && c.name === '밀양')
   assert.deepEqual([place.n, place.d, power(card).attack], [1, 24, 24])
+  assert.deepEqual(place.by, [['Naver AI Tab', 1, 4]])
   const duel = fight(card, movie)
   assert.deepEqual([duel.turns, duel.remaining], [1, [2, 0]])
 
@@ -78,6 +81,7 @@ test('the filmed choices reproduce the published GenRank counts and game results
   assert.ok(groups[0].rows.some((row) => row.name === '극한직업'))
   assert.ok(groups[2].rows.some((row) => row.name === '기생충'))
   assert.equal(countPairs(plans), 62)
+  assert.equal(countPairs(plans.filter((plan) => plan.both.includes(qs[1]))), 36)
 })
 
 test('telepathy only deals games the whole group can play and skips undersized pools', async () => {

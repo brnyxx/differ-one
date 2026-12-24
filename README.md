@@ -4,9 +4,11 @@
 
 [오락실 열기](https://differ.brian-dev.cloud/) · [전체 24개](https://differ.brian-dev.cloud/#games) · [캐릭터 도감](https://differ.brian-dev.cloud/types) · [친구와 함께](https://differ.brian-dev.cloud/?zone=6#games) · [주말 상영표](https://differ.brian-dev.cloud/weekend)
 
-**GenRank API 활용 시연** · [너도 이걸 골랐어? 60초](https://differ.brian-dev.cloud/demo) · [과학관이 공격을 해? 세로 15초](https://differ.brian-dev.cloud/demo/short) · [셋이서 뭐 볼까? 36초](https://differ.brian-dev.cloud/demo/night)
+**GenRank API 활용 시연** · [우리 언제 한번 놀자 · 60초](https://differ.brian-dev.cloud/demo) · [과학관으로 어떻게 이겨? · 세로 15초](https://differ.brian-dev.cloud/demo/short) · [한 편만 골라야 해? · 36초](https://differ.brian-dev.cloud/demo/night)
 
-[본편 7초](https://differ.brian-dev.cloud/demo?t=7)부터 GenRank.com API로 AI 6곳의 4주 추천 횟수를 세는 과정을 보여 줍니다. [38초](https://differ.brian-dev.cloud/demo?t=38)에는 답변 24개 중 한 번 나온 게임을 친구 둘이 골라 100점을 얻고, [44초](https://differ.brian-dev.cloud/demo?t=44)부터 그 게임으로 주말 약속을 잡습니다. 세 편 모두 ElevenLabs의 한국어 대화와 해설, OpenAI Sound의 효과음과 음악을 사용합니다. ‘자막 켜기’로 대사를 확인하고, 대본에서 장면을 골라 재생할 수 있습니다. [MP4·WebM·한국어 자막 내려받기](https://differ.brian-dev.cloud/demo#downloads)
+“언제 한번 놀자”는 말만 석 달째인 두 친구가 [같은 카드 고르기](https://differ.brian-dev.cloud/arcade/telepathy)를 시작합니다. [본편 13초](https://differ.brian-dev.cloud/demo?t=13)에서 AI 6곳이 4주 동안 추천한 영화, 여행지, 게임을 GenRank API로 모아 카드로 만드는 과정을 보여 줍니다. [38초](https://differ.brian-dev.cloud/demo?t=38)에는 답변 24개 중 딱 한 번 나온 게임을 둘 다 골라 100점을 얻고, [49초](https://differ.brian-dev.cloud/demo?t=49)에는 그 게임으로 토요일 저녁 약속을 잡습니다.
+
+세 편 모두 3D 캐릭터와 실제 플레이 화면을 함께 편집했습니다. 한국어 대화와 해설은 ElevenLabs, 효과음과 음악은 OpenAI Sound로 제작했습니다. ‘자막 켜기’로 대사를 확인하고 대본에서 장면을 골라 재생할 수 있습니다. [MP4·WebM·한국어 자막 내려받기](https://differ.brian-dev.cloud/demo#downloads) · [촬영 기록과 수치 확인](docs/shooting-guide.md)
 
 [![데스크톱에서 바로 고르는 첫 문제와 24개 게임 입구](docs/screens/arcade.png)](https://differ.brian-dev.cloud/)
 

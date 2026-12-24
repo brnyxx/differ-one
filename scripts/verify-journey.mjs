@@ -568,9 +568,9 @@ try {
     assert.equal(await a.locator('video').count(), 0)
     await a.locator('.watch-demo').click()
     for (const [path, name, expected] of [
-      ['/demo', 'feature', [1920, 1080, 60, 28]],
+      ['/demo', 'feature', [1920, 1080, 60, 32]],
       ['/demo/short', 'short', [1080, 1920, 15, 7]],
-      ['/demo/night', 'night', [1920, 1080, 36, 15]],
+      ['/demo/night', 'night', [1920, 1080, 36, 18]],
     ]) {
       if (path !== '/demo') await a.locator(`.demo-films [href="${path}"]`).click()
       await a.waitForURL(site + path)
@@ -622,7 +622,7 @@ try {
       assert.deepEqual(details, expected)
       if (name === 'feature') {
         const cue = await v.evaluate((video) => Array.from(video.textTracks[0].cues)
-          .find((entry) => entry.text.includes('GenRank.com API'))?.startTime)
+          .find((entry) => entry.text.includes('GenRank API'))?.startTime)
         assert.equal(cue, Number(start))
       }
       await toggle.click()
@@ -636,17 +636,17 @@ try {
       await v.evaluate((video) => video.pause())
       console.log('FILM', path, 'play, seek, captions', details)
     }
-    await c.goto(site + '/demo?t=7')
+    await c.goto(site + '/demo?t=13')
     const preview = c.locator('.play-cover')
     await preview.waitFor()
-    assert.equal(await preview.innerText(), '0:07부터 재생')
+    assert.equal(await preview.innerText(), '0:13부터 재생')
     assert.ok(await c.locator('video').evaluate((v) => v.paused && v.currentTime === 0))
     assert.match(await c.locator('.demo-chapters [aria-current=step]').innerText(), /GenRank API/)
     await capture(c, 'film-feature-genrank')
     const button = c.locator('#film-captions')
     if (await button.getAttribute('aria-pressed') !== 'true') await button.click()
     await preview.tap()
-    await checkChapterCaption(c, 7.094)
+    await checkChapterCaption(c, 13.714)
     await c.locator('[data-action=play-chapter]').first().tap()
     await checkChapterCaption(c, 0)
     await c.locator('video').evaluate((v) => v.pause())

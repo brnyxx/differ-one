@@ -179,8 +179,8 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
 })
 
 for (const [path, file, width, height, duration, lines, chapters] of [
-  ['/demo', 'demo', 1920, 1080, 60, 28, 7],
-  ['/demo/night', 'demo-night', 1920, 1080, 36, 15, 5],
+  ['/demo', 'demo', 1920, 1080, 60, 32, 8],
+  ['/demo/night', 'demo-night', 1920, 1080, 36, 18, 5],
   ['/demo/short', 'demo-short', 1080, 1920, 15, 7, 4],
 ]) {
   test(`${path} plays the right film and matches Korean captions to the script`, async (test) => {
@@ -216,16 +216,23 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     assert.equal(header, 'WEBVTT')
     assert.equal(cues.length, lines)
     if (file === 'demo') {
-      assert.ok(cues.some((cue) => cue.startsWith('00:00:07.094 --> ') && cue.includes('[해설] GenRank.com API로')))
-      assert.match(html, /data-action="play-chapter" data-start="7\.094"[^>]*>\s*<span>0:07<\/span>GenRank API/)
+      assert.ok(cues.some((cue) => cue.startsWith('00:00:13.714 --> ') && cue.includes('[해설] GenRank API로 모아 카드로 만들었어요.')))
+      assert.match(html, /data-action="play-chapter" data-start="13\.714"[^>]*>\s*<span>0:13<\/span>GenRank API/)
     }
+    assert.match(cues[0], /\[별이\]/)
+    assert.ok(cues.some((cue) => cue.includes('[하늘]')))
+    assert.ok(cues.some((cue) => cue.includes('[해설]')))
+    assert.equal(cues.some((cue) => cue.includes('[엄마]')), file === 'demo-night')
+    const play = { demo: 'telepathy', 'demo-short': 'gacha' }[file]
+    const target = play ? '/arcade/' + play : '/weekend#movie-night'
+    assert.ok(html.includes(`<a class="primary" href="${target}">`))
     const seconds = (time) => Date.parse('1970-01-01T' + time + 'Z') / 1000
     let previous = 0
     const starts = []
     for (const cue of cues) {
       const [range, line] = cue.split('\n')
       const [start, end] = range.split(' --> ').map(seconds)
-      assert.ok(start === previous && end > start && end <= duration)
+      assert.ok(start === previous && end - start >= 0.6 && end <= duration)
       assert.ok(html.includes(line.replace(/^(?:\([^)]+\) )?(?:\[[^\]]+\] )?/, '')))
       starts.push(start)
       previous = end
@@ -234,6 +241,7 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     const skips = [...html.matchAll(/data-action="play-chapter" data-start="([\d.]+)"/g)]
     assert.equal(previous, duration)
     assert.equal(scenes.length, chapters)
+    assert.equal(new Set(scenes.map((m) => Math.floor(Number(m[1])))).size, chapters)
     assert.deepEqual(skips.map((m) => m[1]), scenes.map((m) => m[1]))
     assert.ok(scenes.every(([, time]) => starts.includes(Number(time))))
   })
@@ -441,8 +449,15 @@ test('a cold start carries the upstream retry window into HTTP', async (t) => {
 test('every film credits the questions and cards in its recording', async (t) => {
   const { get } = await setup(t)
   for (const [url, sources] of [
-    ['/demo', ['q/travel-countries-best-general-4', 'q/gaming-pc-best-general-5', 'e/알바니아', 'e/베트남', 'e/마인크래프트']],
-    ['/demo/short', ['q/travel-attractions-best-general-2', 'e/서울하수도과학관']],
+    ['/demo', [
+      'q/film-hollywood-best-general-3', 'e/패밀리-어페어',
+      'q/film-animated-best-general', 'e/플리',
+      'q/travel-countries-best-general-5', 'e/포르투갈',
+      'q/travel-countries-best-general-6', 'e/모리셔스',
+      'q/gaming-pc-best-general-5', 'e/마인크래프트',
+    ]],
+    ['/demo/short', ['q/travel-attractions-best-general-2', 'e/서울하수도과학관',
+      'q/korean-movies-internationally-acclaimed-ko', 'e/밀양']],
     ['/demo/night', ['q/film-korean-best-general-6', 'q/korean-films-all-time-ko',
       'q/korean-movies-internationally-acclaimed-ko', 'e/극한직업', 'e/기생충']],
   ]) {
