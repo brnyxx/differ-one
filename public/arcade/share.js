@@ -105,7 +105,7 @@ export async function png({ title, subtitle, lines = [], draw, filename, game = 
   const cover = game !== 'quiz' && byGame.has(game) ? sceneFrame(game) : null
   const face = code && portraitFrame(code)
   const [scene, character] = await Promise.all([
-    face && cert ? null : loadImage(cover ? '/arcade/scenes-' + cover.sheet + '.webp' : '/arcade/moon.webp'),
+    face && cert ? null : loadImage(cover ? '/arcade/' + cover.file + '.webp' : '/arcade/moon.webp'),
     face && loadImage('/arcade/codes-' + face.sheet + '.webp'),
     document.fonts.load(font(850, 64), '나의 취향'),
   ])
@@ -114,7 +114,7 @@ export async function png({ title, subtitle, lines = [], draw, filename, game = 
   c.fillRect(0, 0, 1080, 1350)
   if (face && cert) ticket(c, character, face, cert)
   else {
-    if (cover) c.drawImage(scene, cover.x, cover.y, 621, 412, 130, -24, 950, 632)
+    if (cover) c.drawImage(scene, cover.x, cover.y, cover.width, cover.height, 130, -24, 950, 632)
     else c.drawImage(scene, 0, 0, 1080, 608)
     const veil = c.createLinearGradient(95, 0, 900, 0)
     veil.addColorStop(0, ink)

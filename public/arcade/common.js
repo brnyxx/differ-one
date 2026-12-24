@@ -17,3 +17,22 @@ export function candidateActions(item) {
     <a class="propose" aria-label="${h(item.name)} 약속에 제안" href="/new/${item.topic}?${h(params)}">약속에 제안 ${icon('right', 14)}</a>
   </div>`
 }
+
+// Only a solo test can be continued from Home. Shared results and invitation
+// answers stay in their own history entries and never replace a solo draft.
+const draftKey = 'theone:solo:1'
+export function quizDraft(week, total) {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey))
+    const picks = draft?.picks
+    if (draft?.week === week && Array.isArray(picks) && picks.length > 0 && picks.length < total &&
+      picks.every((n) => n === 0 || n === 1)) return picks
+  } catch { /* This browser may disallow session storage. */ }
+  return null
+}
+export function saveQuizDraft(week, picks) {
+  try {
+    if (picks.length) sessionStorage.setItem(draftKey, JSON.stringify({ week, picks }))
+    else sessionStorage.removeItem(draftKey)
+  } catch { /* The current quiz remains playable without storage. */ }
+}

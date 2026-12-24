@@ -33,6 +33,8 @@ const types = {
 }
 const assets = new Set([
   'arcade.css',
+  'vendor/daisyui.css',
+  'vendor/licenses.txt',
   ...['common', 'pass', 'hub', 'play', 'share', 'data', 'games', 'search', 'market', 'party',
     'puzzles', 'puzzle-ui', 'games-identity', 'games-deduction', 'games-puzzle', 'games-market',
     'games-tcg', 'games-party', 'guide', 'art'].map((name) => 'arcade/' + name + '.js'),
@@ -44,6 +46,8 @@ const assets = new Set([
   'arcade/codes-2.webp',
   ...[1, 2, 3, 4].map((n) => 'arcade/scenes-' + n + '.webp'),
   'arcade/moon.webp',
+  'arcade/travel.webp',
+  'arcade/interests.webp',
   'arcade/questions.webp',
   'arcade/movie-night.webp',
   'arcade/topics.webp',

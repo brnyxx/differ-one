@@ -32,7 +32,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = '6개 AI의 4주 추천 기록으로 즐기는 THE ONE 오락실. 취향 판독부터 친구와 주말 약속까지, 24가지 게임을 만나 보세요.'
-export const assetVersion = '28'
+export const assetVersion = '29'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -45,7 +45,7 @@ export function pageMeta(page) {
   // Private links may show a public code or two public titles, never member names or choices.
   const fixed = page.video || page.private || page.status
   // A game's instructions can change without a new title. Keep old shared links intact.
-  const cover = page.gameCover ? '\n' + JSON.stringify(page.gameCover) : ''
+  const cover = page.gameCover ? '\narcade-2\n' + JSON.stringify(page.gameCover) : ''
   const hash = fixed
     ? ''
     : createHash('sha256')
@@ -67,7 +67,7 @@ export function frame(page, origin) {
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${h(title)}</title><meta name="description" content="${h(desc)}">
-<meta name="theme-color" content="#110f23">
+<meta name="theme-color" content="#ffffff">
 ${page.private ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${path}">`}
 <meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="THE ONE">
 ${video ? `<meta property="og:type" content="video.other"><meta property="og:video" content="${h(origin)}/${video.file}.mp4?v=${assetVersion}"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="${video.width}"><meta property="og:video:height" content="${video.height}">` : '<meta property="og:type" content="website">'}<meta property="og:title" content="${h(title)}">
@@ -83,6 +83,7 @@ ${page.arcade ? '' : `
 ${video ? '' : `<link rel="stylesheet" href="/weekend.css?v=${assetVersion}">
 <link rel="stylesheet" href="/quiz.css?v=${assetVersion}">`}
 <script type="module" src="/client.js?v=${assetVersion}"></script>`}
+<link rel="stylesheet" href="/vendor/daisyui.css?v=5.8.3">
 <link rel="stylesheet" href="/arcade.css?v=${assetVersion}">
 ${page.zoneStyle ? `<link rel="stylesheet" href="/arcade/${page.zoneStyle}.css?v=${assetVersion}">` : ''}
 <script type="module" src="/arcade/pass.js"></script>
@@ -480,7 +481,7 @@ function about() {
   <div class="narrow guide">${secondaryHeader(null, 'THE ONE 이용 방법', 'AI 6곳의 추천 기록으로 게임을 하고, 친구와 다음 약속을 정해요.')}
     <section id="method"><h2>1/24는 무슨 뜻인가요?</h2>
     <p>GenRank.com이 같은 질문을 AI 6곳에 4주 동안 물었어요. 24번의 답변 중 딱 한 번 나온 후보가 1/24예요. 질문마다 등장 횟수가 달라요. 여러 질문에 나온 후보는 카드 한 장으로 묶고, 주제가 다르면 따로 세요.</p>
-    <p>이 수치는 AI가 답변에 포함한 횟수예요. 실제 이용자 수, 혼잡도, 작품 평점과는 달라요. <a href="/quiz">내 취향 코드 테스트</a>는 12번의 선택을 추천 빈도와 비교하는 놀이예요. 선택 기록과 계산 방법은 결과에 표시해요.</p>
+    <p>이 수치는 AI가 답변에 포함한 횟수예요. 실제 이용자 수, 혼잡도, 작품 평점과는 달라요. <a href="/quiz">내 취향 테스트</a>는 12번의 선택을 추천 빈도와 비교하는 놀이예요. 선택 기록과 계산 방법은 결과에 표시해요.</p>
     <h3>무료로 시작하고 도장을 모아요.</h3>
     <p>처음 방문하면 이 브라우저에 500 NC가 담긴 내 패스가 생겨요. NC는 게임 안에서만 쓰는 점수예요. 구매·양도·환전할 수 없어요. 잔액이 50 NC보다 적으면 한국 시간 하루 한 번 300 NC를 받을 수 있어요. 각 게임의 첫 완료 도장을 6개, 12개, 18개, 24개 모을 때마다 보상이 있어요.</p>
     <div class="actions"><a class="btn solid" href="/#games">게임 고르기 ${icon('arrow')}</a><a class="btn line" href="/types">코드 도감</a></div></section>
@@ -503,7 +504,7 @@ function about() {
     <section id="privacy"><h2>누가 무엇을 볼 수 있나요?</h2>
     <p>닉네임, 판독 결과, 스탬프, NC와 수집 기록은 익명 패스에 연결해 서버에 저장해요. 이 브라우저의 사이트 데이터를 지우면 패스에 다시 접근할 수 없어요. 이름과 점수는 주간 순위표에 공개될 수 있어요. 실명이나 연락처는 쓰지 마세요.</p>
     <p>게임 책갈피는 이 브라우저에만 저장해요. 약속 후보는 고른 질문과 함께 서버의 내 패스에 저장해요. <a href="/explore#shortlist">저장한 후보</a>에서 뺄 수 있어요. 주말 약속 찾기에서 이름이나 초성을 입력하면 이 브라우저에서만 검색해요.</p>
-    <p>판독 도중 새로고침해도 이어갈 수 있도록 답을 이 탭의 방문 기록에 남겨요. 판독 결과 주소에는 12개 선택이 포함돼요. 저장 카드의 QR은 코드 설명으로 연결돼요.</p>
+    <p>취향 테스트를 새로고침해도 계속 풀 수 있도록 답을 이 탭의 방문 기록에 남겨요. 혼자 풀던 답은 이 탭에서 홈으로 돌아가도 이어서 풀 수 있어요. 결과 주소에는 12개 선택이 포함돼요. 저장 카드의 QR은 캐릭터 소개로 연결돼요.</p>
     <p>친구가 보낸 결과와 내 답은 같은 측정 주일 때 이 탭에서 비교해요. 비교만으로 내 답이 친구에게 전달되지는 않아요. 내 결과를 보내려면 ‘12개 선택 공유’를 누르세요. 단톡방 취향 보드에 올린 닉네임과 판독 결과는 링크가 있는 사람이 볼 수 있어요.</p>
     <p>회원 가입과 실명 입력은 없어요. 초대 링크를 아는 사람은 모임 이름과 주제, 인원, 참여 현황을 보고 빈자리에 참여할 수 있어요. 링크는 함께 정할 사람에게만 보내세요. 모두 모이면 참여자에게 이유 목록과 후보별 동의 수를 보여 줘요. 소수의 모임에서는 선택을 추측할 수 있어요.</p>
     <p>모임 이름은 선택 사항이에요. 연락처나 민감한 정보는 적지 마세요. 모임 안에서는 참여자만 정한 약속 시간을 볼 수 있어요.</p>
@@ -514,6 +515,7 @@ function about() {
     <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
     <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 오락실의 밤하늘, 게임 표지 24장, 취향 코드 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
     <p>홍보 영상 <a href="/demo">취향과 약속</a>, <a href="/demo/short">카드 배틀</a>, <a href="/demo/night">두 토요일</a>은 실제 게임과 약속 만들기 화면을 녹화해 반복과 대기를 줄였습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다.</p>
+    <p>화면 구성은 daisyUI, 아이콘은 Lucide를 사용했어요. <a href="/vendor/licenses.txt">오픈소스 라이선스</a></p>
     <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 본편은 Yooni와 Taek, 카드 배틀은 Taek, 두 토요일은 Han Aim의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
     <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
   </div>`,

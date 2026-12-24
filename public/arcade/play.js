@@ -24,7 +24,7 @@ function finish(card) {
   const reward = rewardText(latest)
   const retry = card.retryLabel || ({
     auction: '경매장 보기', futures: '다른 후보 예측', battle: '덱 바꿔 재도전',
-    poker: '20 NC로 재도전', roulette: '코스 다시 보기', fingerprint: '새 지문 만들기',
+    poker: '20 NC로 재도전', roulette: '코스 다시 보기', fingerprint: '다시 고르기',
   }[game] || (parties.includes(game) ? '새 방 만들기' : '한 판 더'))
   const showRetry = !['sniper', 'toto', 'gacha', 'fandom'].includes(game)
   const label = card.shareLabel || (game === 'futures' ? '예측표 공유' : '결과 공유')

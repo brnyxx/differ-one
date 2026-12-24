@@ -458,8 +458,7 @@
 /* Keep the friend's words central and both answers equally prominent. */
 .pt-screen blockquote {
   margin: 12px 0;
-  padding-left: 14px;
-  border-left: 3px solid var(--accent);
+  text-wrap: pretty;
   font-size: 18px;
   line-height: 1.55;
   font-weight: 600;

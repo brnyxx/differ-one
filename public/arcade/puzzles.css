@@ -168,8 +168,8 @@
 @keyframes pz-launch { 40% { transform: scale(.95) } }
 .pz-isolation, .pz-next {
   margin-block: 18px;
-  padding-left: 14px;
-  border-left: 3px solid var(--accent);
+  padding-top: 16px;
+  border-top: 1px solid var(--edge-line);
   font-size: 14px;
 }
 .pz-isolation small { color: var(--dim) }

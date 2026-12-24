@@ -56,21 +56,15 @@ function syncUI() {
   const { code, nc, cards, stamps } = player
   const identity = code ? 'CODE ' + shortNumber(code.number) + ' ' + code.name : '테스트 전'
   $('.pass-summary')?.setAttribute('aria-label',
-    `내 패스와 보상 보기 · ${identity} · 스탬프 ${stamps.length}/24 · ${display(nc)} NC · 도감 ${display(cards.length)}장`)
+    `내 기록과 보상 보기 · ${identity} · 스탬프 ${stamps.length}/24 · ${display(nc)} NC · 도감 ${display(cards.length)}장`)
   for (const tag of document.querySelectorAll('[data-balance]')) tag.textContent = display(nc)
-  for (const tag of document.querySelectorAll('[data-stamps]')) tag.textContent = stamps.length
-  for (const tag of document.querySelectorAll('[data-dex]')) tag.textContent = display(cards.length)
-  for (const tag of document.querySelectorAll('[data-pass-code]')) {
-    tag.textContent = code ? 'CODE ' + shortNumber(code.number) : '내 기록'
-    if (code) tag.title = code.name
-  }
   for (const tag of document.querySelectorAll('[data-cleared]')) {
     tag.classList.toggle('cleared', stamps.includes(tag.dataset.cleared))
   }
   const myResult = $('#my-result')
   if (myResult && code) {
     myResult.href = passUrl(code)
-    myResult.innerHTML = '내 코드 다시 보기 ' + icon('right', 17)
+    myResult.innerHTML = '내 캐릭터 다시 보기 ' + icon('right', 17)
   }
   for (const tile of document.querySelectorAll('.code-tile')) {
     const active = tile.getAttribute('href') === '/type/' + code?.slug
@@ -161,7 +155,7 @@ if ($('[data-save-game]')) {
       $('#undo-saved').focus()
       return
     }
-    notify(list.has(slug) ? '내 패스에 게임을 저장했어요.' : '저장 목록에서 뺐어요.')
+    notify(list.has(slug) ? '내 기록에 게임을 저장했어요.' : '저장 목록에서 뺐어요.')
     if (button.closest('[hidden]')) $('#saved-filter')?.focus()
   })
   window.addEventListener('storage', (e) => { if (e.key === savedKey || e.key === null) paintSaved() })
@@ -204,7 +198,7 @@ export function rewardText(award) {
   const parts = []
   if (award.first) parts.push(`새 도장 ${player?.stamps.length ?? 1}/24`)
   if (award.badge) parts.push(award.badge)
-  if (award.badge === '빨간 약 복용자') parts.push('빨간 약 팩 1개')
+  if (award.badge === '빨간 약 복용자') parts.push('희귀 팩 1개')
   if (award.bonus && award.nc) {
     parts.push(`게임 +${display(award.nc)} · 도장 +${display(award.bonus)} · 총 ${display(award.nc + award.bonus)} NC`)
   } else if (award.bonus) parts.push(`보너스 +${display(award.bonus)} NC`)
@@ -228,11 +222,11 @@ function renderPass() {
   const settle = player.market?.settlement
   const active = (party || []).filter((r) => r.expires > Date.now()).slice(0, 3)
   const next = stampBonuses.find(([n]) => stamps.length < n)
-  const remaining = next ? `${next[0] - stamps.length}개 더 모으면 ${next[1]} · ${next[2] ? '+' + display(next[2]) + ' NC' : '빨간 약 팩 1개'}` : '24종 정복 완료 · 황금 프레임 장착'
+  const remaining = next ? `${next[0] - stamps.length}개 더 모으면 ${next[1]} · ${next[2] ? '+' + display(next[2]) + ' NC' : '희귀 팩 1개'}` : '24종 정복 완료 · 황금 프레임 장착'
   holder.innerHTML = `<div class="passport">
       <div class="between">
         <div class="row">${portrait(code?.number, 60)}
-          <div><strong>${h(name)}</strong><br><a class="bright" href="${code ? passUrl(code) : '/quiz'}">${code ? 'CODE ' + shortNumber(code.number) + ' · ' + h(code.name) : '첫 취향 코드 받기'} ${icon('right', 14)}</a></div>
+          <div><strong>${h(name)}</strong><br><a class="bright" href="${code ? passUrl(code) : '/quiz'}">${code ? 'CODE ' + shortNumber(code.number) + ' · ' + h(code.name) : '취향 테스트 하기'} ${icon('right', 14)}</a></div>
         </div>
         <button type="button" class="ghost" id="rename" aria-expanded="false" aria-controls="player-name">${icon('edit', 15)} 이름</button>
       </div>
@@ -242,9 +236,9 @@ function renderPass() {
       </form>
       <div class="pass-cash between">
         <strong>${tokenIcon('coin')} ${display(nc)} NC</strong>
-        <a href="/arcade/gacha?dex=1">${tokenIcon('deck')} 내 도감 ${display(cards.length)}장</a>
+        <a href="/arcade/gacha?dex=1">${tokenIcon('deck')} 보유 카드 ${display(cards.length)}장</a>
       </div>
-      <p class="tiny muted">중복 카드 파편 ${shards}개 · 부스터권 ${boosters}개</p>
+      <p class="tiny muted">중복 카드로 모은 조각 ${shards}개 · 희귀 팩 교환권 ${boosters}개</p>
       ${eligible(player) ? rescueButton : ''}
     </div>
     <div class="pass-shortcuts">
@@ -252,7 +246,7 @@ function renderPass() {
       <a href="/?zone=6#games">${icon('join', 17)} 게임방 찾기</a>
     </div>
     ${player.shortlist?.length ? `<a class="pass-picks" href="/explore#shortlist">${icon('calendar', 17)} 저장한 약속 후보 ${player.shortlist.length}개 ${icon('right', 15)}</a>` : ''}
-    <section><div class="between"><h3>스탬프 ${stamps.length} / 24</h3><a href="/types">코드 도감 ${icon('right', 15)}</a></div>
+    <section><div class="between"><h3>스탬프 ${stamps.length} / 24</h3><a href="/types">캐릭터 도감 ${icon('right', 15)}</a></div>
       <p class="tiny muted">${remaining}</p>
       ${suggested ? `<a class="stamp-suggest" href="${suggested.href}">다음 도장 · ${suggested.name} ${icon('right', 14)}</a>` : ''}
       <div class="stamp-board">${games.map((g) => {

@@ -140,6 +140,16 @@ test('catalog and game SSR have distinct titles, covers and canonical paths, inc
     assert.equal(pageFor(catalog, new URL(path, site)).private, true)
 })
 
+test('the home question counts the same recommendations as the first quiz round', () => {
+  const html = pageFor(catalog, new URL('/', site)).body
+  const counts = [...html.matchAll(/<meter min="0" max="(\d+)" value="(\d+)" aria-label="[^"]+ 추천 횟수"/g)]
+  assert.deepEqual(counts.map(([, d, n]) => [+n, +d]), rounds[0].options.map(({ n, d }) => [n, d]))
+  for (const [i, option] of publicQuiz(catalog).rounds[0].options.entries()) {
+    assert.ok(html.includes(`data-first="${i}" href="/quiz?first=${i}&amp;week=${week}"`))
+    assert.ok(html.includes(`${option.name} 추천 횟수`))
+  }
+})
+
 test('game previews follow the public instructions and keep private invite codes out of image URLs', () => {
   for (const game of games) {
     for (const path of new Set([game.href, '/arcade/' + game.slug])) {

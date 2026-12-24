@@ -30,9 +30,9 @@ for (const url of routes) {
       ? [...topic.people.values()].find((item) => item.slug === decodeURIComponent(parts[3]))?.name
       : null
   const game = page.gameCover
-  const heading = page.path === '/' ? '내 취향은 AI와 얼마나 다를까?' :
+  const heading = page.path === '/' ? '연차 5일, 어디로 떠날까요?' :
     game ? game.title : name || page.title.replace(' · ' + snapshot.week + ' 측정 주', '')
-  const subtitle = page.path === '/' ? 'AI 추천 24번으로 만든 24가지 게임' :
+  const subtitle = page.path === '/' ? '내 선택과 AI의 추천을 비교해 보세요' :
     game ? game.subtitle : ({
       e: '이 이름이 나온 질문에서 취향을 골라요.',
       q: 'AI 6곳은 어떤 답을 골랐을까요?',
@@ -41,7 +41,7 @@ for (const url of routes) {
       discover: '최근 4주간의 답변을 직접 비교해 보세요.',
     }[parts[1]] || '친구와 함께 다음 약속을 정해요.')
   const code = parts[1] === 'type' && /^code-\d{2}$/.test(parts[2]) ? Number(parts[2].slice(-2)) : null
-  const tag = game ? game.topic : code ? '내 취향 코드' : topic?.name || 'AI 통계 오락실'
+  const tag = page.path === '/' ? '미니게임 24개' : game ? game.topic : code ? '내 취향 코드' : topic?.name || 'AI 통계 오락실'
   cards.push({ title: heading, subtitle, hash, art, topic: tag,
     pet: code && portraitFrame(code), scene: game && sceneFrame(game.slug), path: url.pathname })
 
@@ -64,6 +64,9 @@ try {
   const asSvg = (str) => 'data:image/svg+xml;base64,' + Buffer.from(str).toString('base64')
   const pictures = {
     logo: asSvg(wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#8dffd0')),
+    blueLogo: asSvg(wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#14203d')),
+    travel: await embedded('arcade/travel.webp', 'image/webp'),
+    interests: await embedded('arcade/interests.webp', 'image/webp'),
     home: await embedded('arcade/moon.webp', 'image/webp'),
     topics: await embedded('arcade/topics.webp', 'image/webp'),
     cinema: await embedded('arcade/movie-night.webp', 'image/webp'),
@@ -71,7 +74,7 @@ try {
   }
   for (const kind of ['codes', 'scenes']) {
     for (let i = 1; i <= (kind === 'codes' ? 2 : 4); i++)
-      pictures[kind + i] = await embedded(`arcade/${kind}-${i}.webp`, 'image/webp')
+      pictures[kind + (kind === 'scenes' ? '-' : '') + i] = await embedded(`arcade/${kind}-${i}.webp`, 'image/webp')
   }
   const frames = Object.fromEntries(Object.keys(catalog).map((key) => [key, topicFrame(key)]))
   await tab.setContent('<canvas width="1200" height="630"></canvas>')
@@ -112,7 +115,12 @@ try {
         ctx.fillStyle = { movie: '#322039', trip: '#332445', game: '#1a2740', outing: '#16333b' }[art] || '#181431'
         ctx.fillRect(0, 0, 1200, 630)
         ctx.imageSmoothingEnabled = false
-        if (frame) {
+        const light = path === '/' || !!scene
+        if (path === '/') {
+          ctx.fillStyle = '#c6efff'
+          ctx.fillRect(0, 0, 1200, 630)
+          ctx.drawImage(images.travel, -250, 0, 1575, 630)
+        } else if (frame) {
           ctx.save()
           ctx.globalCompositeOperation = 'screen'
           ctx.filter = 'contrast(1.43)'
@@ -126,12 +134,16 @@ try {
           ctx.drawImage(images['codes' + pet.sheet], pet.x, pet.y, 362, 362, 747, 106, 402, 402)
           ctx.restore()
         } else if (scene) {
-          ctx.drawImage(images['scenes' + scene.sheet], scene.x, scene.y, 621, 412, 402, 0, 949, 630)
-          const fade = ctx.createLinearGradient(501, 0, 888, 0)
-          fade.addColorStop(0, '#181431')
-          fade.addColorStop(1, '#18143100')
-          ctx.fillStyle = fade
-          ctx.fillRect(400, 0, 500, 630)
+          ctx.fillStyle = '#f5f8ff'
+          ctx.fillRect(0, 0, 1200, 630)
+          ctx.save()
+          ctx.beginPath()
+          ctx.roundRect(721, 91, 448, 448, 42)
+          ctx.clip()
+          const left = scene.x + (scene.width - scene.height) / 2
+          ctx.imageSmoothingEnabled = true
+          ctx.drawImage(images[scene.file], left, scene.y, scene.height, scene.height, 721, 91, 448, 448)
+          ctx.restore()
         } else if (path === '/weekend') {
           ctx.drawImage(images.cinema, 715, 138, 464, 309)
         } else if (art === 'home') {
@@ -146,11 +158,11 @@ try {
           const { x, y } = frames[art]
           ctx.drawImage(images.topics, x, y, 627, 627, 736, 87, 435, 435)
         }
-        ctx.drawImage(images.logo, 70, 66, 265, 43)
-        ctx.fillStyle = '#ddd7f6'
+        ctx.drawImage(light ? images.blueLogo : images.logo, 70, 66, 265, 43)
+        ctx.fillStyle = light ? '#334468' : '#ddd7f6'
         setFont(30, 640)
         ctx.fillText(topic, 370, 99, 320)
-        ctx.fillStyle = ink
+        ctx.fillStyle = light ? '#14203d' : ink
         let size = 82,
           rows = lines(title, size)
         while (size > 42 && rows.length * size > 224) {
@@ -163,10 +175,10 @@ try {
         }
         const top = 310 - (rows.length - 1) * size * 0.57 + size * 0.26
         rows.forEach((row, i) => ctx.fillText(row, 68, top + i * size * 1.14))
-        ctx.fillStyle = '#8dffd0'
+        ctx.fillStyle = light ? '#204ab9' : '#8dffd0'
         setFont(33, 675)
-        ctx.fillText(subtitle, 70, 490, 690)
-        ctx.fillStyle = '#d4ceec'
+        ctx.fillText(subtitle, 70, 490, light ? 620 : 690)
+        ctx.fillStyle = light ? '#344765' : '#d4ceec'
         setFont(25, 550)
         ctx.fillText('differ.brian-dev.cloud     ·     출처: GenRank.com', 70, 574)
         return canvas.toDataURL().split(',')[1]

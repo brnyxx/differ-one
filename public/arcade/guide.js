@@ -1,7 +1,6 @@
 import { icon } from '../art.js'
-import { sprite } from './art.js'
+import { cover } from './art.js'
 import { h } from './common.js'
-import { shortNumber } from './data.js'
 import { byGame } from './games.js'
 
 // Illustrate the rule without revealing a live answer or spending a turn.
@@ -57,9 +56,9 @@ const examples = {
     '양쪽 카드가 각각 어떤 질문에 나온 답인지 추리하세요. 첫 문제는 질문이 보여요. 다음 문제부터 질문을 열어 보면 100점에서 10점이 줄어요.',
   ],
   alchemy: [
-    '바다가 4위예요. 2위에 있던 강이 두 목록에 다 있어서 빠지면?',
-    '바다가 3위로 올라 성공! 단, 바다까지 빠지면 실패예요.',
-    '목표가 있는 목록을 먼저 고르세요. 두 번째 목록과 겹친 답이 모두 빠져요. 순위를 보고 다시 조합해도 돼요.',
+    '1위 산, 2위 강, 3위 숲, 4위 바다. 다른 목록에도 있는 ‘강’을 빼면?',
+    '산, 숲, 바다 순서가 돼요. 바다가 3위에 올라 성공!',
+    '목표 카드가 들어 있는 목록과 다른 목록을 하나씩 고르세요. 양쪽에 있는 답을 지웠을 때 목표 카드가 3위 안에 들면 성공이에요.',
   ],
   roulette: [
     '공원과 게임은 좋은데 영화만 바꾸고 싶다면?',
@@ -79,12 +78,12 @@ const examples = {
   futures: [
     '이번 주엔 8번 나왔어요. ‘늘어난다’를 골랐는데 다음 주에도 8번이라면?',
     '늘지 않았으니 실패예요. 같은 횟수면 ‘줄어든다’도 틀려요.',
-    '실전은 다음 주 자료가 나와야 결과를 알아요. 틀리면 쓴 포인트를 잃어요. 무료 연습은 가상 결과가 바로 나와요.',
+    '실전은 다음 주 자료가 나와야 결과를 알아요. 틀리면 쓴 포인트를 잃어요. 무료 연습은 지난주 기록이나 가상 결과로 바로 확인해요.',
   ],
   arbitrage: [
     '주말 나들이로는 자주 나오지만 인기 명소로는 드문 공원을 발견했어요.',
     '다음에 가 보고 싶다면 ‘담기’를 눌러 내 목록에 넣어요.',
-    '질문마다 인기가 다른 답, 한 AI만 반복한 답, 드물게 나온 답을 둘러보세요. 세 목록을 통틀어 다섯 장을 골라 저장해요.',
+    '세 목록에서 가 보고 싶은 곳이나 좋아하는 작품을 모두 다섯 개 골라 저장하세요.',
   ],
   gacha: [
     '어떤 영화가 두 질문에 나왔어요. 두 번 모두 답변 24개 중 딱 한 번씩만 나왔다면?',
@@ -113,7 +112,7 @@ const examples = {
   ],
   telepathy: [
     '둘 다 아무 말 없이 과학관을 골랐어요. 딱 1번 추천된 카드라면?',
-    '둘이 같은 카드를 골라 100점! 드문 답에서 통할수록 점수가 커져요.',
+    '같은 카드를 골라서 100점! AI가 덜 추천한 카드일수록 점수가 높아요.',
     '매번 같은 12장을 보고 각자 한 장씩 골라요. 세 판 뒤 짝마다 점수를 비교해요. 혼자 할 때는 연습 상대가 무작위로 골라요.',
   ],
   pitch: [
@@ -132,9 +131,9 @@ const dialog = document.querySelector('#game-guide')
 function showGuide(game, lobby) {
   const [question, answer, rule] = examples[game.slug]
   const points = game.price.includes('NC') || rule.includes(' NC')
-  dialog.innerHTML = `<form method="dialog" class="stack">
-    <div class="guide-heading">${sprite(game.slug, 58)}
-      <div><small>${shortNumber(game.id)} · 게임 방법</small><h2 id="guide-title">${h(game.name)}</h2></div>
+  dialog.innerHTML = `<form method="dialog" class="du-modal-box stack">
+    <div class="guide-heading">${cover(game, true)}
+      <div><h2 id="guide-title">${h(game.name)}</h2></div>
       <button class="guide-close" aria-label="게임 방법 닫기" autofocus>${icon('close', 22)}</button>
     </div>
     <p class="guide-meta">${h(game.people)} · ${h(game.time)} · ${h(game.price)}</p>
@@ -145,8 +144,8 @@ function showGuide(game, lobby) {
       <p>${h(answer)}</p>
     </section>
     ${points ? '<small class="muted">NC는 구매하거나 환전할 수 없는 게임 포인트예요.</small>' : ''}
-    ${lobby ? `<a href="${game.href}" class="primary full">${game.slug === 'escape' ? '후보 둘러보기' : '게임 열기'} ${icon('arrow', 18)}</a>`
-      : '<button class="primary full">확인했어요</button>'}
+    ${lobby ? `<a href="${game.href}" class="du-btn du-btn-primary primary full">${game.slug === 'escape' ? '후보 둘러보기' : '게임 시작하기'} ${icon('arrow', 18)}</a>`
+      : '<button class="du-btn du-btn-primary primary full">확인했어요</button>'}
   </form>`
   dialog.showModal()
   dialog.scrollTop = 0

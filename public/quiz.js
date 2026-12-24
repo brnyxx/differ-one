@@ -1,7 +1,7 @@
 import { icon } from './art.js'
 import { escapeHtml as h, entityUrl } from './ui.js'
 import { mascot, portrait } from './arcade/art.js'
-import { sourceLinks, candidateActions } from './arcade/common.js'
+import { sourceLinks, candidateActions, quizDraft, saveQuizDraft } from './arcade/common.js'
 import { normalize } from './arcade/search.js'
 import { indexPack, packUrl, searchCards, shortNumber, topics } from './arcade/data.js'
 import { act, currentWeek, getPass, notify, passUrl, ready, request } from './arcade/pass.js'
@@ -93,8 +93,11 @@ function initQuiz(root) {
   const saved = history.state?.quiz
   const resume = saved?.week === week && saved.invite === invite && Array.isArray(saved.picks) &&
     saved.picks.length < totalRounds && saved.picks.every((i) => i === 0 || i === 1)
-  const answers = resume ? saved.picks.slice() : first === undefined ? [] : [first]
+  const solo = !invite && !other
   const address = new URL(location.href)
+  const continued = solo && first === undefined && address.hash === '#resume' ? quizDraft(week, totalRounds) : null
+  if (address.hash === '#resume') address.hash = ''
+  const answers = resume ? saved.picks.slice() : continued || (first === undefined ? [] : [first])
   address.searchParams.delete('first')
   address.searchParams.delete('week')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -109,16 +112,17 @@ function initQuiz(root) {
     try {
       history.replaceState({ quiz: { week, invite, picks: answers }, other }, '', address)
     } catch { /* History storage is optional in embedded browsers. */ }
+    if (solo && answers.length) saveQuizDraft(week, answers)
     const step = shortNumber(q.round)
     root.innerHTML = `<div class="quiz-top between">
         <a class="back-lobby" href="${invite ? '/crew/' + invite : '/#games'}">${icon('back', 16)} ${invite ? '취향 보드' : '오락실'}</a>
-        <span>${other ? '친구와 비교 중' : '내 취향 코드'}</span>
+        <span>${other ? '친구와 비교 중' : '내 취향 테스트'}</span>
         <button type="button" class="guide-trigger" data-guide="quiz" aria-haspopup="dialog">게임 방법</button>
       </div>
       <div class="question-panel">
         <div class="between"><span>${h(q.topicName)}</span>
           <span class="mono"><b>${step}</b> / ${totalRounds}</span></div>
-        <progress max="${totalRounds}" value="${q.round}" aria-label="질문 순서"></progress>
+        <progress class="du-progress du-progress-primary" max="${totalRounds}" value="${q.round}" aria-label="질문 순서"></progress>
         <div class="question-head">
           ${questionArt(q.round)}
           <h1 aria-live="polite" tabindex="-1">${h(q.prompt)}</h1>
@@ -134,13 +138,14 @@ function initQuiz(root) {
   async function submit() {
     if (submitting) return
     submitting = true
-    root.innerHTML = `<div class="scanner" role="status">${mascot(6, 114)}<h1>내 취향 코드 찾는 중</h1>
-      <p>${totalRounds}개 선택을 AI 추천과 비교하고 있어요.</p><progress aria-label="결과 확인 중"></progress></div>`
+    root.innerHTML = `<div class="scanner" role="status">${mascot(6, 114)}<h1>나와 닮은 캐릭터를 찾고 있어요</h1>
+      <p>${totalRounds}개 선택을 AI 추천과 비교하고 있어요.</p><progress class="du-progress du-progress-primary" aria-label="결과 확인 중"></progress></div>`
     try {
       const [res] = await Promise.all([
         act('quiz', 'score', { choices: answers }),
         new Promise((resolve) => setTimeout(resolve, reduce.matches ? 0 : 1200)),
       ])
+      if (solo) saveQuizDraft(week, [])
       const code = res.pass.code
       const url = passUrl(code) + (invite ? '&crew=' + invite : other ? otherHash(other) : '')
       location.replace(url)
@@ -148,7 +153,7 @@ function initQuiz(root) {
       submitting = false
       root.innerHTML = `<div class="panel stack" role="alert"><h1>결과를 불러오지 못했어요</h1>
         <p>${h(error.message)}</p>${error.status === 409 ? '' : '<button class="primary" data-retry>다시 제출</button>'}
-        <a class="secondary" href="/quiz${invite ? '?crew=' + invite : ''}">이번 주 다시 시작</a></div>`
+        <a class="secondary" href="/quiz${invite ? '?crew=' + invite : ''}">이번 주 질문으로 다시 시작</a></div>`
     }
   }
   function pick(index) {
@@ -164,6 +169,7 @@ function initQuiz(root) {
     if (button.hasAttribute('data-pick')) pick(Number(button.dataset.pick))
     if (button.hasAttribute('data-back')) {
       answers.pop()
+      if (solo && !answers.length) saveQuizDraft(week, [])
       show()
     }
     if (button.hasAttribute('data-retry')) void submit()
@@ -269,7 +275,7 @@ function savedCandidates(root, week) {
         <a class="propose" href="/new/${h(item.topic)}?${h(params)}">제안 ${icon('right', 14)}</a>
         <button data-remove="${h(item.id)}" data-q="${h(item.q)}" aria-label="${h(item.name)} 저장 취소">${icon('close', 18)}</button>
       </div>`
-    }).join('') : '<p class="muted">다시 보고 싶은 후보에 저장을 누르면 내 패스에 최대 24개까지 모을 수 있어요.</p>'
+    }).join('') : '<p class="muted">다시 보고 싶은 후보에 저장을 누르면 내 기록에 최대 24개까지 모을 수 있어요.</p>'
     if (openOnReady) {
       box.open = true
       openOnReady = false
@@ -297,7 +303,7 @@ function savedCandidates(root, week) {
       if (saved && week !== currentWeek) throw new Error('이번 주 질문에서 같은 후보를 다시 찾아 주세요.')
       await act('pass', 'shortlist', { id: collect || remove, q, saved })
       if (remove) $('summary', box).focus({ preventScroll: true })
-      notify(saved ? '내 패스의 약속 후보에 저장했어요.' : '약속 후보에서 뺐어요.')
+      notify(saved ? '내 기록의 약속 후보에 저장했어요.' : '약속 후보에서 뺐어요.')
     })
   })
 }
@@ -373,7 +379,7 @@ async function initReport(root) {
   }
   const classic = !cert.number
   const number = classic ? '' : 'CODE ' + shortNumber(cert.number) + ' · '
-  const score = classic ? '홍대병 ' : 'AI 추천 이탈률 '
+  const score = classic ? '홍대병 ' : 'AI와 다른 정도 '
   const own = Number.isSafeInteger(cert.mask)
   const received = location.hash === '#compare'
   const other = !classic && own && !invite ? readOther(cert.week) : null
@@ -463,13 +469,13 @@ function pairSummary(report) {
   return `<div class="pair-results stack">
     <div class="grid2">
       <div class="panel"><small>대세에 가장 가까운</small><strong>${h(popular.nickname)} · ${popular.score}%</strong></div>
-      <div class="panel"><small>이탈률이 가장 높은</small><strong>${h(rare.nickname)} · ${rare.score}%</strong></div>
+      <div class="panel"><small>AI와 가장 다르게 고른 사람</small><strong>${h(rare.nickname)} · ${rare.score}%</strong></div>
     </div>
     ${best.overlap !== undefined ? `<div class="panel">
       <b>${h(best.a)} × ${h(best.b)}</b>　12개 중 ${best.overlap}개를 똑같이 골랐어요.
       ${best.pick ? `<p>둘이 고른 답 · ${h(best.pick)}</p>` : ''}
     </div>` : ''}
-    ${report.count > 2 ? `<p>이탈률 차이가 가장 큰 두 사람은 ${h(other.a)}, ${h(other.b)} (차이 ${other.gap}%p)예요.</p>` : ''}
+    ${report.count > 2 ? `<p>점수 차이가 가장 큰 두 사람은 ${h(other.a)}, ${h(other.b)} (차이 ${other.gap}%p)예요.</p>` : ''}
   </div>`
 }
 
@@ -487,7 +493,7 @@ async function initCrew(root) {
     const roomUrl = new URL('/crew/' + code, location.origin).href
     body.innerHTML = `<div class="panel crew-intro stack">
         <h1>${h(crew.title)}</h1>
-        <p>${crew.week} 측정 주에 시작 · ${members.length}명 평균 이탈률</p>
+        <p>${crew.week} 측정 주에 시작 · ${members.length}명 평균 점수</p>
         <strong class="big bright">${report.avgScore}%</strong>
         <p>${h(report.verdict)}</p>
         <button type="button" class="primary" data-crew-share>${icon('share', 17)} 친구 초대하기</button>

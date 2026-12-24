@@ -97,7 +97,7 @@ export async function checkMarket({ page, site, capture }) {
   await click('[data-move=asset]')
   await click('[data-value=short]')
   assert.match(await root.innerText(), /같은 횟수면 빗나가요/)
-  assert.match(await root.innerText(), /미집계.+전액 반환/)
+  assert.match(await root.innerText(), /질문이 빠지거나.+돌려드려요/)
   const forecast = await move('predict')
   assert.equal(forecast.position.status, 'open')
   assert.equal(forecast.pass.nc, auction.pass.nc - 20 + forecast.award.bonus)
@@ -106,7 +106,7 @@ export async function checkMarket({ page, site, capture }) {
   await click('[data-value=short]')
   assert.ok(await root.locator('[data-move=predict]').isDisabled())
   await go('futures?history=1', '.mx-position')
-  assert.match(await root.innerText(), /정산 대기/)
+  assert.match(await root.innerText(), /결과 기다리는 중/)
 
   await go('arbitrage', '[data-move=add]')
   await click('[data-value=gap]')
@@ -221,7 +221,7 @@ export async function checkMarket({ page, site, capture }) {
   }
   assert.ok(poker.done)
   await root.locator('[data-tcg-board] summary').waitFor()
-  assert.match(await root.innerText(), /순변화/)
+  assert.match(await root.innerText(), /입장료를 빼고/)
   await photo('poker-result')
 
   await go('fandom', '[data-tcg=issue]')

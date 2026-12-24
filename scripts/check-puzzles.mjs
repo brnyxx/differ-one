@@ -69,7 +69,7 @@ export async function checkPuzzles({ page, site, capture }) {
   await go('universe', 'depart')
   assert.equal(await root.locator('[data-play=depart]').count(), data.models.length)
   assert.equal((await move('depart', 'choose', 0)).award.nc, 50)
-  assert.match(await root.innerText(), /이 AI만 해당 답을 고른 횟수/)
+  assert.match(await root.innerText(), /이 AI만 추천한 횟수/)
   await done('universe')
 
   await go('fingerprint', 'add')
@@ -109,7 +109,7 @@ export async function checkPuzzles({ page, site, capture }) {
   for (const i of [4, 7, 12]) await click('mark', i)
   await photo('bingo')
   assert.equal((await move('stamp')).lines, 1)
-  assert.match(await root.innerText(), /AI 언급률이 가장 낮은/)
+  assert.match(await root.innerText(), /AI가 가장 드물게 추천한/)
   await done('bingo', true)
 
   let shot = await go('sniper', 'shoot', true)
@@ -216,13 +216,13 @@ export async function checkPuzzles({ page, site, capture }) {
 
   const bridges = bridgeDeals(data, (await go('bridge', 'connect', true)).ticket)
   for (const [i, bridge] of bridges.entries()) {
-    if (!i) assert.match(await root.innerText(), /첫 문제 무료 단서/)
+    if (!i) assert.match(await root.innerText(), /첫 문제는 질문을 무료로/)
     if (i === 1) await click('hint')
     await click('connect', bridge.options.findIndex((s) => s.id === bridge.answer.id))
     if (!i) await photo('bridge')
     await click('next')
   }
-  assert.match(await root.innerText(), /5개 연결 · 490점/)
+  assert.match(await root.innerText(), /5개 정답 · 490점/)
   await done('bridge')
 
   const recipes = alchemyDeals(data, (await go('alchemy', 'place', true)).ticket)

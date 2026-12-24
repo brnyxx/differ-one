@@ -59,10 +59,23 @@ export function portrait(code, size = 60) {
     <image href="/arcade/codes-${sheet}.webp" width="1448" height="1086"/></svg>`
 }
 
+export function cover(game, eager = false) {
+  const index = game.id - 1
+  const source = index < 4 ? 'interests' : 'scenes-' + (1 + Math.floor(index / 6))
+  const sheetHeight = index < 4 ? 2 : 3
+  return `<div class="tile-cover rows-${sheetHeight}">
+    <img class="cover-${index % 6}" src="/arcade/${source}.webp" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="${eager ? 'auto' : 'async'}" width="${index < 4 ? 1536 : 1254}" height="${index < 4 ? 1024 : sheetHeight * 418}">
+  </div>`
+}
+
 export function sceneFrame(slug) {
   const index = (byGame.get(slug)?.id || 1) - 1
+  if (index < 4) return {
+    file: 'interests', x: (index % 2) * 768 + 3, y: Math.floor(index / 2) * 512 + 3, width: 762, height: 506,
+  }
   const sheet = Math.floor(index / 6) + 1
-  return { sheet, x: (index % 2) * 627 + 3, y: Math.floor((index % 6) / 2) * 418 + 3 }
+  return { sheet, file: 'scenes-' + sheet, x: (index % 2) * 627 + 3, y: Math.floor((index % 6) / 2) * 418 + 3,
+    width: 621, height: 412 }
 }
 
 // Stable 6 × 4 atlas. Leave enough margin for each pixel highlight.

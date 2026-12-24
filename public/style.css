@@ -6,15 +6,15 @@
   font-display: swap;
 }
 :root {
-  --ink: #211d37;
-  --muted: #625e74;
-  --line: #dcd8eb;
-  --paper: #faf9ff;
-  --wash: #efedf9;
+  --ink: #171b24;
+  --muted: #626b79;
+  --line: #e1e5eb;
+  --paper: #fff;
+  --wash: #f3f6fb;
   --orange: #e53362;
   --gold: #ffbd14;
-  --blue: #5532c0;
-  --focus: #4820af;
+  --blue: #2455df;
+  --focus: #2042a6;
   --radius: 16px;
   --edge: clamp(22px, 6vw, 85px);
   --max: 1130px;
@@ -2180,7 +2180,7 @@ details.candidate > div {
 
 /* Arcade films */
 .screening {
-  background: radial-gradient(ellipse 70% 500px at 30% 140px, #332555 0, transparent 90%), var(--bg);
+  background: var(--bg);
   color: var(--text);
   padding: 20px 0 52px;
 }
@@ -2189,7 +2189,7 @@ details.candidate > div {
   grid-template-columns: repeat(3, 1fr);
   margin: 0 auto clamp(20px, 3vw, 38px);
   max-width: 635px;
-  border-bottom: 1px solid #4e486b;
+  border-bottom: 1px solid var(--edge-line);
 }
 .demo-films a {
   display: flex;
@@ -2211,7 +2211,7 @@ details.candidate > div {
   border-color: currentColor;
 }
 .demo-films a:hover {
-  color: white;
+  color: var(--accent);
 }
 .demo-stage {
   display: grid;
@@ -2259,7 +2259,7 @@ details.candidate > div {
   position: relative;
   background: #090813;
   border-radius: 18px;
-  box-shadow: 0 0 0 1px #65548b, 0 20px 44px #09071880;
+  box-shadow: 0 6px 24px #202b4712;
   overflow: hidden;
 }
 .demo-player video {
@@ -2292,8 +2292,8 @@ details.candidate > div {
   padding: 0 21px;
   height: clamp(38px, 4vw, 50px);
   border-radius: 30px;
-  background: var(--mint);
-  color: #132631;
+  background: var(--accent);
+  color: #fff;
   font-weight: 810;
   box-shadow: 0 4px 20px #09071880;
 }
@@ -2309,7 +2309,7 @@ details.candidate > div {
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .play-cover:is(:hover, :focus-visible) span {
-  background: white;
+  background: #1d47c6;
 }
 .demo-error {
   margin-top: 15px;
@@ -2368,11 +2368,11 @@ details.candidate > div {
   font: 670 14px/1.4 var(--mono);
 }
 .demo-chapters button:hover {
-  color: white;
-  background: var(--panel);
+  color: var(--text);
+  background: var(--surface);
 }
 .demo-chapters button[aria-current] {
-  background: #16343c;
+  background: var(--soft);
   color: var(--mint);
   font-weight: 720;
 }
