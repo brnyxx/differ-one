@@ -559,8 +559,8 @@ try {
     assert.equal(await a.locator('video').count(), 0)
     await a.locator('.watch-demo').click()
     for (const [path, name, expected] of [
-      ['/demo', 'feature', [1920, 1080, 60, 23]],
-      ['/demo/short', 'short', [1080, 1920, 15, 8]],
+      ['/demo', 'feature', [1920, 1080, 60, 27]],
+      ['/demo/short', 'short', [1080, 1920, 15, 7]],
       ['/demo/night', 'night', [1920, 1080, 36, 14]],
     ]) {
       if (path !== '/demo') await a.locator(`.demo-films [href="${path}"]`).click()
@@ -574,6 +574,13 @@ try {
         await a.setViewportSize({ width, height })
         await capture(a, `film-${name}-${width}`)
       }
+      const toggle = a.locator('#film-captions')
+      await toggle.waitFor()
+      if (await toggle.getAttribute('aria-pressed') === 'true') await toggle.click()
+      await toggle.click()
+      assert.equal(await v.evaluate((video) => video.textTracks[0].mode), 'showing')
+      assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
+      assert.equal(await v.evaluate((video) => video.paused), true)
       await act(a, 'play-film')
       await a.waitForFunction(() => document.querySelector('video').currentTime > 0)
       assert.equal(await a.locator('.play-cover').isVisible(), false)
@@ -592,7 +599,7 @@ try {
       await a.waitForFunction((sec) => document.querySelector('video').currentTime >= sec, seconds)
       const details = await v.evaluate(async (video) => {
         const captions = video.textTracks[0]
-        captions.mode = 'showing'
+        if (captions.mode !== 'showing') throw new Error('Korean captions disabled on seek')
         const track = video.querySelector('track')
         if (track.readyState !== 2)
           await new Promise((resolve, reject) => {
@@ -602,6 +609,11 @@ try {
         return [video.videoWidth, video.videoHeight, Math.round(video.duration), captions.cues.length]
       })
       assert.deepEqual(details, expected)
+      await toggle.click()
+      assert.equal(await v.evaluate((video) => video.textTracks[0].mode), 'disabled')
+      await v.evaluate((video) => { video.textTracks[0].mode = 'showing' })
+      await a.locator('#film-captions[aria-pressed="true"]').waitFor()
+      assert.equal(await a.locator('.demo-cc-error').isVisible(), false)
       assert.equal(await a.locator('.demo-error').isVisible(), false)
       const href = await a.locator('#downloads a[download$=".vtt"]').first().getAttribute('href')
       assert.equal(href, await v.locator('track').getAttribute('src'))

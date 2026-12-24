@@ -32,7 +32,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = '6개 AI의 4주 추천 기록으로 즐기는 THE ONE 오락실. 취향 판독부터 친구와 주말 약속까지, 24가지 게임을 만나 보세요.'
-export const assetVersion = '26'
+export const assetVersion = '27'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -415,23 +415,31 @@ function demonstration(video) {
   ).join('')
   return {
     path,
-    title: title + ' · 시연 영상',
+    title: title + ' · 홍보 영상',
     video,
     art: file,
     desc,
     body: `<div class="arcade-wrap demo-wrap${height > width ? ' demo-vertical' : ''}">
-      <nav class="demo-films" aria-label="시연 영상 선택">${tabs}</nav>
+      <nav class="demo-films" aria-label="홍보 영상 선택">${tabs}</nav>
       <div class="demo-stage">
-        <header class="demo-title"><h1>${h(title)}</h1><p>${duration}초 · ${h(audio)}</p></header>
+        <header class="demo-title">
+          <h1>${h(title)}</h1>
+          <div class="between">
+            <p>${duration}초 · ${h(audio)}</p>
+            <button type="button" id="film-captions" aria-label="한국어 자막" aria-controls="demo-video"
+              aria-pressed="false" hidden>자막 켜기</button>
+          </div>
+          <p class="demo-cc-error" role="status" hidden>자막을 불러오지 못했어요. <a href="#script">대본 보기</a></p>
+        </header>
         <div class="demo-media">
           <div class="demo-player">
-            <video controls playsinline preload="metadata" poster="/share/${file}.png?v=${assetVersion}" width="${width}" height="${height}" id="demo-video" aria-label="${h(title)} 시연 영상" aria-describedby="demo-description">
+            <video controls playsinline preload="metadata" poster="/share/${file}.png?v=${assetVersion}" width="${width}" height="${height}" id="demo-video" aria-label="${h(title)} 홍보 영상" aria-describedby="demo-description">
               <source src="/${file}.mp4?v=${assetVersion}" type="video/mp4">
               <source src="/${file}.webm?v=${assetVersion}" type="video/webm">
               <track kind="captions" label="한국어" srclang="ko" src="/${file}.ko.vtt?v=${assetVersion}">
               <a href="/${file}.mp4?v=${assetVersion}">MP4 영상 열기</a>
             </video>
-            <button type="button" class="play-cover" data-action="play-film" aria-label="${duration}초 시연 영상 재생" hidden><span>재생</span></button>
+            <button type="button" class="play-cover" data-action="play-film" aria-label="${duration}초 홍보 영상 재생" hidden><span>재생</span></button>
           </div>
           <p class="demo-error" role="status" hidden>영상을 재생할 수 없어요. 아래에서 영상 파일을 내려받거나 대본을 펼쳐 보세요.</p>
           <div class="demo-meta">
@@ -449,7 +457,7 @@ function demonstration(video) {
       </div>
       <details id="script">
         <summary>대본과 장면 설명 ${icon('down', 17)}</summary>
-        <p>장면 제목을 누르면 해당 시간부터 재생돼요.</p>
+        <p>장면 제목을 누르면 그 장면부터 재생돼요. 대괄호는 말하는 사람, 괄호는 효과음과 음악을 나타내요.</p>
         ${transcript}
       </details>
       <section class="demo-downloads" id="downloads">
@@ -503,7 +511,8 @@ function about() {
     <section id="credits"><h2>만든 도구와 데이터</h2>
     <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
     <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 오락실의 밤하늘, 게임 표지 24장, 취향 코드 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
-    <p>THE ONE 시연 영상 <a href="/demo">취향과 약속</a>, <a href="/demo/short">카드 배틀</a>, <a href="/demo/night">두 토요일</a>은 촬영용 브라우저에서 플레이한 화면을 녹화해 반복과 대기를 줄였습니다. 참여자 이름과 선택은 시연용이며, AI 언급 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다. 세 편의 배경 음악은 OpenAI Sound로 만들었습니다. 소리 없이도 볼 수 있도록 화면에 한글 설명을 넣고 한국어 자막과 대본을 함께 제공합니다.</p>
+    <p>홍보 영상 <a href="/demo">취향과 약속</a>, <a href="/demo/short">카드 배틀</a>, <a href="/demo/night">두 토요일</a>은 실제 게임과 약속 만들기 화면을 녹화해 반복과 대기를 줄였습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 측정 주 자료입니다.</p>
+    <p>한국어 대화와 해설은 가상 인물의 합성 음성입니다. 음성과 효과음, 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
     <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
   </div>`,
   }

@@ -1221,9 +1221,29 @@ async function vote(id) {
     announce(room.vote ? '동의했어요. 모두 같은 후보에 동의하면 결정돼요.' : '동의를 취소했어요.')
 }
 function setupFilm(script) {
-  if (location.hash === '#script') script.open = true
+  const openTranscript = () => { if (location.hash === '#script') script.open = true }
+  openTranscript()
+  window.addEventListener('hashchange', openTranscript)
   const video = $('.demo-player video')
   const cover = $('.play-cover')
+  const toggle = $('#film-captions')
+  const track = video.querySelector('track')
+  if (track?.track && video.textTracks) {
+    const syncCaptions = () => {
+      const enabled = track.track.mode === 'showing'
+      toggle.setAttribute('aria-pressed', String(enabled))
+      toggle.textContent = enabled ? '자막 끄기' : '자막 켜기'
+      toggle.hidden = track.readyState === HTMLTrackElement.ERROR
+      $('.demo-cc-error').hidden = !toggle.hidden
+    }
+    toggle.addEventListener('click', () => {
+      track.track.mode = track.track.mode === 'showing' ? 'disabled' : 'showing'
+      syncCaptions()
+    })
+    track.addEventListener('error', syncCaptions)
+    video.textTracks.addEventListener('change', syncCaptions)
+    syncCaptions()
+  }
   const chapters = [...document.querySelectorAll('[data-action=play-chapter]')].reverse()
   let active = chapters.at(-1)
   const updateChapter = () => {

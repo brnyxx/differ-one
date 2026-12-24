@@ -128,7 +128,7 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
   const html = await page.text()
   assert.match(html, /<source src="\/demo\.mp4\?v=\d+" type="video\/mp4">/)
   assert.match(html, /<source src="\/demo\.webm\?v=\d+" type="video\/webm">/)
-  assert.match(html, /60초 · 배경 음악 · 한국어 자막/)
+  assert.match(html, /60초 · 한국어 음성·자막/)
   assert.match(html, /출처: GenRank\.com · 2026-12-20 측정 주/)
   assert.match(html, /href="\/demo\/short"/)
   assert.match(html, /href="\/demo-short\.mp4\?v=\d+" download=/)
@@ -156,9 +156,9 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
 })
 
 for (const [path, file, width, height, duration, lines, chapters] of [
-  ['/demo', 'demo', 1920, 1080, 60, 23, 6],
+  ['/demo', 'demo', 1920, 1080, 60, 27, 6],
   ['/demo/night', 'demo-night', 1920, 1080, 36, 14, 5],
-  ['/demo/short', 'demo-short', 1080, 1920, 15, 8, 4],
+  ['/demo/short', 'demo-short', 1080, 1920, 15, 7, 4],
 ]) {
   test(`${path} plays the right film and matches Korean captions to the script`, async (test) => {
     const { get } = await setup(test)
@@ -171,8 +171,10 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     assert.ok(html.includes(`<source src="/${file}.mp4?v=`))
     assert.ok(html.includes(`<source src="/${file}.webm?v=`))
     assert.equal((html.match(/<video /g) || []).length, 1)
+    assert.match(html, /id="film-captions" aria-label="한국어 자막" aria-controls="demo-video"/)
+    assert.match(html, /홍보 영상 재생/)
     assert.ok(html.includes(`href="${path}" aria-current="page"`))
-    assert.ok(html.includes(`${duration}초 · 배경 음악 · 한국어 자막`))
+    assert.ok(html.includes(`${duration}초 · 한국어 음성·자막`))
     assert.ok(html.includes(`href="/${file}.ko.vtt?v=`))
     assert.equal((html.match(/download="THE-ONE-/g) || []).length, 9)
     const poster = html.match(/<video [^>]*poster="([^"]+)"/)?.[1]

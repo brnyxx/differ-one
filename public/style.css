@@ -2238,9 +2238,20 @@ details.candidate > div {
 .demo-title p {
   color: var(--violet);
   font-size: 14px;
-  margin-top: 8px;
   font-weight: 650;
 }
+.demo-title .between { margin-top: 4px; gap: 4px }
+#film-captions {
+  min-width: 80px;
+  min-height: 44px;
+  color: var(--mint);
+  font-size: 14px;
+  font-weight: 750;
+  border: 1px solid var(--edge-line);
+  border-radius: 12px;
+}
+#film-captions[aria-pressed="true"] { background: var(--mint); color: var(--bg) }
+.demo-title .demo-cc-error { color: var(--yellow); margin-block: 8px }
 .demo-media {
   grid-area: media;
 }
