@@ -1024,3 +1024,85 @@
   .party-list [data-tile="telepathy"] p { width: 50%; font-size: 13px }
   .party-list .tile:not([data-tile="telepathy"]) .tile-cover { width: 68px }
 }
+
+.first-chart a .ico { vertical-align: 0 }
+.first-result .first-finding { margin: 0 0 10px }
+.first-finding .ai-name { font-weight: 735 }
+.score-preview {
+  position: relative;
+  margin-top: 20px;
+  padding: 13px 165px 13px 24px;
+  background: #fff6d9;
+  border-radius: 14px;
+}
+.score-preview article {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(235px, 33%) minmax(0, 1fr);
+  gap: 31px;
+}
+.score-title h2 { font-size: 18px; line-height: 1.4; font-weight: 740; letter-spacing: -.032em }
+.score-title h2 a { font-weight: 835; text-decoration: underline; text-decoration-color: #cdb87a; text-underline-offset: 3px }
+.score-lines { padding-left: 28px; border-left: 1px dashed #dccb95 }
+.score-short { display: none }
+.score-preview :is(button,.score-more) {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 4px;
+  position: absolute;
+  right: 22px;
+  font-size: 14px;
+  line-height: 1.33;
+  min-height: 37px;
+  font-weight: 690;
+}
+.score-preview button { bottom: 50%; color: #6d5213 }
+.score-preview .score-more { top: 50%; color: #214dbd }
+.score-preview button:hover { text-decoration: underline; text-underline-offset: 3px }
+@media (max-width: 1090px) {
+  .score-preview { padding-inline: 18px 149px }
+  .score-preview article { gap: 16px }
+  .score-lines { padding-left: 18px }
+  .score-title h2 { font-size: 16px }
+  .score-preview .score-row { font-size: 14px; gap: 7px }
+  .score-preview :is(button,.score-more) { right: 16px }
+}
+@media (max-width: 920px) {
+  .score-short { display: inline }
+  .score-full { display: none }
+}
+@media (max-width: 790px) {
+  .score-preview { padding: 10px 15px 4px; margin-top: 12px; border-radius: 12px }
+  .score-preview article { display: flex; flex-direction: column; align-items: stretch; gap: 0 }
+  .score-title { display: contents }
+  .score-title h2 { padding-right: 76px; min-height: 28px; align-content: center }
+  .score-preview .score-source { order: 1; margin-top: 2px; padding-right: 106px; gap: 0 7px }
+  .score-preview .score-source a { min-height: 34px }
+  .score-lines { padding: 0; border-left: 0 }
+  .score-preview :is(button,.score-more) { right: 14px; min-height: 36px; font-size: 13px }
+  .score-preview button { top: 6px; bottom: auto }
+  .score-preview .score-more { bottom: 3px; top: auto }
+  .score-preview .score-row + .score-row { border-top: 1px solid #ebdfba }
+}
+@media (min-width: 560px) and (max-width: 790px) {
+  .score-short { display: none }
+  .score-full { display: inline }
+}
+@media (max-width: 400px) {
+  .score-preview { padding-inline: 11px }
+  .score-preview :is(button,.score-more) { right: 10px }
+  .score-title h2 { font-size: 15px; padding-right: 70px }
+  .score-preview .score-row { gap: 5px }
+}
+@media (max-width: 355px) {
+  .score-preview { padding-block: 6px 1px; margin-top: 8px }
+  .score-preview :is(button,.score-more,.score-source) { font-size: 11.5px }
+  .score-preview button { top: 3px }
+  .score-title h2 { font-size: 14px; min-height: 27px }
+  .score-preview .score-source a, .score-preview .score-row, .score-preview .score-row a { min-height: 30px }
+  .score-preview .score-more { min-height: 32px; bottom: 0 }
+  .score-preview .score-source { padding-right: 91px }
+  .score-preview .score-source a .ico { display: none }
+  .score-preview .score-row { font-size: 13px }
+}

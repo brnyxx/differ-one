@@ -2,7 +2,9 @@ import { feature, filmWeek, short, weekend } from './demo.js'
 import { createHash } from 'node:crypto'
 import { topics } from './topics.js'
 import { rank, validatePick, topicView, measuredPair } from './match.js'
-import { movieStudy, movieNight, pairStudy } from './findings.js'
+import { scoreGuideUrl } from './score-pages.js'
+import { linkPoints } from './public/arcade/party.js'
+import { movieStudy, movieNight, pairStudy, scoreComparison } from './findings.js'
 import { TYPES, getType, catalogReport, scoreBitmask, typePrescriptions, flagshipFor } from './diagnosis-classic.js'
 import { TYPES as codes } from './diagnosis.js'
 import { aiBadge } from './public/arcade/common.js'
@@ -466,7 +468,8 @@ function demonstration(video) {
           ${aiList()}
           <div>${questions.map(({ slug, label }) =>
             `<a href="${source('q', slug)}" ${ext}>${questions.length > 1 ? h(label) : 'GenRank에서 질문과 답변 보기'} ${icon('open', 14)}</a>`
-          ).join('')}</div>
+          ).join('')}
+          ${video === feature ? `<a href="/arcade/telepathy?scoreWeek=${filmWeek}#score-guide">촬영 당시 점수 비교 ${icon('right', 14)}</a>` : ''}</div>
         </section>
         <div class="demo-copy">
           <p id="demo-description">${h(desc)}</p>
@@ -699,7 +702,11 @@ function questionPage(t, q, suffix = '') {
   }
 }
 function entityPage(t, e, suffix = '') {
+  const comparison = !suffix && scoreComparison(t, e)
+  const scored = comparison?.contrast
   const reasons = t.questions.filter((q) => e.signals.has(q.slug))
+  const order = scored ? [comparison.high.q, comparison.low.q, ...reasons.filter((q) =>
+    q !== comparison.high.q && q !== comparison.low.q)] : reasons
   return {
     path: entityUrl(t, e),
     art: t.key,
@@ -709,12 +716,15 @@ function entityPage(t, e, suffix = '') {
       .map((q) => q.label)
       .join(', ')} 중 내 의견을 골라 보세요.`,
     body: `<div class="narrow">
-    ${secondaryHeader(t, e.name, `${reasons.length}개 질문의 최근 4주 답변에서 언급됐어요.`, '/topic/' + t.key + suffix)}
-    ${sourceLine(t, 'e', e.slug)}<div class="actions">${actionLink(t, e)}</div>
-    <h2>어떤 점이 마음에 드나요?</h2><div class="list">${reasons
+    ${secondaryHeader(t, e.name, `최근 4주 동안 질문 ${reasons.length}개에 대한 AI 답변에 나왔어요.`, '/topic/' + t.key + suffix)}
+    ${sourceLine(t, 'e', e.slug)}<div class="actions">${actionLink(t, e)}
+      ${scored ? `<a class="text-link" href="${h(scoreGuideUrl(comparison))}">친구와 같은 카드 고르기 ${icon('right', 15)}</a>` : ''}</div>
+    ${scored ? `<h2>어떤 질문에서 몇 점일까요?</h2>
+      <p>둘 다 이 카드를 골랐을 때 받는 점수예요. AI가 적게 추천할수록 점수가 높아요.</p>` : '<h2>어떤 점이 마음에 드나요?</h2>'}
+    <div class="list">${order
       .map((q) => {
         const s = e.signals.get(q.slug)
-        return `<article><a href="/q/${q.slug}${suffix}"><b>${h(q.label)} ${icon('right', 16)}</b><small>${s.n} / ${s.d}회</small></a>
+        return `<article><a href="/q/${q.slug}${suffix}"><b>${h(scored ? q.text || q.label : q.label)} ${icon('right', 16)}</b><small>${scored ? 'AI 추천 ' : ''}${s.n} / ${s.d}회${scored ? ' · 둘이 고르면 ' + linkPoints(s) + '점' : ''}</small></a>
       ${sourceLine(t, 'q', q.slug)}
       <a class="text-link" href="/new/${t.key}?q=${q.slug}&amp;id=${h(e.id)}">이 제안으로 모임 만들기 ${icon('arrow', 14)}</a></article>`
       })
@@ -810,7 +820,7 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
   const getReactions = extra.getReactions || (() => ({}))
   if (path === '/') return lobby(catalog)
   if (route === 'arcade' && (parts.length === 2 || (parts.length === 3 && slug)))
-    return gamePage(catalog, key, slug) || errorPage()
+    return gamePage(catalog, key, slug, { selection: params.get('card'), archive: extra.scoreArchive }) || errorPage()
   if (path === '/weekend') return weekendHome(catalog)
   if (path === '/quiz') return quizPage(catalog, params)
   if (path === '/types') return typesPage(catalog, stats)

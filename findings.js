@@ -115,3 +115,44 @@ export function pairStudy(catalog) {
   pairs.set(catalog, result)
   return result
 }
+
+// Compare the same card across questions, never across topics. Only a
+// complete 24-answer question can award the one-in-24 bonus in this game.
+const scoreStudies = new WeakMap()
+
+export function scoreComparison(t, e) {
+  if (t.key === 'game' && !(e.game?.max >= 2)) return null
+  const answers = []
+  for (const [slug, s] of e.signals) {
+    if (s.d === 24 && Number.isInteger(s.n) && s.n > 0 && s.n <= s.d)
+      answers.push({ q: t.questions.find((q) => q.slug === slug), ...s })
+  }
+  if (answers.length < 2) return null
+  answers.sort((a, b) => b.n - a.n)
+  const high = answers[0]
+  const low = answers.at(-1)
+  return { t, e, high, low, contrast: high.n >= high.d / 2 && low.n === 1 }
+}
+
+export function scoreStudy(catalog) {
+  if (scoreStudies.has(catalog)) return scoreStudies.get(catalog)
+  const groups = []
+  let total = 0
+  let count = 0
+  for (const t of Object.values(catalog)) {
+    const cards = []
+    for (const e of t.people.values()) {
+      const row = scoreComparison(t, e)
+      if (!row) continue
+      total++
+      if (row.contrast) cards.push(row)
+    }
+    if (!cards.length) continue
+    count += cards.length
+    cards.sort((a, b) => b.high.n - a.high.n || a.e.name.localeCompare(b.e.name, 'ko'))
+    groups.push({ t, cards })
+  }
+  const report = { total, count, groups }
+  scoreStudies.set(catalog, report)
+  return report
+}

@@ -570,7 +570,12 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       const requested = reportWeek || (dated && s.get('week'))
       const saved = requested && store.programme?.(requested)
       const activeWeek = saved ? requested : store.snapshot.week
+      // A film or a shared score explanation can point at last week's public
+      // measurements. Keep the actual game, pass and pack on the live week.
+      const scores = path === '/arcade/telepathy' && s.get('scoreWeek')
       const page = pageFor(saved || catalog, url, store.snapshot.week, rooms.verifyReceipt, {
+        scoreArchive: scores && datePattern.test(scores) && scores !== store.snapshot.week
+          ? { week: scores, catalog: store.programme?.(scores) } : undefined,
         diagnosisStats: rooms.diagnosisSummary(activeWeek),
         getReactions: (list) => rooms.getReactions(activeWeek, list),
       })

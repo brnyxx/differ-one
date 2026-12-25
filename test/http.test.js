@@ -544,3 +544,29 @@ test('historical links follow a specific measurement from a room through the can
   assert.ok(fresh.includes('요청한 주') && fresh.includes(week))
   assert.doesNotMatch(fresh, /지난 주 후보/)
 })
+
+test('the filmed score reference can use an archived week without moving the player or their deck', async (test) => {
+  const { get, store } = await setup(test)
+  const then = '2026-12-13'
+  const [a, b] = Object.keys(topics.movie.questions)
+  const question = (n) => ({
+    text: '영상 속 영화?', from: then, items: [{ id: 'one', slug: 'one', name: '첫날의 영화', n, d: 24, by: [['Model', n, 24]] }],
+  })
+  const archive = createCatalog({ week: then, questions: { [a]: question(1), [b]: question(19) } })
+  store.programme = (key) => key === then ? archive : undefined
+  const url = '/arcade/telepathy?scoreWeek=' + then
+  const html = await (await get(url)).text()
+  assert.ok(html.includes('data-week="' + week + '" data-live-week="' + week + '"'))
+  assert.ok(html.includes('href="' + site + '/arcade/telepathy"'))
+  assert.ok(html.includes('href="/e/movie/one?week=' + then + '"') && html.includes('첫날의 영화'))
+  assert.ok(html.includes(then + ' 기준으로 계산한 점수') && html.includes('새 게임은 ' + week))
+  assert.ok(html.includes('25점') && html.includes('100점'))
+  assert.equal((await (await get('/api/arcade/pack')).json()).week, week)
+  assert.doesNotMatch(await (await get('/arcade/telepathy')).text(), /첫날의 영화/)
+  assert.doesNotMatch(await (await get('/arcade/telepathy/ABCDEFGHJ?scoreWeek=' + then)).text(), /첫날의 영화/)
+  store.programme = () => undefined
+  const expired = await (await get(url)).text()
+  assert.match(expired, /보관 기간이 지났어요/)
+  assert.doesNotMatch(expired, /첫날의 영화/)
+  assert.ok((await (await get('/demo')).text()).includes('/arcade/telepathy?scoreWeek=' + week + '#score-guide'))
+})

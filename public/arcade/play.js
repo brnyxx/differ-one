@@ -78,6 +78,7 @@ async function launch() {
   }
   await mod.mount(ctx)
   if (location.hash === '#result') end.scrollIntoView()
+  if (location.hash === '#score-guide') document.querySelector('#score-guide')?.scrollIntoView()
 }
 launch().catch((error) => {
   root.innerHTML = `<section class="panel stack" role="alert"><h2>이 판을 열 수 없어요</h2>

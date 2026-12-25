@@ -65,7 +65,8 @@ function example(data) {
       ${reply(1)}
     </div>
     <figcaption><span class="sr-only">둘 다 ${h(card.name)} 선택, ${linkPoints(card)}점.</span>
-      ‘${h(data.bySlug.get(card.q).label)}’에서 AI가 ${card.d}번 중 ${card.n}번 추천했어요.</figcaption>
+      “${h(data.bySlug.get(card.q).text)}”<br>AI가 ${card.d}번 중 ${card.n}번 추천했어요.
+      <div>${h(data.week)} 기준 · ${sourceLinks(card)}</div></figcaption>
   </figure>`
 }
 
@@ -136,7 +137,7 @@ function roster(room, game) {
 
 function evidence(data, s) {
   return `<div class="pt-evidence">
-    <span>${h(data.bySlug.get(s.q).label)} · AI 답변 <b>${s.d}회 중 ${s.n}회</b></span> ${sourceLinks(s)}</div>`
+    <span>${h(data.bySlug.get(s.q).label)} · AI 답변 <b>${s.d}회 중 ${s.n}회</b></span> ${sourceLinks(s)}<small>${h(data.week)} 기준</small></div>`
 }
 
 function resultLiar(ctx, room, data) {
@@ -215,8 +216,8 @@ function matchDetail(ctx, room, data, { card, partners, round }) {
     </div>
     ${room.joined > 2 ? `<p class="pt-tip">함께 고른 친구 · ${h(partners.join(', '))}</p>` : ''}
     <div class="pt-measure">
-      <p data-measurement>‘${h(question.label)}’에서 AI가 <strong>${card.d}회 중 ${card.n}회</strong> 추천했어요.</p>
-      ${sourceLinks(card)}
+      <p data-measurement>“${h(question.text || question.label)}”<br>AI가 <strong>${card.d}회 중 ${card.n}회</strong> 추천했어요.</p>
+      ${sourceLinks(card)} <small>${h(data.week)} 기준</small>
     </div>
     ${propose(ctx.data, [card], room.joined)}`
 }

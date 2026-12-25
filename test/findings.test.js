@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCatalog, rank } from '../match.js'
-import { movieStudy, movieNight, pairStudy } from '../findings.js'
+import { movieStudy, movieNight, pairStudy, scoreStudy } from '../findings.js'
 import { frame, pageFor, pageMeta, sitemap } from '../pages.js'
 import { calendarFile } from '../public/appointment.js'
 import { programUrl } from '../public/program.js'
@@ -214,4 +214,55 @@ test('shared pair keeps the intended order, discloses no invitation and rejects 
   link.searchParams.set('pick', 'ab')
   link.searchParams.append('pick', 'weak')
   assert.equal(pageFor(catalog, link).status, 400)
+})
+
+const card = (id, n, d = 24) => ({ id, name: id, slug: id, n, d, by: [['A', n, d]] })
+
+test('score comparison counts each eligible card once, requires two complete questions in one topic', () => {
+  const [g1, g2] = topics.game.samples
+  const catalog = snapshot({
+    [a]: [card('yes', 1), card('no', 1), card('missing', 1), card('other', 1)],
+    [b]: [card('yes', 12), card('no', 11), card('missing', 19, 23)],
+    [c]: [card('yes', 1), card('no', 0)],
+    [g1]: [card('unknown', 23), card('other', 19), card('terraria-2', 1)],
+    [g2]: [card('unknown', 1), card('terraria-2', 14)],
+  })
+  const study = scoreStudy(catalog)
+  assert.equal(study.total, 3)
+  assert.equal(study.count, 2)
+  assert.deepEqual(study.groups.flatMap(({ cards }) => cards.map(({ e }) => e.slug)).sort(), ['terraria-2', 'yes'])
+  assert.equal(scoreStudy(catalog), study)
+  const replacement = snapshot({ [a]: [card('yes', 2)], [b]: [card('yes', 18)] })
+  assert.equal(scoreStudy(replacement).count, 0)
+  assert.doesNotMatch(pageFor(replacement, new URL('/', site)).body, /data-score-example/)
+  const fallback = pageFor(replacement, new URL('/arcade/telepathy', site)).body
+  assert.match(fallback, /추천된 카드가 없어요/)
+  assert.doesNotMatch(fallback, /class="score-focus"/)
+})
+
+test('public score examples match the game, link both questions and keep invitation pages private', () => {
+  const catalog = snapshot({
+    [a]: [card('첫째', 19), card('둘째', 16)],
+    [b]: [card('첫째', 1), card('둘째', 1)],
+    [c]: [card('첫째', 15)],
+  })
+  const get = (path) => pageFor(catalog, new URL(path, site))
+  const preview = get('/').body.split('class="score-preview"')[1].split('</section>')[0]
+  assert.match(preview, /첫째/)
+  assert.match(preview, /19\/24회[\s\S]*25점[\s\S]*1\/24회[\s\S]*100점/)
+  for (const q of [a, b]) assert.ok(preview.includes('https://www.genrank.com/ko-kr/q/' + q))
+  assert.ok(preview.includes('https://www.genrank.com/ko-kr/e/' + encodeURIComponent('첫째')))
+  assert.ok(preview.includes(week))
+  const target = get('/arcade/telepathy?card=movie:둘째')
+  assert.equal(target.path, '/arcade/telepathy')
+  assert.match(target.body.split('class="score-focus"')[1].split('class="score-links"')[0], /둘째[\s\S]*16\/24회/)
+  const stale = get('/arcade/telepathy?card=%3Csvg%20onload%3D1%3E')
+  assert.match(stale.body, /선택한 카드가 목록에 없어요/)
+  assert.doesNotMatch(stale.body, /onload=1/)
+  const detail = get('/e/movie/첫째').body
+  assert.match(detail, /둘이 고르면 25점[\s\S]*둘이 고르면 100점/)
+  assert.doesNotMatch(get('/e/movie/첫째?week=' + week).body, /둘이 고르면/)
+  const invite = get('/arcade/telepathy/ABCDEFGHJ?card=movie:둘째')
+  assert.ok(invite.private)
+  assert.doesNotMatch(invite.body, /id="score-guide"/)
 })

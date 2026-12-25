@@ -51,6 +51,18 @@ const posters = new IntersectionObserver((entries, observer) => {
 }, { rootMargin: '520px 0px' })
 for (const poster of document.querySelectorAll('[data-cover]')) posters.observe(poster)
 
+const nextScore = $('[data-next-score]')
+if (nextScore) {
+  const examples = [...document.querySelectorAll('[data-score-example]')]
+  let index = 0
+  nextScore.hidden = false
+  nextScore.addEventListener('click', () => {
+    examples[index].hidden = true
+    index = (index + 1) % examples.length
+    examples[index].hidden = false
+  })
+}
+
 const measure = $('#evidence')
 const compare = $('#measure-dialog')
 const topics = $('.sample-choices')
@@ -482,8 +494,7 @@ function resume(pass) {
   const daily = pass.market?.daily
   const remaining = 3 - (daily?.day === today ? daily.opened : 0)
   $('[data-today-packs]').textContent = remaining ? `오늘 ${remaining}팩 무료` : '내일 3팩 무료'
-  $('[data-special="sniper"]').textContent =
-    pass.today?.day === today && pass.today.games.includes('sniper') ? '다시 풀기' : '45초'
+  $('[data-special="sniper"]').textContent = pass.solo?.sniperDay === today ? '오늘 결과' : '매일 3문제'
   const settlement = pass.market?.settlement
   if (room) jump(`/arcade/${room.game}/${room.code}`, byGame.get(room.game).name, room.status, 'users')
   if (settlement?.unread && settlement.week === currentWeek)

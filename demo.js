@@ -36,6 +36,7 @@ function film({ file, title, desc, duration, vertical = false, scenes }) {
   return {
     file, title, desc, duration, chapters, captions, transcript,
     finding: proof.finding, questions,
+    entity: proof.links.find(([kind]) => kind === 'e')?.[1],
     audio: '한국어 음성·자막',
     width: vertical ? 1080 : 1920,
     height: vertical ? 1920 : 1080,

@@ -826,3 +826,59 @@
   .pt-person .face { width: 20px }
   .pt-prize .cartridge-art { width: 32px; height: 32px }
 }
+
+/* Weekly examples sit below the invitation form on the public game page. */
+#score-guide {
+  margin-top: 32px;
+  border-top: 1px solid var(--edge-line);
+  padding-top: 26px;
+  scroll-margin-top: 8px;
+  outline: none;
+}
+#score-guide h2 { font-size: clamp(21px, 3.2vw, 26px); line-height: 1.32 }
+#score-guide h3 { font-size: 20px }
+#score-guide > h3 { margin-top: 28px }
+#score-guide p { color: #414856; margin-top: 9px; text-wrap: pretty }
+#score-guide p strong { color: var(--accent) }
+#score-guide .score-archive { padding: 12px 14px; border-radius: 10px; background: var(--surface); font-size: 14px }
+.score-archive a, #score-guide p a { color: var(--accent); font-weight: 690; text-decoration: underline; text-underline-offset: 3px }
+.score-focus { padding: 14px 21px 17px; margin: 22px 0 5px; background: #fff6d9; border-radius: 14px }
+.score-focus > div:first-child, .score-topic li > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 10px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+.score-focus h3 a, .score-name { display: inline-block; font-weight: 770; min-height: 32px; align-content: center }
+.score-focus .score-row + .score-row { border-top: 1px solid #ebdfba }
+.score-focus p { font-size: 14px }
+.score-focus .ai-name { font-weight: 740 }
+.score-links, .score-links a, .score-topic summary { display: flex; align-items: center }
+.score-links { flex-wrap: wrap; gap: 0 16px; justify-content: space-between }
+.score-links a { min-height: 44px; font-weight: 700; color: var(--accent); gap: 5px }
+.score-links a + a { color: #42516b; font-weight: 620; font-size: 14px }
+#score-guide .score-method { font-size: 14px; color: var(--dim); margin: 12px 0 18px }
+.score-method summary { min-height: 44px; align-content: center; font-weight: 675 }
+.score-topic { border-top: 1px solid var(--edge-line) }
+.score-topic summary { min-height: 54px; cursor: pointer; font-size: 17px; font-weight: 740; gap: 8px; list-style: none }
+.score-topic summary::-webkit-details-marker { display: none }
+.score-topic summary span { color: var(--dim); font-weight: 595; font-size: 14px }
+.score-topic summary .ico { margin-left: auto }
+.score-topic[open] summary .ico { transform: rotate(180deg) }
+.score-topic[open] summary, .score-topic summary:hover { color: var(--accent) }
+.score-topic ul { list-style: none }
+.score-topic li { padding: 12px 0 16px; border-top: 1px dashed #ced5e1 }
+.score-name { font-size: 17px }
+@media (max-width: 650px) {
+  #score-guide p { font-size: 15px }
+  .score-focus { padding: 12px 14px 16px }
+  #score-guide .score-focus p { font-size: 14px }
+  #score-guide .score-row { grid-template-columns: minmax(0,1fr) 16px 46px; padding-block: 6px; row-gap: 4px }
+  #score-guide .score-row a { grid-column: 1 / -1; min-height: 28px; font-size: 15px }
+  #score-guide .score-row > span { font-size: 14px }
+  #score-guide .score-row b { margin-left: 3px; text-align: left }
+  .score-links a { font-size: 15px }
+  .score-links a + a { font-size: 13px }
+}

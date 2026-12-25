@@ -1,3 +1,4 @@
+import { scorePreview, scoreGuide } from './score-pages.js'
 import { games, byGame, parties, zones } from './public/arcade/games.js'
 import { shortNumber, topics } from './public/arcade/data.js'
 import { cover, mascot, portrait, sprite, tokenIcon, wordmark } from './public/arcade/art.js'
@@ -157,6 +158,11 @@ function firstModels(options, models) {
   </details>`
 }
 
+function repeatRecommendation(options) {
+  const only = options.find((o) => o.by?.length === 1 && o.n === 4 && o.by[0][1] === 4 && o.by[0][2] === 4)
+  return only ? `<p class="first-finding">‘${h(only.name)}’ 추천 네 번, 모두 ${aiBadge(only.by[0][0])}의 답변이었어요.</p>` : ''
+}
+
 // Use the same two choices and order as the quiz. The first response is local
 // until the player explicitly carries it into the remaining questions.
 function firstGame(catalog, report) {
@@ -188,11 +194,11 @@ function firstGame(catalog, report) {
       <h2 tabindex="-1" id="first-title"></h2>
       <p>${explanation}</p>
       <div class="first-chart">${round.options.map((o, i) => `<div data-answer="${i}">
-        <span>${h(question.options[i].name)}${comparable ? '' : ` · ${h(o.qLabel)}`}</span>
+        <a href="${source('e', o.slug)}" ${ext}><span>${h(question.options[i].name)}${comparable ? '' : ` · ${h(o.qLabel)}`}</span> ${icon('open', 11)}</a>
         <meter min="0" max="${o.d}" value="${o.n}" aria-label="${h(question.options[i].name)} 추천 횟수"></meter>
         <b>${o.n}${comparable ? '번' : '/' + o.d + '번'}</b>
       </div>`).join('')}</div>
-      ${comparable ? firstModels(round.options, report.models) : ''}
+      ${comparable ? repeatRecommendation(round.options) + firstModels(round.options, report.models) : ''}
       <div class="first-actions"><a class="du-btn du-btn-primary" data-continue href="/quiz">취향 테스트 계속하기 ${icon('arrow', 17)}</a>
         <button type="button" data-change-pick>다시 고르기</button></div>
       <small>앞으로 ${quiz.totalRounds - 1}번 더 고르면 내 고양이를 만나요.</small>
@@ -294,7 +300,7 @@ export function lobby(catalog) {
         ${firstGame(catalog, report)}
         <section class="quick-games" aria-label="바로 시작하기">
           <h2>바로 한 판</h2>
-          ${quickPlay(games[4], '드문 답 찾기', '딱 한 번 나온 답을 찾아보세요', '45초', '드문 답 찾기')}
+          ${quickPlay(games[4], '드문 답 찾기', 'AI가 한두 번 추천한 답을 찾아요', '매일 3문제', '드문 답 찾기')}
           ${quickPlay(games[21], '친구와 같은 카드 고르기', '서로 말하지 않고 같은 카드를 골라요', '2~6인', '같은 카드 고르기')}
           ${quickPlay(games[16], '희귀 카드 뽑기', '다섯 장씩 뽑아 도감을 채워요', '오늘 3팩 무료', '카드 뽑기')}
           <button class="pick-game" type="button" data-picker aria-haspopup="dialog" aria-controls="game-picker" hidden>
@@ -311,6 +317,7 @@ export function lobby(catalog) {
             <strong>골라줘</strong><span>게임 추천</span></button>
         </section>
       </div>
+      ${scorePreview(catalog)}
       ${gamePicker()}
       <nav class="resume-play" id="resume-play" aria-label="내 진행 기록" hidden></nav>
       <div class="lobby-links">
@@ -402,7 +409,7 @@ function gameInfo(catalog, game) {
     info,
   }
 }
-export function gamePage(catalog, slug, code) {
+export function gamePage(catalog, slug, code, scores) {
   const game = byGame.get(slug)
   if (!game || (code && (!parties.includes(slug) || !/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/.test(code)))) return null
   const meta = gameInfo(catalog, game)
@@ -424,6 +431,7 @@ export function gamePage(catalog, slug, code) {
           <noscript>이 게임에는 자바스크립트가 필요해요.</noscript>
         </div>
         <div id="game-end" hidden></div>`}
+      ${slug === 'telepathy' && !code ? scoreGuide(catalog, scores) : ''}
       <div class="game-origin">${catalog.movie.week} 기준<br>
         <a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 13)}</a>
         <a href="/topics">AI 답변 보기</a>
