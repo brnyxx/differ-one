@@ -2,6 +2,8 @@
 
 **연차 5일, 어디로 떠날까요?** 첫 화면에서 한 나라를 고르면 AI 여섯 곳이 지난 4주 동안 두 나라를 각각 몇 번 추천했는지 바로 보입니다. ‘AI별 추천 횟수’에서 서비스별 로고와 기록을 확인하고, ‘취향 테스트 계속하기’를 누르면 2번 문제부터 시작합니다. 중간에 홈으로 나와도 같은 탭에서 이어 할 수 있습니다.
 
+**친구와 이번 토요일에 뭐 할지 못 정했다면** [친구와 같은 카드 고르기](https://differ.brian-dev.cloud/arcade/telepathy)에서 초대방을 만들고 링크를 보냅니다. 열두 장 중 한 장씩 말없이 골라 보세요. 둘이 같은 카드를 고르면 AI가 드물게 추천한 답일수록 점수가 높습니다. 세 판이 끝나면 함께 고른 카드로 약속을 제안할 수 있습니다.
+
 [GenRank API로 모은 답변](https://differ.brian-dev.cloud/#evidence)을 나들이, 영화, 게임, 여행으로 나눠 살펴보세요. 한 답변에 여러 후보가 나올 수 있습니다. 추천 횟수를 사람들의 선호도나 실제 방문자 수로 해석할 수는 없습니다.
 
 [오락실 열기](https://differ.brian-dev.cloud/) · [전체 24개](https://differ.brian-dev.cloud/#games) · [캐릭터 도감](https://differ.brian-dev.cloud/types) · [친구와 함께](https://differ.brian-dev.cloud/?zone=6#games) · [주말 상영표](https://differ.brian-dev.cloud/weekend)
@@ -18,7 +20,24 @@
 |---|---|---|---|
 | ![휴대폰 로비](docs/screens/arcade-mobile.png) | ![1분 이내와 카드 게임](docs/screens/quick-cards.png) | ![테스트 결과 근거](docs/screens/code.png) | ![주말 상영표](docs/screens/weekend.png) |
 
+## 같은 마인크래프트가 25점도, 100점도 되는 이유
+
+카드에 어떤 질문이 붙느냐에 따라 받는 점수가 달라집니다. [마인크래프트의 전체 추천 기록](https://differ.brian-dev.cloud/e/game/마인크래프트)에서 다음 두 질문을 비교할 수 있습니다.
+
+| GenRank.com 원문 · 2026년 12월 20일 기준 | 4주간 이 게임이 나온 답변 | 둘이 같은 카드를 골랐을 때 |
+|---|---:|---:|
+| [역대 최고의 PC 게임은?](https://www.genrank.com/ko-kr/q/pc-games-all-time-ko) | 24개 중 19개 | 25점 |
+| [저사양 노트북에서도 돌아가는 게임 추천해 줘](https://www.genrank.com/ko-kr/q/gaming-pc-best-general-5) | 24개 중 1개 · 구글 AI 개요 | 100점 |
+
+두 질문 이상에서 비교할 수 있는 카드 429장 중 **49장**이 한 질문에선 딱 한 번, 다른 질문에선 12번 이상 나왔습니다. 첫 화면에서 ‘다른 카드’를 누르면 주제별로 한 장씩 바뀝니다. [점수가 다른 이유](https://differ.brian-dev.cloud/arcade/telepathy#score-guide)에서 주제별 목록을 펼쳐 두 원문과 측정일을 확인할 수 있습니다. 영상에서는 [촬영 당시 점수 비교](https://differ.brian-dev.cloud/arcade/telepathy?scoreWeek=2026-12-20#score-guide)로 이동합니다. 비교표는 촬영 주의 기록을 최신 측정 주와 28일 차이까지 다시 열 수 있습니다. 보관 기간이 지나면 안내와 함께 최신 기록을 표시합니다. 새로 시작한 게임은 최신 자료로 진행합니다.
+
+| [320px 첫 화면](docs/screens/score-small.png) | [질문별 채점](docs/screens/score-guide.png) | [카드 한 장의 추천 기록](docs/screens/score-record.png) |
+|---|---|---|
+| ![첫 선택과 두 질문](docs/screens/score-small.png) | ![두 질문의 점수와 비교한 카드 수](docs/screens/score-guide.png) | ![추천 기록과 약속 제안](docs/screens/score-record.png) |
+
 ## 어디부터 눌러 볼까요?
+
+- **매일 세 문제** · [드문 답 찾기](https://differ.brian-dev.cloud/arcade/sniper)에서 AI가 한두 번 추천한 답을 고릅니다. 다 풀면 홈에서 ‘오늘 결과’를 눌러 점수를 확인하고 친구에게 같은 문제로 도전장을 보낼 수 있습니다. 한국 시간 자정에 새 문제가 열립니다.
 
 - **무엇을 할지 고민이라면** · 홈에서 주사위 모양 [게임 추천](docs/screens/picker.png)을 누릅니다. ‘혼자 30초’, ‘혼자 1분’, ‘둘이’, ‘3~6명’ 중 하나를 고릅니다. 추천 게임의 예시를 보고 바로 시작하거나 다른 게임을 받을 수 있습니다.
 - **초대를 받았다면** · [초대 코드 입력](https://differ.brian-dev.cloud/join)에 9자리 코드나 링크를 붙여 넣습니다. 친구 게임, 취향 비교, 약속 투표 모두 같은 곳에서 찾고 참여 여부를 정합니다.
@@ -90,6 +109,7 @@
 | 질문 | 48개 |
 | 질문과 후보의 조합 | 3,285건 중 1회 등장 1,822건, AI 5곳 이상 언급 224건, 한 AI만 3회 이상 언급 116건 |
 | 수집용 카드 | 2,386장. 같은 주제에서 질문이 여러 개여도 한 장으로 합칩니다. 주제가 다르면 같은 원 ID도 다른 카드입니다. |
+| [친구와 같은 카드 고르기](findings.js) | 2인용으로 쓸 수 있고 같은 주제에서 답변 24개를 모은 질문이 두 개 이상인 카드 429장. 한 질문 1회와 다른 질문 12회 이상을 모두 만족한 카드 49장(나들이 15장, 영화 19장, PC 게임 9장, 여행 6장) |
 | 카드 등급 | UR 1,353 · SSR 111 · SR 491 · R 289 · N 142 |
 | 취향 테스트 | 12개 양자택일의 4,096가지 조합에서 24개 코드에 모두 도달 |
 | 두 주 상영표 | 영화 조건 816개 조합 중 둘씩은 겹치지만 셋이 겹치지 않는 조합 55개. 첫 사례에서 두 주로 나누는 방법은 62쌍 |
@@ -136,7 +156,8 @@ node scripts/verify-findings.mjs --cards
 node scripts/verify-findings.mjs --cards --simulate-refresh
 ```
 
-- `verify-arcade.mjs`의 `QA_PART`는 `covers,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `verify-arcade.mjs`의 `QA_PART`는 `covers,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `QA_PART=scoreCards,scoreArchive node scripts/verify-arcade.mjs`로 320·390·768·1366px에서 카드 바꾸기, 원문 링크, 점수 설명과 게임 시작, 카드별 기록까지 확인합니다. 촬영 주의 비교표와 현재 게임의 측정 주가 다를 때와 자료 보관 기간이 지났을 때도 확인합니다. `verify-findings.mjs`는 브라우저에 전달하는 게임 카드로 다시 집계하고 모든 비교 행의 원문 주소와 점수를 검증합니다.
 - `node scripts/cover-variants.mjs`는 원본 표지가 바뀔 때만 실행합니다. `cwebp`가 필요하며, 일반 실행과 배포에는 저장소의 WebP 파일을 씁니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
 - 12월 20일 자료에서 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)의 공개 페이지 2,581개에 대해 제목, 설명, 이미지와 원문 링크를 검증합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
