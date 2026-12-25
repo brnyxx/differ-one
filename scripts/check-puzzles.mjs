@@ -169,6 +169,12 @@ export async function checkPuzzles({ page, site, capture }) {
   await go('sniper?vs=expired', 'practice', true)
   assert.match(await root.innerText(), /만료됐어요/)
 
+  await page.goto(site)
+  await page.locator('[data-special="sniper"]').filter({ hasText: '오늘 결과' }).waitFor()
+  await page.locator('.quick-sniper').click()
+  await button('practice').waitFor()
+  assert.ok((await root.innerText()).includes(shot.score + ' / ' + shot.maxScore + '점'))
+
   let duel = await go('updown', 'up', true)
   for (let i = 0; i < 2; i++) {
     const right = data.byQuestion.get(duel.right.q).find((s) => s.name === duel.right.name)

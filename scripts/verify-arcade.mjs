@@ -54,8 +54,9 @@ async function newPage(width = 390, height = 844) {
     if (msg.type() === 'error' || msg.text().includes('Content Security Policy'))
       errors.push([p.url(), msg.text()])
   })
+  // WebKit draws native media controls from blobs owned by this page.
   await p.route('**/*', (route) =>
-    route.request().url().startsWith(site + '/') ? route.continue() : route.abort())
+    new URL(route.request().url()).origin === site ? route.continue() : route.abort())
   await p.addInitScript(() => {
     Object.defineProperty(navigator, 'share', {
       configurable: true, value: async (data) => { window.lastShare = data },
@@ -150,6 +151,91 @@ async function expectVisibleInDialog(p) {
     return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
   })
   assert.ok(visible, 'the close button stays within reach as the stamp board scrolls')
+}
+
+async function scoreCards({ page }) {
+  for (const [width, height] of [[320,640], [390,844], [768,1024], [1366,874]]) {
+    await page.setViewportSize({ width, height })
+    await page.goto(site)
+    await page.evaluate(() => document.fonts.ready)
+    const shown = page.locator('[data-score-example]:visible')
+    const total = await page.locator('[data-score-example]').count()
+    if (!total) continue
+    await capture(page, 'home-scores-' + width)
+    const initial = await shown.locator('h2 a').getAttribute('href')
+    const seen = new Set()
+    for (let i = 0; i < total; i++) {
+      const name = await shown.locator('h2 a').getAttribute('href')
+      seen.add(name)
+      const links = shown.locator('.score-row a')
+      assert.equal(await links.count(), 2)
+      for (const link of await links.all()) assert.match(await link.getAttribute('href'), /^https:\/\/www\.genrank\.com\/ko-kr\/q\//)
+      assert.equal(await shown.locator('time').getAttribute('datetime'), snapshot.week)
+      const unobstructed = await shown.evaluate((el) => [...el.querySelectorAll('a')].every((a) => {
+        const r = a.getBoundingClientRect()
+        return a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      }))
+      assert.ok(unobstructed, width + 'px: first-screen links are reachable, including the source and explanation')
+      if (total > 1) await page.locator('[data-next-score]').click()
+    }
+    assert.equal(seen.size, total)
+    assert.equal(await shown.locator('h2 a').getAttribute('href'), initial)
+    if (width === 768 && total > 1) await page.locator('[data-next-score]').click()
+    const target = await shown.locator('h2 a').getAttribute('href')
+    const points = await shown.locator('strong').allTextContents()
+    await shown.locator('.score-more').click()
+    await page.locator('#game-play [data-party="create"]').waitFor()
+    await page.locator('#score-guide h2').waitFor()
+    await page.waitForFunction(() => document.querySelector('#score-guide').getBoundingClientRect().top < 80)
+    assert.equal(await page.locator('.score-focus h3 a').getAttribute('href'), target)
+    assert.deepEqual(await page.locator('.score-focus strong').allTextContents(), points)
+    await capture(page, 'score-guide-' + width)
+    const topics = page.locator('.score-topic')
+    assert.equal(await topics.count(), total)
+    for (const topic of await topics.all()) {
+      await topic.locator('summary').click()
+      assert.equal(await topic.locator('li').count(), parseInt(await topic.locator('summary span').textContent(), 10))
+      await topic.locator('li').first().waitFor()
+      await topic.locator('summary').click()
+    }
+    await page.locator('.score-method summary').click()
+    await page.locator('.score-method[open] p').waitFor()
+    await page.locator('.score-links a[href="#game-play"]').click()
+    const box = await page.locator('[data-party="create"]').boundingBox()
+    assert.ok(box && box.y > 0 && box.y < height)
+    await page.locator('.score-focus h3 a').click()
+    await page.locator('.list article').first().waitFor()
+    assert.equal(new URL(page.url()).pathname, target)
+    const results = await page.locator('.list article small').allTextContents()
+    assert.ok(points.every((score, i) => results[i].endsWith(score)))
+    await capture(page, 'score-record-' + width)
+  }
+}
+
+async function scoreArchive({ page }) {
+  await page.goto(site + '/demo')
+  const filmLink = page.locator('.demo-finding a[href*="scoreWeek="]')
+  await capture(page, 'score-film')
+  await filmLink.click()
+  await page.locator('[data-party="create"]').waitFor()
+  assert.ok(new URL(page.url()).searchParams.get('scoreWeek'))
+  await page.goto(site + '/arcade/telepathy?scoreWeek=' + older.movie.week + '#score-guide')
+  await page.locator('[data-party="create"]').waitFor()
+  const detail = page.locator('#score-guide')
+  assert.equal(await page.locator('body').getAttribute('data-week'), snapshot.week)
+  assert.equal(await detail.locator('.score-focus time').getAttribute('datetime'), older.movie.week)
+  assert.ok((await detail.locator('.score-archive').innerText()).includes(snapshot.week))
+  assert.ok((await detail.locator('.score-focus h3 a').getAttribute('href')).endsWith('?week=' + older.movie.week))
+  await capture(page, 'score-archive')
+  await detail.locator('.score-archive a').click()
+  await page.locator('[data-party="create"]').waitFor()
+  assert.equal(await detail.locator('.score-archive').count(), 0)
+  assert.equal(await detail.locator('.score-focus time').getAttribute('datetime'), snapshot.week)
+  await page.goto(site + '/arcade/telepathy?scoreWeek=2010-01-03#score-guide')
+  await page.locator('[data-party="create"]').waitFor()
+  assert.match(await detail.locator('.score-archive').innerText(), /보관 기간이 지났어요/)
+  assert.equal(await detail.locator('.score-focus time').getAttribute('datetime'), snapshot.week)
+  await capture(page, 'score-expired')
 }
 
 async function measurements({ page }) {
@@ -733,7 +819,7 @@ try {
       executablePath: process.env.CHROME, args: ['--disable-background-networking','--disable-gpu','--mute-audio'],
     } : {}),
   })
-  const checks = { covers, measurements, guides, library, discovery, onboarding, compare, legacy, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
+  const checks = { covers, scoreCards, scoreArchive, measurements, guides, library, discovery, onboarding, compare, legacy, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
   for (const [name, check] of Object.entries(checks)) {
     if (groups && !groups.includes(name)) continue
     const page = await newPage()

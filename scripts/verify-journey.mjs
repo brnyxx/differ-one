@@ -82,13 +82,9 @@ try {
     p.on('console', (msg) => {
       if (msg.text().includes('Content Security Policy')) errors.push([p.url(), msg.text()])
     })
+    // Include this page's blob URLs for WebKit's built-in video controls.
     await p.route('**/*', (r) =>
-      r
-        .request()
-        .url()
-        .startsWith(site + '/')
-        ? r.continue()
-        : r.abort()
+      new URL(r.request().url()).origin === site ? r.continue() : r.abort()
     )
     await p.addInitScript(() =>
       Object.defineProperty(navigator, 'share', {

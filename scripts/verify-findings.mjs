@@ -6,6 +6,8 @@ import { makeServer } from '../server.js'
 import { openRooms } from '../rooms.js'
 import { join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
+import { arcadePack } from '../arcade-pack.js'
+import { linkPoints } from '../public/arcade/party.js'
 import { countPairs } from '../public/bill.js'
 import { entityUrl } from '../public/ui.js'
 import { newCover } from '../social.js'
@@ -48,6 +50,29 @@ if (rollover) {
   const home = pageFor(catalog, new URL('https://example.org/'))
   assert.ok(home.title.includes(data.week))
   assert.ok(home.body.includes('/quiz'))
+}
+// Recount independently from the same compact deck a friend downloads.
+// A row must be traceable to its actual card, question and measurement.
+const deck = arcadePack(catalog).data
+const comparable = deck.cards.filter((card) => (card.topic !== 'game' || card.maxPlayers >= 2) &&
+  card.signals.filter((s) => s.d === 24).length >= 2)
+const contrasts = comparable.filter(({ signals }) => signals.some((s) => s.d === 24 && s.n === 1) &&
+  signals.some((s) => s.d === 24 && s.n >= 12))
+const byCard = new Map(contrasts.map((e) => [entityUrl({ key: e.topic }, e), e]))
+function verifyContrast(body) {
+  const path = body.match(/href="(\/e\/[^"]+)"/)?.[1]
+  const e = byCard.get(path)
+  assert.ok(e, path)
+  assert.ok(body.includes(data.week) && body.includes('/ko-kr/e/' + encodeURIComponent(e.slug)), path)
+  const refs = [...body.matchAll(/class="score-row">([\s\S]*?)<\/div>/g)]
+  assert.equal(refs.length, 2)
+  for (const [index, [, row]] of refs.entries()) {
+    const q = row.match(/href="https:\/\/www\.genrank\.com\/ko-kr\/q\/([^"]+)"/)?.[1]
+    const signal = deck.signal(e.id, q)
+    assert.ok(signal && signal.d === 24 && (index ? signal.n === 1 : signal.n >= 12), path)
+    assert.ok(row.includes(signal.n + '/24회') && row.includes('>' + linkPoints(signal) + '점<'), path)
+  }
+  return path
 }
 let onDemand = 0
 const movie = catalog.movie
@@ -169,7 +194,17 @@ for (const url of urls) {
     for (const category of categoryPages) assert.ok(pairs.includes(genrank + 'c/' + category), category)
     assert.ok(title.includes(data.week))
   }
-  if (url.pathname === '/' ) {
+  if (url.pathname === '/arcade/telepathy') {
+    const guide = page.body.split('id="score-guide"')[1]
+    const results = [...guide.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(([, body]) => verifyContrast(body))
+    assert.equal(results.length, contrasts.length)
+    assert.deepEqual(new Set(results), new Set(byCard.keys()))
+    if (results.length) assert.ok(guide.includes(comparable.length + '장') && guide.includes('>' + results.length + '장<'))
+  }
+  if (url.pathname === '/') {
+    const previews = [...page.body.matchAll(/<article data-score-example[^>]*>([\s\S]*?)<\/article>/g)]
+    assert.equal(previews.length, new Set(contrasts.map((e) => e.topic)).size)
+    for (const [, body] of previews) verifyContrast(body)
     assert.ok(page.body.includes(data.week) && page.body.includes('출처: GenRank.com'))
     assert.ok(page.body.includes('href="/quiz"') && page.body.includes('https://www.genrank.com/ko-kr/q/'))
     assert.ok(title.includes(data.week))
@@ -288,6 +323,7 @@ console.log(
       categories: categoryPages.size,
       distinctFiles: raster.size,
       pairs: { checked: two.total, gaps: two.gaps, alternatives: two.solved },
+      scoreCards: { compared: comparable.length, contrasts: contrasts.length },
       publicPages: urls.length,
       questionPages,
       entityPages,
