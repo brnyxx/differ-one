@@ -296,7 +296,7 @@ export function lobby(catalog) {
       ${duoIntro(catalog.game)}
       <div class="lobby-title" id="arcade">
         <h2>AI 답변으로 즐기는 <strong>미니게임 24개</strong></h2>
-        <a class="watch-demo" href="/demo" aria-label="1분 소개 영상 보기">${icon('play', 19)} 1분 소개</a>
+        <a class="watch-demo" href="/demo" aria-label="46초 소개 영상 보기">${icon('play', 19)} 46초 소개</a>
       </div>
       <div class="featured">
         ${firstGame(catalog, report)}

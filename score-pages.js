@@ -90,7 +90,7 @@ export function scoreGuide(catalog, { selection, archive } = {}) {
       ${only ? `<p>두 번째 질문에서는 ${aiBadge(only)} 한 곳만 이 카드를 추천했어요.</p>` : ''}
     </div>
     <div class="score-links"><a href="#game-play">친구와 한 판 시작하기 ${icon('arrow', 16)}</a>
-      ${filmed(card) ? `<a href="/demo?t=38">${icon('play', 15)} 영상에서 이 장면 보기</a>` : ''}</div>
+      ${filmed(card) ? `<a href="/demo/arcade?t=38">${icon('play', 15)} 영상에서 이 장면 보기</a>` : ''}</div>
     <h3>또 어떤 카드가 있을까요?</h3>
     <p>두 개 이상의 질문에 나온 카드 ${study.total}장을 비교했어요. 그중 <strong>${study.count}장</strong>은 한 질문에서는 딱 한 번, 다른 질문에서는 12번 이상 추천됐어요.</p>
     <p class="score-method">${h(card.t.week)} 기준 · 4주 동안 답변 24개를 모두 받은 질문끼리 비교했어요. 같은 주제에서는 같은 카드를 한 번만 셌고, PC 게임은 둘이서 할 수 있는 것만 골랐어요.</p>

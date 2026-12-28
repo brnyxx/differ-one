@@ -435,6 +435,7 @@
   align-items: center;
   margin: 5px 0 -10px;
 }
+.duo-teaser > a + a { margin-left: 16px }
 .duo-teaser p[data-trial-help] { margin-top: 7px; color: #d9dff4; font-size: 15px; font-weight: 525 }
 .duo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px }
 .duo-actions button {

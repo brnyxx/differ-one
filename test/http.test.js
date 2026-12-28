@@ -172,7 +172,7 @@ test('two HTTP participants, race on version, final decision and immediate delet
 
 test('the demo is public and supports seeking on mobile browsers', async (test) => {
   const { get } = await setup(test)
-  const page = await get('/demo')
+  const page = await get('/demo/arcade')
   assert.equal(page.status, 200)
   const html = await page.text()
   assert.match(html, /<source src="\/demo\.mp4\?v=\d+" type="video\/mp4">/)
@@ -188,6 +188,8 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
     'demo-short.webm',
     'demo-night.mp4',
     'demo-night.webm',
+    'demo-duo.mp4',
+    'demo-duo.webm',
   ]) {
     const response = await get('/' + file, { method: 'HEAD' })
     assert.equal(response.headers.get('content-type'), file.endsWith('mp4') ? 'video/mp4' : 'video/webm')
@@ -205,7 +207,8 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
 })
 
 for (const [path, file, width, height, duration, lines, chapters] of [
-  ['/demo', 'demo', 1920, 1080, 60, 32, 8],
+  ['/demo/arcade', 'demo', 1920, 1080, 60, 32, 8],
+  ['/demo', 'demo-duo', 1920, 1080, 46, 22, 7],
   ['/demo/night', 'demo-night', 1920, 1080, 36, 18, 5],
   ['/demo/short', 'demo-short', 1080, 1920, 15, 7, 4],
 ]) {
@@ -224,12 +227,12 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     assert.match(html, /홍보 영상 재생/)
     assert.match(html, /id="demo-description">[^<]*GenRank API/)
     const finding = html.match(/<section class="demo-finding">([\s\S]*?)<\/section>/)?.[1]
-    assert.equal(finding?.split('href="https://www.genrank.com/ko-kr/q/').length - 1, file === 'demo-night' ? 3 : 1)
+    assert.equal(finding?.split('href="https://www.genrank.com/ko-kr/q/').length - 1, file === 'demo-night' ? 3 : file === 'demo-duo' ? 2 : 1)
     assert.ok(html.includes('href="https://www.genrank.com/data/api"'))
     assert.ok(html.includes(`href="${path}" aria-current="page"`))
     assert.ok(html.includes(`${duration}초 · 한국어 음성·자막`))
     assert.ok(html.includes(`href="/${file}.ko.vtt?v=`))
-    assert.equal((html.match(/download="THE-ONE-/g) || []).length, 9)
+    assert.equal((html.match(/download="THE-ONE-/g) || []).length, 12)
     const poster = html.match(/<video [^>]*poster="([^"]+)"/)?.[1]
     assert.ok(poster?.startsWith(`/share/${file}.png?`))
     assert.equal((await get(poster, { method: 'HEAD' })).status, 200)
@@ -245,12 +248,24 @@ for (const [path, file, width, height, duration, lines, chapters] of [
       assert.ok(cues.some((cue) => cue.startsWith('00:00:13.714 --> ') && cue.includes('[해설] GenRank API로 모아 카드로 만들었어요.')))
       assert.match(html, /data-action="play-chapter" data-start="13\.714"[^>]*>\s*<span>0:13<\/span>GenRank API/)
     }
-    assert.match(cues[0], /\[별이\]/)
-    assert.ok(cues.some((cue) => cue.includes('[하늘]')))
+    if (file === 'demo-duo') {
+      assert.match(cues[0], /\[해설\] 창문 24칸 중에/)
+      assert.ok(cues.some((cue) => cue.startsWith('00:00:13.840 --> ') && cue.includes('GenRank API')))
+      assert.ok(cues.some((cue) => cue.includes('[민트]')))
+      assert.ok(cues.some((cue) => cue.includes('[분홍]')))
+      assert.match(html, /출처: GenRank.com · 2026-12-27 기준/)
+      assert.doesNotMatch(html, /2026-12-20 기준|이전 판에 나온 카드/)
+      assert.match(html, /href="\/#light-up"/)
+    } else {
+      assert.match(cues[0], /\[별이\]/)
+      assert.ok(cues.some((cue) => cue.includes('[하늘]')))
+      assert.match(html, /출처: GenRank.com · 2026-12-20 기준/)
+    }
     assert.ok(cues.some((cue) => cue.includes('[해설]')))
     assert.equal(cues.some((cue) => cue.includes('[엄마]')), file === 'demo-night')
     const play = { demo: 'telepathy', 'demo-short': 'gacha' }[file]
-    const target = play ? '/arcade/' + play : '/weekend#movie-night'
+    const target = play ? '/arcade/' + play : file === 'demo-duo' ?
+      '/play/2026-12-27/1797fc98b0f33c04' : '/weekend#movie-night'
     assert.ok(html.includes(`<a class="primary" href="${target}">`))
     const seconds = (time) => Date.parse('1970-01-01T' + time + 'Z') / 1000
     let previous = 0
@@ -450,7 +465,7 @@ test('first measurement outage is visible, retryable and never exposes API error
   assert.match(content, /role="alert">GenRank API에서 첫 추천 기록을 불러오지 못했어요/)
   assert.match(content, /한국 시간 .*자동으로 다시 시도/)
   assert.match(content, /href="">페이지 다시 열기/)
-  assert.match(content, /href="\/demo.mp4">1분 소개 영상 보기/)
+  assert.match(content, /href="\/demo-duo\.mp4">46초 소개 영상 보기/)
   assert.doesNotMatch(content, /src="\/(arcade\/pass|client)\.js/)
   assert.ok(content.includes('noindex'))
   assert.ok(!content.includes('private network detail'))
@@ -532,13 +547,14 @@ test('a cold start carries the upstream retry window into HTTP', async (t) => {
 test('every film credits the questions and cards in its recording', async (t) => {
   const { get } = await setup(t)
   for (const [url, sources] of [
-    ['/demo', [
+    ['/demo/arcade', [
       'q/film-hollywood-best-general-3', 'e/패밀리-어페어',
       'q/film-animated-best-general', 'e/플리',
       'q/travel-countries-best-general-5', 'e/포르투갈',
       'q/travel-countries-best-general-6', 'e/모리셔스',
       'q/gaming-pc-best-general-5', 'e/마인크래프트',
     ]],
+    ['/demo', ['q/pc-games-all-time-ko', 'q/gaming-pc-best-general-5', 'e/마인크래프트', 'e/stardew-valley-2']],
     ['/demo/short', ['q/travel-attractions-best-general-2', 'e/서울하수도과학관',
       'q/korean-movies-internationally-acclaimed-ko', 'e/밀양']],
     ['/demo/night', ['q/film-korean-best-general-6', 'q/korean-films-all-time-ko',
@@ -605,5 +621,5 @@ test('the filmed score reference can use an archived week without moving the pla
   const expired = await (await get(url)).text()
   assert.match(expired, /보관 기간이 지났어요/)
   assert.doesNotMatch(expired, /첫날의 영화/)
-  assert.ok((await (await get('/demo')).text()).includes('/arcade/telepathy?scoreWeek=' + week + '#score-guide'))
+  assert.ok((await (await get('/demo/arcade')).text()).includes('/arcade/telepathy?scoreWeek=' + week + '#score-guide'))
 })

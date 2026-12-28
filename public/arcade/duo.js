@@ -166,6 +166,7 @@ if (form) {
     if (button.disabled) return
     if (!canSave()) { status.textContent = storageError; return }
     const input = { first, second, question, game, week, role: Number(role.value), ...schedule(), note: note.value }
+    if (form.dataset.replay) input.replay = form.dataset.replay
     if (input.start <= Date.now()) {
       status.textContent = '약속 시간이 지났어요. 앞으로 14일 안에 만날 시간을 골라 주세요.'
       clock.open = true

@@ -1,6 +1,6 @@
 import { duoPath, duoStudy } from './duo.js'
 import { duoIndex, duoInvite, duoResultPage } from './duo-pages.js'
-import { feature, filmWeek, short, weekend } from './demo.js'
+import { duoFilm, feature, filmWeek, short, weekend } from './demo.js'
 import { createHash } from 'node:crypto'
 import { topics } from './topics.js'
 import { rank, validatePick, topicView, measuredPair } from './match.js'
@@ -38,7 +38,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = 'GenRank API로 모은 AI 답변으로 미니게임 24개를 즐겨 보세요. 나를 닮은 고양이를 찾고 친구와 이번 주말에 할 일을 골라 보세요.'
-export const assetVersion = '34'
+export const assetVersion = '35'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -109,7 +109,7 @@ ${page.delayed ? `<aside class="delayed" role="status">
   저장된 자료(${h(page.liveWeek || page.week)} 기준)로 게임을 계속할 수 있어요. ${h(page.retryNotice || '')}
 </aside>` : ''}
 <main id="main" class="${page.home ? 'home' : video ? 'screening' : 'inside'}">${page.body}</main>
-${waiting ? '' : arcadeFooter(page.week)}
+${waiting ? '' : arcadeFooter(video?.week || page.week)}
 <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 <div id="connection-status" role="status" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div><div id="room-status" class="sr-only" role="status"></div>
@@ -407,7 +407,11 @@ function nightStory(t) {
 }
 const films = [
   {
-    video: feature, path: '/demo', label: '친구와 한 판',
+    video: duoFilm, path: '/demo', label: '2인 미션',
+    actions: [['/play/2026-12-27/1797fc98b0f33c04', '영상 속 미션 해 보기'], ['/#light-up', '혼자 불 켜 보기']],
+  },
+  {
+    video: feature, path: '/demo/arcade', label: '친구와 한 판',
     actions: [['/arcade/telepathy', '친구와 카드 고르기'], ['/#games', '게임 24개 보기']],
   },
   {
@@ -423,7 +427,7 @@ const films = [
 function demonstration(video) {
   const selected = films.find((film) => film.video === video)
   const { path, actions } = selected
-  const { file, duration, width, height, transcript, title, desc, audio, chapters, questions, finding } = video
+  const { file, week, duration, width, height, transcript, title, desc, audio, chapters, questions, finding } = video
   const tabs = films.map((film) => `<a href="${film.path}"${film === selected ? ' aria-current="page"' : ''}>
     ${film.label}<span>${film.video === short ? '세로 · ' : ''}${film.video.duration}초</span></a>`).join('')
   const scenes = chapters.map(({ start, title }, i) => {
@@ -467,7 +471,7 @@ function demonstration(video) {
           </div>
           <p class="demo-error" role="status" hidden>영상을 재생할 수 없어요. 아래에서 영상 파일을 내려받거나 대본을 펼쳐 보세요.</p>
           <div class="demo-meta">
-            <a href="https://www.genrank.com/data/api" ${ext}>출처: GenRank.com · ${filmWeek} 기준 ${icon('open', 13)}</a>
+            <a href="https://www.genrank.com/data/api" ${ext}>출처: GenRank.com · ${week} 기준 ${icon('open', 13)}</a>
             <a href="#downloads">내려받기 ${icon('download', 15)}</a>
           </div>
         </div>
@@ -478,7 +482,8 @@ function demonstration(video) {
           <div>${questions.map(({ slug, label }) =>
             `<a href="${source('q', slug)}" ${ext}>${questions.length > 1 ? h(label) : 'GenRank에서 질문과 답변 보기'} ${icon('open', 14)}</a>`
           ).join('')}
-          ${video === feature ? `<a href="/arcade/telepathy?scoreWeek=${filmWeek}#score-guide">촬영 당시 점수 비교 ${icon('right', 14)}</a><a href="/duo">둘이 할 게임 고르고 미션 나누기 ${icon('right', 14)}</a>` : ''}</div>
+          ${video === duoFilm ? `<a href="/duo#pairs">게임별 추천이 어떻게 달라졌나요? ${icon('right', 14)}</a>` : ''}
+          ${video === feature ? `<a href="/arcade/telepathy?scoreWeek=${week}#score-guide">촬영 당시 점수 비교 ${icon('right', 14)}</a><a href="/duo">둘이 할 게임 고르고 미션 나누기 ${icon('right', 14)}</a>` : ''}</div>
         </section>
         <div class="demo-copy">
           <p id="demo-description">${h(desc)}</p>
@@ -491,7 +496,7 @@ function demonstration(video) {
       <details id="script">
         <summary>대본과 장면 설명 ${icon('down', 17)}</summary>
         <p>장면 제목을 누르면 그 장면부터 재생돼요. 대괄호는 말하는 사람, 괄호는 효과음과 음악을 나타내요.</p>
-        <p>촬영에는 GenRank API로 받은 ${filmWeek} 기준 자료를 썼어요. 원문을 열면 지금은 다른 결과가 보일 수 있어요.${video === weekend ? '' : ' 촬영할 때는 이전 판에 나온 카드를 다시 불러왔어요. 직접 플레이하면 다른 카드가 나올 수 있어요.'}</p>
+        <p>촬영에는 GenRank API로 받은 ${week} 기준 자료를 썼어요. 원문을 열면 지금은 다른 결과가 보일 수 있어요.${video === weekend || video === duoFilm ? '' : ' 촬영할 때는 이전 판에 나온 카드를 다시 불러왔어요. 직접 플레이하면 다른 카드가 나올 수 있어요.'}</p>
         ${transcript}
       </details>
       <section class="demo-downloads" id="downloads">
@@ -527,6 +532,7 @@ function about(catalog) {
         <section id="duo-guide">
           <h2>친구와 미션을 나눠 마을을 밝혀요</h2>
           <p>토요일에 둘이 할 PC 게임을 못 정했다면, <a href="/">첫 화면</a>에서 친구가 한 말과 가장 가까운 문장을 골라 보세요. 친구가 아직 접속하지 않았다면 <a href="/#light-up">마을에 불 켜기</a>부터 혼자 해 볼 수 있어요.</p>
+          <a class="text-link" href="/demo">${icon('play', 17)} 두 사람이 마을을 밝히는 과정 보기 · 46초</a>
           <div class="help-phones">${[
             ['start', '친구의 말 고르기', '“내 노트북은 사양이 낮아.” 친구가 한 말에 맞는 질문에서 두 게임이 몇 번씩 나왔는지 확인해요.'],
             ['choose', '두 사람이 할 일 나누기', '나는 씨앗을 심고 친구는 물을 주기로 했어요. 시간을 정하고 초대장을 보내요. 수락하면 각자 할 일을 달력에 담을 수 있어요.'],
@@ -553,7 +559,7 @@ function about(catalog) {
         <section id="start">
           <div class="help-welcome">
             <div><h2>어떤 게임부터 해 볼까요?</h2><p>AI가 추천한 영화, 여행지, 게임이 문제로 나와요. 가입 없이 바로 시작할 수 있어요.</p>
-              <a href="/demo">${icon('play',19)} 1분 영상으로 보기</a></div>
+              <a href="/demo/arcade">${icon('play',19)} 1분 영상으로 보기</a></div>
             <img src="/arcade/aIdea.webp" width="144" height="144" alt="">
           </div>
           ${shortcuts.map(([slug, title, tip]) => `<a href="${byGame.get(slug).href}" class="help-route">
@@ -629,10 +635,11 @@ function about(catalog) {
         <details><summary>약속 투표방은 언제 사라지나요?</summary><p>모임은 기본 7일간 유지돼요. 두 약속을 확정한 새 모임은 합의한 날부터 21일간 유지돼요. 둘째 약속이 더 늦으면 끝난 다음 날까지 연장해요. 연장된 날짜를 당기거나 지워도 최소 하루 동안은 확인할 수 있어요. 모임 이름, 의견, 제외, 동의, 약속 시간과 참여 권한은 서버에서 만료 후 한 시간 안에 정리해요. 만든 사람은 언제든 모임을 삭제할 수 있어요. 개인 의견과 검색어를 GenRank에 보내지 않아요. 공개 예시 링크에 담은 의견은 링크를 가진 사람이 볼 수 있어요.</p></details></section>
         <section id="credits"><h2>데이터와 제작 도구</h2>
         <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
-        <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 첫 화면의 비행기와 고양이, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
-        <p>홍보 영상 <a href="/demo">우리 언제 한번 놀자</a>, <a href="/demo/short">과학관으로 어떻게 이겨?</a>, <a href="/demo/night">한 편만 골라야 해?</a>는 실제 게임과 약속 잡기 화면을 녹화하고, 영상에 맞춰 만든 3D 고양이와 소품을 더해 편집했습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 기준 자료입니다.</p>
+        <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 첫 화면의 두 고양이와 마을, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
+        <p>홍보 영상 <a href="/demo">왜 두 칸만 꺼졌을까?</a>는 ${duoFilm.week} 기준 자료로 제작했습니다. 실제 초대 화면과 추천 기록을 사용하고, 한국어 대화와 해설에는 ElevenLabs의 Yoori 음성을 썼습니다.</p>
+        <p>기존 영상 <a href="/demo/arcade">우리 언제 한번 놀자</a>, <a href="/demo/short">과학관으로 어떻게 이겨?</a>, <a href="/demo/night">한 편만 골라야 해?</a>는 실제 게임과 약속 잡기 화면을 녹화하고, 영상에 맞춰 만든 3D 고양이와 소품을 더해 편집했습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 기준 자료입니다.</p>
         <p>화면 구성에는 daisyUI, 아이콘에는 Lucide와 Lobe Icons를 사용했어요. AI 로고는 답변의 출처를 구별하기 위한 표시예요. 각 상표의 권리는 해당 회사에 있어요. <a href="/vendor/licenses.txt">오픈소스 라이선스</a></p>
-        <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 별이는 Yooni, 하늘은 Taek, 엄마는 Silver, 해설은 Eunji의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
+        <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 기존 영상에서 별이는 Yooni, 하늘은 Taek, 엄마는 Silver, 해설은 Eunji의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
         <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
       </div>
     </div>`,
@@ -884,7 +891,8 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
     return crewPage(catalog, key)
   if (path === '/discover') return discoveries(catalog)
   if (path === '/about') return about(catalog)
-  if (path === '/demo') return demonstration(feature)
+  if (path === '/demo') return demonstration(duoFilm)
+  if (path === '/demo/arcade') return demonstration(feature)
   if (path === '/demo/night') return demonstration(weekend)
   if (path === '/demo/short') return demonstration(short)
   if (path === '/new' || path === '/topics') {
@@ -961,6 +969,7 @@ export function sitemap(catalog, origin) {
     '/explore',
     '/discover',
     '/demo',
+    '/demo/arcade',
     '/demo/night',
     '/demo/short',
     '/about',

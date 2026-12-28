@@ -4,7 +4,7 @@ import { icon } from './public/art.js'
 import { aiBadge, h } from './public/arcade/common.js'
 import { duoMission } from './public/arcade/duo-missions.js'
 import { entityUrl, ext, source } from './public/text.js'
-import { changedOverlap, chooseDuo, duoPair, duoPath, duoStudy } from './duo.js'
+import { changedOverlap, chooseDuo, duoPair, duoPath, duoSpec, duoStudy } from './duo.js'
 
 const words = {
   'gaming-pc-best-general-2': '친구랑 같이 하고 싶어',
@@ -113,7 +113,8 @@ function practice(pair, week) {
       <div class="duo-actions" hidden>${first.roles.map((role, i) => `<button type="button" aria-pressed="false">
         <img src="/arcade/${i ? 'b' : 'a'}Game.webp" width="33" height="33" alt=""><span>${h(role)}</span>${icon('check', 17)}</button>`).join('')}</div>
       <noscript><p>이 화면에서 체험하려면 자바스크립트를 켜 주세요.</p></noscript>
-      <a href="/about#duo-guide">초대부터 엽서 저장까지 보기 ${icon('right', 15)}</a>
+      <a href="/demo">${icon('play', 16)} 46초 영상 보기</a>
+      <a href="/about#duo-guide">초대 방법 ${icon('right', 15)}</a>
     </div>
     <figure>${town(first.counts, [false, false])}
       <figcaption><output aria-live="polite">창문 0칸에 불이 켜졌어요.</output>
@@ -170,7 +171,7 @@ function previewTown(choice, row, left, week) {
   </section>`
 }
 
-function missionForm(t, pair, selection, game, archive) {
+function missionForm(t, pair, selection, game, archive, fromPostcard) {
   const { first, second } = pair
   const { row, winner, reversed, turns } = selection
   const again = duoPath(pair) + '?q=' + encodeURIComponent(row.q.slug) + (archive ? '&amp;week=' + encodeURIComponent(t.week) : '')
@@ -180,14 +181,18 @@ function missionForm(t, pair, selection, game, archive) {
     <h1>두 게임 모두 ${row.a.n}회</h1>${toggle}
     <p class="duo-fine">GenRank API · ${question(row.q)} · ${date(t.week)} · <a href="#why">AI별 기록</a></p></div>`
   const mission = duoMission(game.slug)
+  const replay = archive || fromPostcard ? duoSpec(t, {
+    first: first.slug, second: second.slug, question: row.q.slug, game: game.slug,
+  }).replay : ''
   return `<div class="duo-ticket">
     <p class="duo-said">“${h(remark(row.q))}” <a href="#condition">조건 바꾸기</a></p>
     <h1>${h(label(game))}</h1>
     ${toggle}
     <p class="duo-reason">${question(row.q)} · 답변 24개 중 ${entity(game)} <b>${solo(row).n}회</b>, ${entity(game === first ? second : first)} ${Math.min(row.a.n, row.b.n)}회</p>
     <p class="duo-fine">${date(t.week)} · <a href="#why">${reversed && turns === 6 ? 'AI 여섯 곳의 추천이 바뀐 이유' : 'GenRank 추천 근거'} ${icon('down', 13)}</a></p>
-    ${archive ? `<h2>${h(mission.title)}</h2><p>${mission.roles.map(h).join(' · ')}</p>
-      <a class="duo-cta" href="/duo">이번 주 게임 고르기</a>` : `<form data-duo-form data-first-game="${h(first.slug)}" data-second-game="${h(second.slug)}" data-game="${h(game.slug)}" data-question="${h(row.q.slug)}" data-name="${h(game.name)}" data-week="${t.week}" hidden>
+    ${archive && !fromPostcard ? `<h2>${h(mission.title)}</h2><p>${mission.roles.map(h).join(' · ')}</p>
+      <a class="duo-cta" href="${replay}">이때의 미션으로 초대하기</a>
+      <a class="duo-more" href="/duo">이번 주 게임 고르기</a>` : `<form data-duo-form${replay ? ` data-replay="${replay}"` : ''} data-first-game="${h(first.slug)}" data-second-game="${h(second.slug)}" data-game="${h(game.slug)}" data-question="${h(row.q.slug)}" data-name="${h(game.name)}" data-week="${t.week}" hidden>
       <h2>${h(mission.title)}</h2>
       <fieldset><legend>내가 맡을 일을 고르세요. 나머지는 친구 몫이에요.</legend>
         ${mission.roles.map(roleChoice).join('')}</fieldset>
@@ -216,6 +221,7 @@ export function duoResultPage(t, first, second, params, archive = '') {
   const requested = params.get('q')
   const selection = chooseDuo(pair, requested || startOf(pair).q.slug)
   const choice = selection?.winner || [pair.first, pair.second].find((e) => e.slug === params.get('pick'))
+  const fromPostcard = requested && params.get('week') === t.week && choice?.slug === params.get('pick')
   const title = compactGame(pair) + ' 중 둘이 할 게임과 미션'
   return {
     ...base, path, title,
@@ -224,7 +230,7 @@ export function duoResultPage(t, first, second, params, archive = '') {
       <a class="duo-back" href="/duo">${icon('back', 17)} 다른 게임 고르기</a>
       ${resume}
       ${selection ? `<div class="duo-order">
-        <div class="duo-mission">${missionForm(t, pair, selection, choice, archive)}
+        <div class="duo-mission">${missionForm(t, pair, selection, choice, archive, fromPostcard)}
         ${choice ? previewTown(choice, selection.row, choice === pair.first, t.week) : ''}</div>
         <div class="duo-record">
           <form class="duo-change" id="condition" method="get" action="${path}">

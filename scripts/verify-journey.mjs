@@ -610,7 +610,8 @@ try {
     assert.equal(await a.locator('video').count(), 0)
     await a.locator('.watch-demo').click()
     for (const [path, name, expected] of [
-      ['/demo', 'feature', [1920, 1080, 60, 32]],
+      ['/demo', 'duo', [1920, 1080, 46, 22]],
+      ['/demo/arcade', 'feature', [1920, 1080, 60, 32]],
       ['/demo/short', 'short', [1080, 1920, 15, 7]],
       ['/demo/night', 'night', [1920, 1080, 36, 18]],
     ]) {
@@ -678,7 +679,7 @@ try {
       await v.evaluate((video) => video.pause())
       console.log('FILM', path, 'play, seek, captions', details)
     }
-    await c.goto(site + '/demo?t=13')
+    await c.goto(site + '/demo/arcade?t=13')
     const preview = c.locator('.play-cover')
     await preview.waitFor()
     assert.equal(await preview.innerText(), '0:13부터 재생')

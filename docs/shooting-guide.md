@@ -1,14 +1,27 @@
 # THE ONE 홍보 영상 촬영 기록
 
-[오락실](https://differ.brian-dev.cloud/)에서 **1분 소개**를 누르면 세 편 중 하나를 볼 수 있다. 영상은 재생 버튼을 눌러야 시작한다. ‘자막 켜기’로 대사와 주요 효과음을 확인한다. 장면 바로가기와 대본에서 제목을 누르면 해당 장면부터 재생한다.
+[첫 화면](https://differ.brian-dev.cloud/)의 **46초 영상 보기**에서 두 사람의 미션을 소개한다. 탭으로 다른 세 편도 볼 수 있다. 영상은 재생 버튼을 눌러야 시작한다. ‘자막 켜기’로 대사와 주요 효과음을 확인한다. 장면 바로가기와 대본에서 제목을 누르면 해당 장면부터 재생한다.
 
 | 영상과 대본 | 길이와 화면 | 이야기 |
 | --- | --- | --- |
-| [우리 언제 한번 놀자](https://differ.brian-dev.cloud/demo#script) | 60초 · 1920×1080 | 놀자고 말만 하던 두 친구가 같이 하던 게임을 떠올리고 토요일 약속을 잡는다. |
+| [왜 두 칸만 꺼졌을까?](https://differ.brian-dev.cloud/demo#script) | 46초 · 1920×1080 | 노트북 때문에 바뀐 두 친구의 토요일. 여섯 집에서 딱 두 칸만 어두운 이유를 찾는다. |
+| [우리 언제 한번 놀자](https://differ.brian-dev.cloud/demo/arcade#script) | 60초 · 1920×1080 | 놀자고 말만 하던 두 친구가 같이 하던 게임을 떠올리고 토요일 약속을 잡는다. |
 | [과학관으로 어떻게 이겨?](https://differ.brian-dev.cloud/demo/short#script) | 15초 · 1080×1920 | 무료 팩에서 뽑은 서울하수도과학관으로 영화 〈밀양〉과 겨룬다. |
 | [한 편만 골라야 해?](https://differ.brian-dev.cloud/demo/night#script) | 36초 · 1920×1080 | 세 식구가 각자 보고 싶은 영화를 말하고 두 토요일의 상영 순서를 정한다. |
 
-## 출처와 촬영 범위
+## 대표 영상 · 둘이 밝히는 마을
+
+2026-12-27 기준 [역대 PC 명작](https://www.genrank.com/ko-kr/q/pc-games-all-time-ko)과 [저사양 노트북](https://www.genrank.com/ko-kr/q/gaming-pc-best-general-5)에 모두 등장한 [마인크래프트](https://www.genrank.com/ko-kr/e/마인크래프트)와 [스타듀 밸리](https://www.genrank.com/ko-kr/e/stardew-valley-2)를 비교한다. [계산과 전체 결과](https://differ.brian-dev.cloud/duo#pairs)는 해당 측정 주를 기준으로 검증했다.
+
+- [5초](https://differ.brian-dev.cloud/demo?t=5)에 친구가 오래된 노트북 얘기를 꺼낸다. [13초](https://differ.brian-dev.cloud/demo?t=13)에 GenRank API가 제공한 여섯 서비스별 답변 횟수와 측정 주를 보여 준다.
+- [18초](https://differ.brian-dev.cloud/demo?t=18)에 18회 대 3회가 1회 대 22회로 바뀐다. 비교 가능한 74쌍 중 3쌍에서만 여섯 곳이 각각 더 자주 언급한 게임이 모두 바뀌었다.
+- [27초](https://differ.brian-dev.cloud/demo?t=27)에 씨앗을 심고 물을 주는 역할을 나눈다. 공개 서비스의 화면을 390×844, 3배 해상도로 열어 촬영했다. 두 사람의 초대와 완료 처리는 같은 버전의 격리된 서버와 메모리 데이터베이스를 썼다.
+- [35초](https://differ.brian-dev.cloud/demo?t=35)에 창문이 켜진다. 왼쪽부터 4·4·4·3·4·3칸이다. 구글 AI 개요와 네이버 AI탭에서 각각 한 번씩 빠졌다. 켜지는 순서는 연출이다. 4주 합계만으로 특정 회차를 지목할 수 없다.
+- [42초](https://differ.brian-dev.cloud/demo?t=42)의 QR은 [공개 미션](https://differ.brian-dev.cloud/play/2026-12-27/1797fc98b0f33c04)을 연다. 시연에 쓴 방 코드와 참여 권한은 영상과 엽서에 넣지 않는다.
+
+한국어 대화와 해설은 ElevenLabs의 Yoori 목소리로 만들었다. 녹음한 목소리의 음량에 맞춰 고양이 입과 고개가 움직이는 장면을 3D로 렌더링했다. 자막 22개와 7개 장면, 효과음 55개를 사용했다. 기존 영상을 위해 OpenAI Sound로 만든 반주와 효과음을 다시 편집했다.
+
+## 카드 게임과 영화 편의 출처와 촬영 범위
 
 [GenRank.com](https://www.genrank.com/data/api)의 2026-12-20 측정 주 자료를 사용했다. 한국어 전국 측정에서 AI 6곳의 답변을 4주간 모아 질문당 24개씩 비교했다. API 호출과 집계 방식은 [README](../README.md#genrank-api에서-게임까지)에 설명했다. 원문은 새 측정 주에 맞춰 바뀔 수 있다.
 
@@ -23,13 +36,13 @@
 | 시작 | 장면 | 화면과 소리 |
 | --- | --- | --- |
 | 00:00 | “야, 우리 언제 한번 놀자!” | “그 말만 벌써 석 달째야.” 달력 세 장이 차례로 뜬다. 이번에는 토요일로 날짜를 정한다. |
-| [00:07](https://differ.brian-dev.cloud/demo?t=7) | 게임에 친구 초대하기 | [친구와 같은 카드 고르기](https://differ.brian-dev.cloud/arcade/telepathy)에서 방을 열고 친구가 들어온다. AI가 추천한 영화, 여행지, 게임이 카드로 바뀐다. |
-| [00:13](https://differ.brian-dev.cloud/demo?t=13) | GenRank API로 카드 만들기 | 여섯 AI의 이름과 로고를 보여 준다. 한 질문에 4주 동안 답변이 24개 모인다. |
-| [00:16](https://differ.brian-dev.cloud/demo?t=16) | 둘이 한 장씩 | 각자 같은 열두 장 중 하나를 고른다. 영화와 여행지 모두 엇갈려 0점이다. |
-| [00:31](https://differ.brian-dev.cloud/demo?t=31) | 마지막 판 | “지금 제일 하고 싶은 게임은?” 심장 박동에 이어 두 번째 선택이 끝나면 음악이 잠시 멈춘다. |
-| [00:38](https://differ.brian-dev.cloud/demo?t=38) | 마인크래프트! | 두 목소리와 효과음이 겹친다. [저사양 노트북용 게임](https://www.genrank.com/ko-kr/q/gaming-pc-best-general-5)에 대한 답변 24개 중 구글 AI 개요의 한 답변에만 나온 카드를 둘 다 골라 100점이다. |
-| [00:44](https://differ.brian-dev.cloud/demo?t=44) | 둘이 짓다 만 집 | 결과에서 ‘이 카드로 주말 약속 잡기’를 누른다. 예전에 둘이 짓던 집에 지붕만 남은 걸 기억해 낸다. |
-| [00:49](https://differ.brian-dev.cloud/demo?t=49) | 토요일 저녁 7시 | 두 사람 모두 찬성하고 12월 26일 저녁 7시 일정 파일을 받는다. “언제 한번”이 날짜와 시간으로 바뀌고 지붕이 내려앉는다. |
+| [00:07](https://differ.brian-dev.cloud/demo/arcade?t=7) | 게임에 친구 초대하기 | [친구와 같은 카드 고르기](https://differ.brian-dev.cloud/arcade/telepathy)에서 방을 열고 친구가 들어온다. AI가 추천한 영화, 여행지, 게임이 카드로 바뀐다. |
+| [00:13](https://differ.brian-dev.cloud/demo/arcade?t=13) | GenRank API로 카드 만들기 | 여섯 AI의 이름과 로고를 보여 준다. 한 질문에 4주 동안 답변이 24개 모인다. |
+| [00:16](https://differ.brian-dev.cloud/demo/arcade?t=16) | 둘이 한 장씩 | 각자 같은 열두 장 중 하나를 고른다. 영화와 여행지 모두 엇갈려 0점이다. |
+| [00:31](https://differ.brian-dev.cloud/demo/arcade?t=31) | 마지막 판 | “지금 제일 하고 싶은 게임은?” 심장 박동에 이어 두 번째 선택이 끝나면 음악이 잠시 멈춘다. |
+| [00:38](https://differ.brian-dev.cloud/demo/arcade?t=38) | 마인크래프트! | 두 목소리와 효과음이 겹친다. [저사양 노트북용 게임](https://www.genrank.com/ko-kr/q/gaming-pc-best-general-5)에 대한 답변 24개 중 구글 AI 개요의 한 답변에만 나온 카드를 둘 다 골라 100점이다. |
+| [00:44](https://differ.brian-dev.cloud/demo/arcade?t=44) | 둘이 짓다 만 집 | 결과에서 ‘이 카드로 주말 약속 잡기’를 누른다. 예전에 둘이 짓던 집에 지붕만 남은 걸 기억해 낸다. |
+| [00:49](https://differ.brian-dev.cloud/demo/arcade?t=49) | 토요일 저녁 7시 | 두 사람 모두 찬성하고 12월 26일 저녁 7시 일정 파일을 받는다. “언제 한번”이 날짜와 시간으로 바뀌고 지붕이 내려앉는다. |
 
 ## 세로 편과 영화 편
 
@@ -47,7 +60,7 @@
 
 - 격리한 서버에서 오락실을 390×844 안팎의 세로 화면에서 연다. 가로 영상에는 초대자와 참여자 화면을 나란히 두고, 두 화면에서 동시에 눌러야 할 부분만 맞춘다.
 - **서로 다른 브라우저 프로필 두 개(영화 편은 세 개)**를 준비한다. 같은 프로필의 탭 두 개는 한 패스를 공유한다. 기존 플레이어의 사이트 데이터를 지우지 않는다. 예시 닉네임은 ‘별이’와 ‘하늘’이다.
-- 초대 링크, QR, 방 코드와 주소창은 편집에서 가린다. 참여자 이름은 가명을 쓴다. 결과를 찍는 동안 메신저·시스템 알림은 화면 밖에 둔다. 실제 친구에게 보내지 않고 두 번째 프로필로 열어도 된다.
+- 초대 링크, 비공개 초대 QR, 방 코드와 주소창은 편집에서 가린다. 참여자 이름은 가명을 쓴다. 결과를 찍는 동안 메신저·시스템 알림은 화면 밖에 둔다. 실제 친구에게 보내지 않고 두 번째 프로필로 열어도 된다.
 - 화면에 나타난 측정 주와 숫자를 그대로 쓴다. 질문, 정답, AI 횟수, 영화 제목은 주마다 바뀐다. 이전 기록을 화면에 없는 숫자로 덧씌우지 않는다.
 
 친구와 고른 카드가 세 판 모두 엇갈리면 그 결과 자체도 결말이다. ‘내가 왜 이걸 골랐냐면…’으로 넘어가 [한 줄 설득 대결](https://differ.brian-dev.cloud/arcade/pitch)에서 한 문장을 보낸다. 상대의 판정 뒤에 AI 언급 수를 보여 준다. 촬영용으로 고른 예시는 실제 이용자 통계로 소개하지 않는다.
@@ -58,6 +71,6 @@
 
 ## 교체와 확인
 
-- 세 영상은 모두 초당 30프레임이다. 본편과 영화 편은 마지막 QR이 각각 공개 [친구 초대 화면](https://differ.brian-dev.cloud/arcade/telepathy)과 [두 주 상영표](https://differ.brian-dev.cloud/weekend#movie-night)로 열리는지 확인한다.
-- `public/demo{,-short,-night}.{mp4,webm}`과 `public/share/demo{,-short,-night}.png`를 함께 교체한다. `demo.js`의 측정 주, 장면, 자막 시각, 출처와 재생 시간을 갱신한다. 이 시각으로 탐색 버튼과 대본, WebVTT가 만들어진다. `pages.js`에서 영상 설명과 파일 버전을 확인한다.
-- [실행 환경 준비](../README.md) 후 `QA_PART=movie node scripts/verify-journey.mjs`로 세 화면의 재생·탐색·자막을 확인한다. WebKit은 끝에 `--webkit`을 붙인다.
+- 네 영상은 모두 초당 30프레임이다. 본편과 영화 편은 마지막 QR이 각각 공개 [친구 초대 화면](https://differ.brian-dev.cloud/arcade/telepathy)과 [두 주 상영표](https://differ.brian-dev.cloud/weekend#movie-night)로 열리는지 확인한다.
+- `public/demo{,-duo,-short,-night}.{mp4,webm}`과 `public/share/demo{,-duo,-short,-night}.png`를 함께 교체한다. `demo.js`의 측정 주, 장면, 자막 시각, 출처와 재생 시간을 갱신한다. 이 시각으로 탐색 버튼과 대본, WebVTT가 만들어진다. `pages.js`에서 영상 설명과 파일 버전을 확인한다.
+- [실행 환경 준비](../README.md) 후 `QA_PART=movie node scripts/verify-journey.mjs`로 네 화면의 재생·탐색·자막을 확인한다. WebKit은 끝에 `--webkit`을 붙인다.

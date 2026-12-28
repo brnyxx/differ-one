@@ -8,7 +8,7 @@ const clock = (time) => timestamp(Math.floor(time)).slice(3, 8)
 
 // A cue ends when the next one starts. The chapter controls, transcript and
 // WebVTT track all use the same edit points, including fractional seconds.
-function film({ file, title, desc, duration, vertical = false, scenes }) {
+function film({ file, week = filmWeek, title, desc, duration, vertical = false, scenes }) {
   const proof = scenes.find((scene) => scene.finding)
   const questions = proof.links.filter(([type]) => type === 'q').map(([, slug, label]) => ({ slug, label }))
   const chapters = scenes.map(({ title, cues }) => ({ title, start: cues[0][0] }))
@@ -30,11 +30,11 @@ function film({ file, title, desc, duration, vertical = false, scenes }) {
     return `<section><h2><button data-action="play-scene" data-start="${start}" type="button" aria-controls="demo-video" aria-label="${clock(start)} ${h(title)} 장면부터 재생">
       ${icon('play', 18)} ${clock(start)} · ${h(title)}</button></h2>
       <p>${h(text)}</p>
-      ${evidence ? `<div class="source-links">출처: GenRank.com · ${filmWeek} 기준 ${evidence}</div>` : ''}
+      ${evidence ? `<div class="source-links">출처: GenRank.com · ${week} 기준 ${evidence}</div>` : ''}
       <dl>${lines}</dl></section>`
   }).join('')
   return {
-    file, title, desc, duration, chapters, captions, transcript,
+    file, week, title, desc, duration, chapters, captions, transcript,
     finding: proof.finding, questions,
     entity: proof.links.find(([kind]) => kind === 'e')?.[1],
     audio: '한국어 음성·자막',
@@ -262,6 +262,92 @@ export const weekend = film({
         [29.747, '[하늘] 토요일 저녁 여덟 시?'],
         [30.953, '[별이] 응, 두 번 다 달력에 넣었어.'],
         [33.361, '[해설] 우리 집 상영표, 더 원에서 짜 보세요.'],
+      ],
+    },
+  ],
+})
+
+export const duoFilm = film({
+  file: 'demo-duo',
+  week: '2026-12-27',
+  title: '왜 두 칸만 꺼졌을까?',
+  desc: '“내 노트북, 좀 오래됐는데.” 친구의 한마디로 토요일에 할 게임이 바뀌었어요. GenRank API에서 찾은 답변 24개가 두 사람의 마을에 어떻게 불을 켤까요?',
+  duration: 46,
+  scenes: [
+    {
+      title: '불이 꺼진 창문 두 칸',
+      text: '집 여섯 채에 창문이 네 칸씩 있어요. 네 번째 집과 마지막 집에 딱 한 칸씩 불이 꺼져 있어요.',
+      cues: [
+        [0, '[해설] 창문 24칸 중에,'],
+        [2.24, '왜 딱 22칸만 불이 켜졌을까요?'],
+      ],
+    },
+    {
+      title: '토요일에 무슨 게임 할까?',
+      text: '민트 고양이가 마인크래프트를 하자고 해요. 분홍 고양이는 오래된 노트북이 마음에 걸려요. 첫 화면에서 친구가 한 말과 가까운 문장을 골라요.',
+      cues: [
+        [5.2, '[민트] 토요일에 마인크래프트 할까?'],
+        [7.2, '[분홍] 근데… 내 노트북, 좀 오래됐는데.'],
+        [10.88, '[해설] 친구의 이 한마디에 뭐가 달라질까요?'],
+      ],
+    },
+    {
+      title: 'GenRank API로 모은 답변',
+      text: 'GenRank.com이 여섯 AI에 매주 같은 질문을 했어요. 한 질문에 대한 답변이 4주 동안 24개 쌓였어요. 같은 답변에 두 게임이 함께 나올 수도 있어요.',
+      cues: [
+        [13.84, 'GenRank API로 최근 4주간의'],
+        [16.32, '답변을 살펴봤어요.'],
+      ],
+    },
+    {
+      title: '여섯 곳 모두 바뀐 추천',
+      text: '둘이 할 수 있는 PC 게임 중에서 두 질문 이상에 함께 나온 게임 74쌍을 살폈어요. 질문에 따라 여섯 곳 각각에서 더 자주 언급한 게임이 바뀐 경우는 3쌍이었어요. 한 곳이라도 동률이면 세지 않았어요.',
+      finding: ['노트북 사양을 물으니 결과가 뒤집혔어요',
+        '‘역대 명작’에는 마인크래프트 18회, 스타듀 밸리 3회. ‘저사양 노트북’에는 각각 1회, 22회. 여섯 AI 모두 두 번째 질문에서 스타듀 밸리를 더 자주 추천했어요.'],
+      links: [
+        ['q', 'pc-games-all-time-ko', '역대 명작'],
+        ['q', 'gaming-pc-best-general-5', '저사양 노트북'],
+        ['e', '마인크래프트', '마인크래프트'],
+        ['e', 'stardew-valley-2', '스타듀 밸리'],
+      ],
+      cues: [
+        [18.16, '역대 명작을 물었을 땐,'],
+        [19.76, '마인크래프트가 앞섰죠.'],
+        [21.6, '그런데 저사양 노트북이라면?'],
+        [24, '여섯 AI 모두 스타듀 밸리를'],
+        [26.16, '더 자주 추천했어요.'],
+      ],
+    },
+    {
+      title: '역할을 나누고 친구 초대하기',
+      text: '스타듀 밸리에서 텃밭 한 줄을 만들기로 했어요. 나는 땅을 갈고 씨앗을 심어요. 친구는 그 자리에 물을 줘요. 토요일 저녁 7시로 시간을 정하고 친구에게 초대장을 보내요.',
+      cues: [
+        [27.76, '[민트] 그럼 내가 씨앗 심을게.'],
+        [29.6, '물은 네가 줄래?'],
+        [30.88, '[해설] 토요일 저녁 7시.'],
+        [32.64, '초대장을 보내고,'],
+        [33.92, '둘 다 미션을 마치면…'],
+      ],
+    },
+    {
+      title: '우리 마을의 창문 22칸',
+      text: '각자 게임을 하고 초대장에서 완료를 눌러요. 집 한 채는 AI 한 곳을, 창문 한 칸은 답변 하나를 뜻해요. 구글 AI 개요와 네이버 AI탭에서 각각 한 번씩 스타듀 밸리가 나오지 않아 두 칸이 어두워요.',
+      links: [
+        ['q', 'gaming-pc-best-general-5', '저사양 노트북'],
+        ['e', 'stardew-valley-2', '스타듀 밸리'],
+      ],
+      cues: [
+        [35.84, '답변 24개 중,'],
+        [37.28, '스타듀 밸리가 나온 22번.'],
+        [39.52, '(띠링) 그만큼 우리 마을에 불이 켜져요.'],
+      ],
+    },
+    {
+      title: '같은 미션 해 보기',
+      text: '마지막 화면의 QR 코드를 찍으면 같은 질문과 게임으로 새 초대장을 만들 수 있어요. 두 친구의 초대장과 약속 시간은 공개되지 않아요.',
+      cues: [
+        [42.32, '둘이 밝히는 마을,'],
+        [43.68, '더 원.'],
       ],
     },
   ],
