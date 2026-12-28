@@ -465,6 +465,11 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           check(input.week === catalog.movie.week, '영화 추천 기록이 바뀌었어요. 새 문제를 골라 주세요.', 409, 'week_changed')
           const spec = authoredFilm(catalog.movie, input.title, input.variant, input.requestId)
           check(spec, '영화와 보기를 다시 골라 주세요.')
+          if (input.question != null || input.choices != null) {
+            check(input.question === spec.slug && Array.isArray(input.choices) &&
+              input.choices.length === spec.choices.length && spec.choices.every((slug) => input.choices.includes(slug)),
+            '보고 있던 문제가 바뀌었어요. 문제를 다시 확인해 주세요.', 409, 'week_changed')
+          }
           return json(rooms.filmQuiz.create(spec, input.requestId), 201)
         }
         const filmId = path.match(/^\/api\/film\/([a-z0-9]{12})$/)?.[1]

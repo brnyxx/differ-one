@@ -2,7 +2,7 @@ import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createCatalog } from '../match.js'
-import { filmAnswer, filmBook, filmClue, filmFace, filmPath, filmSpec, authoredFilm, resolveFilm } from '../film-quiz.js'
+import { filmAnswer, filmBook, dailyFilm, nextFilm, filmClue, filmFace, filmPath, filmSpec, authoredFilm, resolveFilm } from '../film-quiz.js'
 import { aiServices } from '../public/ai.js'
 import { makeServer } from '../server.js'
 import { openRooms } from '../rooms.js'
@@ -53,6 +53,38 @@ test('equal recommendation counts give different results on the same question, w
   assert.equal(resolveFilm(movie, { ...saved, week: dates[0] }), undefined)
 })
 
+test('the next question visits every eligible title once and preserves existing links with older labels', () => {
+  const snapshot = data()
+  const top = snapshot.questions[slug].items[2]
+  for (const name of ['LG U+ (영상 시청 서비스)', 'Apple TV app', '산 시리즈', '〈호수〉', '골짜기']) {
+    snapshot.questions[slug].items.push({ ...top, name, slug: name, id: name })
+    for (const row of snapshot.answerWeeks) for (const items of row.services) {
+      if (items.includes('산')) items.push(name)
+    }
+  }
+  const movie = createCatalog(snapshot).movie
+  const book = filmBook(movie)
+  const first = dailyFilm(movie, '2026-12-28')
+  assert.ok(book.list.length >= 3)
+  assert.equal(book.list[0], first)
+  assert.equal(dailyFilm(movie, '2026-12-29'), nextFilm(movie, first))
+  const seen = new Set()
+  let current = first
+  for (let i = 0; i < book.list.length; i++) {
+    assert.ok(!seen.has(current.anchor.slug))
+    seen.add(current.anchor.slug)
+    current = nextFilm(movie, current)
+  }
+  assert.equal(current, first)
+  assert.ok(book.pool.get('〈호수〉').every((q) => q.anchor.name === '호수'))
+  for (const list of book.pool.values()) for (const p of list) {
+    for (const m of [p.anchor, ...p.choices]) assert.doesNotMatch(m.name, /LG U|Apple TV|시리즈/)
+  }
+  const old = resolveFilm(movie, { week, slug, anchor: '강', choices: ['바다', 'Apple TV app', '들'], correct: 1 })
+  assert.equal(filmAnswer(old).correct, 1)
+  assert.ok(book.contrasts > 0 && book.total >= book.contrasts)
+})
+
 test('missing, ambiguous or inconsistent measurements cannot become a quiz', () => {
   for (const change of [
     (s) => s.answerWeeks.pop(),
@@ -88,6 +120,11 @@ test('quiz links expose neither a key nor a result until the person answers, inc
     body: body && JSON.stringify(body),
   })
   const form = { week, title: '강', variant: 0, requestId: seed }
+  const visible = original.movie && filmBook(original.movie).pool.get(form.title)[0]
+  form.question = visible.sheet.q.slug
+  form.choices = visible.choices.map((item) => item.slug).reverse()
+  assert.equal((await call('/api/film', null, { ...form, choices: ['a', 'b', 'c'] })).status, 409)
+  assert.equal((await call('/api/film', null, { ...form, question: 'changed' })).status, 409)
   const response = await call('/api/film', null, form)
   assert.equal(response.status, 201)
   const { key, id } = await response.json()
