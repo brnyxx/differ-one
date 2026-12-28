@@ -1,6 +1,6 @@
-# THE ONE · 둘이 밝히는 마을
+# THE ONE · 친구에게 내는 영화 퀴즈와 미니게임 24개
 
-“토요일에 마인크래프트 할까?” “근데 내 노트북, 좀 오래됐는데.” [THE ONE](https://differ.brian-dev.cloud/)은 친구의 말에 맞는 GenRank 답변에서 둘이 할 PC 게임을 고르고, 두 사람이 미션을 마치면 실제 추천 횟수만큼 창문에 불이 켜지는 엽서를 만듭니다.
+영화 얘기로 한창인 단체 대화방에서 친구에게 퀴즈 하나 낼 때 쓰는 [오락실](https://differ.brian-dev.cloud/)입니다. [영화 한 편을 고르면](https://differ.brian-dev.cloud/film) 실제 AI 답변에서 그 영화와 딱 한 번 함께 추천된 작품을 찾아 문제로 만듭니다.
 
 ## 로컬 실행
 
@@ -11,20 +11,40 @@ npm run sync
 npm start
 ```
 
-## GenRank API에서 게임까지
+## GenRank API
 
-[서버가 호출하는 API](sync.js)는 두 개입니다.
+[서버 호출 코드](sync.js) · [영화 답변 저장](answer-weeks.js)
 
 - `GET https://www.genrank.com/api/v2/runs?language=ko`
 - `GET https://www.genrank.com/api/v2/questions/results?slugs=…&language=ko`
+- `GET https://www.genrank.com/api/v2/questions/{slug}/results?week=YYYY-MM-DD&language=ko`
 
-[46초 소개 영상 · 왜 두 칸만 꺼졌을까?](https://differ.brian-dev.cloud/demo) · [영상 속 두 사람의 미션](https://differ.brian-dev.cloud/play/2026-12-27/1797fc98b0f33c04) · [질문을 바꿔 보는 첫 화면](https://differ.brian-dev.cloud/)
+## 세 영화 모두 열 번씩 추천됐다면?
 
-| [친구의 말 고르기](https://differ.brian-dev.cloud/) | [역할과 시간 정하기](https://differ.brian-dev.cloud/duo/마인크래프트/stardew-valley-2) | [함께 완성한 엽서](https://differ.brian-dev.cloud/about#duo-guide) |
+[이 문제 풀기](https://differ.brian-dev.cloud/film/기적?week=2026-12-27) · [문제 만들기](https://differ.brian-dev.cloud/film) · [24개 게임](https://differ.brian-dev.cloud/#games) · [사용 방법](https://differ.brian-dev.cloud/about)
+
+[가족과 볼 한국 영화](https://www.genrank.com/ko-kr/q/film-korean-best-general-6)를 묻고 AI 여섯 곳이 4주간 내놓은 답변 24개에서 [기적](https://www.genrank.com/ko-kr/e/기적)은 다섯 번 나왔습니다. 이 다섯 답변에서 세 영화의 등장 횟수를 다시 세면 차이가 보입니다.
+
+| 2026-12-06 ~ 2026-12-27 측정 주 | 전체 24개 | 기적과 함께 | 그 답변을 쓴 AI와 측정 주 |
+|---|---:|---:|---|
+| [7번방의 선물](https://www.genrank.com/ko-kr/e/7번방의-선물) | 10회 | 0회 | 해당 없음 |
+| [리틀 포레스트](https://www.genrank.com/ko-kr/e/리틀-포레스트) | 10회 | 1회 | ChatGPT 12월 20일 |
+| [수상한 그녀](https://www.genrank.com/ko-kr/e/수상한-그녀) | 10회 | 3회 | 구글 AI 개요 12월 13일, 20일, 27일 |
+
+| 오늘의 문제 | 답변에서 찾은 근거 | 내가 낸 문제의 결과 |
 |---|---|---|
-| ![첫 화면](public/arcade/guide-start.webp) | ![두 역할을 나누는 초대장](public/arcade/guide-choose.webp) | ![추천 22번이 창문 22칸으로](public/arcade/guide-complete.webp) |
+| ![첫 화면에서 영화 하나 고르기](public/arcade/guide-film.webp) | ![세 영화가 함께 나온 횟수](public/arcade/guide-proof.webp) | ![익명 응답을 한 표씩 세는 화면](public/arcade/guide-votes.webp) |
 
-2026-12-27 측정 자료를 쓴 390px 브라우저 화면입니다. [320px](docs/screens/duo-start-320.webp) · [데스크톱](docs/screens/duo-start-1366.webp) · [혼자서 불 켜 보기](https://differ.brian-dev.cloud/#light-up) · [미니게임 24개](docs/arcade-guide.md) · [촬영 기록](docs/shooting-guide.md)
+390px 브라우저에서 실제로 문제를 낸 뒤 다른 브라우저로 답해 본 화면입니다. [320px](docs/screens/film-320.webp) · [데스크톱](docs/screens/film-1366.webp) · [직접 단서를 찾는 화면](docs/screens/film-clue.webp)
+
+- 오늘의 문제는 한국 시각 자정에 바뀝니다. 이 브라우저에 마지막으로 푼 문제와 연속 참여일을 저장합니다.
+- 12개 질문의 288개 답변을 확인한 주에는 영화 430편으로 문제를 낼 수 있었습니다. 영화 제목이나 초성으로 찾고 보기를 고른 뒤 링크를 만듭니다. 단서에는 같은 답변에 나온 보기만 표시합니다.
+- 측정 주, 질문, AI가 모두 같은 답변 안에서 `role=answer`인 두 작품을 찾습니다. [문제 생성 코드](film-quiz.js)는 같은 영화가 여러 번 등장해도 한 번만 세고, 서비스별 횟수가 `cells_4w`와 맞는 작품만 씁니다. 처음 동기화할 때는 지난 측정 주를 한 번에 최대 12건씩 보충합니다. 아직 문제가 나오지 않으면 다음 갱신을 기다리거나 `npm run sync`를 다시 실행합니다.
+- `POST /api/film`이 문제를 만들고 `/film/share/{id}`가 친구에게 보낼 주소입니다. 출제자와 참가자 권한은 브라우저에 따로 저장합니다. 참가자마다 키를 발급한 브라우저에서 한 번만 답할 수 있습니다. 다른 브라우저로 다시 답할 수 있으므로 투표 수가 고유한 사람 수와 같지는 않을 수 있습니다. 정답과 집계는 문제를 냈거나 답을 보낸 사람에게만 보냅니다. 14일 후 또는 출제자가 종료할 때 삭제합니다.
+
+## 친구와 할 PC 게임과 역할 고르기
+
+[2인 게임 시작](https://differ.brian-dev.cloud/duo/start) · [두 게임을 비교한 화면](docs/screens/duo-start-1366.webp) · [기념 엽서가 만들어지는 과정](https://differ.brian-dev.cloud/about#duo-guide)
 
 ### 여섯 AI가 모두 더 자주 추천한 게임이 바뀌었습니다
 
@@ -45,7 +65,7 @@ npm start
 
 ### 어떻게 해 보나요?
 
-1. [홈](https://differ.brian-dev.cloud/)에서 친구의 말을 골라 게임과 미션을 봅니다. ‘바꾸기’로 [두 게임](https://differ.brian-dev.cloud/duo)을 직접 고를 수도 있습니다. 동률이면 하나를 고릅니다.
+1. [2인 게임](https://differ.brian-dev.cloud/duo/start)에서 친구의 말을 골라 게임과 미션을 봅니다. ‘바꾸기’로 [두 게임](https://differ.brian-dev.cloud/duo)을 직접 고를 수도 있습니다. 동률이면 하나를 고릅니다.
 2. 내가 맡을 일을 고른 뒤 시간을 정하고 초대장을 만듭니다. 다른 브라우저로 링크를 열고 수락하면 서로 다른 역할이 적힌 일정 파일을 받습니다.
 3. 각자 게임을 마치고 완료를 누릅니다. [한 명이 먼저 끝났을 때](docs/screens/duo-half.webp)와 [둘 다 끝났을 때](public/arcade/guide-complete.webp)를 비교해 보세요. 집 한 채는 AI 한 곳, 창문 한 칸은 답변 하나입니다. 엽서의 QR을 찍으면 처음 보는 사람도 같은 질문과 두 게임에서 시작합니다.
 
@@ -76,11 +96,11 @@ node scripts/verify-findings.mjs --cards
 node scripts/verify-findings.mjs --cards --simulate-refresh
 ```
 
-- `verify-arcade.mjs`의 `QA_PART`는 `covers,duo,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `verify-arcade.mjs`의 `QA_PART`는 `covers,film,duo,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
 - `QA_PART=scoreCards,scoreArchive node scripts/verify-arcade.mjs`로 320·390·768·1366px에서 카드 바꾸기, 원문 링크, 점수 설명과 게임 시작, 카드별 기록까지 확인합니다. 촬영 주의 비교표와 현재 게임의 측정 주가 다를 때와 자료 보관 기간이 지났을 때도 확인합니다. `verify-findings.mjs`는 브라우저에 전달하는 게임 카드로 다시 집계하고 모든 비교 행의 원문 주소와 점수를 검증합니다.
 - `node scripts/cover-variants.mjs`는 원본 표지가 바뀔 때만 실행합니다. `cwebp`가 필요하며, 일반 실행과 배포에는 저장소의 WebP 파일을 씁니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--duo`로 홈과 미션 선택 화면용 1200×630 그림만 내보냅니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
-- 2026-12-27 자료에서 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)의 공개 페이지 2,549개에 대해 제목, 설명, 이미지와 원문 링크를 검증합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
+- 2026-12-27 자료에서 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)의 공개 페이지 2,981개에 대해 제목, 설명, 이미지와 원문 링크를 검증합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
 
 ## 운영과 공유 범위
 
