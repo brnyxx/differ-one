@@ -10,7 +10,7 @@
 
 [오락실 열기](https://differ.brian-dev.cloud/) · [전체 24개](https://differ.brian-dev.cloud/#games) · [캐릭터 도감](https://differ.brian-dev.cloud/types) · [친구와 함께](https://differ.brian-dev.cloud/?zone=6#games) · [주말 상영표](https://differ.brian-dev.cloud/weekend)
 
-**GenRank API 활용 시연** · [왜 두 칸만 꺼졌을까? · 46초](https://differ.brian-dev.cloud/demo) · [우리 언제 한번 놀자 · 60초](https://differ.brian-dev.cloud/demo/arcade) · [과학관으로 어떻게 이겨? · 세로 15초](https://differ.brian-dev.cloud/demo/short) · [한 편만 골라야 해? · 36초](https://differ.brian-dev.cloud/demo/night)
+**GenRank API 활용 시연** · [〈기적〉과 딱 한 번 함께 나온 영화는? · 46초](https://differ.brian-dev.cloud/demo) · [오래된 노트북으로 친구와 할 게임은? · 46초](https://differ.brian-dev.cloud/demo/duo) · [우리 언제 한번 놀자 · 60초](https://differ.brian-dev.cloud/demo/arcade) · [과학관으로 어떻게 이겨? · 세로 15초](https://differ.brian-dev.cloud/demo/short) · [한 편만 골라야 해? · 36초](https://differ.brian-dev.cloud/demo/night)
 
 “언제 한번 놀자”는 말만 석 달째인 두 친구가 [같은 카드 고르기](https://differ.brian-dev.cloud/arcade/telepathy)를 시작합니다. [본편 13초](https://differ.brian-dev.cloud/demo/arcade?t=13)에서 AI 6곳이 4주 동안 추천한 영화, 여행지, 게임을 GenRank API로 모아 카드로 만드는 과정을 보여 줍니다. [38초](https://differ.brian-dev.cloud/demo/arcade?t=38)에는 답변 24개 중 딱 한 번 나온 게임을 둘 다 골라 100점을 얻고, [49초](https://differ.brian-dev.cloud/demo/arcade?t=49)에는 그 게임으로 토요일 저녁 약속을 잡습니다.
 

@@ -40,6 +40,8 @@ npm start
 - 오늘의 문제는 한국 시각 자정에 바뀝니다. 이 브라우저에 마지막으로 푼 문제와 연속 참여일을 저장합니다.
 - 12개 질문의 288개 답변을 확인한 주에는 영화 411편으로 4,042개 문제를 만들었습니다. 세 보기의 전체 추천 수는 같고 함께 나온 수만 0회, 1회, 2회 이상으로 갈리는 문제는 294개입니다. 플랫폼, 시리즈 전체, 같은 작품으로 보이는 별칭과 제목이 불분명한 항목은 새 문제에서 제외합니다. 이미 보낸 초대의 출처는 그대로 보존합니다.
 - 결과에서 ‘친구 초대 링크 만들기’를 누르면 방금 푼 문제를 바로 보낼 수 있습니다. ‘다른 영화로 문제 내기’에서는 제목이나 초성을 검색해 보기를 바꿔 볼 수 있습니다. 친구가 답하면 출제한 브라우저의 홈에 응답 수가 뜹니다.
+- 옆에 있는 친구에게는 ‘QR 초대장’을 열어 보여 주세요. 정답과 득표수는 가리고 문제와 보기만 표시합니다. ‘초대장 저장’으로 받은 이미지에는 친구용 주소와 참여 기한이 들어갑니다. QR을 받은 사람은 누구나 답할 수 있습니다.
+- [〈기적〉 공개 문제 이미지](public/share/film-quiz.png)는 영상 속 공개 문제로 연결됩니다. 친구들의 표를 집계하지 않습니다.
 - ‘이어 풀기’에서는 정답이 다음 문제의 기준 영화가 됩니다. 이미 지나온 영화나 이번 주 다른 날의 문제는 건너뛰고 ‘한 문제 더’로 이어집니다. 한 바퀴에 같은 기준 영화가 두 번 나오지 않습니다. 공개 문제는 다시 풀 수 있고, 초대받은 문제는 처음 고른 답만 집계합니다.
 - 측정 주, 질문, AI가 모두 같은 답변 안에서 `role=answer`인 두 작품을 찾습니다. [문제 생성 코드](film-quiz.js)는 같은 영화가 여러 번 등장해도 한 번만 세고, 서비스별 횟수가 `cells_4w`와 맞는 작품만 씁니다. 처음 동기화할 때는 지난 측정 주를 한 번에 최대 12건씩 보충합니다. 아직 문제가 나오지 않으면 다음 갱신을 기다리거나 `npm run sync`를 다시 실행합니다.
 - `POST /api/film`이 문제를 만들고 `/film/share/{id}`가 친구에게 보낼 주소입니다. 출제자와 참가자 권한은 브라우저에 따로 저장합니다. 참가자마다 키를 발급한 브라우저에서 한 번만 답할 수 있습니다. 다른 브라우저로 다시 답할 수 있으므로 투표 수가 고유한 사람 수와 같지는 않을 수 있습니다. 정답과 집계는 문제를 냈거나 답을 보낸 사람에게만 보냅니다. 14일 후 또는 출제자가 종료할 때 삭제합니다.
@@ -98,7 +100,8 @@ node scripts/verify-findings.mjs --cards
 node scripts/verify-findings.mjs --cards --simulate-refresh
 ```
 
-- `verify-arcade.mjs`의 `QA_PART`는 `covers,film,duo,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `verify-arcade.mjs`의 `QA_PART`는 `covers,film,filmTabs,duo,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `QA_PART=film,filmTabs node scripts/verify-arcade.mjs`로 단서 읽기, 초대와 응답, QR 확대와 이미지 저장, 두 탭의 중복 투표, 저장 공간 차단 안내를 확인합니다. WebKit에서는 끝에 `--webkit`을 붙입니다.
 - `QA_PART=scoreCards,scoreArchive node scripts/verify-arcade.mjs`로 320·390·768·1366px에서 카드 바꾸기, 원문 링크, 점수 설명과 게임 시작, 카드별 기록까지 확인합니다. 촬영 주의 비교표와 현재 게임의 측정 주가 다를 때와 자료 보관 기간이 지났을 때도 확인합니다. `verify-findings.mjs`는 브라우저에 전달하는 게임 카드로 다시 집계하고 모든 비교 행의 원문 주소와 점수를 검증합니다.
 - `node scripts/cover-variants.mjs`는 원본 표지가 바뀔 때만 실행합니다. `cwebp`가 필요하며, 일반 실행과 배포에는 저장소의 WebP 파일을 씁니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--duo`로 홈과 미션 선택 화면용 1200×630 그림만 내보냅니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.

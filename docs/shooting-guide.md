@@ -1,11 +1,11 @@
 # THE ONE 홍보 영상 촬영 기록
 
-[첫 화면](https://differ.brian-dev.cloud/)의 **46초 소개**에서 영화 퀴즈를 풀고 친구에게 문제를 내는 과정을 보여 준다. 탭으로 다른 네 편도 볼 수 있다. 영상은 재생 버튼을 눌러야 시작한다. ‘자막 켜기’로 대사와 주요 효과음을 확인한다. 장면 바로가기와 대본에서 제목을 누르면 해당 장면부터 재생한다.
+[46초 소개 영상](https://differ.brian-dev.cloud/demo)에서 영화 퀴즈를 풀고 친구에게 문제를 내는 과정을 보여 준다. 탭으로 다른 네 편도 볼 수 있다. 영상은 재생 버튼을 눌러야 시작한다. ‘자막 켜기’로 한국어 대사를 확인한다. 장면 바로가기와 대본에서 제목을 누르면 해당 장면부터 재생한다.
 
 | 영상과 대본 | 길이와 화면 | 이야기 |
 | --- | --- | --- |
 | [〈기적〉과 딱 한 번 함께 나온 영화는?](https://differ.brian-dev.cloud/demo#script) | 46초 · 1920×1080 | AI 여섯 곳의 답변에서 단서를 찾는다. 이번에는 〈괴물〉로 친구에게 문제를 낸다. |
-| [왜 두 칸만 꺼졌을까?](https://differ.brian-dev.cloud/demo/duo#script) | 46초 · 1920×1080 | 노트북 때문에 바뀐 두 친구의 토요일. 여섯 집에서 딱 두 칸만 어두운 이유를 찾는다. |
+| [오래된 노트북으로 친구와 할 게임은?](https://differ.brian-dev.cloud/demo/duo#script) | 46초 · 1920×1080 | 두 친구가 노트북 사양에 맞는 게임을 고른 뒤 역할을 나눈다. 두 사람 모두 미션을 마치면 엽서를 받는다. |
 | [우리 언제 한번 놀자](https://differ.brian-dev.cloud/demo/arcade#script) | 60초 · 1920×1080 | 놀자고 말만 하던 두 친구가 같이 하던 게임을 떠올리고 토요일 약속을 잡는다. |
 | [과학관으로 어떻게 이겨?](https://differ.brian-dev.cloud/demo/short#script) | 15초 · 1080×1920 | 무료 팩에서 뽑은 서울하수도과학관으로 영화 〈밀양〉과 겨룬다. |
 | [한 편만 골라야 해?](https://differ.brian-dev.cloud/demo/night#script) | 36초 · 1920×1080 | 세 식구가 각자 보고 싶은 영화를 말하고 두 토요일의 상영 순서를 정한다. |
@@ -83,6 +83,6 @@
 
 ## 교체와 확인
 
-- 네 영상은 모두 초당 30프레임이다. 본편과 영화 편은 마지막 QR이 각각 공개 [친구 초대 화면](https://differ.brian-dev.cloud/arcade/telepathy)과 [두 주 상영표](https://differ.brian-dev.cloud/weekend#movie-night)로 열리는지 확인한다.
-- `public/demo{,-duo,-short,-night}.{mp4,webm}`과 `public/share/demo{,-duo,-short,-night}.png`를 함께 교체한다. `demo.js`의 측정 주, 장면, 자막 시각, 출처와 재생 시간을 갱신한다. 이 시각으로 탐색 버튼과 대본, WebVTT가 만들어진다. `pages.js`에서 영상 설명과 파일 버전을 확인한다.
-- [실행 환경 준비](../README.md) 후 `QA_PART=movie node scripts/verify-journey.mjs`로 네 화면의 재생·탐색·자막을 확인한다. WebKit은 끝에 `--webkit`을 붙인다.
+- 다섯 영상은 모두 초당 30프레임이다. 영화 퀴즈의 QR은 [공개 문제 이미지](../public/share/film-quiz.png)와 같은 〈기적〉 문제로 연결된다. 촬영용 초대장의 QR이나 참여 코드를 공개하지 않는다. 본편과 영화 편은 마지막 QR이 각각 공개 [친구 초대 화면](https://differ.brian-dev.cloud/arcade/telepathy)과 [두 주 상영표](https://differ.brian-dev.cloud/weekend#movie-night)로 열리는지 확인한다.
+- `public/demo{,-quiz,-duo,-short,-night}.{mp4,webm}`과 `public/share/demo{,-quiz,-duo,-short,-night}.png`를 함께 교체한다. `demo.js`의 측정 주, 장면, 자막 시각, 출처와 재생 시간을 갱신한다. 이 시각으로 탐색 버튼과 대본, WebVTT가 만들어진다. `pages.js`에서 영상 설명과 파일 버전을 확인한다.
+- [실행 환경 준비](../README.md) 후 `QA_PART=movie node scripts/verify-journey.mjs`로 다섯 영상의 재생·탐색·자막을 확인한다. WebKit은 끝에 `--webkit`을 붙인다.
