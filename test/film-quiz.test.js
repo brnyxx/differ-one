@@ -2,7 +2,7 @@ import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createCatalog } from '../match.js'
-import { filmAnswer, filmBook, dailyFilm, nextFilm, filmClue, filmFace, filmPath, filmSpec, authoredFilm, resolveFilm } from '../film-quiz.js'
+import { filmAnswer, filmBook, dailyFilm, nextFilm, filmClue, filmFace, filmPath, filmSpec, authoredFilm, resolveFilm, sharedAppearances } from '../film-quiz.js'
 import { aiServices } from '../public/ai.js'
 import { makeServer } from '../server.js'
 import { openRooms } from '../rooms.js'
@@ -157,4 +157,25 @@ test('quiz links expose neither a key nor a result until the person answers, inc
   assert.equal((await call(share)).status, 404)
   const replay = await call(filmPath('강') + '?week=' + week)
   assert.match(await replay.text(), /data-film="round"/)
+})
+
+test('the observation requires identical answers and a different pattern with the same total', () => {
+  const snapshot = data()
+  const measure = () => sharedAppearances(filmBook(createCatalog(snapshot).movie).sheets.get(slug))
+  assert.equal(measure(), undefined)
+  for (const name of ['바닷가', '물결']) {
+    const source = snapshot.questions[slug].items[1]
+    snapshot.questions[slug].items.push({ ...source, name, id: name, slug: name })
+    for (const row of snapshot.answerWeeks) for (const list of row.services)
+      if (list.includes(source.slug)) list.push(name)
+  }
+  const note = measure()
+  assert.deepEqual(note.group.map((m) => m.slug).sort(), ['바다', '바닷가', '물결'].sort())
+  assert.equal(note.apart, 3)
+  assert.equal(note.rows.length, 24)
+  assert.equal(note.rows.filter((r) => r.together).length, 3)
+  assert.equal(note.rows.filter((r) => r.peer && !r.together).length, 3)
+  assert.equal(note.rows[6].size, 3)
+  snapshot.answerWeeks[1].services[0].pop()
+  assert.equal(measure(), undefined)
 })

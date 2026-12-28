@@ -1,6 +1,6 @@
 import { duoPath, duoStudy } from './duo.js'
 import { filmBook, filmPath } from './film-quiz.js'
-import { filmMaker, filmPage } from './film-pages.js'
+import { appearanceNote, filmMaker, filmPage } from './film-pages.js'
 import { endsInConsonant } from './public/arcade/film-view.js'
 import { duoIndex, duoIntro, duoInvite, duoResultPage } from './duo-pages.js'
 import { quizFilm, duoFilm, feature, filmWeek, short, weekend } from './demo.js'
@@ -41,7 +41,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = '한 문제를 풀고 친구와 답을 비교해 보세요. 영화 세 편을 그대로 두고 서로 다른 정답을 찾는 퀴즈예요. GenRank API로 모은 AI 답변에서 직접 단서를 찾을 수 있어요.'
-export const assetVersion = '42'
+export const assetVersion = '43'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -774,12 +774,14 @@ function movieChallenge(quiz, suffix, create = false) {
 }
 function questionPage(t, q, suffix = '') {
   const quiz = t.key === 'movie' && filmBook(t).list.find((p) => p.sheet.q.slug === q.slug)
+  const observation = quiz && appearanceNote(t, quiz.sheet)
   const duo = !suffix && t.key === 'game' && duoStudy(t).pairs.find((p) => p.rows.some((r) => r.q.slug === q.slug))
   const examples = [...t.people.values()]
     .filter((e) => e.signals.has(q.slug))
     .sort((a, b) => b.signals.get(q.slug).n - a.signals.get(q.slug).n)
   return {
     path: '/q/' + q.slug,
+    ...(observation ? { zoneStyle: 'film' } : {}),
     art: t.key,
     title: q.text,
     desc: quiz ? `${t.week} 기준으로 AI 여섯 곳의 답변 24개를 모았어요. 〈${quiz.anchor.name}〉 퀴즈를 풀고 ‘${q.label}’을 물었을 때 함께 추천된 영화와 추천 횟수를 확인해 보세요.`
@@ -796,6 +798,7 @@ function questionPage(t, q, suffix = '') {
     ${duo ? `<a class="btn line" href="${duoPath(duo)}?q=${encodeURIComponent(q.slug)}">이 질문으로 2인 미션 보기 ${icon('arrow',16)}</a>` : ''}
     <a class="btn ${quiz ? 'line' : 'solid'}" href="/new/${t.key}?q=${q.slug}">이 질문으로 모임 만들기 ${icon('arrow', 16)}</a>
     <a class="btn line" href="/try/${t.key}?q=${q.slug}">다른 의견과 합쳐 보기</a></div>
+    ${observation || ''}
     <h2>이 질문에 나왔던 ${h(t.unit)}</h2><p class="hint">${quiz ? '지난 4주 동안 이 영화가 나온 답변 수예요. 제목을 누르면 어떤 질문에 이 영화가 나왔는지 볼 수 있어요.' : '최근 4주 답변의 언급 횟수예요. 이름을 누르면 그 후보를 언급한 질문을 볼 수 있어요.'}</p>
     <div class="list">${
       examples.length

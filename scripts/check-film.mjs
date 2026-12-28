@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { inviteMatrix } from '../public/invite.js'
-import { dailyFilm, filmAnswer, filmBook, filmPath, filmReplyViews, nextFilm } from '../film-quiz.js'
+import { dailyFilm, filmAnswer, filmBook, filmPath, filmReplyViews, nextFilm, sharedAppearances } from '../film-quiz.js'
 import { initial } from '../public/arcade/search.js'
 
 async function checkTicket(page, face, capture, dir) {
@@ -489,4 +489,23 @@ export async function checkFilmLetters({ page, newPage, site, capture, catalog, 
   assert.equal(await right.locator('[data-inbox] a, .fq-sent').count(), 0)
   await capture(right, 'letters-right')
   await right.close()
+}
+
+export async function checkFilmEvidence({ page, site, catalog, capture }) {
+  const notes = [...filmBook(catalog.movie).sheets.values()].map(sharedAppearances).filter(Boolean)
+  if (!notes.length) return
+  const best = notes.sort((a, b) => b.group.length - a.group.length)[0]
+  for (const [path, width] of [['/film', 390], ['/q/' + best.question.slug, 320], ['/film', 1280]]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(site + path + '#same-films')
+    const note = page.locator('#same-films')
+    await note.locator('summary').click()
+    const rows = note.locator('tbody tr')
+    assert.equal(await rows.count(), 24)
+    assert.equal(await rows.locator('td:first-of-type b').count(), best.peer.n)
+    assert.equal(await note.locator('a[href*="genrank.com/ko-kr/q/"]').count(), 1)
+    assert.ok(await note.locator('table').evaluate((el) => el.scrollWidth <= el.parentElement.clientWidth + 1))
+    await note.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+    await capture(page, 'film-evidence-' + width)
+  }
 }

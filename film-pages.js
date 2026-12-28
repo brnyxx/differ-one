@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { authoredFilm, resolveFilm, dailyFilm, nextFilm, filmAnswer, filmReplyViews, filmBook, filmChallenge, filmClue, filmFace, filmPath } from './film-quiz.js'
+import { authoredFilm, resolveFilm, dailyFilm, nextFilm, filmAnswer, filmReplyViews, filmBook, filmChallenge, filmClue, filmFace, filmPath, sharedAppearances } from './film-quiz.js'
 import { aiMark, aiServices } from './public/ai.js'
 import { icon } from './public/art.js'
 import { aiBadge, h } from './public/arcade/common.js'
@@ -213,6 +213,41 @@ function preview(topic, sourceQuiz, variant, count) {
   </section>`
 }
 
+export function appearanceNote(topic, sheet) {
+  const { sheets } = filmBook(topic)
+  const record = sheet ? sharedAppearances(sheet) :
+    [...sheets.values()].map(sharedAppearances).filter(Boolean).sort((a, b) => b.group.length - a.group.length)[0]
+  if (!record) return ''
+  const { group, rows, peer, apart, question } = record
+  const n = group.length
+  const total = peer.n
+  const sizeLabel = (flag) => {
+    const lengths = rows.filter((r) => r.together === flag).map((r) => r.size)
+    const min = Math.min(...lengths), max = Math.max(...lengths)
+    return min === max ? min : min + '~' + max
+  }
+  const label = ['두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][n - 2] || n
+  return `<article class="fq-observation" id="same-films">
+    <p class="fq-find-title">${h(question.label)} · ${topic.week} 기준 4주</p>
+    <h2>${total}번 내내 같이 나온 영화 ${label} 편</h2>
+    <p>${group.map(filmLink).join(', ')}. 답변 ${rows.length}개 중 ${total}개에는 ${label} 편이 모두 나왔고, 나머지 ${rows.length - total}개에는 한 편도 나오지 않았어요.</p>
+    <p>${filmLink(peer)}도 ${total}번 나왔지만, 그중 ${apart}번은 ${label} 편이 모두 빠진 답변이었어요.</p>
+    <details><summary>${rows.length}개 답변에서 직접 확인하기</summary>
+      <p>“${h(question.text)}”</p>
+      <p>${label} 편이 모두 나온 답변에는 추천 항목이 ${sizeLabel(true)}개, 모두 빠진 답변에는 ${sizeLabel(false)}개 있었어요. 같은 답변에 나온 이유는 이 기록만으로 알 수 없어요.</p>
+      <table>
+        <caption>측정 주별로 답변에 나온 영화와 추천 항목 수</caption>
+        <thead><tr><th scope="col">답변</th><th scope="col">위 ${n}편 중</th><th scope="col">${filmLink(peer)}</th><th scope="col">전체 항목</th></tr></thead>
+        <tbody>${rows.map(({ week, ai, size, together, peer: present }) => `<tr>
+          <th scope="row"><time datetime="${week}">${week.slice(5).replace('-', '.')}</time> ${aiBadge(ai, 14)}</th>
+          <td>${together ? '<b>' + n + '편</b>' : '0편'}</td>
+          <td>${present ? '<b>있음</b>' : '없음'}</td><td>${size}개</td></tr>`).join('')}</tbody>
+      </table>
+    </details>
+    <p class="fq-find-link"><a href="${source('q', question.slug)}" ${ext}>GenRank 질문 원문 ${icon('right', 14)}</a></p>
+  </article>`
+}
+
 function filmIndex(topic, book) {
   const groups = [...book.sheets.values()].map(({ q }) => q)
   const rendered = book.list.map(({ anchor, sheet }, i) => {
@@ -243,7 +278,7 @@ function filmIndex(topic, book) {
       <p>${topic.week} 기준, AI 여섯 곳이 4주 동안 내놓은 답변을 GenRank API로 모았어요. 같은 답변에 두 영화가 딱 한 번 함께 나오고, 오답으로 쓸 영화도 두 편 이상 있을 때만 문제를 만들어요. 주제는 AI에게 한 질문을 짧게 적은 거예요. 답변에 질문과 잘 맞지 않는 영화가 섞이기도 해요.</p>
       ${book.contrasts ? `<p>세 영화의 전체 추천 횟수가 같아도 문제에 나온 영화와 함께 추천된 횟수는 0번, 1번, 2번 이상으로 갈릴 수 있어요. 영화 ${book.list.length}편으로 만든 문제 ${book.total.toLocaleString('ko-KR')}개 중 ${book.contrasts}개가 이런 경우예요.</p>` : ''}
       <p>${groups.map((q) => `<a href="${source('q', q.slug)}" ${ext}>${h(q.label)}</a>`).join(' · ')}</p>
-    </details></section>`
+    </details></section>${appearanceNote(topic)}`
 }
 
 export function filmMaker(topic, params) {

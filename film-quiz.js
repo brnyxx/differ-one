@@ -258,6 +258,33 @@ export function filmBook(topic) {
   return book
 }
 
+// Equal totals can conceal two very different lists of answers. Only show
+// groups with another title of the same frequency outside the group.
+export function sharedAppearances(sheet) {
+  if (!sheet) return
+  const groups = new Map()
+  for (const item of sheet.candidates) {
+    if (item.n < 2 || item.n >= sheet.records.length) continue
+    const key = item.hits.join(',')
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(item)
+  }
+  let best
+  for (const group of groups.values()) {
+    if (group.length < 3) continue
+    const [first] = group
+    const peers = sheet.candidates.filter((m) => m.n === first.n && !group.includes(m))
+      .map((m) => ({ movie: m, apart: first.n - overlap(first, m).length }))
+      .sort((a, b) => b.apart - a.apart || a.movie.name.length - b.movie.name.length)
+    if (!peers.length || (best && group.length <= best.group.length)) continue
+    const rows = sheet.records.map(({ week, ai, titles }, i) => ({
+      week, ai, size: titles.size, together: first.hits.includes(i), peer: peers[0].movie.hits.includes(i),
+    }))
+    best = { group, peer: peers[0].movie, apart: peers[0].apart, rows, question: sheet.q }
+  }
+  return best
+}
+
 export const filmPath = (slug) => '/film/' + encodeURIComponent(slug)
 export const filmChallenge = (id) => '/film/share/' + id
 

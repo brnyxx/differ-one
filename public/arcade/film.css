@@ -646,3 +646,38 @@ body:has(.fq-screen[open]) { overflow: hidden }
   .fq-launch button { width: 100% }
   .fq-studio .fq-set button { font-size: 14px; padding-inline: 6px }
 }
+
+.fq-observation {
+  width: min(100%, 720px);
+  margin: 48px auto 24px;
+  padding: 26px 0 8px;
+  border-top: 2px solid #251e2c;
+  color: #251e2c;
+  font-size: 16px;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 84px;
+}
+.fq-observation p { margin: 12px 0; line-height: 1.7; font-size: inherit; color: inherit }
+.fq-observation p.fq-find-title { font-size: 14px; font-weight: 750; margin: 0; color: #912635 }
+.fq-observation h2 { margin: 9px 0 16px; font-size: clamp(21px, 4.6vw, 30px); letter-spacing: -.04em; line-height: 1.3 }
+.fq-observation a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #ba8891 }
+.fq-observation details { margin-top: 18px; font-size: 15px; border-block: 1px solid #e8dacc }
+.fq-observation summary { padding: 14px 0; cursor: pointer; font-weight: 750 }
+.fq-observation table { border-collapse: collapse; table-layout: fixed; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums }
+.fq-observation caption { text-align: left; padding: 6px 0 10px; color: #6f6062 }
+.fq-observation :is(th, td) { padding: 7px 2px; text-align: center; border: 0; border-top: 1px solid #f0e7db }
+.fq-observation th:first-child { width: 36%; text-align: left }
+.fq-observation thead { background: #fff7e6 }
+.fq-observation tbody :is(th, td) { font-weight: 500; color: #605663 }
+.fq-observation tbody tr:nth-child(6n+1) > * { border-top-color: #cbbdb3 }
+.fq-observation time { margin-right: 6px }
+.fq-observation b { font-weight: 750; color: #912635 }
+.fq-observation .fq-find-link a { display: inline-flex; align-items: center; gap: 3px; min-height: 44px; font-size: 15px; font-weight: 700 }
+@media (max-width: 510px) {
+  .fq-observation { font-size: 15px; margin-top: 32px }
+  .fq-observation table { font-size: 13px }
+  .fq-observation time { display: block; margin: 0; line-height: 1.3 }
+  .fq-observation .ai-name { font-size: 12px; display: inline-flex; align-items: center; gap: 3px }
+}
