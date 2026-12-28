@@ -6,6 +6,7 @@ import { makeServer } from '../server.js'
 import { openRooms } from '../rooms.js'
 import { join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
+import { ticketDeck, ticketPath } from '../ticket-pairs.js'
 import { duoStudy, duoPath, duoSpec, replayTarget } from '../duo.js'
 import { aiName, aiServices } from '../public/ai.js'
 import { arcadePack } from '../arcade-pack.js'
@@ -362,6 +363,35 @@ const categoryPages = new Set(
     .flatMap((t) => t.questions.map((q) => q.category))
     .filter(Boolean)
 )
+// Compare every film letter against both original rows, even the lower
+// totals. Reconstruct each total from the model records independently.
+const letters = ticketDeck(catalog.movie)
+const letterPages = new Map()
+const uniqueTitles = new Set()
+for (const pair of letters.pairs) {
+  const signature = pair.movies.map((m) => m.slug).sort().join('/')
+  assert.ok(!uniqueTitles.has(signature), signature)
+  uniqueTitles.add(signature)
+  letterPages.set(ticketPath(pair), pair)
+  assert.ok(pair.questions[0].slug !== pair.questions[1].slug)
+  assert.equal(pair.questions[0].category, pair.questions[1].category)
+  for (const [i, q] of pair.questions.entries()) {
+    const original = data.questions[q.slug]
+    assert.equal(original.week, data.week)
+    assert.equal(q.text, original.text)
+    assert.equal(q.category, original.category)
+    const hits = []
+    for (const m of pair.movies) {
+      const [record] = original.items.filter((r) => r.name === m.original && r.slug === m.slug)
+      assert.equal(record.d, 24)
+      assert.ok(record.n > 0)
+      hits.push(record.by.reduce((sum, [, n]) => sum + n, 0))
+      assert.equal(record.n, hits.at(-1))
+    }
+    assert.deepEqual(hits, q.counts)
+    assert.ok(hits[i] - hits[1 - i] >= 4)
+  }
+}
 const rendered = new Set(),
   linked = new Set(),
   raster = new Set()
@@ -383,6 +413,18 @@ for (const url of urls) {
   const { hash, desc, share, title, art } = pageMeta(page)
   assert.ok(desc && title && share)
   const genrank = 'https://www.genrank.com/ko-kr/'
+  if (letterPages.has(url.pathname)) {
+    const pair = letterPages.get(url.pathname)
+    const payload = JSON.parse(html.split('id="mt-data">')[1].split('</script>')[0])
+    assert.deepEqual(payload.pair, pair)
+    assert.equal(payload.week, data.week)
+    for (const m of pair.movies) assert.ok(page.body.includes(genrank + 'e/' + encodeURIComponent(m.slug)))
+    for (const q of pair.questions) {
+      assert.ok(page.body.includes(genrank + 'q/' + q.slug))
+      assert.ok(page.body.includes(genrank + 'c/' + q.category))
+    }
+    assert.ok(page.body.includes('id="sources"') && page.body.includes('GenRank API'))
+  }
   if (quizzes.has(url.pathname)) {
     const p = quizzes.get(url.pathname)
     assert.ok(page.body.includes(genrank + 'q/' + p.sheet.q.slug))
@@ -491,6 +533,8 @@ for (const url of urls) {
   }
 }
 for (const path of seenPairs.keys()) assert.ok(rendered.has(path), path)
+for (const path of letterPages.keys()) assert.ok(rendered.has(path), path)
+assert.ok(rendered.has('/ticket') && !rendered.has('/ticket/mail'))
 assert.deepEqual(linked, catalogPages)
 for (const path of catalogPages) assert.ok(rendered.has(path), path)
 for (const slug of categoryPages) assert.ok(rendered.has('/c/' + slug), slug)
@@ -549,6 +593,7 @@ console.log(
       week: data.week,
       simulated: rollover,
       onDemand,
+      letters: letters.stats,
       filmQuiz: {
         titles: films.list.length, questions: films.sheets.size, variants, contrasts: filmContrasts,
         wrongChoices: variants * 2, replyCount, bothCount, choiceGroups: choiceGroups.size, allThree,

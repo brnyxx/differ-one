@@ -1,6 +1,6 @@
 // Optional, offline export. No network, API key or browser on the production server.
 import { createRequire } from 'node:module'
-import { readFile, mkdir, writeFile } from 'node:fs/promises'
+import { readFile, mkdir, writeFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createCatalog } from '../match.js'
 import { TYPES } from '../diagnosis.js'
@@ -17,11 +17,13 @@ await mkdir(destination, { recursive: true })
 const site = 'https://differ.brian-dev.cloud'
 const routes = [...sitemap(catalog, site).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]))
 const seen = new Set()
+const existing = new Set(process.argv.includes('--missing') ? await readdir(destination) : [])
 const duoOnly = process.argv.includes('--duo')
 const cards = []
 for (const url of routes) {
   const page = pageFor(catalog, url)
-  if (page.private || page.status || page.video) continue
+  // The stationery has its own renderer with the two measured questions.
+  if (page.private || page.status || page.video || page.ticket) continue
   if (duoOnly && !page.coverFile) continue
   const { hash, art } = pageMeta(page)
   const key = page.coverFile || hash
@@ -35,26 +37,34 @@ for (const url of routes) {
       : null
   const game = page.gameCover
   const character = parts[1] === 'type' && TYPES.find((t) => t.slug === parts[2])
-  const heading = character ? character.name :
+  const film = parts[1] === 'film'
+  const couple = parts[1] === 'duo' && parts.length === 4
+  const heading = film ? (parts[2] ? page.title.split(' · ' + snapshot.week)[0] : '친구에게 낼 영화 퀴즈 만들기') :
+    couple ? page.title.replace(' 중 둘이 할 게임과 미션', '') : character ? character.name :
     parts[1] === 'type' ? page.title.split(' · ')[0] :
     page.path === '/weekend' ? '취향은 셋,\n영화는 두 편' :
     page.path === '/' ? '친구에게 내는\n영화 퀴즈' :
     page.path === '/duo/start' ? '토요일 밤, 둘이\n무슨 게임 할까?' :
     page.path === '/duo' ? '너는 벽을 쌓아.\n난 지붕을 올릴게.' :
     game ? game.title : name || page.title.replace(' · ' + snapshot.week + ' 기준', '')
-  const subtitle = character ? '12번 고르면 나를 닮은 고양이가 나와요' :
+  const subtitle = film ? 'GenRank API · ' + snapshot.week + ' 기준 4주' :
+    couple ? '둘이 함께 할 게임을 고르고 미션을 나눠요.' : character ? '12번 고르면 나를 닮은 고양이가 나와요' :
     page.path === '/weekend' ? '이번 주와 다음 주, 어떤 영화부터 볼까요?' :
     page.path === '/' ? '어떤 영화가 딱 한 번 함께 나왔을까?' :
     page.path === '/duo/start' ? '친구의 한마디로 정하는 PC 게임과 2인 미션' :
     page.path === '/duo' ? '게임 두 개를 고르고 미션을 나눠 보세요' :
     game ? game.subtitle : ({
-      e: '이 이름이 나온 질문에서 취향을 골라요.',
+      e: ({ movie: '어떤 질문에 이 영화가 나왔을까요?', game: '어떤 상황에서 이 게임을 권했을까요?',
+        outing: '어떤 질문에 이 장소가 나왔을까요?', trip: '이 여행지를 추천한 질문을 살펴보세요.' })[art],
+      quiz: '열두 번 고르면 내 취향을 닮은 고양이가 나와요.',
+      explore: '하고 싶은 일을 골라 친구에게 제안하세요.',
+      about: '친구와 영화 퀴즈를 주고받는 법',
       q: '어떤 답을 AI가 가장 많이 추천했을까요?',
       type: '이전 취향 테스트 10문항 결과예요',
       types: '고양이 24마리 중에 나를 닮은 고양이는?',
       discover: '최근 4주간의 답변을 직접 비교해 보세요.',
     }[parts[1]] || '친구와 함께 다음 약속을 정해요.')
-  const tag = character ? '취향 고양이  ' + String(character.code).padStart(2, '0') + ' / 24' :
+  const tag = film ? '영화 퀴즈' : couple ? '둘이 할 PC 게임' : character ? '취향 고양이  ' + String(character.code).padStart(2, '0') + ' / 24' :
     page.path === '/weekend' ? '주말 상영표' :
     page.path === '/' ? '오늘의 한 문제' : page.coverFile ? '둘이 할 PC 게임' : game ? game.topic : topic?.name || 'AI 통계 오락실'
   cards.push({ title: heading, subtitle, hash, art, topic: tag, coverFile: page.coverFile,
@@ -81,7 +91,6 @@ try {
   const pictures = {
     logo: asSvg(wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#8dffd0')),
     blueLogo: asSvg(wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#14203d')),
-    cinema: await embedded('arcade/movie-night.webp', 'image/webp'),
     duo: await embedded('arcade/duo.webp', 'image/webp'),
     interests: await embedded('arcade/interests.webp', 'image/webp'),
     home: await embedded('arcade/moon.webp', 'image/webp'),
@@ -154,6 +163,32 @@ try {
           setFont(24, 620)
           ctx.fillText('differ.brian-dev.cloud    ·    GenRank API', 54, 567, 515)
           ctx.drawImage(images.cinema, 504, 162, 702, 468)
+          return canvas.toDataURL().split(',')[1]
+        } else if (path === '/film' || path?.startsWith('/film/')) {
+          ctx.fillStyle = '#871e33'
+          ctx.fillRect(0, 0, 1200, 630)
+          ctx.fillStyle = '#ffda70'
+          for (let x = 22; x < 1200; x += 41) {
+            ctx.beginPath()
+            ctx.arc(x, 23, 5, 0, 2 * Math.PI)
+            ctx.fill()
+          }
+          ctx.drawImage(images.logo, 58, 78, 232, 38)
+          ctx.fillStyle = '#ffedc5'
+          setFont(30, 720)
+          ctx.fillText(topic, 320, 109)
+          ctx.drawImage(images.cinema, 675, 250, 530, 353)
+          let size = 74
+          while (size > 34 && lines(title, size).length * size > 237) size -= 2
+          const rows = lines(title, size)
+          ctx.fillStyle = '#fffbef'
+          rows.forEach((row, i) => ctx.fillText(row, 54, 326 + (i - (rows.length - 1) / 2) * size * 1.2, 667))
+          setFont(30, 620)
+          ctx.fillStyle = '#ffdf8a'
+          ctx.fillText(subtitle, 58, 525)
+          setFont(23, 590)
+          ctx.fillStyle = '#fffbef'
+          ctx.fillText('differ.brian-dev.cloud    ·    출처: GenRank.com', 58, 579)
           return canvas.toDataURL().split(',')[1]
         } else if (path === '/duo/start' || path === '/duo') {
           const dark = path === '/duo'
@@ -341,6 +376,7 @@ try {
   const end = Number(process.env.CARD_END || cards.length)
   for (const card of cards.slice(start, end)) {
     if (card.coverFile && !(duoOnly || process.argv.includes('--fallbacks'))) continue
+    if (card.hash && existing.has(card.hash + '.png')) continue
     const bytes = await tab.evaluate((spec) => window.drawCard(spec), card)
     const file = card.coverFile ? new URL('../public/share/' + card.coverFile + '.png', import.meta.url) :
       join(destination, card.hash + '.png')

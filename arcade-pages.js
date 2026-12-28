@@ -81,7 +81,7 @@ export function arcadeFooter(week) {
     <div class="foot-index">
       <a href="/" class="one-logo" aria-label="THE ONE 홈">${mascot(1, 32)}${wordmark}</a>
       <nav aria-label="게임"><b>게임</b><a href="/#games">모든 게임</a><a href="/?zone=6#games">친구 게임</a><a href="/types">캐릭터 도감</a></nav>
-      <nav aria-label="친구와 약속"><b>친구와 약속</b><a href="/duo/start">둘이 할 PC 게임 고르기</a><a href="/join">초대 코드 입력</a><a href="/mine">내 모임</a><a href="/explore">주말에 할 일 찾기</a><a href="/weekend">주말 상영표</a></nav>
+      <nav aria-label="친구와 약속"><b>친구와 약속</b><a href="/ticket">영화 편지 쓰기</a><a href="/duo/start">둘이 할 PC 게임 고르기</a><a href="/join">초대 코드 입력</a><a href="/mine">내 모임</a><a href="/explore">주말에 할 일 찾기</a><a href="/weekend">주말 상영표</a></nav>
       <nav aria-label="서비스 안내"><b>더 알아보기</b><a href="/about">이용 방법</a><a href="/demo">소개 영상</a><a href="/discover">이번 주 추천 분석</a><a href="/topics">질문과 답변</a></nav>
     </div>
     <div class="foot-data"><a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 12)}</a> <span data-measured-week>${week ? h(week) + ' 기준' : ''}</span><span>NC는 게임 포인트예요. 현금으로 바꿀 수 없어요.</span></div>

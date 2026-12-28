@@ -61,13 +61,14 @@ export function openTickets(db, { check, day }) {
     if (previous) {
       const saved = view(previous, key)
       check(saved.pair.id === input.pair && saved.week === input.week &&
-        saved.choice === choice && saved.note === note, '먼저 만든 편지가 있어요. 편지함에서 열어 주세요.', 409)
+        saved.choice === choice && saved.pair.movies[choice].slug === input.movie && saved.note === note, '먼저 만든 편지가 있어요. 편지함에서 열어 주세요.', 409)
       return saved
     }
     check(choice === 0 || choice === 1, '권하고 싶은 영화 한 편을 골라 주세요.')
     check(input.week === topic.week, '새 측정 주가 나왔어요. 새로고침하고 두 영화를 확인해 주세요.', 409, 'week_changed')
     const pair = ticketDeck(topic).byId.get(input.pair)
     check(pair, '지금은 이 두 편으로 편지를 쓸 수 없어요. 다른 두 편을 골라 주세요.', 409, 'week_changed')
+    check(input.movie === pair.movies[choice].slug, '두 편의 순서가 바뀌었어요. 다시 확인해 주세요.', 409, 'week_changed')
     const id = randomBytes(16).toString('base64url')
     // Snapshot only the two titles and four counts approved by the server.
     // A subsequent weekly refresh cannot change a letter already sent.

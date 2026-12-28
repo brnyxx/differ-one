@@ -24,6 +24,7 @@ import {
   authoredFilm, filmAnswer, filmBook, filmClue, filmFace, filmReplies, filmReplyViews, filmSpec, resolveFilm,
 } from './film-quiz.js'
 import { sharedFilmPage } from './film-pages.js'
+import { mailPage } from './ticket-pages.js'
 import { duoSpec, replayTarget } from './duo.js'
 import { aiIcon, aiServices } from './public/ai.js'
 import { games } from './public/arcade/games.js'
@@ -57,6 +58,13 @@ const assets = new Set([
   'arcade/film.js',
   'arcade/film-view.js',
   'arcade/film-ticket.js',
+  'arcade/ticket.js',
+  'arcade/ticket-view.js',
+  'arcade/ticket-image.js',
+  'arcade/ticket.css',
+  'arcade/cinema.woff2',
+  'arcade/cinema-license.txt',
+  'arcade/request.js',
   'arcade/duo.css',
   'arcade/duo.js',
   'arcade/town.js',
@@ -107,6 +115,8 @@ const assets = new Set([
   'share/demo-short.png',
   'share/home.png',
   'share/film-start.png',
+  'share/movie-letter.png',
+  'share/movie-ticket.png',
   'share/film-quiz.png',
   'share/duo-start.png',
   'share/duo-pick.png',
@@ -401,6 +411,11 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
             site
           )
         )
+      }
+      const mail = path.match(/^\/ticket\/to\/([\w-]{22})$/)?.[1]
+      if (mail) {
+        const page = mailPage(mail, rooms.tickets.exists(mail))
+        return send(page.status, frame(page, site))
       }
       const filmFor = (spec) => {
         const movie = (spec.week === catalog.movie.week ? catalog : store.programme?.(spec.week))?.movie

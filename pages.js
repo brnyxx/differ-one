@@ -1,5 +1,7 @@
 import { duoPath, duoStudy } from './duo.js'
 import { filmBook, filmPath } from './film-quiz.js'
+import { ticketDeck, ticketPath } from './ticket-pairs.js'
+import { ticketPage, mailPage, ticketFrame } from './ticket-pages.js'
 import { appearanceNote, filmMaker, filmPage } from './film-pages.js'
 import { endsInConsonant } from './public/arcade/film-view.js'
 import { duoIndex, duoIntro, duoInvite, duoResultPage } from './duo-pages.js'
@@ -41,7 +43,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = '한 문제를 풀고 친구와 답을 비교해 보세요. 영화 세 편을 그대로 두고 서로 다른 정답을 찾는 퀴즈예요. GenRank API로 모은 AI 답변에서 직접 단서를 찾을 수 있어요.'
-export const assetVersion = '43'
+export const assetVersion = '44'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -54,7 +56,8 @@ export function pageMeta(page) {
   // Private links may show a public code or two public titles, never member names or choices.
   const fixed = page.video || page.private || page.status || page.coverFile
   // A game's instructions can change without a new title. Keep old shared links intact.
-  const cover = page.gameCover ? '\narcade-2\n' + JSON.stringify(page.gameCover) : ''
+  const cover = page.gameCover ? '\narcade-2\n' + JSON.stringify(page.gameCover)
+    : page.ticket ? '\nmovie-letter\n' + desc : ''
   const hash = fixed
     ? ''
     : createHash('sha256')
@@ -75,11 +78,11 @@ export function frame(page, origin) {
   const path = h(origin + page.path)
   // Without a first measurement even the header's player pass would make another failed request.
   const waiting = page.status === 503 && !page.week
-  return `<!DOCTYPE html>
+  const head = `<!DOCTYPE html>
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${h(title)}</title><meta name="description" content="${h(desc)}">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="${page.ticket ? '#f4eee2' : '#ffffff'}">
 ${page.private ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${path}">`}
 <meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="THE ONE">
 ${video ? `<meta property="og:type" content="video.other"><meta property="og:video" content="${h(origin)}/${video.file}.mp4?v=${assetVersion}"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="${video.width}"><meta property="og:video:height" content="${video.height}">` : '<meta property="og:type" content="website">'}<meta property="og:title" content="${h(title)}">
@@ -89,7 +92,9 @@ ${video ? `<meta property="og:type" content="video.other"><meta property="og:vid
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${h(title)}">
 <meta name="twitter:description" content="${h(desc)}"><meta name="twitter:image" content="${h(origin + share)}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
-<link rel="preload" href="/differ-ui.woff2?v=24" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/differ-ui.woff2?v=24" as="font" type="font/woff2" crossorigin>`
+  if (page.ticket) return ticketFrame(head, page, assetVersion)
+  return `${head}
 ${page.arcade ? '' : `
 <link rel="stylesheet" href="/style.css?v=${assetVersion}">
 ${video ? '' : page.path.startsWith('/type/')
@@ -531,7 +536,7 @@ function about(catalog) {
         <a href="/" class="back-lobby">${icon('back', 16)} 오락실</a>
         <h1>이용 방법</h1>
         <nav aria-label="도움말 목차">
-          <a href="#film-guide">친구에게 영화 퀴즈 내기</a><a href="#duo-guide">둘이 할 PC 게임</a><a href="#start">미니게임 24개</a><a href="#method">AI 추천 횟수</a>
+          <a href="#film-guide">친구에게 영화 퀴즈 내기</a><a href="#letter-guide">영화 편지 쓰기</a><a href="#duo-guide">둘이 할 PC 게임</a><a href="#start">미니게임 24개</a><a href="#method">AI 추천 횟수</a>
           <a href="#points">도장과 포인트</a><a href="#plan">약속 잡기</a>
           <a href="#privacy">저장과 공유</a><a href="#credits">제작 정보</a>
         </nav>
@@ -577,6 +582,13 @@ function about(catalog) {
             <p>이름은 받지 않아요. ‘친구와 답 비교하기’로 만든 링크에서는 참여자가 답을 보낸 뒤 내가 골랐던 영화도 보여요. 내가 고른 영화는 득표수에 포함하지 않아요. ‘다른 영화로 문제 내기’에서 만든 링크에는 내 답이 없어요. 답장을 눌러 보낸 새 문제는 출제자에게만 도착해요.</p>
             <p>홈에서 ‘내가 낸 문제’를 누르면 이 브라우저에서 만든 링크를 다시 열 수 있어요. 브라우저의 사이트 데이터를 지우면 내 기록과 퀴즈를 닫을 권한도 사라져요. 링크와 답은 14일간 남고, 문제를 낸 사람이 종료하면 바로 지워져요. 이미 보낸 답장은 별도 문제로 남고 이전 문제와 연결은 끊어져요.</p>
           </details>
+        </section>
+        <section id="letter-guide">
+          <h2>친구에게 영화 한 편과 짧은 편지 보내기</h2>
+          <p>“요즘 잠을 잘 못 자.” 그렇게 말한 친구에게 어떤 영화를 권할까요? 영화 편지에서 두 질문을 번갈아 눌러 보세요. 질문마다 두 영화가 AI 답변에 몇 번 나왔는지 볼 수 있어요.</p>
+          <p>한 편을 고르고 그 친구에게 권하고 싶은 이유를 72자 안으로 적으세요. 완성된 편지는 링크를 복사하거나 휴대폰의 공유 메뉴로 직접 보낼 수 있어요.</p>
+          <p>링크를 아는 사람은 누구나 편지를 읽을 수 있고, 처음 한 명만 답장할 수 있어요. 답장은 편지를 쓴 사람과 답장한 사람이 각자 쓰던 브라우저에서만 볼 수 있어요. 링크를 만든 지 14일이 지나면 편지가 닫혀요. 그전에 두 문장을 사진으로 저장해 보세요.</p>
+          <a class="text-link" href="/ticket">영화 편지 쓰기 ${icon('arrow', 16)}</a>
         </section>
         <section id="duo-guide">
           <h2>친구와 할 PC 게임을 고르고 역할을 나눠요</h2>
@@ -687,6 +699,7 @@ function about(catalog) {
         <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 영화 퀴즈의 고양이 세 마리, 2인 미션의 두 고양이와 마을, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 영화 퀴즈의 문구와 친구가 답을 보낸 뒤의 흐름을 검토할 때 Claude Fable 5.2의 의견을 참고했습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
         <p><a href="/demo">영화 퀴즈</a>와 <a href="/demo/duo">2인 미션</a>은 ${quizFilm.week} 기준 추천 기록과 실제 서비스 화면으로 제작했습니다. 퀴즈의 두 표는 촬영용입니다. 한국어 대화와 해설에는 ElevenLabs의 Yoori 음성을 썼습니다.</p>
         <p>기존 영상 <a href="/demo/arcade">우리 언제 한번 놀자</a>, <a href="/demo/short">과학관으로 어떻게 이겨?</a>, <a href="/demo/night">한 편만 골라야 해?</a>는 실제 게임과 약속 잡기 화면을 녹화하고, 영상에 맞춰 만든 3D 고양이와 소품을 더해 편집했습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 기준 자료입니다.</p>
+        <p>영화 편지에는 고운바탕을 썼어요. <a href="/arcade/cinema-license.txt">고운바탕 저작권과 이용 조건</a></p>
         <p>화면 구성에는 daisyUI, 아이콘에는 Lucide와 Lobe Icons를 사용했어요. AI 로고는 답변의 출처를 구별하기 위한 표시예요. 각 상표의 권리는 해당 회사에 있어요. <a href="/vendor/licenses.txt">오픈소스 라이선스</a></p>
         <p>한국어 대화와 해설은 ElevenLabs 합성 음성입니다. 기존 영상에서 별이는 Yooni, 하늘은 Taek, 엄마는 Silver, 해설은 Eunji의 목소리를 사용했습니다. 효과음과 배경 음악은 OpenAI Sound로 제작했습니다. 각 영상에서 한국어 자막을 켜거나 대본과 장면 설명을 볼 수 있습니다.</p>
         <p>화면 글꼴은 Pretendard와 <a href="/pretendard-license.txt">Pretendard의 글자를 추려 만든 Differ UI</a>입니다.</p></section>
@@ -772,6 +785,11 @@ function movieChallenge(quiz, suffix, create = false) {
   return `<a class="btn solid" href="${filmPath(slug)}${suffix}">〈${h(name)}〉 퀴즈 풀기 ${icon('arrow', 16)}</a>
     ${create && !suffix ? `<a class="btn line" href="/film?title=${encodeURIComponent(slug)}">이 영화로 문제 내기</a>` : ''}`
 }
+function letterLink(topic, suffix, field, slug) {
+  if (suffix || topic.key !== 'movie') return ''
+  const pair = ticketDeck(topic).pairs.find((p) => p[field].some((row) => row.slug === slug))
+  return pair ? `<a class="btn line" href="${ticketPath(pair)}">${field === 'movies' ? '이 영화로' : '이 질문으로'} 편지 쓰기 ${icon('arrow', 16)}</a>` : ''
+}
 function questionPage(t, q, suffix = '') {
   const quiz = t.key === 'movie' && filmBook(t).list.find((p) => p.sheet.q.slug === q.slug)
   const observation = quiz && appearanceNote(t, quiz.sheet)
@@ -795,6 +813,7 @@ function questionPage(t, q, suffix = '') {
       : '‘' + q.label + '’에 연결된 질문이에요.', '/topic/' + t.key + suffix)}
     ${q.category ? categoryLink(q.category, suffix) : ''}${sourceLine(t, 'q', q.slug)}<div class="actions">
     ${quiz ? movieChallenge(quiz, suffix) : ''}
+    ${letterLink(t, suffix, 'questions', q.slug)}
     ${duo ? `<a class="btn line" href="${duoPath(duo)}?q=${encodeURIComponent(q.slug)}">이 질문으로 2인 미션 보기 ${icon('arrow',16)}</a>` : ''}
     <a class="btn ${quiz ? 'line' : 'solid'}" href="/new/${t.key}?q=${q.slug}">이 질문으로 모임 만들기 ${icon('arrow', 16)}</a>
     <a class="btn line" href="/try/${t.key}?q=${q.slug}">다른 의견과 합쳐 보기</a></div>
@@ -832,7 +851,8 @@ function entityPage(t, e, suffix = '') {
     ${secondaryHeader(t, e.name, quiz
       ? `‘${quiz.sheet.q.label}’을 물었을 때 AI 답변 24개 중 ${quiz.anchor.n}개에 나왔어요.`
       : `최근 4주 동안 질문 ${reasons.length}개에 대한 AI 답변에 나왔어요.`, '/topic/' + t.key + suffix)}
-    ${sourceLine(t, 'e', e.slug)}<div class="actions">${quiz ? movieChallenge(quiz, suffix, true) : ''}${actionLink(t, e)}
+    ${sourceLine(t, 'e', e.slug)}<div class="actions">${quiz ? movieChallenge(quiz, suffix, true) : ''}
+      ${letterLink(t, suffix, 'movies', e.slug)}${actionLink(t, e)}
       ${!suffix && t.key === 'game' && duoStudy(t).pairs.some((p) => p.first === e || p.second === e)
         ? `<a class="btn solid" href="/duo?game=${encodeURIComponent(e.slug)}#choose">친구와 할 미션 고르기 ${icon('arrow',16)}</a>` : ''}
       ${scored ? `<a class="text-link" href="${h(scoreGuideUrl(comparison))}">친구와 같은 카드 고르기 ${icon('right', 15)}</a>` : ''}</div>
@@ -936,6 +956,9 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
   const stats = extra.diagnosisStats || { total: 0, byType: {} }
   const getReactions = extra.getReactions || (() => ({}))
   if (path === '/') return lobby(catalog)
+  if (path === '/ticket') return ticketPage(catalog.movie)
+  if (path === '/ticket/mail') return mailPage()
+  if (route === 'ticket' && parts.length === 2 && /^[a-f0-9]{16}$/.test(key)) return ticketPage(catalog.movie, key)
   if (path === '/film') return filmMaker(catalog.movie, params)
   if (route === 'film' && parts.length === 2) {
     const quiz = filmPage(catalog.movie, decodeURIComponent(key), latest && latest !== catalog.movie.week ? suffix : '')
@@ -1056,6 +1079,8 @@ export function sitemap(catalog, origin) {
     '/topics',
     '/join',
   ])
+  paths.add('/ticket')
+  for (const pair of ticketDeck(catalog.movie).pairs) paths.add(ticketPath(pair))
   paths.add('/film')
   for (const quiz of filmBook(catalog.movie).list) paths.add(filmPath(quiz.anchor.slug))
   paths.add('/duo/start')

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { aiServices } from '../public/ai.js'
 import { createCatalog } from '../match.js'
-import { ticketDeck } from '../ticket-pairs.js'
+import { ticketDeck, envelopePath, ticketPath } from '../ticket-pairs.js'
 import { makeServer } from '../server.js'
 import { openRooms } from '../rooms.js'
 
@@ -36,7 +36,7 @@ function fixture({ a = 19, b = 1, c = 5, d = 21 } = {}) {
 }
 
 const deckOf = (snapshot) => ticketDeck(createCatalog(snapshot).movie)
-const mail = (deck) => ({ week, pair: deck.pairs[0].id, choice: 1, note })
+const mail = (deck) => ({ week, pair: deck.pairs[0].id, choice: 1, movie: deck.pairs[0].movies[1].slug, note })
 
 test('two real positive observations in both questions and a four-answer gap on each side are required', () => {
   const deck = deckOf(fixture())
@@ -82,6 +82,8 @@ test('an immutable, expiring invitation survives a restart and only the two orig
   t.after(async () => { rooms.close(); await rm(dir, { recursive: true }) })
   const movie = createCatalog(fixture()).movie
   const body = mail(ticketDeck(movie))
+  const reversed = createCatalog(fixture({ a: 5, b: 1 })).movie
+  assert.throws(() => rooms.tickets.create(reversed, sender, body), { status: 409 })
   const saved = rooms.tickets.create(movie, sender, body)
   assert.equal(saved.role, 'sender')
   assert.equal(saved.note, note)
@@ -141,6 +143,7 @@ test('the mail API derives all four counts and the two titles on the server and 
     await request('/api/ticket', 400, { ...form, ...fields }, sender)
   await request('/api/ticket', 400, form)
   await request('/api/ticket', 409, { ...form, pair: 'unknown' }, sender)
+  await request('/api/ticket', 409, { ...form, movie: deck.pairs[0].movies[0].slug }, sender)
   const data = { ...form, counts: [0, 24], names: ['내 영화'], expires: 99999 }
   const created = await request('/api/ticket', 201, data, sender)
   assert.deepEqual(created.pair, deck.pairs[0])
@@ -153,4 +156,40 @@ test('the mail API derives all four counts and the two titles on the server and 
   assert.equal((await request(path, 200, undefined, sender)).reply, reply)
   await request(path, 200, { action: 'close' }, sender)
   await request(path, 404)
+})
+
+test('each public film pair is searchable and no personal content enters HTML or search indexes', async (t) => {
+  const { request, deck } = await start(t)
+  const pair = deck.pairs[0]
+  const page = await request('/ticket', 200)
+  assert.ok(page.includes('두 편 중 어느 쪽이'))
+  assert.ok(page.includes('AI 6곳') && page.includes(week))
+  assert.ok((page.match(/class="on"/g) || []).length === 20)
+  assert.ok(!page.includes('game-picker') && !page.includes('player-pass') && !page.includes('noindex'))
+  const path = ticketPath(pair)
+  const single = await request(path, 200)
+  assert.ok(single.includes('href="' + origin + path + '"'))
+  for (const m of pair.movies) assert.ok(single.includes('/ko-kr/e/' + encodeURIComponent(m.slug)))
+  for (const q of pair.questions) assert.ok(single.includes('/ko-kr/q/' + q.slug))
+  assert.notEqual(single.match(/<title>([^<]+)</)[1], page.match(/<title>([^<]+)</)[1])
+  const { id } = await request('/api/ticket', 201, { ...mail(deck), note: '</script>이 문장은 비공개' }, sender)
+  await request('/api/ticket/' + id, 200, { action: 'reply', reply }, guest)
+  const envelope = await request(envelopePath(id), 200)
+  for (const hidden of ['이 문장은 비공개', reply, sender, guest, '솔밭', '뒷골목']) assert.ok(!envelope.includes(hidden))
+  assert.ok(envelope.includes('noindex,nofollow'))
+  assert.ok(envelope.includes('/share/movie-letter.png'))
+  assert.ok(page.includes('/share/movie-ticket.png'))
+  assert.ok((await request('/ticket/mail', 200)).includes('noindex,nofollow'))
+  const map = await request('/sitemap.xml', 200)
+  assert.ok(map.includes(origin + path))
+  assert.ok(!map.includes(id) && !map.includes('/ticket/mail'))
+  await request('/api/ticket/' + id, 200, { action: 'close' }, sender)
+  assert.ok((await request(envelopePath(id), 404)).includes('14일'))
+})
+
+test('a quiet week without a reversal still explains what is missing and links to saved mail', async (t) => {
+  const { request } = await start(t, fixture({ a: 3, b: 1 }))
+  const page = await request('/ticket', 200)
+  assert.ok(page.includes('지금은 짝을 이룬 영화가 없어요.') && page.includes('/ticket/mail'))
+  assert.ok((await request('/ticket/aaabbbcccdddeeff', 404)).includes('지금 고를 수 없어요.'))
 })
