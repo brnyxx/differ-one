@@ -1,6 +1,8 @@
-# THE ONE · 같은 영화 세 편으로 친구와 문제 주고받기
+# THE ONE · 영화 편지와 영화 퀴즈
 
-영화 얘기를 하던 단체 대화방에 [오늘의 문제](https://differ.brian-dev.cloud/)를 보내 보세요. 친구가 답하면 서로 고른 영화를 비교합니다. **방금 내가 틀린 답이 정답이 되는 문제**를 찾아 친구에게 되물을 수도 있습니다. 세 보기는 그대로 두고 실제 GenRank 답변에서 함께 나온 영화 한 편만 바꿉니다.
+[영화 편지 쓰기](https://differ.brian-dev.cloud/ticket) · [편지함](https://differ.brian-dev.cloud/ticket/mail) · [오늘의 영화 퀴즈](https://differ.brian-dev.cloud/)
+
+“요즘 잠을 설쳐.” 그 말이 마음에 남은 날, 친구에게 어떤 영화를 권할까요? **친구가 좋아할 질문을 고르면 두 편 중 AI 답변에 더 자주 나온 영화가 편지에 실립니다.** 한 줄을 써서 링크를 보내세요. 친구는 제목을 보기 전에 자기 쪽을 고를 수 있습니다. 답장이 오면 두 문장을 한 장으로 저장합니다.
 
 ## 로컬 실행
 
@@ -19,7 +21,28 @@ npm start
 - `GET https://www.genrank.com/api/v2/questions/results?slugs=…&language=ko`
 - `GET https://www.genrank.com/api/v2/questions/{slug}/results?week=YYYY-MM-DD&language=ko`
 
+## 질문이 바뀌면 영화도 바뀔까요?
+
+2026년 12월 6·13·20·27일 측정 주의 답변입니다. 질문마다 AI 여섯 곳에서 네 번씩 총 24개입니다. 한 답변에 여러 영화가 나올 수 있습니다.
+
+| 질문 원문 | [러브레터](https://www.genrank.com/ko-kr/e/러브레터-1995년-영화) | [바닷마을 다이어리](https://www.genrank.com/ko-kr/e/바닷마을-다이어리) |
+|---|---:|---:|
+| [일본 멜로 영화 추천해 줘](https://www.genrank.com/ko-kr/q/film-japanese-best-general-2) | **24** | 2 |
+| [잔잔하고 따뜻한 일본 영화 추천해 줘](https://www.genrank.com/ko-kr/q/film-japanese-best-general) | 3 | **21** |
+
+[이 두 편](https://differ.brian-dev.cloud/ticket/cf00525d5e535965)은 35쌍 중 유일하게 여섯 곳 모두 더 자주 언급한 영화가 바뀌었습니다. 그런데 [클라우스와 늑대아이](https://differ.brian-dev.cloud/ticket/b022fee878e19c3f)는 합계가 **10 대 1에서 8 대 13**으로 뒤집혀도 개별 AI에서는 한 곳도 역전되지 않았습니다. [두 사례의 원자료와 계산](docs/movie-letter.md)에서 동률을 포함한 48개 숫자를 비교할 수 있습니다.
+
+| 친구가 좋아할 쪽을 고르기 | 친구가 제목을 보기 전 | 두 사람이 다르게 골랐을 때 |
+|---|---|---|
+| [![질문에 따라 달라지는 두 영화](docs/screens/ticket-turn-390.webp)](https://differ.brian-dev.cloud/ticket) | ![편지 개봉 또는 선택 건너뛰기](docs/screens/letter-sealed.webp) | ![서로 다른 영화와 보낸 한 줄](docs/screens/letter-different.webp) |
+
+[처음 화면](docs/screens/ticket-front-390.webp) · [320px](docs/screens/ticket-turn-320.webp) · [데스크톱](docs/screens/ticket-front-1366.webp) · [한 줄 쓰기](docs/screens/letter-compose.webp) · [같은 쪽을 고른 경우](docs/screens/letter-received.webp) · [답장](docs/screens/letter-return.webp) · [저장한 이미지](docs/screens/letter-keepsake.webp)
+
+링크를 받은 친구는 선택 없이 바로 읽을 수 있습니다. 어느 쪽을 골랐는지는 답장을 보낼 때만 전달하고, ‘선택 빼기’로 뺄 수 있습니다. 링크를 아는 사람은 누구나 보낸 글을 읽을 수 있고, 한 명만 답장을 보낼 수 있습니다. 편지는 링크 생성 후 14일간 열립니다. 답장을 확인하려면 쓰던 브라우저에서 편지함을 엽니다. 사진은 브라우저에서 만들며, 답장까지 담긴 사진에서는 초대용 QR을 뺍니다.
+
 ## 세 영화 모두 열 번씩 추천됐다면?
+
+영화 얘기를 하던 단체 대화방에 [오늘의 문제](https://differ.brian-dev.cloud/)를 보내 보세요. 친구가 답하면 서로 고른 영화를 비교합니다. **방금 내가 틀린 답이 정답이 되는 문제**를 찾아 친구에게 되물을 수도 있습니다. 세 보기는 그대로 두고 실제 GenRank 답변에서 함께 나온 영화 한 편만 바꿉니다.
 
 [46초 소개 영상](https://differ.brian-dev.cloud/demo) · [이 문제 풀기](https://differ.brian-dev.cloud/film/기적?week=2026-12-27) · [문제 만들기](https://differ.brian-dev.cloud/film) · [24개 게임](https://differ.brian-dev.cloud/#games) · [사용 방법](https://differ.brian-dev.cloud/about)
 
@@ -104,15 +127,17 @@ node scripts/verify-findings.mjs
 node scripts/verify-arcade.mjs
 node scripts/verify-journey.mjs
 node scripts/share-cards.mjs --lettering
+node scripts/ticket-covers.mjs
 node scripts/verify-findings.mjs --cards
 node scripts/verify-findings.mjs --cards --simulate-refresh
 ```
 
-- `verify-arcade.mjs`의 `QA_PART`는 `covers,film,filmTabs,filmReplies,filmLetters,duo,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `verify-arcade.mjs`의 `QA_PART`는 `covers,ticket,mail,film,filmTabs,filmReplies,filmLetters,duo,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `QA_PART=ticket,mail node scripts/verify-arcade.mjs`로 두 질문의 전환과 제목 숨김, 선택 없이 읽기, 취향이 같은 답장과 다른 답장, 저장·취소·삭제 및 제삼자 접근을 확인합니다.
 - `QA_PART=film,filmTabs,filmReplies,filmLetters node scripts/verify-arcade.mjs`로 단서 읽기, 초대와 응답, QR 확대와 이미지 저장, 세 문제 주고받기, 미리 보이는 정답이나 다른 참여자에게 전달되는 답장이 없는지, 두 탭의 중복 투표와 저장 공간 차단 안내를 확인합니다. WebKit에서는 끝에 `--webkit`을 붙입니다.
 - `QA_PART=scoreCards,scoreArchive node scripts/verify-arcade.mjs`로 320·390·768·1366px에서 카드 바꾸기, 원문 링크, 점수 설명과 게임 시작, 카드별 기록까지 확인합니다. 촬영 주의 비교표와 현재 게임의 측정 주가 다를 때와 자료 보관 기간이 지났을 때도 확인합니다. `verify-findings.mjs`는 브라우저에 전달하는 게임 카드로 다시 집계하고 모든 비교 행의 원문 주소와 점수를 검증합니다.
 - `node scripts/cover-variants.mjs`는 원본 표지가 바뀔 때만 실행합니다. `cwebp`가 필요하며, 일반 실행과 배포에는 저장소의 WebP 파일을 씁니다.
-- `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--duo`로 홈과 미션 선택 화면용 1200×630 그림만 내보냅니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
+- `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--missing`으로 새 그림만 만들 수 있습니다. `ticket-covers.mjs`는 영화 편지용 공개 표지와 개인 정보가 없는 봉투를 따로 만듭니다. `--duo`로 홈과 미션 선택 화면용 1200×630 그림만 내보냅니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
 - 2026-12-27 자료에서 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)의 공개 페이지 2,963개의 제목, 설명, 이미지와 원문 링크를 검증합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
 
 ## 운영과 공유 범위
