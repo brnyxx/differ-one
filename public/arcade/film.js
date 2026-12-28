@@ -46,13 +46,23 @@ function mine() {
 function recent() {
   const nav = $('.fq-recent')
   if (!nav) return
-  const list = mine().filter((r) => r.id !== film?.id)
+  const list = mine().filter((r) => r.id !== film?.id).slice(0, 4)
   nav.hidden = !list.length
-  if (list.length) nav.innerHTML = `<strong>내가 낸 문제</strong>${list.slice(0, 4).map((r) =>
-    `<a href="${route(r.id)}">${h(r.name)} 결과 보기 ${icon('right', 14)}</a>`).join('')}`
+  nav.innerHTML = `<strong>내가 낸 문제</strong>${list.map((r) =>
+    `<a href="${route(r.id)}">${h(r.name)} <span>결과 보기</span> ${icon('right', 14)}</a>`).join('')}`
+  for (const [i, status] of nav.querySelectorAll('a span').entries()) {
+    const { id } = list[i]
+    request('/api/film/' + id, null, read(id)?.key).then(({ owner, counts }) => {
+      if (!owner || !counts) return
+      const total = counts.reduce((sum, n) => sum + n, 0)
+      status.textContent = total ? '· 응답 ' + total + '개' : '· 응답 대기 중'
+    }).catch((error) => {
+      status.textContent = error.status === 404 ? '· 종료됨' : '· 응답 확인 실패'
+    })
+  }
 }
 recent()
-addEventListener('pageshow', recent)
+addEventListener('pageshow', (event) => { if (event.persisted) recent() })
 
 function explain(error) {
   message.textContent = error.message
@@ -124,11 +134,15 @@ function index(maker) {
 }
 
 function make(button) {
-  const { face, variant } = film
-  const requestId = film.requestId
+  const { face, variant = 0 } = film
+  // Public pages are cached. Only the browser may mint the creation ID there.
+  const requestId = film.requestId || token()
   button.addEventListener('click', () => pending(button, async () => {
     if (!write('mine', mine())) throw new Error('퀴즈 링크를 보관하려면 이 사이트의 브라우저 저장 공간을 허용해 주세요.')
-    const quiz = await request('/api/film', { week: face.week, title: face.anchor.slug, variant, requestId }, '')
+    const quiz = await request('/api/film', {
+      week: face.week, title: face.anchor.slug, variant, requestId,
+      question: face.slug, choices: face.choices.map((m) => m.slug),
+    }, '')
     if (!write(quiz.id, { key: quiz.key, expires: quiz.expires })) {
       throw new Error('결과를 저장할 공간이 부족해요. 공간을 비우고 다시 눌러 주세요.')
     }
@@ -145,9 +159,9 @@ function localAnswer() {
     return (Array.isArray(stored) ? stored : []).filter((r) => r?.week === face.week && Number.isInteger(r.index) && face.choices[r.index])
   }
   return {
-    index: rounds().find((r) => r.key === signature)?.index,
+    index: rounds().find((r) => r.key === signature && (!day || day === r.played))?.index,
     save(index) {
-      write('rounds', [{ week: face.week, key: signature, index }, ...rounds().filter((r) => r.key !== signature)].slice(0, 40))
+      write('rounds', [{ week: face.week, key: signature, index, played: kstDay() }, ...rounds().filter((r) => r.key !== signature)].slice(0, 40))
       if (!day || day !== kstDay()) return
       const prev = read('streak')
       const days = Date.parse(day) - Date.parse(prev?.day)
@@ -161,7 +175,9 @@ function shareTools() {
     <button class="fq-cta" type="button" data-copy-film>${icon('join', 18)} 친구에게 보낼 링크 복사</button>
     ${navigator.share ? '<button type="button" data-share-film>공유</button>' : ''}</div>
     <output aria-live="polite"></output>
-    <p>${new Date(film.expires).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}까지 이 브라우저에서 결과를 볼 수 있어요.</p>
+    <p>${new Date(film.expires).toLocaleString('ko-KR', {
+      timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    })}까지 이 링크로 참여할 수 있어요.</p>
   </section>`
 }
 
@@ -194,6 +210,24 @@ function progress(view) {
   for (const [i, n] of view.counts.entries()) $('[data-votes="' + i + '"]').textContent = n + '표'
 }
 
+function dateNotice(day) {
+  const notice = $('[data-film-day]')
+  let timer
+  function checkDay() {
+    clearTimeout(timer)
+    if (document.hidden) return
+    const today = kstDay()
+    notice.hidden = today <= day
+    notice.href = '/?day=' + today
+    const midnight = Date.parse(today + 'T00:00:00+09:00') + 86400000
+    timer = setTimeout(checkDay, Math.max(1000, midnight - Date.now() + 100))
+  }
+  document.addEventListener('visibilitychange', checkDay)
+  addEventListener('pagehide', () => clearTimeout(timer))
+  addEventListener('pageshow', checkDay)
+  checkDay()
+}
+
 function play() {
   const { face, day, id, expires } = film
   const api = '/api/film/' + id
@@ -203,10 +237,14 @@ function play() {
   const panel = $('[data-fq-play]')
   const result = $('[data-fq-result]')
   const local = !id && localAnswer()
+  const invite = local && !film.archived
+  const hint = clueButton.lastChild.textContent
+  if (day) dateNotice(day)
   let timer, clue = film.clue, busy = false
 
   function render(view, focus) {
     const { owner, pick, answer, counts } = view
+    const nextTitle = film.continuation && face.choices[answer.correct].name
     const streak = day && read('streak')
     const again = day && streak?.day === day && streak.count > 1 ? '연속 ' + streak.count + '일째! ' : ''
     panel.hidden = true
@@ -221,15 +259,39 @@ function play() {
       ${counts ? '<div class="fq-line fq-total"><b data-film-total aria-live="polite"></b><button type="button" data-refresh-film>새로고침</button></div>' : ''}
       ${resultRows(face, answer, pick, counts)}
       <div class="fq-again">
-        <a class="fq-cta" href="/film">${owner ? '다른 영화로 문제 내기' : '나도 친구에게 문제 내기'} ${icon('arrow', 17)}</a>
-        ${film.next ? `<a href="${h(film.next)}">한 문제 더</a>` : '<a href="/">오늘의 문제</a>'}
+        ${invite ? `<button type="button" class="fq-cta" data-invite-film>친구 초대 링크 만들기 ${icon('join', 16)}</button>` :
+          `<a class="fq-cta" href="/film">${owner ? '다른 영화로 문제 내기' : '나도 친구에게 문제 내기'} ${icon('arrow', 17)}</a>`}
+        ${film.next ? `<a data-next-film href="${h(film.next)}">${nextTitle
+          ? `<small>${nextTitle.length <= 8 ? '〈' + h(nextTitle) + '〉' : '정답 영화'}</small>이어 풀기 ${icon('arrow', 14)}`
+          : '한 문제 더'}</a>` : '<a href="/">오늘의 문제</a>'}
       </div>
-      ${day ? `<p class="fq-return">${again}내일은 다른 영화로 만나요.</p>` : ''}
+      ${local ? `<div class="fq-alternatives">
+        ${invite ? '<a href="/film">다른 영화로 문제 내기</a>' : ''}
+        <button type="button" data-replay-film>다시 풀기</button>
+      </div>` : ''}
+      ${day ? `<p class="fq-return">${again}밤 12시에 새 문제가 나와요.</p>` : ''}
       ${recordDetail(face, answer)}
       ${owner ? '<button class="fq-close" type="button" data-close-film>이 퀴즈 종료하기</button>' : ''}`
+    if (invite) make(result.querySelector('[data-invite-film]'))
+    if (local) result.querySelector('[data-replay-film]').addEventListener('click', () => {
+      result.hidden = true
+      result.replaceChildren()
+      message.textContent = ''
+      panel.hidden = false
+      $('.fq-next').hidden = false
+      clueButton.setAttribute('aria-expanded', 'false')
+      clueButton.lastChild.textContent = hint
+      choices[0].focus({ preventScroll: true })
+      panel.scrollIntoView({ block: 'nearest' })
+    })
     if (focus) {
       result.querySelector('h2').focus({ preventScroll: true })
-      if (result.getBoundingClientRect().top < 76) result.scrollIntoView({ block: 'start' })
+      const limit = innerHeight - ($('.mobile-nav')?.offsetHeight || 0) - 14
+      const top = result.getBoundingClientRect().top - 76
+      const bottom = result.querySelector('.fq-again').getBoundingClientRect().bottom - limit
+      // Keep both the verdict and the controls above the bottom navigation.
+      const header = $('.arcade-bar')?.getBoundingClientRect().bottom || 0
+      if (top < 0 || bottom > 0) scrollBy({ top: Math.min(top, Math.max(header, bottom)), behavior: 'instant' })
     }
     if (counts) {
       progress(view)
@@ -282,7 +344,7 @@ function play() {
     }
     box.hidden = !box.hidden
     clueButton.setAttribute('aria-expanded', String(!box.hidden))
-    clueButton.lastChild.textContent = box.hidden ? ' 단서 보기' : ' 단서 접기'
+    clueButton.lastChild.textContent = box.hidden ? hint : ' 단서 접기'
   }))
 
   for (const [index, button] of choices.entries()) button.addEventListener('click', () => {

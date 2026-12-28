@@ -1,6 +1,7 @@
 import { duoPath, duoStudy } from './duo.js'
 import { filmBook, filmPath } from './film-quiz.js'
 import { filmMaker, filmPage } from './film-pages.js'
+import { endsInConsonant } from './public/arcade/film-view.js'
 import { duoIndex, duoIntro, duoInvite, duoResultPage } from './duo-pages.js'
 import { quizFilm, duoFilm, feature, filmWeek, short, weekend } from './demo.js'
 import { createHash } from 'node:crypto'
@@ -40,7 +41,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = 'GenRank API로 모은 AI 답변으로 미니게임 24개를 즐겨 보세요. 나를 닮은 고양이를 찾고 친구와 이번 주말에 할 일을 골라 보세요.'
-export const assetVersion = '37'
+export const assetVersion = '38'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -543,7 +544,7 @@ function about(catalog) {
           <div class="help-phones">${[
             ['film', '영화 한 편 고르기', '오늘의 문제에서 먼저 한 편을 골라 보세요. ‘단서 보기’를 누르면 어떤 영화가 함께 나왔는지 읽을 수 있어요.'],
             ['proof', '정답과 근거 확인하기', '세 편 다 열 번씩 추천됐는데, 〈기적〉과 한 번만 같이 나온 영화는 〈리틀 포레스트〉였어요.'],
-            ['votes', '이번엔 내가 낼 차례', '제목이나 초성으로 영화를 찾아 문제를 만드세요. 친구에게 링크를 보내면 보기별로 몇 표를 받았는지 볼 수 있어요.'],
+            ['votes', '이번엔 내가 낼 차례', '‘친구 초대 링크 만들기’를 누르면 같은 문제를 보낼 수 있어요. 다른 영화로 내려면 제목이나 초성으로 찾아보세요.'],
           ].map(([id, title, text], i) => `<figure>
             <a href="/arcade/guide-${id}.webp" target="_blank" rel="noopener" aria-label="${title} 화면 크게 보기">
               <img width="390" height="844" src="/arcade/guide-${id}.webp" alt="${title} · 휴대폰 화면"></a>
@@ -554,8 +555,11 @@ function about(catalog) {
             <a href="${source('e', '기적')}" ${ext}>기적</a>은 다섯 번 나왔어요. 이 중 <a href="${source('e', '7번방의-선물')}" ${ext}>7번방의 선물</a>은 한 번도 나오지 않았어요. <a href="${source('e', '수상한-그녀')}" ${ext}>수상한 그녀</a>는 세 번,
             <a href="${source('e', '리틀-포레스트')}" ${ext}>리틀 포레스트</a>는 한 번 함께 나왔어요.</p>
           <a class="text-link" href="/film/${encodeURIComponent('기적')}?week=2026-12-27">이 문제 풀어 보기 ${icon('right', 16)}</a>
+          <details><summary>친구가 고른 답은 어디에서 보나요?</summary>
+            <p>문제를 만든 브라우저로 홈에 돌아오면 ‘내가 낸 문제’에서 응답 수를 볼 수 있어요. 제목을 누르면 보기마다 몇 표를 받았는지 알려 드려요. 같은 브라우저에서는 한 번만 답할 수 있어요. 혼자 풀 때 누른 ‘다시 풀기’는 투표에 포함되지 않아요.</p>
+          </details>
           <details><summary>정답은 어떻게 정하나요?</summary>
-            <p>같은 질문에 AI 여섯 곳이 4주에 걸쳐 답했어요. 각 답변에 추천한 작품이 함께 적혀 있을 때만 한 번으로 세요. 같은 답변에서 여러 번 등장해도 딱 한 번이에요. GenRank API의 AI별 추천 횟수와 대조한 뒤 정답이 하나뿐인 문제를 냅니다.</p>
+            <p>AI 여섯 곳이 4주 동안 같은 질문에 답했어요. 한 답변에 두 영화가 모두 나올 때만 함께 추천한 것으로 세요. 같은 답변에 제목이 여러 번 나와도 한 번만 셉니다. GenRank API의 AI별 추천 횟수와 대조한 뒤 정답이 하나뿐인 문제를 냅니다.</p>
           </details>
           <details><summary>누가 어떤 답을 골랐는지도 알 수 있나요?</summary>
             <p>이름은 받지 않아요. 문제를 낸 사람과 답을 고른 사람에게 보기별 득표수만 보여요. 같은 브라우저에서는 한 번만 답할 수 있지만, 다른 기기로 접속하면 다시 참여할 수 있어요.</p>
@@ -751,7 +755,13 @@ function topicPage(t, suffix = '') {
       )}</div>${qs.length ? '' : '<p class="empty-state">이번 주에 확인한 질문이 없어요. 다른 주제를 골라 주세요.</p>'}</div>`,
   }
 }
+function movieChallenge(quiz, suffix, create = false) {
+  const { name, slug } = quiz.anchor
+  return `<a class="btn solid" href="${filmPath(slug)}${suffix}">〈${h(name)}〉 퀴즈 풀기 ${icon('arrow', 16)}</a>
+    ${create && !suffix ? `<a class="btn line" href="/film?title=${encodeURIComponent(slug)}">이 영화로 문제 내기</a>` : ''}`
+}
 function questionPage(t, q, suffix = '') {
+  const quiz = t.key === 'movie' && filmBook(t).list.find((p) => p.sheet.q.slug === q.slug)
   const duo = !suffix && t.key === 'game' && duoStudy(t).pairs.find((p) => p.rows.some((r) => r.q.slug === q.slug))
   const examples = [...t.people.values()]
     .filter((e) => e.signals.has(q.slug))
@@ -760,17 +770,21 @@ function questionPage(t, q, suffix = '') {
     path: '/q/' + q.slug,
     art: t.key,
     title: q.text,
-    desc: `${q.label} 조건으로 ${examples
+    desc: quiz ? `${t.week} 기준으로 AI 여섯 곳의 답변 24개를 모았어요. 〈${quiz.anchor.name}〉 퀴즈를 풀고 ‘${q.label}’을 물었을 때 함께 추천된 영화와 추천 횟수를 확인해 보세요.`
+      : `${q.label} 조건으로 ${examples
       .slice(0, 3)
       .map((e) => e.name)
       .join(', ')} 등이 나온 이유를 보고 다른 사람의 의견과 겹치는지 확인해 보세요.`,
     body: `<div class="narrow">
-    ${secondaryHeader(t, q.text, '‘' + q.label + '’에 연결된 질문이에요.', '/topic/' + t.key + suffix)}
+    ${secondaryHeader(t, q.text, quiz
+      ? `AI 여섯 곳의 답변 24개를 모았어요. 그중 ${quiz.anchor.n}개에 〈${quiz.anchor.name}〉${endsInConsonant(quiz.anchor) ? '이' : '가'} 나왔어요.`
+      : '‘' + q.label + '’에 연결된 질문이에요.', '/topic/' + t.key + suffix)}
     ${q.category ? categoryLink(q.category, suffix) : ''}${sourceLine(t, 'q', q.slug)}<div class="actions">
+    ${quiz ? movieChallenge(quiz, suffix) : ''}
     ${duo ? `<a class="btn line" href="${duoPath(duo)}?q=${encodeURIComponent(q.slug)}">이 질문으로 2인 미션 보기 ${icon('arrow',16)}</a>` : ''}
-    <a class="btn solid" href="/new/${t.key}?q=${q.slug}">이 이유로 모임 만들기 ${icon('arrow', 16)}</a>
+    <a class="btn ${quiz ? 'line' : 'solid'}" href="/new/${t.key}?q=${q.slug}">이 질문으로 모임 만들기 ${icon('arrow', 16)}</a>
     <a class="btn line" href="/try/${t.key}?q=${q.slug}">다른 의견과 합쳐 보기</a></div>
-    <h2>이 질문에 나왔던 ${h(t.unit)}</h2><p class="hint">최근 4주 답변의 언급 횟수예요. 이름을 누르면 그 후보를 언급한 질문을 볼 수 있어요.</p>
+    <h2>이 질문에 나왔던 ${h(t.unit)}</h2><p class="hint">${quiz ? '지난 4주 동안 이 영화가 나온 답변 수예요. 제목을 누르면 어떤 질문에 이 영화가 나왔는지 볼 수 있어요.' : '최근 4주 답변의 언급 횟수예요. 이름을 누르면 그 후보를 언급한 질문을 볼 수 있어요.'}</p>
     <div class="list">${
       examples.length
         ? examples
@@ -784,6 +798,7 @@ function questionPage(t, q, suffix = '') {
   }
 }
 function entityPage(t, e, suffix = '') {
+  const quiz = t.key === 'movie' && filmBook(t).pool.get(e.slug)?.[0]
   const comparison = !suffix && scoreComparison(t, e)
   const scored = comparison?.contrast
   const reasons = t.questions.filter((q) => e.signals.has(q.slug))
@@ -792,19 +807,22 @@ function entityPage(t, e, suffix = '') {
   return {
     path: entityUrl(t, e),
     art: t.key,
-    title: e.name + ' · ' + t.name + '에서 고른 이유',
-    desc: `${e.name} 관련 ${t.name} 질문 ${reasons.length}개와 최근 4주간의 언급 근거예요. ${reasons
+    title: quiz ? e.name + ' · AI 추천 기록과 영화 퀴즈' : e.name + ' · ' + t.name + '에서 고른 이유',
+    desc: quiz ? `〈${quiz.anchor.name}〉 추천 기록 · ${t.week} 기준. ‘${quiz.sheet.q.label}’에 대한 AI 답변 24개 중 ${quiz.anchor.n}개에 나왔어요. 함께 나온 영화로 퀴즈를 풀거나 친구에게 문제를 내 보세요.`
+      : `${e.name} 관련 ${t.name} 질문 ${reasons.length}개와 최근 4주간의 언급 근거예요. ${reasons
       .slice(0, 3)
       .map((q) => q.label)
       .join(', ')} 중 내 의견을 골라 보세요.`,
     body: `<div class="narrow">
-    ${secondaryHeader(t, e.name, `최근 4주 동안 질문 ${reasons.length}개에 대한 AI 답변에 나왔어요.`, '/topic/' + t.key + suffix)}
-    ${sourceLine(t, 'e', e.slug)}<div class="actions">${actionLink(t, e)}
+    ${secondaryHeader(t, e.name, quiz
+      ? `‘${quiz.sheet.q.label}’을 물었을 때 AI 답변 24개 중 ${quiz.anchor.n}개에 나왔어요.`
+      : `최근 4주 동안 질문 ${reasons.length}개에 대한 AI 답변에 나왔어요.`, '/topic/' + t.key + suffix)}
+    ${sourceLine(t, 'e', e.slug)}<div class="actions">${quiz ? movieChallenge(quiz, suffix, true) : ''}${actionLink(t, e)}
       ${!suffix && t.key === 'game' && duoStudy(t).pairs.some((p) => p.first === e || p.second === e)
         ? `<a class="btn solid" href="/duo?game=${encodeURIComponent(e.slug)}#choose">친구와 할 미션 고르기 ${icon('arrow',16)}</a>` : ''}
       ${scored ? `<a class="text-link" href="${h(scoreGuideUrl(comparison))}">친구와 같은 카드 고르기 ${icon('right', 15)}</a>` : ''}</div>
     ${scored ? `<h2>어떤 질문에서 몇 점일까요?</h2>
-      <p>둘 다 이 카드를 골랐을 때 받는 점수예요. AI가 적게 추천할수록 점수가 높아요.</p>` : '<h2>어떤 점이 마음에 드나요?</h2>'}
+      <p>둘 다 이 카드를 골랐을 때 받는 점수예요. AI가 적게 추천할수록 점수가 높아요.</p>` : quiz ? '<h2>어떤 질문에 이 영화가 나왔나요?</h2>' : '<h2>어떤 점이 마음에 드나요?</h2>'}
     <div class="list">${order
       .map((q) => {
         const s = e.signals.get(q.slug)

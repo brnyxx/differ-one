@@ -181,7 +181,7 @@
 .fq-tally > div { display: flex; justify-content: space-between; align-items: center; min-height: 42px; gap: 10px; padding: 5px 8px; border-top: 1px solid #eadbc4 }
 .fq-tally > div:first-child { font-size: 13px; color: #645449; border: 0; min-height: 32px }
 .fq-tally > div:first-child > * { max-width: 60% }
-.fq-tally > div > span { display: flex; gap: 6px; align-items: center }
+.fq-tally > div > span { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0 }
 .fq-tally > div > span > b { width: 23px; height: 23px; border-radius: 5px; font-size: 13px; color: #745f53; background: #f5e9d5 }
 .fq-tally > div:not(:first-child) strong, .fq-tally em { white-space: nowrap }
 .fq-tally em, [data-votes] { color: #76564b; font-weight: 630; font-style: normal; font-size: 13px }
@@ -199,9 +199,37 @@
   gap: 8px;
 }
 .fq-again, .fq-share-bar { flex-wrap: nowrap; font-weight: 680; gap: 18px }
-.fq-again a:first-child, .fq-share-bar .fq-cta { flex: 1 }
+.fq-again .fq-cta, .fq-share-bar .fq-cta { flex: 1 }
 .fq-again a:last-child, .fq-share-bar [data-share-film] { padding: 10px 0 }
+.fq-again [data-next-film] { text-align: center; max-width: 42%; line-height: 1.45 }
+.fq-again [data-next-film] small { display: block; font-weight: 570; color: #735441 }
+.fq-again [data-next-film] svg { vertical-align: -.16em }
 .fq-return, .fq-share p, .fq-preview > p { font-size: 14px; margin-top: 12px; line-height: 1.55 }
+.fq-alternatives {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 9px 0 -6px;
+  color: #68412c;
+  font-size: 14px;
+  font-weight: 640;
+}
+.fq-alternatives :is(a, button), .fq-new-day {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
+.fq-new-day { color: var(--red); font-weight: 720; margin-bottom: 8px }
+.fq-line small {
+  font-size: .88em;
+  font-weight: 600;
+  color: #6c4833;
+  margin-right: 3px;
+  padding-right: 6px;
+  border-right: 1px solid #c6aa87;
+}
 .fq-share { margin-top: 14px }
 .fq-share output:not(:empty) { display: block; font-weight: 640; margin-top: 12px; font-size: 14px }
 .fq-total { margin: 12px 0 0; gap: 5px }
@@ -274,7 +302,7 @@
   .fq-poster p { font-size: clamp(13px,3.55vw,16px); line-height: 1.42; margin-top: 8px }
   .fq-panel { padding: 20px 19px 9px }
   .fq-line { font-size: 14px; gap: 6px }
-  .fq-line .fq-marks { font-size: 12px; gap: 0 }
+  .fq-line .fq-marks { margin-left: auto; font-size: 12px; gap: 0 }
   .fq-marks > span:last-child { margin-left: 3px }
   [data-fq-play] h2 { margin: 12px 0 8px; font-size: clamp(23px, 6vw, 28px) }
   .fq-context, .fq-reason { font-size: 14px; line-height: 1.48; text-wrap: pretty }
@@ -317,8 +345,8 @@
   .fq-bill p { font-size: 12.5px }
   .fq-poster .fq-art { width: 46%; bottom: -3% }
   .fq-panel { padding: 16px 13px 8px }
-  .fq-marks .ai-mark { width: 13px; height: 13px }
-  .fq-line { font-size: 13px }
+  .fq-marks .ai-mark { width: 13px; height: 13px; margin-right: 1px }
+  .fq-line { font-size: 13px; gap: 4px }
   .fq-tally > div > span { flex-wrap: wrap }
   .fq-cta { gap: 5px; font-size: 14px }
 }
@@ -328,6 +356,3 @@
 .fq-sources p { padding-block: 4px; line-height: 1.55 }
 .fq-sources a { color: inherit; text-underline-offset: 3px }
 .fq-panel:has([data-fq-play][hidden]) .fq-sources { display: none }
-@media (max-width: 980px) {
-  .arcade-bar nav a[data-nav="party"] { display: none }
-}

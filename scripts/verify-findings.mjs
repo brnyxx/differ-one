@@ -14,7 +14,7 @@ import { countPairs } from '../public/bill.js'
 import { entityUrl } from '../public/ui.js'
 import { newCover } from '../social.js'
 import { readIndex, dataDir } from '../sync.js'
-import { filmBook, filmPath, filmAnswer, filmClue } from '../film-quiz.js'
+import { filmBook, filmPath, filmAnswer, filmClue, nextFilm } from '../film-quiz.js'
 import { createCatalog, rank } from '../match.js'
 import { movieNight, movieStudy, pairStudy } from '../findings.js'
 import { pageFor, pageMeta, sitemap, frame } from '../pages.js'
@@ -51,7 +51,23 @@ const catalog = createCatalog(data)
 // Recount every generated quiz by looking up the two titles in each single
 // AI response. The cells_4w totals alone cannot verify an answer.
 const films = filmBook(catalog.movie)
-let variants = 0
+let variants = 0, filmContrasts = 0
+const rotation = new Set()
+let cursor = films.list[0]
+let continuations = 0
+for (let i = 0; i < films.list.length; i++) {
+  assert.equal(films.pool.get(cursor.anchor.slug)[0], cursor)
+  assert.ok(!rotation.has(cursor.anchor.slug))
+  rotation.add(cursor.anchor.slug)
+  const following = nextFilm(catalog.movie, cursor)
+  if (following?.anchor.slug === cursor.choices[filmAnswer(cursor).correct].slug) continuations++
+  if (films.list.length >= 14 && films.list.slice(0, 7).includes(cursor)) {
+    assert.ok(!films.list.slice(0, 7).includes(following), 'Next round must not give away another daily question')
+  }
+  cursor = following
+}
+if (films.list.length > 1) assert.equal(cursor, films.list[0])
+assert.equal(rotation.size, films.pool.size)
 for (const list of films.pool.values()) for (const puzzle of list) {
   const slug = puzzle.sheet.q.slug
   const rows = data.answerWeeks.filter((r) => r.slug === slug).flatMap((r) => r.services)
@@ -62,8 +78,14 @@ for (const list of films.pool.values()) for (const puzzle of list) {
   assert.deepEqual(counts, filmAnswer(puzzle).hits.map((arr) => arr.length))
   assert.equal(counts.filter((hits) => hits === 1).length, 1)
   assert.equal(counts.indexOf(1), filmAnswer(puzzle).correct)
+  const totals = puzzle.choices.map((e) => rows.filter((items) => items.includes(e.slug)).length)
+  const contrast = new Set(totals).size === 1 && counts.includes(0) && counts.some((n) => n > 1)
+  assert.equal(puzzle.contrast, contrast)
+  if (contrast) filmContrasts++
   variants++
 }
+assert.equal(films.total, variants)
+assert.equal(films.contrasts, filmContrasts)
 const quizzes = new Map(films.list.map((p) => [filmPath(p.anchor.slug), p]))
 
 // Recount the set of (game A, game B) independently from the saved
@@ -266,6 +288,10 @@ for (const url of urls) {
     for (const e of [p.anchor, ...p.choices]) assert.ok(page.body.includes(genrank + 'e/' + encodeURIComponent(e.slug)))
     assert.equal((page.body.match(/data-film-pick=/g) || []).length, 3)
     assert.ok(page.body.includes(data.week))
+    const next = nextFilm(catalog.movie, p)
+    const config = JSON.parse(page.body.split('id="film-data" type="application/json">')[1].split('</script>')[0])
+    assert.equal(config.next, next ? filmPath(next.anchor.slug) : '')
+    assert.equal(!!config.continuation, next?.anchor.slug === p.choices[config.answer.correct].slug)
     quizzes.delete(url.pathname)
   }
   if (seenPairs.has(url.pathname)) {
@@ -303,6 +329,17 @@ for (const url of urls) {
     assert.ok(hero.includes(data.week) && hero.includes('출처: GenRank.com'))
     for (const q of movieNight(movie).qs) assert.ok(hero.includes(genrank + 'q/' + q))
     assert.ok(title.includes(data.week))
+  }
+  if (url.pathname.startsWith('/e/movie/')) {
+    const key = decodeURIComponent(url.pathname.split('/').pop())
+    if (films.pool.has(key)) {
+      assert.ok(page.body.includes('href="' + filmPath(key) + '"'))
+      assert.ok(page.body.includes('href="/film?title=' + encodeURIComponent(key) + '"'))
+    }
+  }
+  if (url.pathname.startsWith('/q/')) {
+    const first = films.list.find((p) => p.sheet.q.slug === url.pathname.slice(3))
+    if (first) assert.ok(page.body.includes('href="' + filmPath(first.anchor.slug) + '"'))
   }
   if (url.pathname.startsWith('/e/') || url.pathname.startsWith('/q/')) {
     for (const [, body] of page.body.matchAll(/<article>([\s\S]*?)<\/article>/g)) {
@@ -410,7 +447,7 @@ console.log(
       week: data.week,
       simulated: rollover,
       onDemand,
-      filmQuiz: { titles: films.list.length, questions: films.sheets.size, variants },
+      filmQuiz: { titles: films.list.length, questions: films.sheets.size, variants, contrasts: filmContrasts, rotation: rotation.size, continuations },
       film: { total, pairwise, gaps, twoWeekChoices: countPairs(movieNight(movie)?.plans || []) },
       categories: categoryPages.size,
       distinctFiles: raster.size,

@@ -19,7 +19,7 @@ export function filmQuestion(anchor) {
 }
 
 export function clueRows(face, clue) {
-  return `<p>${h(quoted(face.anchor))} 추천이 나온 답변만 모았어요. 오른쪽에서 딱 한 번 나온 제목을 찾아보세요.</p>
+  return `<p>${h(quoted(face.anchor))}${endsInConsonant(face.anchor) ? '이' : '가'} 나온 답변 ${clue.length}개예요. 보기 중 딱 한 번 나오는 제목을 찾아보세요.</p>
     <ul>${clue.map(({ week, ai, also }) => `<li>
       <span><time datetime="${week}">${date(week)}</time> ${aiBadge(ai, 15)}</span>
       <b>${also.length ? also.map((i) => h(face.choices[i].name)).join(' · ') : '보기 중 없음'}</b>
@@ -34,7 +34,7 @@ export function resultRows(face, answer, pick, counts) {
   return `<h2 class="fq-verdict" tabindex="-1">${pick == null ? '' : pick === correct ? '맞혔어요!' : '아쉬워요!'} <span>정답은 ${h(quoted(face.choices[correct]))}</span></h2>
     <p class="fq-reason">${only.week.slice(5,7).replace(/^0/, '')}월 ${Number(only.week.slice(8))}일, ${aiBadge(only.ai, 17)} 답변에만 두 영화가 함께 나왔어요.</p>
     <div class="fq-tally">
-      <div><span>${same ? '세 편 모두 ' + first + '번씩 추천' : '영화별 추천 횟수'}</span><strong>${filmLink(face.anchor)}${joiner(face.anchor)} 함께</strong></div>
+      <div><span>${same ? '세 편 모두 ' + first + '번씩 추천' : '영화별 추천 횟수'}</span><strong>${counts ? '득표 · ' : ''}${filmLink(face.anchor)}${joiner(face.anchor)} 함께</strong></div>
       ${face.choices.map((m, i) => `<div ${i === correct ? 'class="fq-right"' : ''}>
         <span><b>${letter(i)}</b>${filmLink(m)} ${i === pick ? '<em>내 답</em>' : ''}${same ? '' : ' · ' + m.n + '번'}</span>
         <strong>${counts ? `<span data-votes="${i}">${counts[i]}표</span>` : ''}${hits[i].length}번</strong>
@@ -44,7 +44,7 @@ export function resultRows(face, answer, pick, counts) {
 
 export function recordDetail(face, answer) {
   return `<details class="fq-proof"><summary>누가 언제 함께 추천했나요?</summary>
-    <p>“${h(face.question)}”이라는 질문에 AI 여섯 곳이 4주 동안 답했어요. ${h(quoted(face.anchor))}${endsInConsonant(face.anchor) ? '은' : '는'} 전체 답변 24개 중 ${face.anchor.n}개에 나왔어요.</p>
+    <p>“${h(face.question)}”이라는 질문에 AI 여섯 곳이 4주 동안 답했어요. ${filmLink(face.anchor)}${endsInConsonant(face.anchor) ? '은' : '는'} 전체 답변 24개 중 ${face.anchor.n}개에 나왔어요.</p>
     ${face.choices.map((m, i) => `<section><b>${filmLink(m)} · 함께 나온 답변 ${answer.hits[i].length}개</b>
       ${answer.hits[i].length ? `<ul>${answer.hits[i].map(({ week, ai }) => `<li><time datetime="${week}">${date(week)}</time>${aiBadge(ai, 15)}</li>`).join('')}</ul>` : ''}</section>`).join('')}
     <div class="fq-cite">${filmSource(face)}</div></details>`

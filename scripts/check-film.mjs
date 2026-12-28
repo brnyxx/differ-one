@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { dailyFilm, filmAnswer, filmBook, filmPath } from '../film-quiz.js'
+import { dailyFilm, filmAnswer, filmBook, filmPath, nextFilm } from '../film-quiz.js'
 import { initial } from '../public/arcade/search.js'
 
 export async function checkFilm({ page, site, capture, newPage, catalog }) {
@@ -9,6 +9,7 @@ export async function checkFilm({ page, site, capture, newPage, catalog }) {
   const pick = '[data-film-pick]'
   const correct = filmAnswer(quiz).correct
   const view = (p) => p.locator('[data-film-total]')
+  const follow = nextFilm(topic, quiz)
   const next = filmBook(topic).list.find((p) => p !== quiz && /^[가-힣]{2,6}$/.test(p.anchor.name))
   assert.ok(next)
   for (const w of [320, 375, 390, 768, 1024, 1366]) {
@@ -33,14 +34,39 @@ export async function checkFilm({ page, site, capture, newPage, catalog }) {
     await choices.nth(w === 320 ? (correct + 1) % 3 : correct).click()
     await p.locator('.fq-verdict').waitFor()
     await capture(p, 'film-solved-' + w)
+    assert.ok(await p.locator('[data-invite-film]').evaluate((button) => {
+      const r = button.getBoundingClientRect()
+      return button.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 2))
+    }), 'invitation clipped ' + w)
     if (p !== page) await p.close()
   }
   await page.reload()
   assert.match(await page.locator('.fq-verdict').innerText(), /맞혔어요/)
-  await page.click('.fq-again a:last-child')
-  await page.waitForURL(/\/film\//)
-  assert.ok(page.url() !== site + filmPath(quiz.anchor.slug))
-  await page.goto(site + '/film')
+  await page.click('[data-replay-film]')
+  assert.equal(await page.locator('[data-film-clue]').getAttribute('aria-expanded'), 'false')
+  assert.equal(await page.locator(pick + ':visible').count(), 3)
+  await page.locator(pick).nth((correct + 1) % 3).click()
+  assert.match(await page.locator('.fq-verdict').innerText(), /아쉬워요/)
+  if (follow) {
+    if (follow.anchor.slug === quiz.choices[correct].slug)
+      assert.match(await page.locator('[data-next-film]').innerText(), /이어 풀기/)
+    await page.click('[data-next-film]')
+    await page.waitForURL(site + filmPath(follow.anchor.slug))
+    assert.ok((await page.locator('[data-fq-play] h2').innerText()).includes(follow.anchor.name))
+  }
+  await page.goto(site + filmPath(quiz.anchor.slug))
+  await page.locator('[data-invite-film]').click()
+  await page.waitForURL(/\/film\/share\/[a-z0-9]{12}$/)
+  await page.locator('[data-copy-film]').waitFor()
+  const same = await page.evaluate(() => JSON.parse(document.querySelector('#film-data').textContent).face)
+  assert.equal(same.anchor.slug, quiz.anchor.slug)
+  assert.deepEqual(same.choices.map((c) => c.slug).sort(), quiz.choices.map((c) => c.slug).sort())
+  assert.equal(await page.locator('[data-replay-film]').count(), 0)
+  assert.match(await view(page).innerText(), /아직/)
+  await capture(page, 'film-invite')
+  page.once('dialog', (d) => d.accept())
+  await page.click('[data-close-film]')
+  await page.waitForURL(site + '/film')
   await capture(page, 'film-index')
   const search = page.locator('.fq-find input')
   await search.fill('없는영화' + Date.now())
@@ -71,11 +97,14 @@ export async function checkFilm({ page, site, capture, newPage, catalog }) {
   await other.reload()
   await view(other).waitFor()
   assert.equal(await other.locator('[data-votes="1"]').innerText(), '1표')
+  assert.equal(await other.locator('[data-replay-film], [data-invite-film]').count(), 0)
   await capture(other, 'film-vote')
   await page.click('[data-refresh-film]')
   await page.waitForFunction(() => document.querySelector('[data-film-total]').textContent.includes('1명 중'))
   await capture(page, 'film-ballot')
   await page.goto(site)
+  await page.locator('.fq-recent a').filter({ hasText: '응답 1개' }).first().waitFor()
+  await capture(page, 'film-return')
   await page.locator('.fq-recent a').first().click()
   await view(page).waitFor()
   assert.equal(page.url(), link)
@@ -84,4 +113,39 @@ export async function checkFilm({ page, site, capture, newPage, catalog }) {
   await page.waitForURL(site + '/film')
   assert.equal(await page.locator('.fq-recent a').count(), 0)
   await other.close()
+  const demo = await newPage(320, 680)
+  const long = filmBook(topic).list.reduce((a, b) => a.anchor.name.length > b.anchor.name.length ? a : b)
+  await demo.goto(site + filmPath(long.anchor.slug))
+  await capture(demo, 'film-long-title')
+  await demo.locator(pick).first().click()
+  await demo.click('[data-fq-result] summary')
+  await capture(demo, 'film-long-answer')
+  await demo.goto(site + '/q/' + quiz.sheet.q.slug)
+  await capture(demo, 'film-question')
+  await demo.locator('a.btn[href^="/film/"]').first().click()
+  await demo.locator(pick).first().waitFor()
+  await demo.goto(site + '/e/movie/' + encodeURIComponent(quiz.anchor.slug))
+  await capture(demo, 'film-entity')
+  await demo.locator('a.btn[href^="/film?title="]').click()
+  await demo.locator('[data-make-film]').waitFor()
+  await demo.close()
+  const tablet = await newPage(701, 840)
+  for (const path of ['/', '/film', '/types', '/arcade/telepathy']) {
+    await tablet.goto(site + path)
+    for (const width of [701, 821, 981, 1121]) {
+      await tablet.setViewportSize({ width, height: 840 })
+      const label = path.split('/').pop() || 'home'
+      await capture(tablet, 'film-header-' + label + '-' + width)
+      const bar = tablet.locator('.arcade-bar .arcade-wrap')
+      assert.ok(await bar.evaluate((node) => node.scrollWidth <= node.clientWidth + 1 && node.clientHeight < 80), path + ' ' + width)
+    }
+  }
+  await tablet.goto(site)
+  const day = await tablet.evaluate(() => JSON.parse(document.querySelector('#film-data').textContent).day)
+  await tablet.clock.setFixedTime(new Date(Date.parse(day + 'T00:00:00+09:00') + 86400000))
+  await tablet.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await tablet.locator('[data-film-day]').waitFor()
+  await tablet.click('.fq-story summary')
+  await capture(tablet, 'film-evidence')
+  await tablet.close()
 }
