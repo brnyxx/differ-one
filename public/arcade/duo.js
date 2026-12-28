@@ -254,9 +254,9 @@ function showRoom(r) {
       ${h(new Date(r.expires).toLocaleDateString('ko-KR'))}까지 보관해요.</p>
     ${r.owner ? '<button type="button" class="duo-delete" data-do="close">초대와 기록 삭제</button>' : ''}
   </div>
-  <section class="duo-night"><h2>${complete ? '둘이 밝힌 마을' : '함께 마을을 밝혀요'}</h2>
+  <section class="duo-night"><h2>${complete ? '둘이 완성한 기념 엽서' : '둘 다 마치면 기념 엽서를 받아요'}</h2>
     <p>${complete ? '둘 다 미션을 마쳤어요. 엽서의 QR을 찍으면 같은 게임과 조건으로 새로 시작할 수 있어요. 약속 시간과 메모, 초대 코드는 담기지 않아요.' :
-      '각자 맡은 일을 끝내고 완료를 눌러 보세요. 두 사람이 모두 끝내면 기념 엽서를 받을 수 있어요.'}</p>
+      '게임에서 역할을 마치고 ‘내가 맡은 일 완료’를 누르면 집 세 채에 색이 들어와요. 노란 창문 한 칸은 이 게임을 추천한 답변 하나예요.'}</p>
     ${town(r.counts, r.done)}
     <p><b>창문 ${litWindows(r.counts, r.done)}칸</b> · ${r.done.filter(Boolean).length}명 완료</p>
     <p><a href="${source('q', r.question)}" ${ext}>${h(r.questionLabel)}</a> 질문에 대한 답변 24개 중 ${total(r)}개에
@@ -285,7 +285,7 @@ async function saveCard(r) {
   }
   ctx.fillStyle = '#232643'
   ctx.fillRect(0, 0, 1200, 1250)
-  line('THE ONE    /    둘이 밝힌 마을', 56, 82, 37, 800, '#ffcc74')
+  line('THE ONE    /    둘이 완성한 미션', 56, 82, 37, 800, '#ffcc74')
   line(display(r.name), 51, 197, 86, 850)
   line(r.title, 55, 272, 52, 750, '#fff')
   ctx.drawImage(city, 0, 310, 1200, 390)

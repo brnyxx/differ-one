@@ -1,8 +1,53 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { inviteMatrix } from '../public/invite.js'
 import { dailyFilm, filmAnswer, filmBook, filmPath, nextFilm } from '../film-quiz.js'
 import { initial } from '../public/arcade/search.js'
 
-export async function checkFilm({ page, site, capture, newPage, catalog }) {
+async function checkTicket(page, face, capture, dir) {
+  const url = page.url()
+  const ticket = page.locator('[data-film-ticket]')
+  const poster = page.locator('.fq-screen[open]')
+  await ticket.click()
+  const img = poster.locator('img')
+  await img.evaluate((image) => image.decode())
+  const alt = await img.getAttribute('alt')
+  for (const movie of [face.anchor, ...face.choices]) assert.ok(alt.includes(movie.name))
+  assert.doesNotMatch(alt + await poster.innerText(), /정답|맞혔|득표|\d+표/)
+  assert.equal(await poster.locator('a[href*="genrank.com/ko-kr/q/"]').count(), 1)
+  assert.equal(await poster.locator('time').getAttribute('datetime'), face.week)
+  const pixels = await poster.locator('canvas').evaluate((el) => {
+    const ctx = el.getContext('2d')
+    const size = el.width / 41
+    return Array.from({ length: 33 }, (_, y) => Array.from({ length: 33 }, (_, x) =>
+      ctx.getImageData((x + 4.5) * size, (y + 4.5) * size, 1, 1).data[0] < 128))
+  })
+  assert.deepEqual(pixels, inviteMatrix(url))
+  await capture(page, 'film-ticket')
+  await poster.locator('[data-zoom]').click()
+  assert.ok(await poster.locator('canvas').isVisible())
+  assert.ok(await img.isHidden())
+  await capture(page, 'film-qr')
+  await poster.locator('[data-zoom]').click()
+  const [png] = await Promise.all([page.waitForEvent('download'), poster.locator('[data-save-ticket]').click()])
+  const data = await readFile(await png.path())
+  assert.deepEqual([data.readUInt32BE(16), data.readUInt32BE(20)], [1080, 1440])
+  assert.ok(data.length > 12000)
+  await png.saveAs(join(dir, 'invite.png'))
+  await page.keyboard.press('Escape')
+  await poster.waitFor({ state: 'detached' })
+  await ticket.evaluate((el) => { if (document.activeElement !== el) throw new Error('focus after QR') })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await capture(page, 'film-sharing-small')
+  await ticket.click()
+  await capture(page, 'film-ticket-small')
+  await poster.locator('[data-exit]').click()
+  await poster.waitFor({ state: 'detached' })
+  await page.setViewportSize({ width: 390, height: 844 })
+}
+
+export async function checkFilm({ page, site, capture, newPage, catalog, dir }) {
   const topic = catalog.movie
   const quiz = dailyFilm(topic)
   assert.ok(quiz, 'Load 4 weeks of film answers with npm run sync first')
@@ -64,6 +109,7 @@ export async function checkFilm({ page, site, capture, newPage, catalog }) {
   assert.equal(await page.locator('[data-replay-film]').count(), 0)
   assert.match(await view(page).innerText(), /아직/)
   await capture(page, 'film-invite')
+  await checkTicket(page, same, capture, dir)
   page.once('dialog', (d) => d.accept())
   await page.click('[data-close-film]')
   await page.waitForURL(site + '/film')
@@ -97,7 +143,7 @@ export async function checkFilm({ page, site, capture, newPage, catalog }) {
   await other.reload()
   await view(other).waitFor()
   assert.equal(await other.locator('[data-votes="1"]').innerText(), '1표')
-  assert.equal(await other.locator('[data-replay-film], [data-invite-film]').count(), 0)
+  assert.equal(await other.locator('[data-replay-film], [data-invite-film], [data-film-ticket]').count(), 0)
   await capture(other, 'film-vote')
   await page.click('[data-refresh-film]')
   await page.waitForFunction(() => document.querySelector('[data-film-total]').textContent.includes('1명 중'))
@@ -120,6 +166,11 @@ export async function checkFilm({ page, site, capture, newPage, catalog }) {
   await demo.locator(pick).first().click()
   await demo.click('[data-fq-result] summary')
   await capture(demo, 'film-long-answer')
+  await demo.click('[data-invite-film]')
+  await demo.click('[data-film-ticket]')
+  await demo.locator('.fq-screen img').evaluate((image) => image.decode())
+  await capture(demo, 'film-long-ticket')
+  await demo.click('.fq-screen [data-exit]')
   await demo.goto(site + '/q/' + quiz.sheet.q.slug)
   await capture(demo, 'film-question')
   await demo.locator('a.btn[href^="/film/"]').first().click()
@@ -148,4 +199,51 @@ export async function checkFilm({ page, site, capture, newPage, catalog }) {
   await tablet.click('.fq-story summary')
   await capture(tablet, 'film-evidence')
   await tablet.close()
+}
+
+
+// Two tabs can both open the invitation before the first choice has been saved.
+export async function checkFilmTabs({ page, site, newPage, capture }) {
+  const pick = '[data-film-pick]'
+  await page.goto(site)
+  await page.locator(pick).first().click()
+  await page.click('[data-invite-film]')
+  await page.locator('[data-copy-film]').waitFor()
+  const url = page.url()
+  const first = await newPage(390, 844)
+  await first.goto(url)
+  const [second] = await Promise.all([
+    first.waitForEvent('popup'),
+    first.evaluate(() => { window.open(location.href, '_blank') }),
+  ])
+  second.setDefaultTimeout(8000)
+  await second.waitForLoadState('load')
+  await second.locator(pick).first().waitFor()
+  await first.locator(pick).first().click()
+  await first.locator('[data-film-total]').waitFor()
+  await second.locator(pick).nth(2).click()
+  await second.locator('[data-film-total]').waitFor()
+  const counts = await second.locator('[data-votes]').allTextContents()
+  console.log('Film answers from two tabs', counts.join(' '))
+  assert.deepEqual(counts, ['1표', '0표', '0표'])
+  assert.equal(await second.locator('.fq-tally em').count(), 1)
+  assert.match(await second.locator('[data-fq-result]').innerText(), /처음 고른 답/)
+  await second.close()
+  await first.close()
+
+  const blocked = await newPage(320, 640)
+  let writes = 0
+  await blocked.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new DOMException('Disabled', 'SecurityError') }
+  })
+  blocked.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().includes('/api/film/')) writes++
+  })
+  await blocked.goto(url)
+  await blocked.locator(pick).first().click()
+  await blocked.locator('.fq-message').filter({ hasText: '저장' }).waitFor()
+  assert.equal(writes, 0)
+  assert.equal(await blocked.locator('[data-film-total]').count(), 0)
+  await capture(blocked, 'film-no-storage')
+  await blocked.close()
 }

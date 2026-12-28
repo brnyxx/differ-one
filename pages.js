@@ -40,8 +40,8 @@ import {
   sizeForm,
 } from './public/ui.js'
 
-const homeDesc = 'GenRank API로 모은 AI 답변으로 미니게임 24개를 즐겨 보세요. 나를 닮은 고양이를 찾고 친구와 이번 주말에 할 일을 골라 보세요.'
-export const assetVersion = '39'
+const homeDesc = '영화 한 편을 골라 친구에게 퀴즈를 내보세요. GenRank API로 모은 AI 답변에서 단서를 찾고, 미니게임 24개도 즐길 수 있어요.'
+export const assetVersion = '40'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -502,12 +502,13 @@ function demonstration(video) {
       </div>
       <details id="script">
         <summary>대본과 장면 설명 ${icon('down', 17)}</summary>
-        <p>장면 제목을 누르면 그 장면부터 재생돼요. 대괄호는 말하는 사람, 괄호는 효과음과 음악을 나타내요.</p>
+        <p>장면 제목을 누르면 그 장면부터 재생돼요. 대괄호 안에는 말하는 사람의 이름이 나와요.${video === quizFilm ? '' : ' 괄호 안에는 효과음과 음악을 적었어요.'}</p>
         <p>촬영에는 GenRank API로 받은 ${week} 기준 자료를 썼어요. 원문을 열면 지금은 다른 결과가 보일 수 있어요.${video === weekend || video === duoFilm || video === quizFilm ? '' : ' 촬영할 때는 이전 판에 나온 카드를 다시 불러왔어요. 직접 플레이하면 다른 카드가 나올 수 있어요.'}</p>
         ${transcript}
       </details>
       <section class="demo-downloads" id="downloads">
         <h2>영상과 한국어 자막 내려받기</h2>
+        ${video === quizFilm ? `<p><a href="/share/film-quiz.png?v=${assetVersion}" download="THE-ONE-영화퀴즈-기적.png">정답을 가린 〈기적〉 문제 이미지 저장 ${icon('download', 15)}</a><br>이미지의 QR을 찍으면 영상 속 문제를 풀 수 있어요. 누가 어떤 답을 골랐는지는 집계하지 않아요.</p>` : ''}
         <ul>${downloads}</ul>
         <p>촬영용 브라우저에서 실제로 플레이한 화면이에요. AI의 추천이 달라지면 게임 결과도 달라질 수 있어요. <a href="/about#credits">제작 정보</a></p>
       </section>
@@ -546,8 +547,8 @@ function about(catalog) {
             ['proof', '정답과 근거 확인하기', '세 편 다 열 번씩 추천됐는데, 〈기적〉과 한 번만 같이 나온 영화는 〈리틀 포레스트〉였어요.'],
             ['votes', '이번엔 내가 낼 차례', '‘친구 초대 링크 만들기’를 누르면 같은 문제를 보낼 수 있어요. 다른 영화로 내려면 제목이나 초성으로 찾아보세요.'],
           ].map(([id, title, text], i) => `<figure>
-            <a href="/arcade/guide-${id}.webp" target="_blank" rel="noopener" aria-label="${title} 화면 크게 보기">
-              <img width="390" height="844" src="/arcade/guide-${id}.webp" alt="${title} · 휴대폰 화면"></a>
+            <a href="/arcade/guide-${id}.webp?v=${assetVersion}" target="_blank" rel="noopener" aria-label="${title} 화면 크게 보기">
+              <img width="390" height="844" src="/arcade/guide-${id}.webp?v=${assetVersion}" alt="${title} · 휴대폰 화면"></a>
             <figcaption><b>${i + 1}. ${title}</b>${text}</figcaption>
           </figure>`).join('')}</div>
           <p class="help-source">2026-12-27 기준 · 390px 브라우저에서 직접 풀어 본 화면 · 그림을 누르면 크게 볼 수 있어요.</p>
@@ -555,6 +556,10 @@ function about(catalog) {
             <a href="${source('e', '기적')}" ${ext}>기적</a>은 다섯 번 나왔어요. 이 중 <a href="${source('e', '7번방의-선물')}" ${ext}>7번방의 선물</a>은 한 번도 나오지 않았어요. <a href="${source('e', '수상한-그녀')}" ${ext}>수상한 그녀</a>는 세 번,
             <a href="${source('e', '리틀-포레스트')}" ${ext}>리틀 포레스트</a>는 한 번 함께 나왔어요.</p>
           <a class="text-link" href="/film/${encodeURIComponent('기적')}?week=2026-12-27">이 문제 풀어 보기 ${icon('right', 16)}</a>
+          <details><summary>바로 옆 친구에게 정답을 가리고 보여 주려면요?</summary>
+            <p>문제를 낸 뒤 ‘QR 초대장’을 누르세요. 정답과 득표수는 가리고 문제와 보기 세 개만 보여 줘요. 친구가 휴대폰 카메라로 QR을 찍으면 자기 휴대폰에서 답을 고를 수 있어요.</p>
+            <p>‘초대장 저장’을 누르면 QR과 참여 기한이 담긴 이미지가 저장돼요. 함께 풀 사람에게만 보내세요. QR을 받은 사람은 누구나 참여할 수 있어요.</p>
+          </details>
           <details><summary>친구가 고른 답은 어디에서 보나요?</summary>
             <p>문제를 만든 브라우저로 홈에 돌아오면 ‘내가 낸 문제’에서 응답 수를 볼 수 있어요. 제목을 누르면 보기마다 몇 표를 받았는지 알려 드려요. 같은 브라우저에서는 한 번만 답할 수 있어요. 혼자 풀 때 누른 ‘다시 풀기’는 투표에 포함되지 않아요.</p>
           </details>
@@ -575,11 +580,11 @@ function about(catalog) {
             ['choose', '두 사람이 할 일 나누기', '나는 씨앗을 심고 친구는 물을 주기로 했어요. 시간을 정하고 초대장을 보내요. 수락하면 각자 할 일을 달력에 담을 수 있어요.'],
             ['complete', '엽서 저장하기', '게임에서 맡은 일을 마치고 두 사람 모두 완료를 누르면, 추천 횟수만큼 창문이 켜진 엽서를 받을 수 있어요.'],
           ].map(([id, title, text], i) => `<figure>
-            <a href="/arcade/guide-${id}.webp" target="_blank" rel="noopener" aria-label="${title} 화면 크게 보기">
-              <img width="390" height="844" src="/arcade/guide-${id}.webp" alt="${title} · 휴대폰 화면"></a>
+            <a href="/arcade/guide-${id}.webp?v=${assetVersion}" target="_blank" rel="noopener" aria-label="${title} 화면 크게 보기">
+              <img width="390" height="844" src="/arcade/guide-${id}.webp?v=${assetVersion}" alt="${title} · 휴대폰 화면"></a>
             <figcaption><b>${i + 1}. ${title}</b>${text}</figcaption>
           </figure>`).join('')}</div>
-          <p class="help-source">2026-12-27 기준 · 390px 휴대폰 화면 · 그림을 누르면 크게 볼 수 있어요.</p>
+          <p class="help-source">2026-12-27 기준 · 390px 브라우저에서 직접 진행한 화면 · 그림을 누르면 크게 볼 수 있어요.</p>
           <p><a href="${source('q', 'gaming-pc-best-general-5')}" ${ext}>저사양 노트북 질문</a>에 대한 답변 24개 중
             <a href="${source('e', 'stardew-valley-2')}" ${ext}>스타듀 밸리</a>는 22개에, <a href="${source('e','마인크래프트')}" ${ext}>마인크래프트</a>는 1개에 나왔어요.
             집 한 채는 AI 한 곳, 창문 한 칸은 답변 하나예요. 새 측정 결과가 나오면 같은 질문에서도 다른 게임이 더 많이 나올 수 있어요.</p>
@@ -671,8 +676,8 @@ function about(catalog) {
         </details>
         <details><summary>약속 투표방은 언제 사라지나요?</summary><p>모임은 기본 7일간 유지돼요. 두 약속을 확정한 새 모임은 합의한 날부터 21일간 유지돼요. 둘째 약속이 더 늦으면 끝난 다음 날까지 연장해요. 연장된 날짜를 당기거나 지워도 최소 하루 동안은 확인할 수 있어요. 모임 이름, 의견, 제외, 동의, 약속 시간과 참여 권한은 서버에서 만료 후 한 시간 안에 정리해요. 만든 사람은 언제든 모임을 삭제할 수 있어요. 개인 의견과 검색어를 GenRank에 보내지 않아요. 공개 예시 링크에 담은 의견은 링크를 가진 사람이 볼 수 있어요.</p></details></section>
         <section id="credits"><h2>데이터와 제작 도구</h2>
-        <p>출처: <a href="https://www.genrank.com/data/api" ${ext}>GenRank.com</a>. THE ONE의 질문별 교차 결과는 이 서비스가 계산합니다. 게임 인원 정보는 각 후보에 연결한 제작사와 스토어 안내를 참고했어요.</p>
-        <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 첫 화면의 두 고양이와 마을, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
+        <p><a href="https://www.genrank.com/data/api" ${ext}>GenRank API</a>로 AI가 추천한 항목과 횟수를 받았어요. 같은 답변에 두 영화가 함께 등장한 횟수는 THE ONE에서 셌어요. 게임에 몇 명이 함께할 수 있는지는 제작사와 스토어 안내에서 확인했어요.</p>
+        <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 영화 퀴즈의 고양이 세 마리, 2인 미션의 두 고양이와 마을, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
         <p><a href="/demo">영화 퀴즈</a>와 <a href="/demo/duo">2인 미션</a>은 ${quizFilm.week} 기준 추천 기록과 실제 서비스 화면으로 제작했습니다. 퀴즈의 두 표는 촬영용입니다. 한국어 대화와 해설에는 ElevenLabs의 Yoori 음성을 썼습니다.</p>
         <p>기존 영상 <a href="/demo/arcade">우리 언제 한번 놀자</a>, <a href="/demo/short">과학관으로 어떻게 이겨?</a>, <a href="/demo/night">한 편만 골라야 해?</a>는 실제 게임과 약속 잡기 화면을 녹화하고, 영상에 맞춰 만든 3D 고양이와 소품을 더해 편집했습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 기준 자료입니다.</p>
         <p>화면 구성에는 daisyUI, 아이콘에는 Lucide와 Lobe Icons를 사용했어요. AI 로고는 답변의 출처를 구별하기 위한 표시예요. 각 상표의 권리는 해당 회사에 있어요. <a href="/vendor/licenses.txt">오픈소스 라이선스</a></p>

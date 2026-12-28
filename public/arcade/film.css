@@ -230,7 +230,55 @@
   padding-right: 6px;
   border-right: 1px solid #c6aa87;
 }
-.fq-share { margin-top: 14px }
+.fq-share { margin-top: 14px; container-type: inline-size }
+.fq-share-bar button { min-height: 44px; white-space: nowrap }
+.fq-share-bar [data-film-ticket] { display: flex; gap: 5px; align-items: center; justify-content: center }
+@container (width < 385px) {
+  .fq-share-bar .fq-recipient { display: none }
+}
+@container (width < 308px) {
+  .fq-share-bar [data-film-ticket] svg { display: none }
+}
+body:has(.fq-screen[open]) { overflow: hidden }
+.fq-screen, .fq-screen::backdrop { background: #241c27 }
+.fq-screen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: #fff7e6;
+  padding: max(6px, env(safe-area-inset-top)) 14px max(6px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fq-screen[open] { display: flex; align-items: flex-start }
+.fq-invitation {
+  width: min(100%, 458px, max(272px, calc(75dvh - 150px)));
+  margin: auto;
+}
+.fq-toolbar, .fq-toolbar :is(button, a) { display: flex; align-items: center; gap: 7px }
+.fq-toolbar { justify-content: space-between; font-weight: 720; font-size: 15px }
+.fq-toolbar h2 { font-size: clamp(17px, 4.5vw, 20px); color: #ffda70 }
+.fq-toolbar :is(button, a) { min-height: 44px; justify-content: center }
+.fq-toolbar :focus-visible { outline-color: #ffda70 }
+.fq-image, .fq-zoom {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  margin: 6px auto 14px;
+  border-radius: 16px;
+  background: #fff7e6;
+}
+.fq-zoom { display: flex; flex-direction: column; justify-content: center; gap: 1em; align-items: center; color: #251e2c; text-align: center; font-size: 20px; font-weight: 770; line-height: 1.4 }
+.fq-zoom canvas { width: 90%; height: auto; image-rendering: pixelated }
+.fq-toolbar [data-save-ticket] { background: #ffda70; color: #251e2c; padding: 10px 16px; border-radius: 10px }
+.fq-invitation > p { margin-top: 12px; color: #eee0cd; text-align: center; line-height: 1.4; font-size: 13px }
+.fq-invitation .fq-cite { border: 0; color: #e3d4c5; font-weight: 550 }
 .fq-share output:not(:empty) { display: block; font-weight: 640; margin-top: 12px; font-size: 14px }
 .fq-total { margin: 12px 0 0; gap: 5px }
 .fq-close, .fq-total button { font-size: 13px; min-height: 36px; text-decoration: underline; text-underline-offset: 3px }

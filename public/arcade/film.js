@@ -172,7 +172,8 @@ function localAnswer() {
 
 function shareTools() {
   return `<section class="fq-share"><div class="fq-share-bar">
-    <button class="fq-cta" type="button" data-copy-film>${icon('join', 18)} 친구에게 보낼 링크 복사</button>
+    <button class="fq-cta" type="button" data-copy-film>${icon('join', 18)} <span><span class="fq-recipient">친구에게 보낼 </span>링크 복사</span></button>
+    <button type="button" data-film-ticket aria-haspopup="dialog" aria-label="정답을 가린 QR 초대장 보기">${icon('qr', 18)} QR 초대장</button>
     ${navigator.share ? '<button type="button" data-share-film>공유</button>' : ''}</div>
     <output aria-live="polite"></output>
     <p>${new Date(film.expires).toLocaleString('ko-KR', {
@@ -184,6 +185,14 @@ function shareTools() {
 function sharing() {
   const url = location.origin + route(film.id)
   const link = $('.fq-share output')
+  const ticket = $('[data-film-ticket]')
+  ticket.addEventListener('click', () => pending(ticket, async () => {
+    if (Date.now() >= film.expires) throw new Error('참여 기간이 끝났어요. 다른 문제를 만들어 주세요.')
+    const { showTicket } = await import('./film-ticket.js').catch(() => {
+      throw new Error('초대장을 불러오지 못했어요. 링크를 복사하거나 잠시 뒤 다시 시도해 주세요.')
+    })
+    showTicket(film.face, url, film.expires)
+  }))
   $('[data-copy-film]').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(url)
@@ -231,7 +240,8 @@ function dateNotice(day) {
 function play() {
   const { face, day, id, expires } = film
   const api = '/api/film/' + id
-  const key = id && (valid(read(id)?.key) ? read(id).key : token())
+  const initialKey = id && read(id)?.key
+  let key = valid(initialKey) ? initialKey : (id && token())
   const clueButton = $('[data-film-clue]')
   const choices = [...document.querySelectorAll('[data-film-pick]')]
   const panel = $('[data-fq-play]')
@@ -347,6 +357,25 @@ function play() {
     clueButton.lastChild.textContent = box.hidden ? hint : ' 단서 접기'
   }))
 
+  async function submit(index) {
+    // Another tab may have voted since this question was opened. Use its key
+    // and recover the first result, including after a dropped response.
+    const saved = read(id)?.key
+    if (valid(saved)) {
+      key = saved
+      const first = await request(api, null, key)
+      if (first.counts) return first
+    } else if (!write(id, { key, expires })) {
+      throw new Error('참여 기록을 저장할 수 없어요. 사이트 데이터 저장을 허용한 뒤 다시 골라 주세요.')
+    }
+    try {
+      return await request(api, { action: 'pick', index }, key)
+    } catch (error) {
+      if (error.status !== 409) throw error
+      return request(api, null, key)
+    }
+  }
+
   for (const [index, button] of choices.entries()) button.addEventListener('click', () => {
     if (busy) return
     if (!id) {
@@ -356,18 +385,18 @@ function play() {
     }
     pending(button, async () => {
       busy = true
-      write(id, { key, expires })
       try {
-        const view = await request(api, { action: 'pick', index }, key)
+        const view = await (navigator.locks ? navigator.locks.request(prefix + id, () => submit(index)) : submit(index))
         render(view, true)
-      } catch (error) {
-        if (error.status !== 409) throw error
-        render(await request(api, null, key), true)
+        if (!view.owner && view.pick !== index) {
+          result.querySelector('.fq-verdict').insertAdjacentHTML('beforebegin',
+            '<p class="fq-reason" role="status">이 브라우저에서 이미 답했어요. 처음 고른 답을 보여 드릴게요.</p>')
+        }
       } finally { busy = false }
     })
   })
 
-  if (id && valid(read(id)?.key)) {
+  if (valid(initialKey)) {
     panel.hidden = true
     message.textContent = '이 브라우저에서 푼 기록을 찾고 있어요.'
     request(api, null, key).then((view) => {

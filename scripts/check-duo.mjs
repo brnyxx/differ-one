@@ -124,7 +124,8 @@ export async function checkDuo({ page, site, capture, newPage, catalog, prior, d
   await guest.click(button('done'))
   await guest.waitForSelector('.duo-roles .finished')
   assert.equal(await guest.locator(active).count(), left)
-  await guest.locator('.duo-town').scrollIntoViewIfNeeded()
+  await guest.waitForFunction(() => !document.querySelector('#toast.show'))
+  await guest.locator('.duo-night').evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await capture(guest, 'half')
   // Wait for the server state to propagate without manually refreshing the host.
   await page.waitForSelector('.duo-roles .finished')
