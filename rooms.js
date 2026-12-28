@@ -1,4 +1,5 @@
 import { openArcade } from './arcade-store.js'
+import { openDuo } from './duo-store.js'
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { validatePick, rank, measuredPair } from './match.js'
@@ -149,10 +150,13 @@ export function openRooms(path) {
     'SELECT keep_count AS keep, pass_count AS pass FROM item_reactions WHERE week=? AND topic=? AND slug=?'
   )
   const readCrew = db.prepare('SELECT body FROM crews WHERE code=? AND expires>?')
+  const arcade = openArcade(db, check)
+  const duo = openDuo(db, { check, code, codePattern, token, requestId, meetingTime, day })
   const findInvite = db.prepare(`SELECT 'appointment' AS type FROM rooms WHERE code=? AND expires>?
-    UNION ALL SELECT 'crew' FROM crews WHERE code=? AND expires>? LIMIT 1`)
+    UNION ALL SELECT 'crew' FROM crews WHERE code=? AND expires>?
+    UNION ALL SELECT 'duo' FROM duo_invites WHERE code=? AND expires>? LIMIT 1`)
   function invitationType(code, now) {
-    return findInvite.get(code, now, code, now)?.type
+    return findInvite.get(code, now, code, now, code, now)?.type
   }
   const writeCrew = db.prepare('INSERT OR REPLACE INTO crews VALUES(?,?,?)')
   const save = (room) => write.run(room.code, room.expires, JSON.stringify(room))
@@ -576,7 +580,6 @@ export function openRooms(path) {
     save(r)
     return action === 'leave' ? { left: true } : snapshot()
   }
-  const arcade = openArcade(db, check)
   const activeWeeks = () =>
     db
       .prepare(`SELECT json_extract(body, '$.week') AS week FROM rooms WHERE expires>?
@@ -587,6 +590,7 @@ export function openRooms(path) {
     create,
     createSurvivorRoom,
     arcade,
+    duo,
     find,
     view,
     act,
@@ -606,6 +610,7 @@ export function openRooms(path) {
       clean.run(now)
       cleanCrews.run(now)
       arcade.clean(now)
+      duo.clean(now)
     },
     close: () => db.close(),
   }
