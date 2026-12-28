@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "THE ONE · GenRank AI 6곳의 4주 추천으로 즐기는 취향 판독과 미니게임 24종, 친구와 주말 약속",
+  "description": "THE ONE · GenRank API로 만든 영화 퀴즈를 친구와 주고받고 미니게임 24개를 즐기는 오락실",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "sync": "node sync.js",

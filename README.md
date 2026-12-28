@@ -1,6 +1,6 @@
-# THE ONE · 친구에게 내는 영화 퀴즈와 미니게임 24개
+# THE ONE · 같은 영화 세 편으로 친구와 문제 주고받기
 
-영화 얘기로 한창인 단체 대화방에서 친구에게 퀴즈 하나 낼 때 쓰는 [오락실](https://differ.brian-dev.cloud/)입니다. [영화 한 편을 고르면](https://differ.brian-dev.cloud/film) 실제 AI 답변에서 그 영화와 딱 한 번 함께 추천된 작품을 찾아 문제로 만듭니다.
+영화 얘기를 하던 단체 대화방에 [오늘의 문제](https://differ.brian-dev.cloud/)를 보내 보세요. 친구가 답하면 서로 고른 영화를 비교합니다. **방금 내가 틀린 답이 정답이 되는 문제**를 찾아 친구에게 되물을 수도 있습니다. 세 보기는 그대로 두고 실제 GenRank 답변에서 함께 나온 영화 한 편만 바꿉니다.
 
 ## 로컬 실행
 
@@ -31,20 +31,26 @@ npm start
 | [리틀 포레스트](https://www.genrank.com/ko-kr/e/리틀-포레스트) | 10회 | 1회 | ChatGPT 12월 20일 |
 | [수상한 그녀](https://www.genrank.com/ko-kr/e/수상한-그녀) | 10회 | 3회 | 구글 AI 개요 12월 13일, 20일, 27일 |
 
-| 오늘의 문제 | 답변에서 찾은 근거 | 내가 낸 문제의 결과 |
-|---|---|---|
-| ![첫 화면에서 영화 하나 고르기](public/arcade/guide-film.webp) | ![세 영화가 함께 나온 횟수](public/arcade/guide-proof.webp) | ![익명 응답을 한 표씩 세는 화면](public/arcade/guide-votes.webp) |
+### 틀린 답을 다음 문제로 보내기
 
-390px 브라우저에서 실제로 문제를 낸 뒤 다른 브라우저로 답해 본 화면입니다. [320px](docs/screens/film-320.webp) · [데스크톱](docs/screens/film-1366.webp) · [직접 단서를 찾는 화면](docs/screens/film-clue.webp)
+보기 세 편은 그대로 두고 [〈말모이〉](https://www.genrank.com/ko-kr/e/말모이)와 함께 나온 횟수를 세면 순서대로 **0·0·1회**입니다. 12월 27일 구글 AI 개요에서만 〈수상한 그녀〉가 같이 나왔습니다. [〈담보〉](https://www.genrank.com/ko-kr/e/담보)라면 **1·2·3회**로 바뀝니다. 〈7번방의 선물〉과 함께 나온 한 번은 같은 날 네이버 AI 브리핑의 답변입니다. 모두 같은 가족 영화 질문의 24개 답변에서 확인할 수 있습니다.
+
+| 오늘의 문제 | 답을 고른 친구의 화면 | 세 번 주고받은 결과 |
+|---|---|---|
+| ![첫 화면에서 영화 하나 고르기](public/arcade/guide-film.webp) | ![나와 친구가 고른 답, 다음 문제로 답장하기](public/arcade/guide-proof.webp) | ![같은 보기 세 편이 차례로 정답이 된 기록](public/arcade/guide-votes.webp) |
+
+390px 브라우저 두 개로 링크를 주고받은 시연입니다. [답장 미리보기](docs/screens/film-reply.webp) · [도착한 답장](docs/screens/film-inbox.webp) · [주고받은 세 문제 이미지](docs/screens/film-three.webp) · [320px](docs/screens/film-320.webp) · [데스크톱](docs/screens/film-1366.webp) · [직접 단서를 찾는 화면](docs/screens/film-clue.webp)
 
 - 오늘의 문제는 한국 시각 자정에 바뀝니다. 이 브라우저에 마지막으로 푼 문제와 연속 참여일을 저장합니다.
 - 12개 질문의 288개 답변을 확인한 주에는 영화 411편으로 4,042개 문제를 만들었습니다. 세 보기의 전체 추천 수는 같고 함께 나온 수만 0회, 1회, 2회 이상으로 갈리는 문제는 294개입니다. 플랫폼, 시리즈 전체, 같은 작품으로 보이는 별칭과 제목이 불분명한 항목은 새 문제에서 제외합니다. 이미 보낸 초대의 출처는 그대로 보존합니다.
-- 결과에서 ‘친구 초대 링크 만들기’를 누르면 방금 푼 문제를 바로 보낼 수 있습니다. ‘다른 영화로 문제 내기’에서는 제목이나 초성을 검색해 보기를 바꿔 볼 수 있습니다. 친구가 답하면 출제한 브라우저의 홈에 응답 수가 뜹니다.
+- **친구와 답 비교하기**를 누르고 링크를 보내면, 상대가 답한 뒤 내가 고른 영화가 상대에게 보입니다. 출제자의 답은 득표수에서 뺍니다. 내 답 없이 보내려면 [다른 영화로 문제 내기](https://differ.brian-dev.cloud/film)에서 제목이나 초성을 검색하세요.
+- 초대받은 사람이 답을 고르고 **친구에게 새 문제로 답장하기**를 누르면 두 문제의 근거를 먼저 비교합니다. ‘이 문제로 답장 보내기’를 눌러야 [출제한 브라우저의 홈](docs/screens/film-return.webp)에 새 문제가 도착합니다. 앱 밖으로 알림을 보내지 않습니다.
+- 같은 질문의 같은 24개 답변에서 아직 정답이 되지 않은 보기 하나만 새 정답이 될 때 이어집니다. 2026-12-27 기준 생성한 4,042개 중 3,190개는 세 편 모두를 차례로 정답으로 만들 수 있습니다. [원래 정답과 측정 기록](film-quiz.js)은 바뀌지 않습니다. 세 문제를 모두 주고받으면 별도의 이미지로 저장할 수 있습니다. 이미지에는 선택이나 참여 링크를 넣지 않고 QR로 질문 원문을 연결합니다.
 - 옆에 있는 친구에게는 ‘QR 초대장’을 열어 보여 주세요. 정답과 득표수는 가리고 문제와 보기만 표시합니다. ‘초대장 저장’으로 받은 이미지에는 친구용 주소와 참여 기한이 들어갑니다. QR을 받은 사람은 누구나 답할 수 있습니다.
 - [〈기적〉 공개 문제 이미지](public/share/film-quiz.png)는 영상 속 공개 문제로 연결됩니다. 친구들의 표를 집계하지 않습니다.
 - ‘이어 풀기’에서는 정답이 다음 문제의 기준 영화가 됩니다. 이미 지나온 영화나 이번 주 다른 날의 문제는 건너뛰고 ‘한 문제 더’로 이어집니다. 한 바퀴에 같은 기준 영화가 두 번 나오지 않습니다. 공개 문제는 다시 풀 수 있고, 초대받은 문제는 처음 고른 답만 집계합니다.
 - 측정 주, 질문, AI가 모두 같은 답변 안에서 `role=answer`인 두 작품을 찾습니다. [문제 생성 코드](film-quiz.js)는 같은 영화가 여러 번 등장해도 한 번만 세고, 서비스별 횟수가 `cells_4w`와 맞는 작품만 씁니다. 처음 동기화할 때는 지난 측정 주를 한 번에 최대 12건씩 보충합니다. 아직 문제가 나오지 않으면 다음 갱신을 기다리거나 `npm run sync`를 다시 실행합니다.
-- `POST /api/film`이 문제를 만들고 `/film/share/{id}`가 친구에게 보낼 주소입니다. 출제자와 참가자 권한은 브라우저에 따로 저장합니다. 참가자마다 키를 발급한 브라우저에서 한 번만 답할 수 있습니다. 다른 브라우저로 다시 답할 수 있으므로 투표 수가 고유한 사람 수와 같지는 않을 수 있습니다. 정답과 집계는 문제를 냈거나 답을 보낸 사람에게만 보냅니다. 14일 후 또는 출제자가 종료할 때 삭제합니다.
+- `POST /api/film`이 문제를 만들고 `/film/share/{id}`가 친구에게 보낼 주소입니다. 출제자와 참가자 권한은 브라우저에 따로 저장합니다. 참가자마다 키를 발급한 브라우저에서 한 번만 답할 수 있습니다. 다른 브라우저로 다시 답할 수 있으므로 투표 수가 고유한 사람 수와 같지는 않을 수 있습니다. 정답과 집계는 문제를 냈거나 답을 보낸 사람에게만 보냅니다. 문제마다 14일 후 또는 출제자가 종료할 때 삭제합니다. 한 문제를 닫아도 독립적으로 보낸 다른 문제는 유지하되 두 문제 사이의 연결은 해제합니다.
 
 ## 친구와 할 PC 게임과 역할 고르기
 
@@ -100,8 +106,8 @@ node scripts/verify-findings.mjs --cards
 node scripts/verify-findings.mjs --cards --simulate-refresh
 ```
 
-- `verify-arcade.mjs`의 `QA_PART`는 `covers,film,filmTabs,duo,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
-- `QA_PART=film,filmTabs node scripts/verify-arcade.mjs`로 단서 읽기, 초대와 응답, QR 확대와 이미지 저장, 두 탭의 중복 투표, 저장 공간 차단 안내를 확인합니다. WebKit에서는 끝에 `--webkit`을 붙입니다.
+- `verify-arcade.mjs`의 `QA_PART`는 `covers,film,filmTabs,filmReplies,filmLetters,duo,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `QA_PART=film,filmTabs,filmReplies,filmLetters node scripts/verify-arcade.mjs`로 단서 읽기, 초대와 응답, QR 확대와 이미지 저장, 세 문제 주고받기, 미리 보이는 정답이나 다른 참여자에게 전달되는 답장이 없는지, 두 탭의 중복 투표와 저장 공간 차단 안내를 확인합니다. WebKit에서는 끝에 `--webkit`을 붙입니다.
 - `QA_PART=scoreCards,scoreArchive node scripts/verify-arcade.mjs`로 320·390·768·1366px에서 카드 바꾸기, 원문 링크, 점수 설명과 게임 시작, 카드별 기록까지 확인합니다. 촬영 주의 비교표와 현재 게임의 측정 주가 다를 때와 자료 보관 기간이 지났을 때도 확인합니다. `verify-findings.mjs`는 브라우저에 전달하는 게임 카드로 다시 집계하고 모든 비교 행의 원문 주소와 점수를 검증합니다.
 - `node scripts/cover-variants.mjs`는 원본 표지가 바뀔 때만 실행합니다. `cwebp`가 필요하며, 일반 실행과 배포에는 저장소의 WebP 파일을 씁니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--duo`로 홈과 미션 선택 화면용 1200×630 그림만 내보냅니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
