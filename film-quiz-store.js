@@ -25,6 +25,8 @@ export function openFilmQuiz(db, { check, token, requestId, day }) {
   const vote = db.prepare('INSERT INTO film_answers(quiz,voter,pick) VALUES(?,?,?)')
   const remove = db.prepare('DELETE FROM film_quizzes WHERE id=?')
   const expired = db.prepare('DELETE FROM film_quizzes WHERE expires<=?')
+  // A reply can extend a saved measurement's lifetime beyond the public archive.
+  const active = db.prepare("SELECT DISTINCT json_extract(spec,'$.week') AS week FROM film_quizzes WHERE expires>? ORDER BY week")
 
   function change(fn) {
     db.prepare('BEGIN IMMEDIATE').run()
@@ -109,6 +111,7 @@ export function openFilmQuiz(db, { check, token, requestId, day }) {
     view,
     answer: (id, key, index) => change(() => answer(id, key, index)),
     close: (id, key) => change(() => close(id, key)),
+    activeWeeks: () => active.all(Date.now()).map((row) => row.week),
     clean: (now = Date.now()) => expired.run(now),
   }
 }

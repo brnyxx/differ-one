@@ -89,6 +89,70 @@ function makeVariants(sheet, anchor) {
   return variants
 }
 
+// Each question has exactly 24 independently verified answer slots. Keep the
+// masks local to that sheet so neither a different week nor a different
+// question can supply the extra hit that would change the answer.
+const replyIndexes = new WeakMap()
+function replyIndex(sheet) {
+  if (replyIndexes.has(sheet)) return replyIndexes.get(sheet)
+  const movies = sheet.candidates.map((title) => ({
+    title,
+    mask: title.hits.reduce((bits, i) => bits | (1 << i), 0),
+    compact: /[가-힣]/.test(title.name) && title.name.length <= 12,
+    lastWeek: Math.floor(title.hits.at(-1) / aiServices.length),
+  }))
+  // A one-off title may be the only way to return the question to a friend.
+  // Prefer the latest available evidence on ties, independent of AI order.
+  movies.sort((a, b) => Number(b.title.n > 1) - Number(a.title.n > 1) ||
+    Number(b.compact) - Number(a.compact) || b.title.n - a.title.n ||
+    a.title.name.length - b.title.name.length || b.lastWeek - a.lastWeek || byName(a.title, b.title))
+  const index = new Map(movies.map((m) => [m.title.slug, m]))
+  replyIndexes.set(sheet, index)
+  return index
+}
+
+function replyAnchors({ sheet, anchor, choices }) {
+  const index = replyIndex(sheet)
+  const options = choices.map((c) => index.get(c.slug))
+  const best = [null, null, null]
+  // Old invitations can still be solved, but their retired choices must
+  // never be used to create a new invitation.
+  if (options.length !== 3 || options.includes(undefined)) return best
+  const contrast = [false, false, false]
+  for (const movie of index.values()) {
+    if (movie.title.slug === anchor.slug || options.includes(movie)) continue
+    let correct = -1, zero = false, many = false
+    for (let i = 0; i < 3; i++) {
+      const hits = movie.mask & options[i].mask
+      if (!hits) zero = true
+      // Clearing the lowest set bit leaves a nonzero mask only for 2+ hits.
+      else if (hits & (hits - 1)) many = true
+      else if (correct < 0) correct = i
+      else {
+        correct = -1
+        break
+      }
+    }
+    if (correct < 0 || choices[correct].joint.length === 1 || contrast[correct]) continue
+    if (!best[correct] || (zero && many)) {
+      best[correct] = movie.title
+      contrast[correct] = zero && many
+    }
+  }
+  return best
+}
+
+export function filmReplies(quiz) {
+  return replyAnchors(quiz).map((anchor) => anchor && ({
+    sheet: quiz.sheet, anchor,
+    choices: quiz.choices.map((c) => ({ ...c, joint: overlap(anchor, c) })),
+  }))
+}
+
+export function filmReplyViews(quiz) {
+  return filmReplies(quiz).map((r) => r && ({ anchor: item(r.anchor), answer: filmAnswer(r) }))
+}
+
 // A daily puzzle should reward reading the clues. Prefer compact titles seen
 // in several answers, with three distinct outcomes despite identical totals.
 function featureLevel(quiz) {
@@ -161,7 +225,7 @@ export function filmBook(topic) {
   if (books.has(topic)) return books.get(topic)
   const sheets = new Map()
   const pool = new Map()
-  let example, total = 0, contrasts = 0
+  let example, total = 0, contrasts = 0, replyCount = 0, bothCount = 0
   if (Array.isArray(topic?.answerWeeks)) for (const q of topic.questions) {
     const sheet = questionRecords(topic, q)
     if (!sheet) continue
@@ -176,6 +240,9 @@ export function filmBook(topic) {
       for (const v of variants) {
         total++
         if (v.contrast) contrasts++
+        const replies = replyAnchors(v).filter(Boolean).length
+        replyCount += replies
+        if (replies === 2) bothCount++
         const single = v.choices.find((e) => e.joint.length === 1)
         const all = v.choices.find((e) => e.n === single.n && e.joint.length === e.n)
         if (!all || all.n < 3) continue
@@ -186,7 +253,7 @@ export function filmBook(topic) {
   }
   for (const list of pool.values()) list.sort((a, b) => b.quality - a.quality || a.sheet.q.slug.localeCompare(b.sheet.q.slug))
   const list = runningOrder(pool)
-  const book = { sheets, pool, list, next: continuations(list), example, total, contrasts }
+  const book = { sheets, pool, list, next: continuations(list), example, total, contrasts, replyCount, bothCount }
   books.set(topic, book)
   return book
 }

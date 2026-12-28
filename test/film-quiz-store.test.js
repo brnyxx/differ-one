@@ -112,6 +112,11 @@ test('restart preserves votes, while close and expiry remove only the matching q
   quiz.answer(two.id, a, 1)
   quiz.answer(three.id, a, 2)
   assert.deepEqual(rooms.activeWeeks(), [])
+  assert.deepEqual(quiz.activeWeeks(), [spec.week])
+  const archived = quiz.create({ ...spec, week: '2026-12-06' }, 'u'.repeat(32))
+  assert.deepEqual(quiz.activeWeeks(), ['2026-12-06', spec.week])
+  quiz.close(archived.id, archived.key)
+  assert.deepEqual(quiz.activeWeeks(), [spec.week])
   const db = new DatabaseSync(file, { readOnly: true })
   try {
     const voters = db.prepare('SELECT voter FROM film_answers')
@@ -130,6 +135,7 @@ test('restart preserves votes, while close and expiry remove only the matching q
     assert.equal(voters.all().length, 1)
     assert.deepEqual(quiz.view(three.id, three.key).counts, [0, 0, 1])
     time = three.expires
+    assert.deepEqual(quiz.activeWeeks(), [])
     quiz.clean()
     assert.equal(count.get().n, 0)
     assert.equal(voters.all().length, 0)

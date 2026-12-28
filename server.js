@@ -20,7 +20,9 @@ import { frame, pageFor, pageMeta, sitemap, errorPage } from './pages.js'
 import { arcadePack } from './arcade-pack.js'
 import * as classic from './diagnosis-classic.js'
 import { coverCache } from './social.js'
-import { authoredFilm, filmAnswer, filmClue, resolveFilm } from './film-quiz.js'
+import {
+  authoredFilm, filmAnswer, filmBook, filmClue, filmReplies, filmReplyViews, filmSpec, resolveFilm,
+} from './film-quiz.js'
 import { sharedFilmPage } from './film-pages.js'
 import { duoSpec, replayTarget } from './duo.js'
 import { aiIcon, aiServices } from './public/ai.js'
@@ -124,12 +126,43 @@ const commonHeaders = {
 }
 const archiveName = (week) => 'week-' + week + '.json'
 const datePattern = /^\d{4}-\d\d-\d\d$/
+
+// Keep the parent's question and exact on-screen order. Only the server can
+// choose a replacement anchor, and no voter or parent ID enters the new spec.
+function filmReplySpec(input, key, filmQuiz, catalog, store) {
+  const { week, title, question, choices, variant, reply, parentId } = input
+  check(variant === 0 && typeof title === 'string' && typeof question === 'string' &&
+    Array.isArray(choices) && choices.length === 3 && choices.every((s) => typeof s === 'string' && s) &&
+    new Set(choices).size === choices.length && typeof reply?.target === 'string' &&
+    typeof reply.anchor === 'string' && choices.includes(reply.target), '답장할 영화와 보기를 확인해 주세요.')
+  const parent = parentId === undefined ? null : filmQuiz.view(parentId, key)
+  check(!parent || parent.owner || Number.isInteger(parent.pick), '문제를 먼저 풀어야 답장을 보낼 수 있어요.', 403)
+  const movie = week === catalog.movie.week ? catalog.movie :
+    typeof week === 'string' && datePattern.test(week) && store.programme?.(week)?.movie
+  check(movie && movie.week === week && (!parent || parent.spec.week === week),
+    '이 문제의 추천 기록을 찾을 수 없어요. 새 문제를 골라 주세요.', 409, 'week_changed')
+  const source = parent ? resolveFilm(movie, parent.spec) : filmBook(movie).pool.get(title)?.[0]
+  check(
+    source && source.anchor.slug === title && source.sheet.q.slug === question &&
+      source.choices.every((choice, i) => choice.slug === choices[i]),
+    '보고 있던 문제가 바뀌었어요. 문제를 다시 확인해 주세요.', 409, 'week_changed'
+  )
+  const next = filmReplies(source)[choices.indexOf(reply.target)]
+  check(next, '이 보기로는 답장 퀴즈를 만들 수 없어요.')
+  check(next.anchor.slug === reply.anchor,
+    '답장에 쓸 영화가 바뀌었어요. 다시 확인해 주세요.', 409, 'week_changed')
+  return filmSpec(movie, next)
+}
+
 export async function openStore(dir, rooms, first) {
   // Old rooms keep their original measurement, including after a server restart.
   const past = new Map()
   const published = new Map()
   let current
   const programme = (week) => published.get(week) || past.get(week)
+  const activeWeeks = () => new Set([
+    ...rooms.activeWeeks(), ...(rooms.filmQuiz ? rooms.filmQuiz.activeWeeks() : []),
+  ])
   async function replace(snapshot) {
     check(datePattern.test(snapshot.week), '잘못된 측정 주')
     check(!current || snapshot.week >= current.week, '측정 주를 이전으로 되돌릴 수 없어요.')
@@ -145,8 +178,10 @@ export async function openStore(dir, rooms, first) {
   async function cleanup() {
     rooms.clean()
     if (!current) return
-    const active = new Set([current.week, ...rooms.activeWeeks()])
-    for (const f of await readdir(dir)) {
+    const files = await readdir(dir)
+    const active = activeWeeks()
+    active.add(current.week)
+    for (const f of files) {
       if (!/^week-\d{4}-\d\d-\d\d\.json$/.test(f)) continue
       const week = f.slice(5, -5)
       // Shared programmes can be opened the following weekend, after their room expires.
@@ -159,6 +194,8 @@ export async function openStore(dir, rooms, first) {
           published.set(week, prior)
         }
       } else {
+        // A reply made from an archived puzzle may outlive the public window.
+        if (active.has(week) && published.has(week)) past.set(week, published.get(week))
         published.delete(week)
         if (!active.has(week)) await unlink(join(dir, f))
       }
@@ -167,7 +204,7 @@ export async function openStore(dir, rooms, first) {
   }
   if (first) await replace(first)
   rooms.clean()
-  for (const week of rooms.activeWeeks()) {
+  for (const week of activeWeeks()) {
     if (past.has(week) || !datePattern.test(week)) continue
     const data = JSON.parse(await readFile(join(dir, archiveName(week)), 'utf8'))
     past.set(week, createCatalog(data))
@@ -464,6 +501,10 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           return send(200, compressed ? pack.gzip : pack.json, 'application/json; charset=utf-8', 'public, max-age=3600')
         }
         if (post && path === '/api/film') {
+          if (Object.hasOwn(input, 'reply') || Object.hasOwn(input, 'parentId')) {
+            const spec = filmReplySpec(input, key, rooms.filmQuiz, catalog, store)
+            return json(rooms.filmQuiz.create(spec, input.requestId), 201)
+          }
           check(input.week === catalog.movie.week, '영화 추천 기록이 바뀌었어요. 새 문제를 골라 주세요.', 409, 'week_changed')
           const spec = authoredFilm(catalog.movie, input.title, input.variant, input.requestId)
           check(spec, '영화와 보기를 다시 골라 주세요.')
@@ -480,10 +521,14 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           const saved = rooms.filmQuiz.view(filmId, key)
           const { quiz } = filmFor(saved.spec)
           check(quiz, '이 문제의 추천 기록을 찾을 수 없어요. 새 퀴즈를 부탁해 보세요.', 404)
-          if (!post && s.has('clue')) return json({ clue: filmClue(quiz) })
+          if (s.has('clue')) {
+            check(!post, '단서는 조회만 할 수 있어요.', 405)
+            return json({ clue: filmClue(quiz) })
+          }
           check(!post || input.action === 'pick', '보기를 하나 골라 주세요.')
           const { owner, pick, counts, expires } = post ? rooms.filmQuiz.answer(filmId, key, input.index) : saved
-          return json({ owner, pick, counts, expires, ...(counts ? { answer: filmAnswer(quiz) } : {}) })
+          return json({ owner, pick, counts, expires,
+            ...(counts ? { answer: filmAnswer(quiz), replies: filmReplyViews(quiz) } : {}) })
         }
         if (post && path === '/api/duo') {
           const current = input.week === store.snapshot.week
