@@ -6,6 +6,8 @@ import { makeServer } from '../server.js'
 import { openRooms } from '../rooms.js'
 import { join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
+import { duoStudy, duoPath, duoSpec, replayTarget } from '../duo.js'
+import { aiName, aiServices } from '../public/ai.js'
 import { arcadePack } from '../arcade-pack.js'
 import { linkPoints } from '../public/arcade/party.js'
 import { countPairs } from '../public/bill.js'
@@ -43,6 +45,56 @@ if (rollover) {
   })
 }
 const catalog = createCatalog(data)
+
+// Recount the set of (game A, game B) independently from the saved
+// measurements. Per-service ties must not turn a majority into unanimity.
+const pc = catalog.game
+const multiplayer = [...pc.people.values()].filter((e) => e.game?.max >= 2)
+const duo = duoStudy(pc)
+const seenPairs = new Map()
+const publicReplays = new Set()
+let flips = 0, unanimous = 0
+for (const [i, a] of multiplayer.entries()) {
+  for (const b of multiplayer.slice(i + 1)) {
+    if (a.game.shop === b.game.shop) continue
+    const common = []
+    for (const { slug } of pc.questions) {
+      const items = data.questions[slug].items
+      const [left, right] = [a, b].map((e) => items.find((v) => v.id === e.id))
+      if (left?.d !== 24 || right?.d !== 24 || !left.n || !right.n) continue
+      const count = (g, name) => g.by.find(([model]) => aiName(model) === name)?.[1] || 0
+      const leads = aiServices.map((name) => Math.sign(count(left, name) - count(right, name)))
+      common.push({ slug, sign: Math.sign(left.n - right.n), leads })
+    }
+    if (common.length < 2) continue
+    const flipsAll = common.some((r) => r.leads.every((n) => n === 1)) &&
+      common.some((r) => r.leads.every((n) => n === -1))
+    const flipsTotal = common.some((r) => r.sign === 1) && common.some((r) => r.sign === -1)
+    const pair = duo.pairs.find((p) => (p.first === a && p.second === b) || (p.first === b && p.second === a))
+    assert.ok(pair, a.name + ' / ' + b.name)
+    assert.equal(pair.rows.length, common.length)
+    assert.equal(pair.story.unanimous, flipsAll)
+    assert.equal(pair.story.reversed, flipsTotal)
+    if (flipsTotal) flips++
+    if (flipsAll) unanimous++
+    const path = duoPath(pair)
+    assert.ok(!seenPairs.has(path))
+    seenPairs.set(path, pair)
+    for (const { slug, sign } of common) {
+      for (const title of sign ? [sign === 1 ? a : b] : [a, b]) {
+        const spec = duoSpec(pc, { first: pair.first.slug, second: pair.second.slug, question: slug, game: title.slug })
+        assert.ok(spec && !publicReplays.has(spec.replay))
+        publicReplays.add(spec.replay)
+        const url = new URL(replayTarget(pc, spec.replay), 'https://example.org')
+        assert.equal(url.pathname, path)
+        assert.equal(url.searchParams.get('q'), slug)
+        assert.equal(url.searchParams.get('pick'), title.slug)
+        assert.equal(spec.counts.reduce((n, x) => n + x, 0), title.signals.get(slug).n)
+      }
+    }
+  }
+}
+assert.deepEqual([seenPairs.size, flips, unanimous], [duo.pairs.length, duo.reversed, duo.unanimous])
 if (rollover) {
   const page = pageFor(catalog, new URL('https://example.org/weekend'))
   assert.ok(!movieNight(catalog.movie)?.family)
@@ -188,6 +240,15 @@ for (const url of urls) {
   const { hash, desc, share, title, art } = pageMeta(page)
   assert.ok(desc && title && share)
   const genrank = 'https://www.genrank.com/ko-kr/'
+  if (seenPairs.has(url.pathname)) {
+    const pair = seenPairs.get(url.pathname)
+    for (const game of [pair.first, pair.second])
+      assert.ok(html.includes(genrank + 'e/' + encodeURIComponent(game.slug)))
+    for (const record of [pair.story.before, pair.story.after])
+      assert.ok(html.includes(genrank + 'q/' + record.q.slug))
+    assert.equal((page.body.match(/<th scope="row"><span class="ai-name">/g) || []).length, 6)
+    assert.ok(page.body.includes('GenRank API') && page.body.includes(data.week))
+  }
   if (url.pathname === '/discover') {
     const pairs = page.body.split('<section id="pairs">')[1].split('<details')[0]
     assert.ok(pairs.includes(data.week) && pairs.includes('출처: GenRank.com'))
@@ -262,6 +323,7 @@ for (const url of urls) {
     if (hash) generated++
   }
 }
+for (const path of seenPairs.keys()) assert.ok(rendered.has(path), path)
 assert.deepEqual(linked, catalogPages)
 for (const path of catalogPages) assert.ok(rendered.has(path), path)
 for (const slug of categoryPages) assert.ok(rendered.has('/c/' + slug), slug)
@@ -323,6 +385,7 @@ console.log(
       categories: categoryPages.size,
       distinctFiles: raster.size,
       pairs: { checked: two.total, gaps: two.gaps, alternatives: two.solved },
+      duo: { pairs: seenPairs.size, flips, unanimous, replays: publicReplays.size },
       scoreCards: { compared: comparable.length, contrasts: contrasts.length },
       publicPages: urls.length,
       questionPages,

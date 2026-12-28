@@ -5,7 +5,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { openRooms } from '../rooms.js'
-import { readIndex } from '../sync.js'
+import { dataDir, readIndex } from '../sync.js'
 import { makeServer } from '../server.js'
 import { createCatalog } from '../match.js'
 import { games, gamePicks } from '../public/arcade/games.js'
@@ -15,6 +15,7 @@ import { scoreBitmask as scoreClassic } from '../diagnosis-classic.js'
 import { checkPuzzles } from './check-puzzles.mjs'
 import { checkMarket } from './check-market.mjs'
 import { checkParty } from './check-party.mjs'
+import { checkDuo } from './check-duo.mjs'
 
 const require = createRequire(import.meta.url)
 const pw = require(process.env.PW || 'playwright-core')
@@ -27,9 +28,13 @@ const snapshot = await readIndex()
 if (!snapshot) throw new Error('Run npm run sync first.')
 const catalog = createCatalog(snapshot)
 const older = createCatalog({ ...snapshot, week: '2020-01-05' })
+const priorDate = new Date(Date.parse(snapshot.week) - 7 * 86400000).toISOString().slice(0, 10)
+const prior = await readFile(join(dataDir, 'week-' + priorDate + '.json'), 'utf8')
+  .then((data) => createCatalog(JSON.parse(data)))
+  .catch((error) => { if (error.code !== 'ENOENT') throw error })
 const rooms = openRooms(':memory:')
 const server = makeServer({ catalog: () => catalog, snapshot,
-  programme: (week) => week === older.movie.week ? older : week === snapshot.week ? catalog : undefined,
+  programme: (week) => week === older.movie.week ? older : week === snapshot.week ? catalog : week === priorDate ? prior : undefined,
 }, rooms, site)
 const errors = []
 const checkedViews = []
@@ -93,10 +98,21 @@ async function covers({ page }) {
     await p.goto(site + '/')
     await p.waitForFunction(() => localStorage.getItem('theone:pass:1'))
     await p.evaluate(() => Promise.all([...document.querySelectorAll('.featured img')].map((img) => img.decode())))
+    const start = p.locator('[data-duo-start]')
+    if (await start.count()) {
+      for (const control of [start, p.locator('#duo-quote')]) {
+        const box = await control.boundingBox()
+        assert.ok(box && box.y >= 0 && box.y + box.height <= height && box.height >= 44, 'mission controls in view')
+        assert.ok(await control.evaluate((el) => {
+          const { x, bottom, width } = el.getBoundingClientRect()
+          return el.contains(document.elementFromPoint(x + width / 2, bottom - 2))
+        }), 'bottom bar leaves the action visible')
+      }
+    }
     assert.equal(await p.locator('[data-first]').count(), 2)
     for (const button of await p.locator('[data-first]').all()) {
       const box = await button.boundingBox()
-      assert.ok(box && box.y + box.height <= height && box.height >= 44, 'both first choices in view')
+      assert.ok(box && box.height >= 44, 'arcade choices retain full touch targets')
     }
     await capture(p, 'lobby-' + width)
     if (width === 390 || width > 1100) {
@@ -161,6 +177,9 @@ async function scoreCards({ page }) {
     const shown = page.locator('[data-score-example]:visible')
     const total = await page.locator('[data-score-example]').count()
     if (!total) continue
+    // The card arcade follows the two-player mission and its hands-on preview.
+    // Check links where the reader sees the card after reaching this section.
+    await shown.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await capture(page, 'home-scores-' + width)
     const initial = await shown.locator('h2 a').getAttribute('href')
     const seen = new Set()
@@ -175,7 +194,7 @@ async function scoreCards({ page }) {
         const r = a.getBoundingClientRect()
         return a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
       }))
-      assert.ok(unobstructed, width + 'px: first-screen links are reachable, including the source and explanation')
+      assert.ok(unobstructed, width + 'px: arcade card links are reachable, including the source and explanation')
       if (total > 1) await page.locator('[data-next-score]').click()
     }
     assert.equal(seen.size, total)
@@ -294,6 +313,12 @@ async function layouts({ page }) {
       assert.ok(await root.locator('button').count(), path + '\n' + (await root.innerText()).slice(0, 300))
     }
     if (path === '/quiz') await page.locator('[data-pick="0"]').waitFor()
+    if (path === '/about') {
+      const guide = page.locator('#duo-guide .help-phones img')
+      assert.equal(await guide.count(), 3)
+      await guide.evaluateAll((list) => Promise.all(list.map((img) => img.decode())))
+      await page.locator('#duo-guide').evaluate((el) => el.scrollIntoView())
+    }
     const game = games.find((g) => g.href === path)
     if (game) {
       await page.locator(`[data-guide="${game.slug}"]`).click()
@@ -819,13 +844,13 @@ try {
       executablePath: process.env.CHROME, args: ['--disable-background-networking','--disable-gpu','--mute-audio'],
     } : {}),
   })
-  const checks = { covers, scoreCards, scoreArchive, measurements, guides, library, discovery, onboarding, compare, legacy, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
+  const checks = { covers, duo: checkDuo, scoreCards, scoreArchive, measurements, guides, library, discovery, onboarding, compare, legacy, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
   for (const [name, check] of Object.entries(checks)) {
     if (groups && !groups.includes(name)) continue
     const page = await newPage()
     try {
       console.log('Checking', name)
-      await check({ page, site, capture, newPage })
+      await check({ page, site, capture, newPage, catalog, prior, dir })
       console.log('Passed', name)
     } catch (error) {
       await capture(page, 'failed-' + name).catch(() => {})
