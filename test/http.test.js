@@ -377,11 +377,36 @@ test('the smaller font and sharing modules are served with explicit content type
   }
 })
 
+test('a slow GenRank check keeps games available without reporting a failure', async (t) => {
+  const { get, store } = await setup(t)
+  t.mock.method(console, 'log', () => {})
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const response = Promise.withResolvers()
+  const pending = refreshStore(store, () => response.promise)
+  try {
+    assert.doesNotMatch(await (await get('/')).text(), /class="delayed"/)
+    now += 3000
+    const page = await get('/')
+    assert.equal(page.status, 200)
+    assert.equal(page.headers.get('cache-control'), 'no-store')
+    const notice = (await page.text()).match(/<aside class="delayed" role="status">[\s\S]*?<\/aside>/)?.[0]
+    assert.match(notice, /GenRank API에서 새 추천 기록을 확인하고 있어요/)
+    assert.ok(notice.includes(week) && notice.includes('게임을 계속'))
+    assert.doesNotMatch(notice, /오류|자동으로 다시 시도/)
+  } finally {
+    response.resolve(store.snapshot)
+    await pending
+  }
+  assert.doesNotMatch(await (await get('/')).text(), /class="delayed"/)
+})
+
 test('failed measurement keeps the saved week visible and a later refresh removes the warning', async (test) => {
   const { get, store } = await setup(test)
   const saved = store.snapshot
   const warn = test.mock.method(console, 'warn', () => {})
   test.mock.method(console, 'log', () => {})
+  test.mock.method(Date, 'now', () => Date.parse('2026-12-27T14:58:00Z'))
   await refreshStore(store, async () => {
     throw new Error('sensitive internal detail')
   })
@@ -389,8 +414,12 @@ test('failed measurement keeps the saved week visible and a later refresh remove
   assert.ok(!JSON.stringify(warn.mock.calls[0].arguments).includes('sensitive internal detail'))
   const health = await (await get('/api/health')).json()
   assert.deepEqual(health, { ok: true, week, questions: Object.keys(questions).length, delivery: 'saved' })
-  const sample = await (await get('/try/outing')).text()
-  assert.match(sample, /class="delayed"/)
+  const response = await get('/try/outing')
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  const sample = await response.text()
+  assert.match(sample, /class="delayed" role="status"/)
+  assert.match(sample, /GenRank API에서 새 추천 기록을 불러오는 중 오류/)
+  assert.match(sample, /한국 시간 12월 28일 .*:13:00에 자동으로 다시 시도/)
   assert.match(sample, /저장된 자료/)
   assert.ok(sample.includes(week) && sample.includes('id="sample-data"'))
   assert.ok(!sample.includes('sensitive internal detail'))
@@ -407,6 +436,9 @@ test('first measurement outage is visible, retryable and never exposes API error
   store.snapshot = null
   t.mock.method(console, 'warn', () => {})
   t.mock.method(console, 'log', () => {})
+  const initial = await (await get('/')).text()
+  assert.match(initial, /role="status">GenRank API에서 첫 추천 기록을 불러오고 있어요/)
+  assert.doesNotMatch(initial, /저장된 자료|자동으로 다시 시도/)
   await refreshStore(store, async () => {
     throw new Error('private network detail')
   })
@@ -415,7 +447,12 @@ test('first measurement outage is visible, retryable and never exposes API error
   assert.equal(html.headers.get('retry-after'), '60')
   const content = await html.text()
   assert.ok(content.includes('AI 답변을 기다리고 있어요'))
-  assert.ok(content.includes('다시 시도') && content.includes('noindex'))
+  assert.match(content, /role="alert">GenRank API에서 첫 추천 기록을 불러오지 못했어요/)
+  assert.match(content, /한국 시간 .*자동으로 다시 시도/)
+  assert.match(content, /href="">페이지 다시 열기/)
+  assert.match(content, /href="\/demo.mp4">1분 소개 영상 보기/)
+  assert.doesNotMatch(content, /src="\/(arcade\/pass|client)\.js/)
+  assert.ok(content.includes('noindex'))
   assert.ok(!content.includes('private network detail'))
   const health = await get('/api/health')
   assert.equal(health.status, 503)

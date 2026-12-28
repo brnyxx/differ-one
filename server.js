@@ -238,6 +238,15 @@ async function serveDemo(req, res, file) {
   stream.pipe(res)
 }
 
+function retryNotice(at) {
+  const date = new Date(at)
+  if (!at || !Number.isFinite(date.getTime())) return '서버가 자동으로 다시 시도해요.'
+  const when = date.toLocaleString('ko-KR', {
+    timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit',
+  })
+  return `서버가 한국 시간 ${when}에 자동으로 다시 시도해요.`
+}
+
 export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 'cards')) {
   const rate = limiter()
   const publicCovers = new WeakMap()
@@ -307,11 +316,11 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         )
       let catalog = store.catalog()
       if (!catalog) {
-        res.setHeader(
-          'Retry-After',
-          String(Math.max(1, Math.ceil(((store.retryAt || Date.now() + 60000) - Date.now()) / 1000)))
-        )
-        const message = 'GenRank에서 AI 답변을 아직 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+        const retryAt = store.refreshStartedAt == null && store.retryAt
+        res.setHeader('Retry-After', String(retryAt ? Math.max(1, Math.ceil((retryAt - Date.now()) / 1000)) : 60))
+        const message = retryAt
+          ? `GenRank API에서 첫 추천 기록을 불러오지 못했어요. 저장된 자료가 없어 지금은 게임을 시작할 수 없어요. ${retryNotice(retryAt)}`
+          : 'GenRank API에서 첫 추천 기록을 불러오고 있어요. 잠시 뒤 페이지를 다시 열어 주세요.'
         if (api) return json({ ok: false, error: message }, 503)
         return send(
           503,
@@ -322,8 +331,10 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
               private: true,
               title: 'AI 답변을 기다리고 있어요',
               desc: message,
-              body: `<div class="narrow error-box"><h1>AI 답변을 기다리고 있어요</h1>
-            <p role="alert">${message}</p><a class="btn solid" href="">다시 시도</a></div>`,
+              body: `<div class="narrow error-box"><strong>THE ONE</strong><h1>AI 답변을 기다리고 있어요</h1>
+                <p class="delayed" role="${retryAt ? 'alert' : 'status'}">${message}</p>
+                <div class="actions"><a class="btn solid" href="">페이지 다시 열기</a>
+                <a class="btn line" href="/demo.mp4">1분 소개 영상 보기</a></div></div>`,
             },
             site
           )
@@ -601,12 +612,15 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           `<aside class="delayed">${requested} 기준으로 저장한 결과예요. 링크를 공유한 뒤 AI의 추천이 달라졌을 수 있어요.</aside>` +
           page.body
       }
+      const checking = store.refreshStartedAt != null
+      const delayed = store.delayed || (checking && Date.now() - store.refreshStartedAt >= 3000)
       return send(
         page.status || 200,
-        frame({ ...page, week: activeWeek, liveWeek: store.snapshot.week,
-          cardCount: Object.values(catalog).reduce((n, t) => n + t.people.size, 0), delayed: store.delayed }, site),
+        frame({ ...page, week: activeWeek, liveWeek: store.snapshot.week, delayed,
+          retryNotice: delayed && !checking ? retryNotice(store.retryAt) : '',
+          cardCount: Object.values(catalog).reduce((n, t) => n + t.people.size, 0) }, site),
         'text/html; charset=utf-8',
-        page.private || url.search ? 'no-store' : 'public, max-age=60, must-revalidate'
+        page.private || url.search || delayed ? 'no-store' : 'public, max-age=60, must-revalidate'
       )
     } catch (e) {
       const code = e instanceof URIError ? 400 : e.status || 500
@@ -626,6 +640,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
   return server
 }
 export async function refreshStore(store, fetchMeasurement = sync) {
+  store.refreshStartedAt = Date.now()
   try {
     const next = await fetchMeasurement(store.snapshot)
     if (next.week < store.snapshot?.week)
@@ -641,6 +656,8 @@ export async function refreshStore(store, fetchMeasurement = sync) {
       'Keeping previous measurement',
       e?.message?.startsWith('GenRank HTTP') ? e.message : e?.code || e?.name
     )
+  } finally {
+    store.refreshStartedAt = null
   }
 }
 async function main() {

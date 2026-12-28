@@ -67,6 +67,8 @@ export function frame(page, origin) {
   const { title, desc, share } = pageMeta(page)
   const video = page.video
   const path = h(origin + page.path)
+  // Without a first measurement even the header's player pass would make another failed request.
+  const waiting = page.status === 503 && !page.week
   return `<!DOCTYPE html>
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -87,20 +89,23 @@ ${page.arcade ? '' : `
 ${video ? '' : page.path.startsWith('/type/')
   ? `<link rel="stylesheet" href="/quiz.css?v=${assetVersion}">`
   : `<link rel="stylesheet" href="/weekend.css?v=${assetVersion}">`}
-<script type="module" src="/client.js?v=${assetVersion}"></script>`}
+${waiting ? '' : `<script type="module" src="/client.js?v=${assetVersion}"></script>`}`}
 <link rel="stylesheet" href="/vendor/daisyui.css?v=5.8.3">
 <link rel="stylesheet" href="/arcade.css?v=${assetVersion}">
 ${page.zoneStyle ? `<link rel="stylesheet" href="/arcade/${page.zoneStyle}.css?v=${assetVersion}">` : ''}
-<script type="module" src="/arcade/pass.js"></script>
+${waiting ? '' : '<script type="module" src="/arcade/pass.js"></script>'}
 ${page.script === 'quiz' || (!page.arcade && page.path.startsWith('/type/')) ?
   `<script type="module" src="/quiz.js?v=${assetVersion}"></script>` : page.script ?
   `<script type="module" src="/arcade/${page.script}.js"></script>` : ''}
 </head><body class="${page.arcade || video ? 'arcade' : 'legacy'}" data-week="${h(page.week || '')}" data-live-week="${h(page.liveWeek || page.week || '')}">
 <a class="skip" href="#main">본문으로</a>
-${arcadeHeader(page)}
-${page.delayed ? `<aside class="delayed" role="status">새 답변을 불러오지 못해 저장된 자료를 보여 드려요. (${h(page.week)} 기준) 이미 시작한 모임은 처음에 봤던 자료로 계속 진행할 수 있어요.</aside>` : ''}
+${waiting ? '' : arcadeHeader(page)}
+${page.delayed ? `<aside class="delayed" role="status">
+  <strong>${page.retryNotice ? 'GenRank API에서 새 추천 기록을 불러오는 중 오류가 났어요.' : 'GenRank API에서 새 추천 기록을 확인하고 있어요.'}</strong>
+  저장된 자료(${h(page.liveWeek || page.week)} 기준)로 게임을 계속할 수 있어요. ${h(page.retryNotice || '')}
+</aside>` : ''}
 <main id="main" class="${page.home ? 'home' : video ? 'screening' : 'inside'}">${page.body}</main>
-${arcadeFooter(page.week)}
+${waiting ? '' : arcadeFooter(page.week)}
 <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 <div id="connection-status" role="status" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div><div id="room-status" class="sr-only" role="status"></div>

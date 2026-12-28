@@ -2693,6 +2693,13 @@ input::placeholder {
 .delayed {
   padding-block: 10px;
 }
+.error-box .delayed {
+  max-width: 32rem;
+  margin: 24px auto 0;
+  padding: 18px;
+  border-radius: 12px;
+  text-wrap: pretty;
+}
 .dialog-feedback:not(:empty),
 .live-note {
   margin: 12px auto;
