@@ -2150,9 +2150,9 @@ details.candidate > div {
 }
 .demo-films {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0 auto clamp(20px, 3vw, 38px);
-  max-width: 635px;
+  max-width: 790px;
   border-bottom: 1px solid var(--edge-line);
 }
 .demo-films a {
@@ -2472,7 +2472,7 @@ details.candidate > div {
     flex-direction: column;
     gap: 1px;
     min-height: 58px;
-    font-size: clamp(13px, 3.8vw, 15px);
+    font-size: clamp(12px, 3.56vw, 15px);
     white-space: nowrap;
   }
   .demo-films span,

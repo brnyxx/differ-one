@@ -15,7 +15,7 @@ import {
   TYPE_MAP,
 } from './diagnosis.js'
 import { check, openRooms, codePattern, pickFor, pageSize } from './rooms.js'
-import { duoFilm, feature, short, weekend } from './demo.js'
+import { quizFilm, duoFilm, feature, short, weekend } from './demo.js'
 import { frame, pageFor, pageMeta, sitemap, errorPage } from './pages.js'
 import { arcadePack } from './arcade-pack.js'
 import * as classic from './diagnosis-classic.js'
@@ -98,6 +98,7 @@ const assets = new Set([
   'pretendard.woff2',
   'pretendard-license.txt',
   'share/demo.png',
+  'share/demo-quiz.png',
   'share/demo-duo.png',
   'share/demo-night.png',
   'share/demo-short.png',
@@ -149,9 +150,8 @@ export async function openStore(dir, rooms, first) {
       // Shared programmes can be opened the following weekend, after their room expires.
       // These archives only hold public measurements, never people's choices.
       const age = Date.parse(current.week) - Date.parse(week)
-      // The published film ends with a QR for one measured mission. Keep its
-      // public catalog so the QR still works after the usual four weeks.
-      if (age >= 0 && (age <= 28 * 86400000 || week === duoFilm.week)) {
+      // Keep the published quiz and mission recordings playable from their QR codes.
+      if (age >= 0 && (age <= 28 * 86400000 || week === duoFilm.week || week === quizFilm.week)) {
         if (!published.has(week)) {
           const prior = past.get(week) || createCatalog(JSON.parse(await readFile(join(dir, f), 'utf8')))
           published.set(week, prior)
@@ -290,9 +290,9 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       const post = req.method === 'POST'
       check(['GET', 'HEAD'].includes(req.method) || (api && post), '허용되지 않은 요청이에요.', 405)
       const file = path.slice(1)
-      if (/^demo(?:-duo|-short|-night)?\.(mp4|webm)$/.test(file)) return await serveDemo(req, res, file)
+      if (/^demo(?:-quiz|-duo|-short|-night)?\.(mp4|webm)$/.test(file)) return await serveDemo(req, res, file)
       if (file.endsWith('.ko.vtt')) {
-        const film = [duoFilm, feature, short, weekend].find((entry) => file === entry.file + '.ko.vtt')
+        const film = [quizFilm, duoFilm, feature, short, weekend].find((entry) => file === entry.file + '.ko.vtt')
         check(film, '등록되지 않은 자막이에요.', 404)
         return send(200, film.captions, 'text/vtt; charset=utf-8', 'no-cache')
       }
@@ -357,7 +357,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
               body: `<div class="narrow error-box"><strong>THE ONE</strong><h1>AI 답변을 기다리고 있어요</h1>
                 <p class="delayed" role="${retryAt ? 'alert' : 'status'}">${message}</p>
                 <div class="actions"><a class="btn solid" href="">페이지 다시 열기</a>
-                <a class="btn line" href="/demo-duo.mp4">46초 소개 영상 보기</a></div></div>`,
+                <a class="btn line" href="/demo-quiz.mp4">46초 소개 영상 보기</a></div></div>`,
             },
             site
           )

@@ -1,23 +1,35 @@
 # THE ONE 홍보 영상 촬영 기록
 
-[첫 화면](https://differ.brian-dev.cloud/)의 **46초 영상 보기**에서 두 사람의 미션을 소개한다. 탭으로 다른 세 편도 볼 수 있다. 영상은 재생 버튼을 눌러야 시작한다. ‘자막 켜기’로 대사와 주요 효과음을 확인한다. 장면 바로가기와 대본에서 제목을 누르면 해당 장면부터 재생한다.
+[첫 화면](https://differ.brian-dev.cloud/)의 **46초 소개**에서 영화 퀴즈를 풀고 친구에게 문제를 내는 과정을 보여 준다. 탭으로 다른 네 편도 볼 수 있다. 영상은 재생 버튼을 눌러야 시작한다. ‘자막 켜기’로 대사와 주요 효과음을 확인한다. 장면 바로가기와 대본에서 제목을 누르면 해당 장면부터 재생한다.
 
 | 영상과 대본 | 길이와 화면 | 이야기 |
 | --- | --- | --- |
-| [왜 두 칸만 꺼졌을까?](https://differ.brian-dev.cloud/demo#script) | 46초 · 1920×1080 | 노트북 때문에 바뀐 두 친구의 토요일. 여섯 집에서 딱 두 칸만 어두운 이유를 찾는다. |
+| [〈기적〉과 딱 한 번 함께 나온 영화는?](https://differ.brian-dev.cloud/demo#script) | 46초 · 1920×1080 | AI 여섯 곳의 답변에서 단서를 찾는다. 이번에는 〈괴물〉로 친구에게 문제를 낸다. |
+| [왜 두 칸만 꺼졌을까?](https://differ.brian-dev.cloud/demo/duo#script) | 46초 · 1920×1080 | 노트북 때문에 바뀐 두 친구의 토요일. 여섯 집에서 딱 두 칸만 어두운 이유를 찾는다. |
 | [우리 언제 한번 놀자](https://differ.brian-dev.cloud/demo/arcade#script) | 60초 · 1920×1080 | 놀자고 말만 하던 두 친구가 같이 하던 게임을 떠올리고 토요일 약속을 잡는다. |
 | [과학관으로 어떻게 이겨?](https://differ.brian-dev.cloud/demo/short#script) | 15초 · 1080×1920 | 무료 팩에서 뽑은 서울하수도과학관으로 영화 〈밀양〉과 겨룬다. |
 | [한 편만 골라야 해?](https://differ.brian-dev.cloud/demo/night#script) | 36초 · 1920×1080 | 세 식구가 각자 보고 싶은 영화를 말하고 두 토요일의 상영 순서를 정한다. |
 
-## 대표 영상 · 둘이 밝히는 마을
+## 대표 영상 · 친구에게 내는 영화 퀴즈
+
+2026-12-27 측정 주에 공개한 [〈기적〉 문제](https://differ.brian-dev.cloud/film/기적?week=2026-12-27)를 46초 동안 따라간다. 출처는 [가족과 볼 한국 영화](https://www.genrank.com/ko-kr/q/film-korean-best-general-6)와 [해외에서도 인정받은 한국 영화](https://www.genrank.com/ko-kr/q/korean-movies-internationally-acclaimed-ko) 두 질문이다.
+
+- [0초](https://differ.brian-dev.cloud/demo)부터 두 고양이가 문제를 내고 단서를 확인한다. 〈기적〉을 담은 답변 다섯 개에서 〈리틀 포레스트〉를 함께 추천한 12월 20일 ChatGPT 답변을 찾는다.
+- [13초](https://differ.brian-dev.cloud/demo?t=13)부터 AI 여섯 곳의 로고와 네 번의 측정 주를 나란히 보여 준다. 열 번씩 추천된 세 편 중 〈기적〉과 함께 등장한 답변은 〈7번방의 선물〉 0개, 〈수상한 그녀〉 3개, 〈리틀 포레스트〉 1개다. 네 번의 주간 응답에서 각 영화가 실제로 함께 등장하는지 확인했다.
+- [32초](https://differ.brian-dev.cloud/demo?t=32)부터 〈괴물〉을 고르고, 〈부산행〉과 〈버닝〉에 한 표씩 답해 두 표와 정답 수를 확인한다. 공개 화면을 390×844 브라우저에서 3배 해상도로 촬영했다. 초대와 투표는 같은 코드와 측정 자료가 있는 별도 메모리 DB로 보냈다. 실제 이용자 통계는 쓰지 않았다.
+- [41초](https://differ.brian-dev.cloud/demo?t=41)의 QR에는 초대 권한과 답을 담지 않았다. 매일 문제가 바뀌어도 촬영 기준 주의 〈기적〉을 다시 풀 수 있다.
+- ElevenLabs Yoori의 한국어 대화와 해설에 맞춰 3D 고양이의 입과 고개를 움직였다. OpenAI Sound로 이 프로젝트에 만든 연주와 효과음을 다시 편집했다. 48kHz 스테레오에 효과음 70개를 배치했다. 원본 믹스의 평균 음량은 −16.02 LUFS, 최대 피크는 −2.28 dBTP다.
+- [한국어 자막](https://differ.brian-dev.cloud/demo-quiz.ko.vtt) 22개, 장면 8개, 대본과 출처는 [demo.js](../demo.js)에 함께 있다. [MP4](https://differ.brian-dev.cloud/demo-quiz.mp4)와 [WebM](https://differ.brian-dev.cloud/demo-quiz.webm) 모두 1920×1080, 초당 30프레임이다.
+
+## 2인 미션 영상 · 둘이 밝히는 마을
 
 2026-12-27 기준 [역대 PC 명작](https://www.genrank.com/ko-kr/q/pc-games-all-time-ko)과 [저사양 노트북](https://www.genrank.com/ko-kr/q/gaming-pc-best-general-5)에 모두 등장한 [마인크래프트](https://www.genrank.com/ko-kr/e/마인크래프트)와 [스타듀 밸리](https://www.genrank.com/ko-kr/e/stardew-valley-2)를 비교한다. [계산과 전체 결과](https://differ.brian-dev.cloud/duo#pairs)는 해당 측정 주를 기준으로 검증했다.
 
-- [5초](https://differ.brian-dev.cloud/demo?t=5)에 친구가 오래된 노트북 얘기를 꺼낸다. [13초](https://differ.brian-dev.cloud/demo?t=13)에 GenRank API가 제공한 여섯 서비스별 답변 횟수와 측정 주를 보여 준다.
-- [18초](https://differ.brian-dev.cloud/demo?t=18)에 18회 대 3회가 1회 대 22회로 바뀐다. 비교 가능한 74쌍 중 3쌍에서만 여섯 곳이 각각 더 자주 언급한 게임이 모두 바뀌었다.
-- [27초](https://differ.brian-dev.cloud/demo?t=27)에 씨앗을 심고 물을 주는 역할을 나눈다. 공개 서비스의 화면을 390×844, 3배 해상도로 열어 촬영했다. 두 사람의 초대와 완료 처리는 같은 버전의 격리된 서버와 메모리 데이터베이스를 썼다.
-- [35초](https://differ.brian-dev.cloud/demo?t=35)에 창문이 켜진다. 왼쪽부터 4·4·4·3·4·3칸이다. 구글 AI 개요와 네이버 AI탭에서 각각 한 번씩 빠졌다. 켜지는 순서는 연출이다. 4주 합계만으로 특정 회차를 지목할 수 없다.
-- [42초](https://differ.brian-dev.cloud/demo?t=42)의 QR은 [공개 미션](https://differ.brian-dev.cloud/play/2026-12-27/1797fc98b0f33c04)을 연다. 시연에 쓴 방 코드와 참여 권한은 영상과 엽서에 넣지 않는다.
+- [5초](https://differ.brian-dev.cloud/demo/duo?t=5)에 친구가 오래된 노트북 얘기를 꺼낸다. [13초](https://differ.brian-dev.cloud/demo/duo?t=13)에 GenRank API가 제공한 여섯 서비스별 답변 횟수와 측정 주를 보여 준다.
+- [18초](https://differ.brian-dev.cloud/demo/duo?t=18)에 18회 대 3회가 1회 대 22회로 바뀐다. 비교 가능한 74쌍 중 3쌍에서만 여섯 곳이 각각 더 자주 언급한 게임이 모두 바뀌었다.
+- [27초](https://differ.brian-dev.cloud/demo/duo?t=27)에 씨앗을 심고 물을 주는 역할을 나눈다. 공개 서비스의 화면을 390×844, 3배 해상도로 열어 촬영했다. 두 사람의 초대와 완료 처리는 같은 버전의 격리된 서버와 메모리 데이터베이스를 썼다.
+- [35초](https://differ.brian-dev.cloud/demo/duo?t=35)에 창문이 켜진다. 왼쪽부터 4·4·4·3·4·3칸이다. 구글 AI 개요와 네이버 AI탭에서 각각 한 번씩 빠졌다. 켜지는 순서는 연출이다. 4주 합계만으로 특정 회차를 지목할 수 없다.
+- [42초](https://differ.brian-dev.cloud/demo/duo?t=42)의 QR은 [공개 미션](https://differ.brian-dev.cloud/play/2026-12-27/1797fc98b0f33c04)을 연다. 시연에 쓴 방 코드와 참여 권한은 영상과 엽서에 넣지 않는다.
 
 한국어 대화와 해설은 ElevenLabs의 Yoori 목소리로 만들었다. 녹음한 목소리의 음량에 맞춰 고양이 입과 고개가 움직이는 장면을 3D로 렌더링했다. 자막 22개와 7개 장면, 효과음 55개를 사용했다. 기존 영상을 위해 OpenAI Sound로 만든 반주와 효과음을 다시 편집했다.
 

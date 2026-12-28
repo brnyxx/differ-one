@@ -610,7 +610,8 @@ try {
     assert.equal(await a.locator('video').count(), 0)
     await a.locator('.watch-demo').click()
     for (const [path, name, expected] of [
-      ['/demo', 'duo', [1920, 1080, 46, 22]],
+      ['/demo', 'quiz', [1920, 1080, 46, 22]],
+      ['/demo/duo', 'duo', [1920, 1080, 46, 22]],
       ['/demo/arcade', 'feature', [1920, 1080, 60, 32]],
       ['/demo/short', 'short', [1080, 1920, 15, 7]],
       ['/demo/night', 'night', [1920, 1080, 36, 18]],
@@ -638,7 +639,7 @@ try {
       assert.equal(await a.locator('.play-cover').isVisible(), false)
       assert.equal(await v.evaluate((video) => video.controls), true)
       const scenes = a.locator('[data-action=play-chapter]')
-      const chapter = name === 'feature' ? scenes.filter({ hasText: 'GenRank API' }) : scenes.nth(1)
+      const chapter = ['feature', 'quiz'].includes(name) ? scenes.filter({ hasText: 'GenRank API' }) : scenes.nth(1)
       await chapter.click()
       const start = await chapter.getAttribute('data-start')
       await a.locator(`[data-action=play-chapter][data-start="${start}"][aria-current=step]`).waitFor()
@@ -663,7 +664,7 @@ try {
         return [video.videoWidth, video.videoHeight, Math.round(video.duration), captions.cues.length]
       })
       assert.deepEqual(details, expected)
-      if (name === 'feature') {
+      if (name === 'feature' || name === 'quiz') {
         const cue = await v.evaluate((video) => Array.from(video.textTracks[0].cues)
           .find((entry) => entry.text.includes('GenRank API'))?.startTime)
         assert.equal(cue, Number(start))

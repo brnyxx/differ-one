@@ -21,7 +21,7 @@ npm start
 
 ## 세 영화 모두 열 번씩 추천됐다면?
 
-[이 문제 풀기](https://differ.brian-dev.cloud/film/기적?week=2026-12-27) · [문제 만들기](https://differ.brian-dev.cloud/film) · [24개 게임](https://differ.brian-dev.cloud/#games) · [사용 방법](https://differ.brian-dev.cloud/about)
+[46초 소개 영상](https://differ.brian-dev.cloud/demo) · [이 문제 풀기](https://differ.brian-dev.cloud/film/기적?week=2026-12-27) · [문제 만들기](https://differ.brian-dev.cloud/film) · [24개 게임](https://differ.brian-dev.cloud/#games) · [사용 방법](https://differ.brian-dev.cloud/about)
 
 [가족과 볼 한국 영화](https://www.genrank.com/ko-kr/q/film-korean-best-general-6)를 묻고 AI 여섯 곳이 4주간 내놓은 답변 24개에서 [기적](https://www.genrank.com/ko-kr/e/기적)은 다섯 번 나왔습니다. 이 다섯 답변에서 세 영화의 등장 횟수를 다시 세면 차이가 보입니다.
 
@@ -100,7 +100,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 - `QA_PART=scoreCards,scoreArchive node scripts/verify-arcade.mjs`로 320·390·768·1366px에서 카드 바꾸기, 원문 링크, 점수 설명과 게임 시작, 카드별 기록까지 확인합니다. 촬영 주의 비교표와 현재 게임의 측정 주가 다를 때와 자료 보관 기간이 지났을 때도 확인합니다. `verify-findings.mjs`는 브라우저에 전달하는 게임 카드로 다시 집계하고 모든 비교 행의 원문 주소와 점수를 검증합니다.
 - `node scripts/cover-variants.mjs`는 원본 표지가 바뀔 때만 실행합니다. `cwebp`가 필요하며, 일반 실행과 배포에는 저장소의 WebP 파일을 씁니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--duo`로 홈과 미션 선택 화면용 1200×630 그림만 내보냅니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
-- 2026-12-27 자료에서 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)의 공개 페이지 2,981개에 대해 제목, 설명, 이미지와 원문 링크를 검증합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
+- 2026-12-27 자료에서 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)의 공개 페이지 2,982개에 대해 제목, 설명, 이미지와 원문 링크를 검증합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
 
 ## 운영과 공유 범위
 
@@ -111,14 +111,15 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 - 결과 공유 링크에는 12개의 선택이 포함됩니다. 저장한 이미지의 QR 코드는 캐릭터 소개로 연결됩니다. 새로고침을 대비해 답을 이 탭의 방문 기록에 남깁니다. 혼자 풀던 답은 같은 탭에서만 이어 풀 수 있도록 세션 저장소에 두고, 끝내거나 처음부터 다시 시작하면 삭제합니다. 친구 비교는 이 탭에서만 진행하며 상대의 답을 내 공유 주소에 붙이지 않습니다. 게임 초대 링크와 약속 초대 코드는 함께할 사람에게만 보냅니다. 결과 카드에는 방 코드, 개인별 투표와 참여 권한을 넣지 않습니다.
 - 온라인 모임은 기본 7일입니다. 두 약속을 확정한 모임은 합의한 날부터 21일간 유지하며 둘째 약속이 더 늦으면 끝난 다음 날까지 연장합니다. 저장해 둔 두 약속은 [내 모임](https://differ.brian-dev.cloud/mine)에서 개별 삭제할 수 있습니다. 시간 포함 공유는 받은 사람이 일정도 볼 수 있습니다.
 - 단일 서버 프로세스에서 SQLite 트랜잭션과 요청 ID를 사용해 중복 보상과 표의 중복 반영을 막습니다. 배포 시 데이터 디렉터리, API 키와 기존 DB를 코드에서 분리합니다. 운영 DB 백업에는 SQLite 온라인 백업을 사용합니다.
-- 이전 10문항 결과와 `/weekend`, `/new`, `/join`, `/r/:code`, `/try/*`, `/discover`, `/q/*`, `/e/*` 주소를 유지합니다. `/demo`에서 2인 미션 소개를, `/demo/arcade`, `/demo/short`, `/demo/night`에서 카드 게임과 영화 편을 볼 수 있습니다.
+- 이전 10문항 결과와 `/weekend`, `/new`, `/join`, `/r/:code`, `/try/*`, `/discover`, `/q/*`, `/e/*` 주소를 유지합니다. `/demo`에서 영화 퀴즈, `/demo/duo`에서 2인 미션, `/demo/arcade`와 `/demo/short`에서 카드 게임, `/demo/night`에서 가족 영화 편을 볼 수 있습니다.
 - 내가 제안한 후보가 첫 번째가 아니고 아직 표를 받지 않았다면 약속 투표 화면에서 바로 열 수 있습니다. 누군가 투표한 후보는 모든 참여자가 동의 수를 눌러 볼 수 있습니다. 투표 전에는 다른 사람의 제안 때문에 내 목록이 바뀌지 않습니다.
 
 ## 구현 위치
 
 | 영역 | 주요 파일 |
 |---|---|
-| 둘이 밝히는 마을 | `duo.js`, `duo-pages.js`, `duo-store.js`, `public/arcade/duo.js`, `public/arcade/town.js` |
+| 영화 퀴즈 | `answer-weeks.js`, `film-quiz.js`, `film-quiz-store.js`, `film-pages.js`, `public/arcade/film.js` |
+| PC 게임과 역할 고르기 | `duo.js`, `duo-pages.js`, `duo-store.js`, `public/arcade/duo.js`, `public/arcade/town.js` |
 | 질문과 원자료, 통계 팩 | `topics.js`, `sync.js`, `match.js`, `arcade-pack.js`, `public/arcade/data.js` |
 | 취향 테스트와 친구 비교 | `diagnosis.js`, `diagnosis-classic.js`, `public/quiz.js` |
 | 화면 구성 | `arcade-pages.js`, `public/arcade.css`, [daisyUI 5.8.3](https://daisyui.com/components/) 컴포넌트와 [Lucide](https://lucide.dev/icons/) 아이콘의 [라이선스](public/vendor/licenses.txt) |

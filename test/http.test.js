@@ -188,6 +188,8 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
     'demo-short.webm',
     'demo-night.mp4',
     'demo-night.webm',
+    'demo-quiz.mp4',
+    'demo-quiz.webm',
     'demo-duo.mp4',
     'demo-duo.webm',
   ]) {
@@ -208,7 +210,8 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
 
 for (const [path, file, width, height, duration, lines, chapters] of [
   ['/demo/arcade', 'demo', 1920, 1080, 60, 32, 8],
-  ['/demo', 'demo-duo', 1920, 1080, 46, 22, 7],
+  ['/demo', 'demo-quiz', 1920, 1080, 46, 22, 8],
+  ['/demo/duo', 'demo-duo', 1920, 1080, 46, 22, 7],
   ['/demo/night', 'demo-night', 1920, 1080, 36, 18, 5],
   ['/demo/short', 'demo-short', 1080, 1920, 15, 7, 4],
 ]) {
@@ -232,7 +235,7 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     assert.ok(html.includes(`href="${path}" aria-current="page"`))
     assert.ok(html.includes(`${duration}초 · 한국어 음성·자막`))
     assert.ok(html.includes(`href="/${file}.ko.vtt?v=`))
-    assert.equal((html.match(/download="THE-ONE-/g) || []).length, 12)
+    assert.equal((html.match(/download="THE-ONE-/g) || []).length, 15)
     const poster = html.match(/<video [^>]*poster="([^"]+)"/)?.[1]
     assert.ok(poster?.startsWith(`/share/${file}.png?`))
     assert.equal((await get(poster, { method: 'HEAD' })).status, 200)
@@ -248,7 +251,15 @@ for (const [path, file, width, height, duration, lines, chapters] of [
       assert.ok(cues.some((cue) => cue.startsWith('00:00:13.714 --> ') && cue.includes('[해설] GenRank API로 모아 카드로 만들었어요.')))
       assert.match(html, /data-action="play-chapter" data-start="13\.714"[^>]*>\s*<span>0:13<\/span>GenRank API/)
     }
-    if (file === 'demo-duo') {
+    if (file === 'demo-quiz') {
+      assert.match(cues[0], /영화 퀴즈 하나 낼게/)
+      assert.ok(cues.some((cue) => cue.startsWith('00:00:13.020 --> ') && cue.includes('GenRank API')))
+      assert.ok(cues.some((cue) => cue.includes('리틀 포레스트')))
+      assert.match(html, /출처: GenRank.com · 2026-12-27 기준/)
+      assert.match(html, /영화 퀴즈|기적/)
+      assert.match(html, /친구에게 문제 내기/)
+      assert.doesNotMatch(html, /이전 판에 나온 카드/)
+    } else if (file === 'demo-duo') {
       assert.match(cues[0], /\[해설\] 창문 24칸 중에/)
       assert.ok(cues.some((cue) => cue.startsWith('00:00:13.840 --> ') && cue.includes('GenRank API')))
       assert.ok(cues.some((cue) => cue.includes('[민트]')))
@@ -264,7 +275,8 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     assert.ok(cues.some((cue) => cue.includes('[해설]')))
     assert.equal(cues.some((cue) => cue.includes('[엄마]')), file === 'demo-night')
     const play = { demo: 'telepathy', 'demo-short': 'gacha' }[file]
-    const target = play ? '/arcade/' + play : file === 'demo-duo' ?
+    const target = play ? '/arcade/' + play : file === 'demo-quiz' ?
+      '/film/' + encodeURIComponent('기적') + '?week=2026-12-27' : file === 'demo-duo' ?
       '/play/2026-12-27/1797fc98b0f33c04' : '/weekend#movie-night'
     assert.ok(html.includes(`<a class="primary" href="${target}">`))
     const seconds = (time) => Date.parse('1970-01-01T' + time + 'Z') / 1000
@@ -465,7 +477,7 @@ test('first measurement outage is visible, retryable and never exposes API error
   assert.match(content, /role="alert">GenRank API에서 첫 추천 기록을 불러오지 못했어요/)
   assert.match(content, /한국 시간 .*자동으로 다시 시도/)
   assert.match(content, /href="">페이지 다시 열기/)
-  assert.match(content, /href="\/demo-duo\.mp4">46초 소개 영상 보기/)
+  assert.match(content, /href="\/demo-quiz\.mp4">46초 소개 영상 보기/)
   assert.doesNotMatch(content, /src="\/(arcade\/pass|client)\.js/)
   assert.ok(content.includes('noindex'))
   assert.ok(!content.includes('private network detail'))
@@ -554,7 +566,9 @@ test('every film credits the questions and cards in its recording', async (t) =>
       'q/travel-countries-best-general-6', 'e/모리셔스',
       'q/gaming-pc-best-general-5', 'e/마인크래프트',
     ]],
-    ['/demo', ['q/pc-games-all-time-ko', 'q/gaming-pc-best-general-5', 'e/마인크래프트', 'e/stardew-valley-2']],
+    ['/demo', ['q/film-korean-best-general-6', 'e/기적', 'e/7번방의-선물', 'e/리틀-포레스트', 'e/수상한-그녀',
+      'q/korean-movies-internationally-acclaimed-ko', 'e/괴물', 'e/박쥐', 'e/버닝', 'e/부산행']],
+    ['/demo/duo', ['q/pc-games-all-time-ko', 'q/gaming-pc-best-general-5', 'e/마인크래프트', 'e/stardew-valley-2']],
     ['/demo/short', ['q/travel-attractions-best-general-2', 'e/서울하수도과학관',
       'q/korean-movies-internationally-acclaimed-ko', 'e/밀양']],
     ['/demo/night', ['q/film-korean-best-general-6', 'q/korean-films-all-time-ko',

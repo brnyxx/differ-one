@@ -113,7 +113,7 @@ function practice(pair, week) {
       <div class="duo-actions" hidden>${first.roles.map((role, i) => `<button type="button" aria-pressed="false">
         <img src="/arcade/${i ? 'b' : 'a'}Game.webp" width="33" height="33" alt=""><span>${h(role)}</span>${icon('check', 17)}</button>`).join('')}</div>
       <noscript><p>이 화면에서 체험하려면 자바스크립트를 켜 주세요.</p></noscript>
-      <a href="/demo">${icon('play', 16)} 46초 영상 보기</a>
+      <a href="/demo/duo">${icon('play', 16)} 46초 영상 보기</a>
       <a href="/about#duo-guide">초대 방법 ${icon('right', 15)}</a>
     </div>
     <figure>${town(first.counts, [false, false])}

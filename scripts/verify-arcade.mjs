@@ -234,7 +234,7 @@ async function scoreCards({ page }) {
 }
 
 async function scoreArchive({ page }) {
-  await page.goto(site + '/demo')
+  await page.goto(site + '/demo/arcade')
   const filmLink = page.locator('.demo-finding a[href*="scoreWeek="]')
   await capture(page, 'score-film')
   await filmLink.click()
@@ -316,10 +316,10 @@ async function layouts({ page }) {
     }
     if (path === '/quiz') await page.locator('[data-pick="0"]').waitFor()
     if (path === '/about') {
-      const guide = page.locator('#duo-guide .help-phones img')
+      const guide = page.locator('#film-guide .help-phones img')
       assert.equal(await guide.count(), 3)
       await guide.evaluateAll((list) => Promise.all(list.map((img) => img.decode())))
-      await page.locator('#duo-guide').evaluate((el) => el.scrollIntoView())
+      await page.locator('#film-guide').evaluate((el) => el.scrollIntoView())
     }
     const game = games.find((g) => g.href === path)
     if (game) {
