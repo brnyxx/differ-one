@@ -30,15 +30,15 @@ npm start
 | [일본 멜로 영화 추천해 줘](https://www.genrank.com/ko-kr/q/film-japanese-best-general-2) | **24** | 2 |
 | [잔잔하고 따뜻한 일본 영화 추천해 줘](https://www.genrank.com/ko-kr/q/film-japanese-best-general) | 3 | **21** |
 
-[이 두 편](https://differ.brian-dev.cloud/ticket/cf00525d5e535965)은 35쌍 중 유일하게 여섯 곳 모두 더 자주 언급한 영화가 바뀌었습니다. 그런데 [클라우스와 늑대아이](https://differ.brian-dev.cloud/ticket/b022fee878e19c3f)는 합계가 **10 대 1에서 8 대 13**으로 뒤집혀도 개별 AI에서는 한 곳도 역전되지 않았습니다. [두 사례의 원자료와 계산](docs/movie-letter.md)에서 동률을 포함한 48개 숫자를 비교할 수 있습니다.
+[이 두 편](https://differ.brian-dev.cloud/ticket/cf00525d5e535965)은 35쌍 중 유일하게 여섯 곳 모두 더 자주 언급한 영화가 바뀌었습니다. 그런데 [클라우스와 늑대아이](https://differ.brian-dev.cloud/ticket/b022fee878e19c3f)는 합계가 **10 대 1에서 8 대 13**으로 뒤집혀도 개별 AI에서는 한 곳도 역전되지 않았습니다. [첫 질문에서 두 영화를 언급하지 않은 세 곳을 빼 보세요.](https://differ.brian-dev.cloud/ticket/b022fee878e19c3f#mt-detail) 두 번째 질문도 〈클라우스〉가 7 대 3으로 앞섭니다. [원자료와 계산](docs/movie-letter.md)에서 두 사례의 48개 숫자를 대조할 수 있습니다.
 
 | 친구가 좋아할 쪽을 고르기 | 친구가 제목을 보기 전 | 두 사람이 다르게 골랐을 때 |
 |---|---|---|
 | [![질문에 따라 달라지는 두 영화](docs/screens/ticket-turn-390.webp)](https://differ.brian-dev.cloud/ticket) | ![편지 개봉 또는 선택 건너뛰기](docs/screens/letter-sealed.webp) | ![서로 다른 영화와 보낸 한 줄](docs/screens/letter-different.webp) |
 
-[처음 화면](docs/screens/ticket-front-390.webp) · [320px](docs/screens/ticket-turn-320.webp) · [데스크톱](docs/screens/ticket-front-1366.webp) · [한 줄 쓰기](docs/screens/letter-compose.webp) · [같은 쪽을 고른 경우](docs/screens/letter-received.webp) · [답장](docs/screens/letter-return.webp) · [저장한 이미지](docs/screens/letter-keepsake.webp)
+[처음 화면](docs/screens/ticket-front-390.webp) · [320px](docs/screens/ticket-turn-320.webp) · [데스크톱](docs/screens/ticket-front-1366.webp) · [한 줄 쓰기](docs/screens/letter-compose.webp) · [링크 보내기](docs/screens/letter-link.webp) · [같은 쪽을 고른 경우](docs/screens/letter-received.webp) · [답장](docs/screens/letter-return.webp) · [저장한 이미지](docs/screens/letter-keepsake.webp)
 
-링크를 받은 친구는 선택 없이 바로 읽을 수 있습니다. 어느 쪽을 골랐는지는 답장을 보낼 때만 전달하고, ‘선택 빼기’로 뺄 수 있습니다. 링크를 아는 사람은 누구나 보낸 글을 읽을 수 있고, 한 명만 답장을 보낼 수 있습니다. 편지는 링크 생성 후 14일간 열립니다. 답장을 확인하려면 쓰던 브라우저에서 편지함을 엽니다. 사진은 브라우저에서 만들며, 답장까지 담긴 사진에서는 초대용 QR을 뺍니다.
+링크를 받은 친구는 선택 없이 바로 읽을 수 있습니다. 어느 쪽을 골랐는지는 답장을 보낼 때만 전달됩니다. ‘선택 빼기’를 누르면 [글만 보냅니다](docs/screens/letter-reply-only.webp). 링크를 아는 사람은 누구나 보낸 글을 읽을 수 있고, 한 명만 답장을 보낼 수 있습니다. 편지는 링크 생성 후 14일간 열립니다. 답장을 확인하려면 쓰던 브라우저에서 편지함을 엽니다. 사진은 브라우저에서 만들며, 답장까지 담긴 사진에서는 초대용 QR을 뺍니다.
 
 ## 세 영화 모두 열 번씩 추천됐다면?
 

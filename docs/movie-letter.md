@@ -1,6 +1,6 @@
 # 두 질문, 영화 한 편, 두 사람의 편지
 
-[영화 편지 열기](https://differ.brian-dev.cloud/ticket) · [작성 화면](screens/letter-compose.webp) · [받는 화면](screens/letter-sealed.webp) · [완성된 편지](screens/letter-keepsake.webp)
+[영화 편지 열기](https://differ.brian-dev.cloud/ticket) · [작성 화면](screens/letter-compose.webp) · [친구에게 보내기](screens/letter-link.webp) · [받는 화면](screens/letter-sealed.webp) · [완성된 편지](screens/letter-keepsake.webp)
 
 “요즘 잠을 잘 못 자.” 어제 들은 말이 마음에 남았다. 긴 위로보다 영화 한 편을 보내고 싶다. 친구가 좋아할 것 같은 쪽을 누른다. ‘일본 멜로’에는 〈러브레터〉, ‘잔잔하고 따뜻한 일본 영화’에는 〈바닷마을 다이어리〉가 편지에 실린다. 뒤쪽을 고르고 “파도 소리 들으면서, 오늘은 좀 쉬어.”라고 쓴다.
 
@@ -36,7 +36,7 @@
 
 ### [클라우스와 늑대아이](https://differ.brian-dev.cloud/ticket/b022fee878e19c3f)
 
-[애니메이션 분류](https://www.genrank.com/ko-kr/c/content-film-animated) · [클라우스](https://www.genrank.com/ko-kr/e/클라우스) · [늑대아이](https://www.genrank.com/ko-kr/e/늑대아이) · [화면에서 본 근거](screens/ticket-next-evidence.webp)
+[애니메이션 분류](https://www.genrank.com/ko-kr/c/content-film-animated) · [클라우스](https://www.genrank.com/ko-kr/e/클라우스) · [늑대아이](https://www.genrank.com/ko-kr/e/늑대아이) · [여섯 곳 합계](screens/ticket-next-evidence.webp) · [첫 질문에서 두 영화가 모두 0회인 세 곳을 뺀 합계](screens/ticket-next-recount.webp)
 
 | 2026-12-27 기준 4주 | [온 가족이 보기 좋은 애니메이션 영화는?](https://www.genrank.com/ko-kr/q/animated-movies-all-ages-ko) | [어른이 봐도 감동적인 애니메이션 영화 추천해 줘](https://www.genrank.com/ko-kr/q/film-animated-best-general) |
 |---|---:|---:|
@@ -49,6 +49,8 @@
 | 24개 답변 합계 | **10 / 1** | **8 / 13** |
 
 첫 질문에서 〈클라우스〉가 앞서던 세 곳은 두 번째에도 그대로였다. 나머지 세 곳은 첫 질문에 두 영화가 모두 0회였는데, 두 번째에 〈클라우스〉가 모두 합해 1회, 〈늑대아이〉가 10회였다. 그래서 **한 곳도 선두가 역전되지 않았지만 합계 순서는 바뀌었다.** 35쌍 중 이런 경우도 하나였다.
+
+[직접 다시 세기](https://differ.brian-dev.cloud/ticket/b022fee878e19c3f#mt-detail)에서 ‘표에서 이 세 곳 빼고 보기’를 누르면 두 번째 질문의 **8 대 13이 7 대 3**으로 바뀐다. 첫 번째 질문은 세 곳 모두 0 대 0이므로 10 대 1 그대로다. 표의 숫자만 바뀌며 편지에는 여섯 곳 전체의 답변이 쓰인다. 이 선택은 [첫 질문에서 두 편 모두 0회인 곳을 빼면 역전이 사라지는 경우](../public/arcade/ticket-view.js)에만 표시한다. 1 대 1처럼 같은 횟수로 언급한 곳은 그대로 남긴다.
 
 ## 편지에 넣을 영화가 정해지는 과정
 
@@ -64,5 +66,6 @@
 
 - 발신 브라우저가 질문과 한 줄을 정한다. 서버는 측정 주와 조합, 질문, 영화가 모두 일치할 때만 [두 영화와 집계를 보관한다](../ticket-store.js).
 - 받은 주소에는 편지 식별자만 들어간다. 주소를 아는 누구나 원래 편지를 열 수 있다. 미리보기에는 개인 문장과 선택한 제목이 없다. 편지함과 개인 편지는 검색 대상에서 제외한다.
-- 받는 사람은 선택하지 않고 열거나, 답장할 때 자기 선택을 뺄 수 있다. 선택만으로 서버에 취향을 기록하지 않는다. 링크 하나당 한 명만 답장할 수 있다. 원래 두 브라우저만 답장을 본다.
+- 받는 사람은 질문을 고르지 않고도 읽을 수 있다. [선택까지 담은 답장](screens/letter-return.webp)을 보내거나 [선택을 빼고 글만](screens/letter-reply-only.webp) 보낼 수 있다. 답장을 보내기 전에는 질문 선택이 기기 밖으로 전송되지 않는다.
+- 링크 하나당 한 명만 답장할 수 있다. 편지를 주고받은 두 브라우저에서만 답장을 볼 수 있다.
 - 발신자가 편지를 지우면 답장도 사라진다. 수신자가 답장만 취소하면 다시 답장할 수 있다. 14일이 지나면 열 수 없다. 브라우저 저장소를 지우면 편지함과 관리 권한을 복구할 수 없다. 내려받은 사진과 복사본은 자동 삭제되지 않는다.
