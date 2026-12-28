@@ -14,6 +14,7 @@ import { countPairs } from '../public/bill.js'
 import { entityUrl } from '../public/ui.js'
 import { newCover } from '../social.js'
 import { readIndex, dataDir } from '../sync.js'
+import { filmBook, filmPath, filmAnswer, filmClue } from '../film-quiz.js'
 import { createCatalog, rank } from '../match.js'
 import { movieNight, movieStudy, pairStudy } from '../findings.js'
 import { pageFor, pageMeta, sitemap, frame } from '../pages.js'
@@ -25,6 +26,7 @@ const rollover = process.argv.includes('--simulate-refresh')
 if (rollover) {
   const next = (date) => new Date(Date.parse(date) + 7 * 86400000).toISOString().slice(0, 10)
   data.week = next(data.week)
+  for (const r of data.answerWeeks || []) r.week = next(r.week)
   for (const q of Object.values(data.questions)) {
     q.from = next(q.from)
     q.week = data.week
@@ -45,6 +47,24 @@ if (rollover) {
   })
 }
 const catalog = createCatalog(data)
+
+// Recount every generated quiz by looking up the two titles in each single
+// AI response. The cells_4w totals alone cannot verify an answer.
+const films = filmBook(catalog.movie)
+let variants = 0
+for (const list of films.pool.values()) for (const puzzle of list) {
+  const slug = puzzle.sheet.q.slug
+  const rows = data.answerWeeks.filter((r) => r.slug === slug).flatMap((r) => r.services)
+  assert.equal(rows.length, 24)
+  const withTitle = rows.filter((items) => items.includes(puzzle.anchor.slug))
+  assert.equal(withTitle.length, filmClue(puzzle).length)
+  const counts = puzzle.choices.map((e) => withTitle.filter((items) => items.includes(e.slug)).length)
+  assert.deepEqual(counts, filmAnswer(puzzle).hits.map((arr) => arr.length))
+  assert.equal(counts.filter((hits) => hits === 1).length, 1)
+  assert.equal(counts.indexOf(1), filmAnswer(puzzle).correct)
+  variants++
+}
+const quizzes = new Map(films.list.map((p) => [filmPath(p.anchor.slug), p]))
 
 // Recount the set of (game A, game B) independently from the saved
 // measurements. Per-service ties must not turn a majority into unanimity.
@@ -240,6 +260,14 @@ for (const url of urls) {
   const { hash, desc, share, title, art } = pageMeta(page)
   assert.ok(desc && title && share)
   const genrank = 'https://www.genrank.com/ko-kr/'
+  if (quizzes.has(url.pathname)) {
+    const p = quizzes.get(url.pathname)
+    assert.ok(page.body.includes(genrank + 'q/' + p.sheet.q.slug))
+    for (const e of [p.anchor, ...p.choices]) assert.ok(page.body.includes(genrank + 'e/' + encodeURIComponent(e.slug)))
+    assert.equal((page.body.match(/data-film-pick=/g) || []).length, 3)
+    assert.ok(page.body.includes(data.week))
+    quizzes.delete(url.pathname)
+  }
   if (seenPairs.has(url.pathname)) {
     const pair = seenPairs.get(url.pathname)
     for (const game of [pair.first, pair.second])
@@ -368,6 +396,7 @@ if (rollover && process.argv.includes('--cards')) {
     await rm(dir, { recursive: true, force: true })
   }
 }
+assert.equal(quizzes.size, 0)
 assert.equal(images.size, urls.length)
 assert.equal(titles.size, urls.length)
 assert.equal(descriptions.size, urls.length)
@@ -381,6 +410,7 @@ console.log(
       week: data.week,
       simulated: rollover,
       onDemand,
+      filmQuiz: { titles: films.list.length, questions: films.sheets.size, variants },
       film: { total, pairwise, gaps, twoWeekChoices: countPairs(movieNight(movie)?.plans || []) },
       categories: categoryPages.size,
       distinctFiles: raster.size,

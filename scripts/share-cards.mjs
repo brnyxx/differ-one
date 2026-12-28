@@ -38,12 +38,14 @@ for (const url of routes) {
   const heading = character ? character.name :
     parts[1] === 'type' ? page.title.split(' · ')[0] :
     page.path === '/weekend' ? '취향은 셋,\n영화는 두 편' :
-    page.path === '/' ? '토요일 밤, 둘이\n무슨 게임 할까?' :
+    page.path === '/' ? '친구에게 내는\n영화 퀴즈' :
+    page.path === '/duo/start' ? '토요일 밤, 둘이\n무슨 게임 할까?' :
     page.path === '/duo' ? '너는 벽을 쌓아.\n난 지붕을 올릴게.' :
     game ? game.title : name || page.title.replace(' · ' + snapshot.week + ' 기준', '')
   const subtitle = character ? '12번 고르면 나를 닮은 고양이가 나와요' :
     page.path === '/weekend' ? '이번 주와 다음 주, 어떤 영화부터 볼까요?' :
-    page.path === '/' ? '친구의 한마디로 정하는 PC 게임과 2인 미션' :
+    page.path === '/' ? '어떤 영화가 딱 한 번 함께 나왔을까?' :
+    page.path === '/duo/start' ? '친구의 한마디로 정하는 PC 게임과 2인 미션' :
     page.path === '/duo' ? '게임 두 개를 고르고 미션을 나눠 보세요' :
     game ? game.subtitle : ({
       e: '이 이름이 나온 질문에서 취향을 골라요.',
@@ -54,7 +56,7 @@ for (const url of routes) {
     }[parts[1]] || '친구와 함께 다음 약속을 정해요.')
   const tag = character ? '취향 고양이  ' + String(character.code).padStart(2, '0') + ' / 24' :
     page.path === '/weekend' ? '주말 상영표' :
-    page.coverFile ? '둘이 밝히는 마을' : game ? game.topic : topic?.name || 'AI 통계 오락실'
+    page.path === '/' ? '오늘의 한 문제' : page.coverFile ? '둘이 할 PC 게임' : game ? game.topic : topic?.name || 'AI 통계 오락실'
   cards.push({ title: heading, subtitle, hash, art, topic: tag, coverFile: page.coverFile,
     pet: character && { ...portraitFrame(character.code), tier: character.tier },
     scene: game && sceneFrame(game.slug), path: url.pathname })
@@ -79,6 +81,7 @@ try {
   const pictures = {
     logo: asSvg(wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#8dffd0')),
     blueLogo: asSvg(wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#14203d')),
+    cinema: await embedded('arcade/movie-night.webp', 'image/webp'),
     duo: await embedded('arcade/duo.webp', 'image/webp'),
     interests: await embedded('arcade/interests.webp', 'image/webp'),
     home: await embedded('arcade/moon.webp', 'image/webp'),
@@ -131,7 +134,28 @@ try {
         ctx.fillRect(0, 0, 1200, 630)
         ctx.imageSmoothingEnabled = false
         const light = !!scene || !!pet || path === '/weekend'
-        if (path === '/' || path === '/duo') {
+        if (path === '/') {
+          ctx.fillStyle = '#871e33'
+          ctx.fillRect(0, 0, 1200, 630)
+          ctx.fillStyle = '#77172c'
+          for (let x = 0; x < 1200; x += 76) ctx.fillRect(x, 0, 19, 630)
+          ctx.fillStyle = '#ffda70'
+          for (let x = 20; x < 1200; x += 40) {
+            ctx.beginPath()
+            ctx.arc(x, 22, 5, 0, 2 * Math.PI)
+            ctx.fill()
+          }
+          ctx.drawImage(images.logo, 54, 78, 232, 38)
+          setFont(86, 900)
+          title.split('\n').forEach((line, i) => ctx.fillText(line, 50, 282 + i * 104, 539))
+          ctx.fillStyle = '#fff4de'
+          setFont(31, 640)
+          ctx.fillText(subtitle, 54, 469, 505)
+          setFont(24, 620)
+          ctx.fillText('differ.brian-dev.cloud    ·    GenRank API', 54, 567, 515)
+          ctx.drawImage(images.cinema, 504, 162, 702, 468)
+          return canvas.toDataURL().split(',')[1]
+        } else if (path === '/duo/start' || path === '/duo') {
           const dark = path === '/duo'
           ctx.fillStyle = dark ? '#232643' : '#fff3d9'
           ctx.fillRect(0, 0, 1200, 630)

@@ -77,9 +77,9 @@ if (practice) {
     const n = litWindows(choice.counts, done)
     figure.querySelector('.duo-town').outerHTML = town(choice.counts, done)
     output.textContent = done.every(Boolean) ?
-      `완성! ${choice.name} 추천 ${choice.n}번, 불이 켜진 창문도 ${n}칸이에요.` :
-      done.some(Boolean) ? `${n}칸을 밝혔어요. 남은 역할도 눌러 보세요.` :
-        `${choice.n}칸을 밝혀 보세요.`
+      `엽서 완성! ${choice.name} 추천이 ${choice.n}번 나와서 창문 ${n}칸이 노란색이에요.` :
+      done.some(Boolean) ? `한 명이 끝냈어요. 다른 한 명의 역할도 눌러 보세요.` :
+        `두 사람이 맡은 일을 끝내면 엽서가 완성돼요.`
   }
   function pick() {
     choice = choices.find((o) => o.q === quote.value)
@@ -109,20 +109,6 @@ if (practice) {
   quote.addEventListener('change', pick)
   addEventListener('pageshow', (e) => { if (e.persisted && choice?.q !== quote.value) pick() })
   pick()
-}
-
-const sample = $('[data-duo-sample]')
-if (sample) {
-  const counts = sample.dataset.lights.split(',').map(Number)
-  const controls = sample.querySelector('.duo-try')
-  const buttons = [...controls.querySelectorAll('button')]
-  controls.hidden = false
-  buttons.forEach((button) => button.addEventListener('click', () => {
-    button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'))
-    const done = buttons.map((b) => b.getAttribute('aria-pressed') === 'true')
-    sample.querySelector('.duo-town').outerHTML = town(counts, done)
-    controls.querySelector('output').textContent = litWindows(counts, done) + ' / 24칸'
-  }))
 }
 
 function saturday() {
@@ -270,11 +256,11 @@ function showRoom(r) {
   </div>
   <section class="duo-night"><h2>${complete ? '둘이 밝힌 마을' : '함께 마을을 밝혀요'}</h2>
     <p>${complete ? '둘 다 미션을 마쳤어요. 엽서의 QR을 찍으면 같은 게임과 조건으로 새로 시작할 수 있어요. 약속 시간과 메모, 초대 코드는 담기지 않아요.' :
-      '각자 맡은 일을 끝내고 완료를 눌러 보세요. 한 명이 세 집씩 불을 켤 수 있어요.'}</p>
+      '각자 맡은 일을 끝내고 완료를 눌러 보세요. 두 사람이 모두 끝내면 기념 엽서를 받을 수 있어요.'}</p>
     ${town(r.counts, r.done)}
     <p><b>창문 ${litWindows(r.counts, r.done)}칸</b> · ${r.done.filter(Boolean).length}명 완료</p>
     <p><a href="${source('q', r.question)}" ${ext}>${h(r.questionLabel)}</a> 질문에 대한 답변 24개 중 ${total(r)}개에
-      <a href="${source('e', r.game)}" ${ext}>${h(display(r.name))}</a> 이름이 나왔어요. 그래서 밝힐 수 있는 창문도 ${total(r)}칸이에요.</p>
+      <a href="${source('e', r.game)}" ${ext}>${h(display(r.name))}</a> 이름이 나왔어요. 완성한 엽서의 노란 창문도 ${total(r)}칸이에요.</p>
     <p class="duo-fine">${r.week} 기준 · <a href="${h(evidence(r))}">GenRank API 추천 근거</a></p>
     <a href="/duo" class="duo-more">다음 미션 고르기 ${icon('right', 16)}</a>
   </section>`

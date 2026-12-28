@@ -255,7 +255,7 @@ for (const [path, file, width, height, duration, lines, chapters] of [
       assert.ok(cues.some((cue) => cue.includes('[분홍]')))
       assert.match(html, /출처: GenRank.com · 2026-12-27 기준/)
       assert.doesNotMatch(html, /2026-12-20 기준|이전 판에 나온 카드/)
-      assert.match(html, /href="\/#light-up"/)
+      assert.match(html, /href="\/duo\/start#light-up"/)
     } else {
       assert.match(cues[0], /\[별이\]/)
       assert.ok(cues.some((cue) => cue.includes('[하늘]')))

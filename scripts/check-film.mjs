@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict'
+import { dailyFilm, filmAnswer, filmBook, filmPath } from '../film-quiz.js'
+import { initial } from '../public/arcade/search.js'
+
+export async function checkFilm({ page, site, capture, newPage, catalog }) {
+  const topic = catalog.movie
+  const quiz = dailyFilm(topic)
+  assert.ok(quiz, 'Load 4 weeks of film answers with npm run sync first')
+  const pick = '[data-film-pick]'
+  const correct = filmAnswer(quiz).correct
+  const view = (p) => p.locator('[data-film-total]')
+  const next = filmBook(topic).list.find((p) => p !== quiz && /^[가-힣]{2,6}$/.test(p.anchor.name))
+  assert.ok(next)
+  for (const w of [320, 375, 390, 768, 1024, 1366]) {
+    const p = w === 390 ? page : await newPage(w, w === 320 ? 640 : w === 768 ? 1024 : 844)
+    await p.goto(site)
+    await p.locator('.fq-art').evaluate((img) => img.decode())
+    await capture(p, 'film-' + w)
+    const choices = p.locator(pick)
+    assert.equal(await choices.count(), 3)
+    for (const option of await choices.all()) {
+      const visible = await option.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return r.height >= 44 && el.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 2))
+      })
+      assert.ok(visible, 'film action clipped ' + w)
+    }
+    if (w === 390) {
+      await p.click('[data-film-clue]')
+      assert.equal(await p.locator('#film-clue li').count(), quiz.anchor.n)
+      await capture(p, 'film-proof')
+    }
+    await choices.nth(w === 320 ? (correct + 1) % 3 : correct).click()
+    await p.locator('.fq-verdict').waitFor()
+    await capture(p, 'film-solved-' + w)
+    if (p !== page) await p.close()
+  }
+  await page.reload()
+  assert.match(await page.locator('.fq-verdict').innerText(), /맞혔어요/)
+  await page.click('.fq-again a:last-child')
+  await page.waitForURL(/\/film\//)
+  assert.ok(page.url() !== site + filmPath(quiz.anchor.slug))
+  await page.goto(site + '/film')
+  await capture(page, 'film-index')
+  const search = page.locator('.fq-find input')
+  await search.fill('없는영화' + Date.now())
+  await page.locator('[data-no-films]').waitFor()
+  await page.locator('[data-no-films] button').click()
+  await search.fill(initial(next.anchor.name))
+  await page.getByText(next.anchor.name, { exact: true }).first().waitFor()
+  await search.fill(next.anchor.name)
+  await page.getByText(next.anchor.name, { exact: true }).first().click()
+  await capture(page, 'film-preview')
+  await page.click('[data-make-film]')
+  await page.waitForURL(/\/film\/share\/[a-z0-9]{12}$/)
+  await page.locator('[data-copy-film]').waitFor()
+  const link = page.url()
+  assert.match(await view(page).innerText(), /아직/)
+  await page.click('[data-share-film]')
+  assert.equal(await page.evaluate(() => window.lastShare.url), link)
+  await capture(page, 'film-sent')
+  const other = await newPage(320, 640)
+  await other.goto(link)
+  assert.equal(await view(other).count(), 0)
+  assert.equal(await other.locator('.fq-right').count(), 0)
+  await other.click('[data-film-clue]')
+  await other.locator('#film-clue li').first().waitFor()
+  await other.locator(pick).nth(1).click()
+  await view(other).waitFor()
+  assert.match(await view(other).innerText(), /1명 중/)
+  await other.reload()
+  await view(other).waitFor()
+  assert.equal(await other.locator('[data-votes="1"]').innerText(), '1표')
+  await capture(other, 'film-vote')
+  await page.click('[data-refresh-film]')
+  await page.waitForFunction(() => document.querySelector('[data-film-total]').textContent.includes('1명 중'))
+  await capture(page, 'film-ballot')
+  await page.goto(site)
+  await page.locator('.fq-recent a').first().click()
+  await view(page).waitFor()
+  assert.equal(page.url(), link)
+  page.once('dialog', (d) => d.accept())
+  await page.click('[data-close-film]')
+  await page.waitForURL(site + '/film')
+  assert.equal(await page.locator('.fq-recent a').count(), 0)
+  await other.close()
+}

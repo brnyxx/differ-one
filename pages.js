@@ -1,5 +1,7 @@
 import { duoPath, duoStudy } from './duo.js'
-import { duoIndex, duoInvite, duoResultPage } from './duo-pages.js'
+import { filmBook, filmPath } from './film-quiz.js'
+import { filmMaker, filmPage } from './film-pages.js'
+import { duoIndex, duoIntro, duoInvite, duoResultPage } from './duo-pages.js'
 import { duoFilm, feature, filmWeek, short, weekend } from './demo.js'
 import { createHash } from 'node:crypto'
 import { topics } from './topics.js'
@@ -38,7 +40,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = 'GenRank API로 모은 AI 답변으로 미니게임 24개를 즐겨 보세요. 나를 닮은 고양이를 찾고 친구와 이번 주말에 할 일을 골라 보세요.'
-export const assetVersion = '35'
+export const assetVersion = '36'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -95,7 +97,7 @@ ${video ? '' : page.path.startsWith('/type/')
 ${waiting ? '' : `<script type="module" src="/client.js?v=${assetVersion}"></script>`}`}
 <link rel="stylesheet" href="/vendor/daisyui.css?v=5.8.3">
 <link rel="stylesheet" href="/arcade.css?v=${assetVersion}">
-${page.home ? `<link rel="stylesheet" href="/arcade/duo.css?v=${assetVersion}"><script type="module" src="/arcade/duo.js"></script>` : ''}
+${page.home ? `<link rel="stylesheet" href="/arcade/film.css?v=${assetVersion}"><script type="module" src="/arcade/film.js"></script>` : ''}
 ${page.zoneStyle ? `<link rel="stylesheet" href="/arcade/${page.zoneStyle}.css?v=${assetVersion}">` : ''}
 ${waiting ? '' : '<script type="module" src="/arcade/pass.js"></script>'}
 ${page.script === 'quiz' || (!page.arcade && page.path.startsWith('/type/')) ?
@@ -408,7 +410,7 @@ function nightStory(t) {
 const films = [
   {
     video: duoFilm, path: '/demo', label: '2인 미션',
-    actions: [['/play/2026-12-27/1797fc98b0f33c04', '영상 속 미션 해 보기'], ['/#light-up', '혼자 불 켜 보기']],
+    actions: [['/play/2026-12-27/1797fc98b0f33c04', '영상 속 미션 해 보기'], ['/duo/start#light-up', '역할 완료 예시 보기']],
   },
   {
     video: feature, path: '/demo/arcade', label: '친구와 한 판',
@@ -516,23 +518,49 @@ function about(catalog) {
   ]
   return {
     path: '/about', arcade: true, zoneStyle: 'help',
-    title: '2인 미션과 오락실 이용 방법',
-    desc: '게임 두 개를 비교하고 미션을 나눠 엽서를 완성하는 과정을 휴대폰 화면으로 보여 드려요. GenRank API 추천 기록을 쓰는 방법과 초대 링크의 공개 범위도 알아보세요.',
+    title: '친구에게 영화 퀴즈 내는 법과 미니게임 이용 방법',
+    desc: '좋아하는 영화로 친구에게 문제를 내고 답을 확인하는 과정을 휴대폰 화면으로 보여 드려요. GenRank API 추천 기록을 쓰는 방법과 초대 링크의 공개 범위도 알아보세요.',
     body: `<div class="help-page arcade-wrap">
       <aside>
         <a href="/" class="back-lobby">${icon('back', 16)} 오락실</a>
         <h1>이용 방법</h1>
         <nav aria-label="도움말 목차">
-          <a href="#duo-guide">둘이 밝히는 마을</a><a href="#start">미니게임 24개</a><a href="#method">AI 추천 횟수</a>
+          <a href="#film-guide">친구에게 영화 퀴즈 내기</a><a href="#duo-guide">둘이 할 PC 게임</a><a href="#start">미니게임 24개</a><a href="#method">AI 추천 횟수</a>
           <a href="#points">도장과 포인트</a><a href="#plan">약속 잡기</a>
           <a href="#privacy">저장과 공유</a><a href="#credits">제작 정보</a>
         </nav>
       </aside>
       <div class="help-content">
+        <section id="film-guide">
+          <h2>영화 한 편으로 친구에게 퀴즈 내기</h2>
+          <p>친구들과 영화를 얘기하다가 “그럼 이건 맞힐 수 있어?” 하고 묻고 싶을 때, 좋아하는 영화 한 편을 고르세요. 그 영화와 딱 한 번 함께 추천된 작품을 찾아 문제로 만들어 드려요.</p>
+          <a class="text-link" href="/film">친구에게 낼 영화 고르기 ${icon('arrow', 16)}</a>
+          <div class="help-phones">${[
+            ['film', '영화 한 편 고르기', '오늘의 문제에서 먼저 한 편을 골라 보세요. ‘단서 보기’를 누르면 어떤 영화가 함께 나왔는지 읽을 수 있어요.'],
+            ['proof', '정답과 근거 확인하기', '세 편 다 열 번씩 추천됐는데, 〈기적〉과 한 번만 같이 나온 영화는 〈리틀 포레스트〉였어요.'],
+            ['votes', '이번엔 내가 낼 차례', '제목이나 초성으로 영화를 찾아 문제를 만드세요. 친구에게 링크를 보내면 보기별로 몇 표를 받았는지 볼 수 있어요.'],
+          ].map(([id, title, text], i) => `<figure>
+            <a href="/arcade/guide-${id}.webp" target="_blank" rel="noopener" aria-label="${title} 화면 크게 보기">
+              <img width="390" height="844" src="/arcade/guide-${id}.webp" alt="${title} · 휴대폰 화면"></a>
+            <figcaption><b>${i + 1}. ${title}</b>${text}</figcaption>
+          </figure>`).join('')}</div>
+          <p class="help-source">2026-12-27 기준 · 390px 브라우저에서 직접 풀어 본 화면 · 그림을 누르면 크게 볼 수 있어요.</p>
+          <p><a href="${source('q', 'film-korean-best-general-6')}" ${ext}>가족과 볼 한국 영화</a>를 물은 답변 24개 중
+            <a href="${source('e', '기적')}" ${ext}>기적</a>은 다섯 번 나왔어요. 이 중 <a href="${source('e', '7번방의-선물')}" ${ext}>7번방의 선물</a>은 한 번도 나오지 않았어요. <a href="${source('e', '수상한-그녀')}" ${ext}>수상한 그녀</a>는 세 번,
+            <a href="${source('e', '리틀-포레스트')}" ${ext}>리틀 포레스트</a>는 한 번 함께 나왔어요.</p>
+          <a class="text-link" href="/film/${encodeURIComponent('기적')}?week=2026-12-27">이 문제 풀어 보기 ${icon('right', 16)}</a>
+          <details><summary>정답은 어떻게 정하나요?</summary>
+            <p>같은 질문에 AI 여섯 곳이 4주에 걸쳐 답했어요. 각 답변에 추천한 작품이 함께 적혀 있을 때만 한 번으로 세요. 같은 답변에서 여러 번 등장해도 딱 한 번이에요. GenRank API의 AI별 추천 횟수와 대조한 뒤 정답이 하나뿐인 문제를 냅니다.</p>
+          </details>
+          <details><summary>누가 어떤 답을 골랐는지도 알 수 있나요?</summary>
+            <p>이름은 받지 않아요. 문제를 낸 사람과 답을 고른 사람에게 보기별 득표수만 보여요. 같은 브라우저에서는 한 번만 답할 수 있지만, 다른 기기로 접속하면 다시 참여할 수 있어요.</p>
+            <p>홈에서 ‘내가 낸 문제’를 누르면 이 브라우저에서 만든 링크를 다시 열 수 있어요. 브라우저의 사이트 데이터를 지우면 내 기록과 퀴즈를 닫을 권한도 사라져요. 링크와 답은 14일간 남고, 문제를 낸 사람이 종료하면 바로 지워져요.</p>
+          </details>
+        </section>
         <section id="duo-guide">
-          <h2>친구와 미션을 나눠 마을을 밝혀요</h2>
-          <p>토요일에 둘이 할 PC 게임을 못 정했다면, <a href="/">첫 화면</a>에서 친구가 한 말과 가장 가까운 문장을 골라 보세요. 친구가 아직 접속하지 않았다면 <a href="/#light-up">마을에 불 켜기</a>부터 혼자 해 볼 수 있어요.</p>
-          <a class="text-link" href="/demo">${icon('play', 17)} 두 사람이 마을을 밝히는 과정 보기 · 46초</a>
+          <h2>친구와 할 PC 게임을 고르고 역할을 나눠요</h2>
+          <p>토요일에 둘이 할 PC 게임을 못 정했다면, <a href="/duo/start">게임 고르기</a>에서 친구가 한 말과 가장 가까운 문장을 골라 보세요. 친구가 아직 접속하지 않았다면 <a href="/duo/start#light-up">역할 완료 예시</a>부터 혼자 해 볼 수 있어요.</p>
+          <a class="text-link" href="/demo">${icon('play', 17)} 친구에게 게임을 제안하는 과정 보기 · 46초</a>
           <div class="help-phones">${[
             ['start', '친구의 말 고르기', '“내 노트북은 사양이 낮아.” 친구가 한 말에 맞는 질문에서 두 게임이 몇 번씩 나왔는지 확인해요.'],
             ['choose', '두 사람이 할 일 나누기', '나는 씨앗을 심고 친구는 물을 주기로 했어요. 시간을 정하고 초대장을 보내요. 수락하면 각자 할 일을 달력에 담을 수 있어요.'],
@@ -870,6 +898,17 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
   const stats = extra.diagnosisStats || { total: 0, byType: {} }
   const getReactions = extra.getReactions || (() => ({}))
   if (path === '/') return lobby(catalog)
+  if (path === '/film') return filmMaker(catalog.movie, params)
+  if (route === 'film' && parts.length === 2) {
+    const quiz = filmPage(catalog.movie, decodeURIComponent(key), latest && latest !== catalog.movie.week ? suffix : '')
+    if (quiz) return quiz
+  }
+  if (path === '/duo/start') return {
+    path, arcade: true, zoneStyle: 'duo', script: 'duo', coverFile: 'duo-start',
+    title: '친구와 할 PC 게임과 역할 정하기 · ' + catalog.game.week,
+    desc: '두 가지 게임 중 친구의 조건에 더 잘 맞는 게임을 골라 보세요. 실제로 게임을 할 때 누가 어떤 일을 맡을지도 정할 수 있어요.',
+    body: `<div class="arcade-wrap fq-duo">${duoIntro(catalog.game)}</div>`,
+  }
   if (path === '/duo') return duoIndex(catalog.game, params, extra.previousGame)
   if (route === 'duo' && parts.length === 2 && /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/.test(key))
     return duoInvite(key)
@@ -977,6 +1016,9 @@ export function sitemap(catalog, origin) {
     '/topics',
     '/join',
   ])
+  paths.add('/film')
+  for (const quiz of filmBook(catalog.movie).list) paths.add(filmPath(quiz.anchor.slug))
+  paths.add('/duo/start')
   paths.add('/duo')
   for (const pair of duoStudy(catalog.game).pairs) paths.add(duoPath(pair))
   for (const game of games) paths.add('/arcade/' + game.slug)

@@ -107,9 +107,9 @@ function practice(pair, week) {
   const game = current.gap > 0 ? pair.first : pair.second
   return `<section class="duo-practice" id="light-up" data-duo-practice="${h(JSON.stringify(options))}">
     <div class="duo-teaser">
-      <h2>둘이 밝히는 마을 <small>미리 해 보기</small></h2>
+      <h2>게임 속 역할 <small>완료 예시</small></h2>
       <p><span data-trial-task>${h(first.title)}</span> <a data-trial-game href="${source('e', game.slug)}" ${ext}>${h(first.name)}</a></p>
-      <p data-trial-help>두 역할을 하나씩 눌러 보세요. 집 한 채는 AI 한 곳, 창문 한 칸은 답변 하나예요.</p>
+      <p data-trial-help>각자 할 일을 마치면 기념 엽서를 받을 수 있어요. 아래에서 두 역할을 하나씩 눌러 보세요.</p>
       <div class="duo-actions" hidden>${first.roles.map((role, i) => `<button type="button" aria-pressed="false">
         <img src="/arcade/${i ? 'b' : 'a'}Game.webp" width="33" height="33" alt=""><span>${h(role)}</span>${icon('check', 17)}</button>`).join('')}</div>
       <noscript><p>이 화면에서 체험하려면 자바스크립트를 켜 주세요.</p></noscript>
@@ -117,7 +117,7 @@ function practice(pair, week) {
       <a href="/about#duo-guide">초대 방법 ${icon('right', 15)}</a>
     </div>
     <figure>${town(first.counts, [false, false])}
-      <figcaption><output aria-live="polite">창문 0칸에 불이 켜졌어요.</output>
+      <figcaption><output aria-live="polite">아직 두 사람 모두 할 일이 남았어요.</output>
       <span>GenRank API · ${date(week)} · <a data-trial-question href="${source('q', first.q)}" ${ext}>${h(first.questionLabel)}</a></span></figcaption>
     </figure>
   </section>`
@@ -159,14 +159,11 @@ function roleChoice(role, i) {
 
 function previewTown(choice, row, left, week) {
   const { counts, n } = left ? row.a : row.b
-  return `<section class="duo-sample" data-duo-sample data-lights="${counts.join(',')}">
-    <h2>두 사람이 밝히는 마을</h2>
-    <p>집 한 채가 AI 한 곳이에요. ${entity(choice)} 추천 ${n}번이 창문 ${n}칸으로 바뀌어요. 각자 미션을 마치면 세 집씩 불을 켜고, 완성한 마을을 엽서로 저장할 수 있어요.</p>
+  return `<section class="duo-sample" data-duo-sample>
+    <h2>둘이 받을 기념 엽서</h2>
+    <p>게임을 마치고 두 사람 모두 완료를 누르면 이 그림을 저장할 수 있어요. AI 답변 24개 중 ${entity(choice)} 추천이 ${n}번 나와서 창문 ${n}칸을 노란색으로 그렸어요.</p>
     <figure>${town(counts, [true, true])}
       <figcaption>${counts.map((n, i) => `<span>${aiBadge(aiServices[i], 15)}<b>${n}칸</b></span>`).join('')}</figcaption></figure>
-    <div class="duo-try" hidden><button type="button" aria-pressed="true">왼쪽 세 집</button>
-      <button type="button" aria-pressed="true">오른쪽 세 집</button>
-      <output aria-live="polite">${n} / 24칸</output></div>
     <p class="duo-fine">엽서 미리 보기 · ${date(week)} · ${question(row.q)}</p>
   </section>`
 }

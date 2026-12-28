@@ -15,6 +15,7 @@ import { scoreBitmask as scoreClassic } from '../diagnosis-classic.js'
 import { checkPuzzles } from './check-puzzles.mjs'
 import { checkMarket } from './check-market.mjs'
 import { checkParty } from './check-party.mjs'
+import { checkFilm } from './check-film.mjs'
 import { checkDuo } from './check-duo.mjs'
 
 const require = createRequire(import.meta.url)
@@ -98,11 +99,12 @@ async function covers({ page }) {
     await p.goto(site + '/')
     await p.waitForFunction(() => localStorage.getItem('theone:pass:1'))
     await p.evaluate(() => Promise.all([...document.querySelectorAll('.featured img')].map((img) => img.decode())))
-    const start = p.locator('[data-duo-start]')
+    const start = p.locator('[data-film-pick]')
     if (await start.count()) {
-      for (const control of [start, p.locator('#duo-quote')]) {
+      assert.equal(await start.count(), 3)
+      for (const control of await start.all()) {
         const box = await control.boundingBox()
-        assert.ok(box && box.y >= 0 && box.y + box.height <= height && box.height >= 44, 'mission controls in view')
+        assert.ok(box && box.y >= 0 && box.y + box.height <= height && box.height >= 44, 'film choices in view')
         assert.ok(await control.evaluate((el) => {
           const { x, bottom, width } = el.getBoundingClientRect()
           return el.contains(document.elementFromPoint(x + width / 2, bottom - 2))
@@ -844,7 +846,7 @@ try {
       executablePath: process.env.CHROME, args: ['--disable-background-networking','--disable-gpu','--mute-audio'],
     } : {}),
   })
-  const checks = { covers, duo: checkDuo, scoreCards, scoreArchive, measurements, guides, library, discovery, onboarding, compare, legacy, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
+  const checks = { covers, film: checkFilm, duo: checkDuo, scoreCards, scoreArchive, measurements, guides, library, discovery, onboarding, compare, legacy, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
   for (const [name, check] of Object.entries(checks)) {
     if (groups && !groups.includes(name)) continue
     const page = await newPage()

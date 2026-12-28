@@ -20,6 +20,8 @@ import { frame, pageFor, pageMeta, sitemap, errorPage } from './pages.js'
 import { arcadePack } from './arcade-pack.js'
 import * as classic from './diagnosis-classic.js'
 import { coverCache } from './social.js'
+import { authoredFilm, filmAnswer, filmClue, resolveFilm } from './film-quiz.js'
+import { sharedFilmPage } from './film-pages.js'
 import { duoSpec, replayTarget } from './duo.js'
 import { aiIcon, aiServices } from './public/ai.js'
 import { games } from './public/arcade/games.js'
@@ -49,11 +51,17 @@ const assets = new Set([
   'arcade/party.css',
   'arcade/taste.css',
   'arcade/home.css',
+  'arcade/film.css',
+  'arcade/film.js',
+  'arcade/film-view.js',
   'arcade/duo.css',
   'arcade/duo.js',
   'arcade/town.js',
   'arcade/duo.webp',
   'arcade/duo-sm.webp',
+  'arcade/guide-film.webp',
+  'arcade/guide-proof.webp',
+  'arcade/guide-votes.webp',
   'arcade/guide-start.webp',
   'arcade/guide-choose.webp',
   'arcade/guide-complete.webp',
@@ -94,6 +102,7 @@ const assets = new Set([
   'share/demo-night.png',
   'share/demo-short.png',
   'share/home.png',
+  'share/film-start.png',
   'share/duo-start.png',
   'share/duo-pick.png',
   'share/room.png',
@@ -354,6 +363,23 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           )
         )
       }
+      const filmFor = (spec) => {
+        const movie = (spec.week === catalog.movie.week ? catalog : store.programme?.(spec.week))?.movie
+        return { movie, quiz: resolveFilm(movie, spec) }
+      }
+      const invitation = path.match(/^\/film\/share\/([a-z0-9]{12})$/)
+      if (invitation) {
+        const id = invitation[1]
+        let view
+        try {
+          view = rooms.filmQuiz.view(id)
+        } catch (error) {
+          if (error.status !== 404) throw error
+        }
+        const { movie, quiz } = view ? filmFor(view.spec) : {}
+        const page = sharedFilmPage(movie, quiz, id, view?.expires)
+        return send(page.status, frame({ ...page, week: movie?.week || catalog.movie.week, liveWeek: catalog.movie.week }, site))
+      }
       const postcard = path.match(/^\/play\/(\d{4}-\d{2}-\d{2})\/[0-9a-f]{16}$/)
       if (postcard) {
         const when = postcard[1]
@@ -396,7 +422,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         return send(200, sitemap(catalog, site), 'application/xml; charset=utf-8', 'public, max-age=3600')
       if (api) {
         const arcadeAction = post && path === '/api/arcade/play'
-        rate(req, post && !arcadeAction ? (path === '/api/rooms' || path === '/api/duo' || path === '/api/arcade/pass' ? 40 : 5) : 1)
+        rate(req, post && !arcadeAction ? (path === '/api/rooms' || path === '/api/film' || path === '/api/duo' || path === '/api/arcade/pass' ? 40 : 5) : 1)
         const key = req.headers.authorization?.match(/^Bearer ([\w-]{32})$/)?.[1]
         const input = post ? await body(req, site) : null
         if (post) catalog = store.catalog()
@@ -434,6 +460,23 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           res.setHeader('Vary', 'Accept-Encoding')
           if (compressed) res.setHeader('Content-Encoding', 'gzip')
           return send(200, compressed ? pack.gzip : pack.json, 'application/json; charset=utf-8', 'public, max-age=3600')
+        }
+        if (post && path === '/api/film') {
+          check(input.week === catalog.movie.week, '영화 추천 기록이 바뀌었어요. 새 문제를 골라 주세요.', 409, 'week_changed')
+          const spec = authoredFilm(catalog.movie, input.title, input.variant, input.requestId)
+          check(spec, '영화와 보기를 다시 골라 주세요.')
+          return json(rooms.filmQuiz.create(spec, input.requestId), 201)
+        }
+        const filmId = path.match(/^\/api\/film\/([a-z0-9]{12})$/)?.[1]
+        if (filmId) {
+          if (post && input.action === 'close') return json(rooms.filmQuiz.close(filmId, key))
+          const saved = rooms.filmQuiz.view(filmId, key)
+          const { quiz } = filmFor(saved.spec)
+          check(quiz, '이 문제의 추천 기록을 찾을 수 없어요. 새 퀴즈를 부탁해 보세요.', 404)
+          if (!post && s.has('clue')) return json({ clue: filmClue(quiz) })
+          check(!post || input.action === 'pick', '보기를 하나 골라 주세요.')
+          const { owner, pick, counts, expires } = post ? rooms.filmQuiz.answer(filmId, key, input.index) : saved
+          return json({ owner, pick, counts, expires, ...(counts ? { answer: filmAnswer(quiz) } : {}) })
         }
         if (post && path === '/api/duo') {
           const current = input.week === store.snapshot.week
@@ -620,7 +663,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         }
         check(false, '요청을 찾을 수 없어요.', 404)
       }
-      const dated = (/^\/(plan|e|q|topic|c)\//.test(path) || /^\/duo\/[^/]+\/[^/]+$/.test(path)) && s.has('week')
+      const dated = (/^\/(plan|e|q|topic|c|film)\//.test(path) || /^\/duo\/[^/]+\/[^/]+$/.test(path)) && s.has('week')
       const reportWeek = path.startsWith('/type/') && s.has('r') && s.get('w')
       const requested = reportWeek || (dated && s.get('week'))
       const saved = requested && store.programme?.(requested)

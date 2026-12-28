@@ -16,6 +16,7 @@ export async function checkDuo({ page, site, capture, newPage, catalog, prior, d
   const firstChoice = before.gap > 0 ? pair.first : pair.second
   const mission = duoMission(game.slug)
   const winner = after.gap > 0 ? after.a : after.b
+  const left = winner.counts.slice(0, 3).reduce((a, b) => a + b)
   const form = '[data-duo-form]'
   const active = '.duo-town [data-window="on"]'
   const button = (cmd) => '[data-do="' + cmd + '"]'
@@ -24,7 +25,7 @@ export async function checkDuo({ page, site, capture, newPage, catalog, prior, d
   const shots = process.env.QA_WIDTHS?.split(',').map(Number) || [320, 390, 768, 1366]
   for (const w of shots) {
     const p = w === 390 ? page : await newPage(w, w === 320 ? 640 : w === 768 ? 1024 : 850)
-    await p.goto(site + '/')
+    await p.goto(site + '/duo/start')
     await p.locator('.duo-photo img').evaluate((img) => img.decode())
     await capture(p, 'start-' + w)
     assert.equal(await p.inputValue(condition), after.q.slug)
@@ -75,16 +76,8 @@ export async function checkDuo({ page, site, capture, newPage, catalog, prior, d
   }
   await page.goto(site + duoPath(pair))
   await page.waitForSelector(form)
-  const left = winner.counts.slice(0, 3).reduce((a, b) => a + b)
-  const leftSwitch = page.locator('.duo-try button').first()
-  const rightSwitch = page.locator('.duo-try button').last()
-  await rightSwitch.click()
-  assert.equal(await page.locator(active).count(), left)
-  await leftSwitch.click()
-  assert.equal(await page.locator(active).count(), 0)
-  await rightSwitch.click()
-  assert.equal(await page.locator(active).count(), winner.n - left)
-  await leftSwitch.click()
+  assert.equal(await page.locator(active).count(), winner.n)
+  assert.equal(await page.locator('[data-duo-sample] button').count(), 0)
   await capture(page, 'town')
   await page.locator('.duo-role').last().click()
   assert.equal(await page.isChecked('input[type=radio][value="1"]'), true)
@@ -145,7 +138,7 @@ export async function checkDuo({ page, site, capture, newPage, catalog, prior, d
   assert.ok(data.length > 12000 && !data.includes(note) && !data.includes(url))
   assert.deepEqual([data.readUInt32BE(16), data.readUInt32BE(20)], [1200,1250])
   await png.saveAs(join(dir, 'postcard.png'))
-  await page.goto(site + '/')
+  await page.goto(site + '/duo/start')
   const remembered = page.locator('[data-duo-resume] a').first()
   assert.ok((await remembered.innerText()).includes('완성한 엽서'))
   await remembered.click()
@@ -156,7 +149,7 @@ export async function checkDuo({ page, site, capture, newPage, catalog, prior, d
   page.once('dialog', (d) => d.accept())
   await page.click(button('close'))
   await page.waitForSelector('.duo-empty')
-  await page.goto(site + '/')
+  await page.goto(site + '/duo/start')
   assert.equal(await page.locator('[data-duo-resume] a').count(), 0)
   await guest.close()
   console.log(t.week, pairs.length, 'valid pairs, two profiles, reciprocal calendars and', winner.n, 'windows')

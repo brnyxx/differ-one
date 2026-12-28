@@ -1,5 +1,6 @@
 /* The invitation is a paper ticket. The night view echoes the six columns
    of houses in the downloadable card, in the same order as the source. */
+.fq-duo { padding-block: 24px 48px }
 .duo-start, .duo-lead, .duo-page, [data-duo-resume] {
   --ink: #22213e;
   --paper: #fff3d9;
@@ -282,10 +283,6 @@
 .duo-sample figcaption > span { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px }
 .duo-sample figcaption img { display: block; margin: 0 auto 4px }
 .duo-sample figcaption b { font-size: 14px }
-.duo-try { display: flex; align-items: center; gap: 7px; margin-top: 15px; font-size: 14px; font-weight: 710 }
-.duo-try button { min-height: 44px; padding: 6px 12px; border-radius: 9px; color: #41506b; border: 1px solid #b6bdca }
-.duo-try button[aria-pressed="true"] { background: var(--ink); color: #ffe49b; border-color: var(--ink) }
-.duo-try output { margin-left: auto }
 .duo-join { max-width: 1100px }
 .duo-roles { margin-block: 15px 20px }
 .duo-roles li { cursor: default; padding-block: 9px }
@@ -400,8 +397,6 @@
   .duo-speech span { left: 45px }
   .arcade .duo-speech select { padding-inline: 44px 28px }
   .duo-speech > svg { right: 6px }
-  .duo-try { font-size: 13px; gap: 4px }
-  .duo-try button { padding: 6px 8px }
   .duo-evidence li span { font-size: 12.5px }
   .duo-send summary, .duo-send [data-do="copy"], .duo-send b { font-size: 13px }
   .duo-send > div { gap: 5px }

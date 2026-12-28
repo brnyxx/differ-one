@@ -1,0 +1,324 @@
+import { icon } from '../art.js'
+import { h } from './common.js'
+import { kstDay } from './data.js'
+import { clueRows, filmQuestion, recordDetail, resultRows } from './film-view.js'
+import { request } from './pass.js'
+import { normalize, searchForms } from './search.js'
+
+const $ = (query) => document.querySelector(query)
+const film = JSON.parse($('#film-data')?.textContent || 'null')
+const message = $('.fq-message')
+const route = (id) => '/film/share/' + id
+const prefix = 'theone:film:1:'
+const token = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
+  (byte) => byte.toString(16).padStart(2, '0')).join('')
+const valid = (key) => typeof key === 'string' && /^[\w-]{32}$/.test(key)
+
+if (location.pathname === '/' && location.hash === '#light-up') location.replace('/duo/start#light-up')
+
+function read(name) {
+  for (const kind of ['localStorage', 'sessionStorage']) {
+    try {
+      const value = JSON.parse(window[kind].getItem(prefix + name))
+      if (value) return value
+    } catch {}
+  }
+}
+
+function write(name, value) {
+  for (const kind of ['localStorage', 'sessionStorage']) {
+    try {
+      if (value) {
+        window[kind].setItem(prefix + name, JSON.stringify(value))
+        return kind
+      }
+      window[kind].removeItem(prefix + name)
+    } catch {}
+  }
+}
+
+function mine() {
+  const saved = read('mine')
+  return Array.isArray(saved) ? saved.filter((r) => r?.expires > Date.now() && /^[a-z0-9]{12}$/.test(r.id) &&
+    valid(read(r.id)?.key) && typeof r.name === 'string') : []
+}
+
+function recent() {
+  const nav = $('.fq-recent')
+  if (!nav) return
+  const list = mine().filter((r) => r.id !== film?.id)
+  nav.hidden = !list.length
+  if (list.length) nav.innerHTML = `<strong>내가 낸 문제</strong>${list.slice(0, 4).map((r) =>
+    `<a href="${route(r.id)}">${h(r.name)} 결과 보기 ${icon('right', 14)}</a>`).join('')}`
+}
+recent()
+addEventListener('pageshow', recent)
+
+function explain(error) {
+  message.textContent = error.message
+  if (error.status === 404 || error.reason === 'week_changed') {
+    message.insertAdjacentHTML('beforeend', ' <a href="/film">새 퀴즈 만들기</a>')
+  }
+}
+
+async function pending(button, fn) {
+  if (button.disabled) return
+  button.disabled = true
+  message.textContent = ''
+  const timer = setTimeout(() => { message.textContent = '응답을 기다리고 있어요. 연결이 느리면 조금 더 걸릴 수 있어요.' }, 1500)
+  try {
+    await fn()
+    message.textContent = ''
+  } catch (error) {
+    explain(error)
+  } finally {
+    button.disabled = false
+    clearTimeout(timer)
+  }
+}
+
+function index(maker) {
+  const input = maker.querySelector('input')
+  const select = maker.querySelector('select')
+  const more = $('[data-more-films]')
+  const empty = $('[data-no-films]')
+  const rows = Array.from(maker.querySelectorAll('[data-film-title]'), (li) => ({
+    li, forms: searchForms(li.querySelector('b').textContent, li.dataset.filmTitle),
+    genres: JSON.parse(li.dataset.genre), href: li.querySelector('a').getAttribute('href'),
+    label: li.querySelector('span').textContent,
+  }))
+  let limit = 12
+  function filter(reset = true) {
+    if (reset) limit = 12
+    const query = normalize(input.value)
+    let matched = 0
+    for (const { li, genres, forms, href, label } of rows) {
+      const relevant = (!select.value || Object.hasOwn(genres, select.value)) &&
+        (!query || forms.some((name) => name.includes(query)))
+      li.hidden = !relevant || ++matched > limit
+      if (!li.hidden) {
+        const variant = genres[select.value]
+        li.querySelector('a').href = href + (variant ? '&v=' + variant : '')
+        li.querySelector('span').textContent = select.value ? select.selectedOptions[0].textContent : label
+        li.querySelector('a:last-child').hidden = !!variant
+      }
+    }
+    more.hidden = limit >= matched
+    empty.hidden = matched > 0
+    maker.querySelector('h2').textContent = '영화 ' + matched + '편'
+  }
+  input.addEventListener('input', filter)
+  select.addEventListener('change', filter)
+  more.addEventListener('click', () => {
+    const next = rows.findLastIndex(({ li }) => !li.hidden) + 1
+    limit += 24
+    filter(false)
+    rows.slice(next).find(({ li }) => !li.hidden)?.li.querySelector('a').focus({ preventScroll: true })
+  })
+  empty.querySelector('button').addEventListener('click', () => {
+    input.value = select.value = ''
+    filter()
+    input.focus()
+  })
+  addEventListener('pageshow', () => filter(false))
+}
+
+function make(button) {
+  const { face, variant } = film
+  const requestId = film.requestId
+  button.addEventListener('click', () => pending(button, async () => {
+    if (!write('mine', mine())) throw new Error('퀴즈 링크를 보관하려면 이 사이트의 브라우저 저장 공간을 허용해 주세요.')
+    const quiz = await request('/api/film', { week: face.week, title: face.anchor.slug, variant, requestId }, '')
+    if (!write(quiz.id, { key: quiz.key, expires: quiz.expires })) {
+      throw new Error('결과를 저장할 공간이 부족해요. 공간을 비우고 다시 눌러 주세요.')
+    }
+    write('mine', [{ id: quiz.id, name: face.anchor.name, expires: quiz.expires }, ...mine().filter((r) => r.id !== quiz.id)])
+    location.assign(route(quiz.id))
+  }))
+}
+
+function localAnswer() {
+  const { face, day } = film
+  const signature = [face.week, face.slug, face.anchor.slug, ...face.choices.map((c) => c.slug)].join('/')
+  const rounds = () => {
+    const stored = read('rounds')
+    return (Array.isArray(stored) ? stored : []).filter((r) => r?.week === face.week && Number.isInteger(r.index) && face.choices[r.index])
+  }
+  return {
+    index: rounds().find((r) => r.key === signature)?.index,
+    save(index) {
+      write('rounds', [{ week: face.week, key: signature, index }, ...rounds().filter((r) => r.key !== signature)].slice(0, 40))
+      if (!day || day !== kstDay()) return
+      const prev = read('streak')
+      const days = Date.parse(day) - Date.parse(prev?.day)
+      if (days !== 0) write('streak', { day, count: days === 86400000 && Number.isInteger(prev?.count) ? prev.count + 1 : 1 })
+    },
+  }
+}
+
+function shareTools() {
+  return `<section class="fq-share"><div class="fq-share-bar">
+    <button class="fq-cta" type="button" data-copy-film>${icon('join', 18)} 친구에게 보낼 링크 복사</button>
+    ${navigator.share ? '<button type="button" data-share-film>공유</button>' : ''}</div>
+    <output aria-live="polite"></output>
+    <p>${new Date(film.expires).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}까지 이 브라우저에서 결과를 볼 수 있어요.</p>
+  </section>`
+}
+
+function sharing() {
+  const url = location.origin + route(film.id)
+  const link = $('.fq-share output')
+  $('[data-copy-film]').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      link.textContent = '링크를 복사했어요. 친구와의 대화창에 붙여 넣으세요.'
+    } catch {
+      link.innerHTML = `<label>주소를 선택해 복사하세요.<input readonly value="${h(url)}"></label>`
+      link.querySelector('input').select()
+    }
+  })
+  $('[data-share-film]')?.addEventListener('click', async () => {
+    try {
+      await navigator.share({ title: 'THE ONE 영화 퀴즈', text: filmQuestion(film.face.anchor), url })
+    } catch (error) {
+      if (error.name !== 'AbortError') link.textContent = '공유 창을 열 수 없어요. 링크를 복사해 주세요.'
+    }
+  })
+}
+
+function progress(view) {
+  const total = view.counts.reduce((sum, n) => sum + n, 0)
+  const output = $('[data-film-total]')
+  output.textContent = total ? `${total}명 중 ${view.counts[view.answer.correct]}명이 맞혔어요.` :
+    '아직 답이 없어요. 친구에게 링크를 보내 보세요.'
+  for (const [i, n] of view.counts.entries()) $('[data-votes="' + i + '"]').textContent = n + '표'
+}
+
+function play() {
+  const { face, day, id, expires } = film
+  const api = '/api/film/' + id
+  const key = id && (valid(read(id)?.key) ? read(id).key : token())
+  const clueButton = $('[data-film-clue]')
+  const choices = [...document.querySelectorAll('[data-film-pick]')]
+  const panel = $('[data-fq-play]')
+  const result = $('[data-fq-result]')
+  const local = !id && localAnswer()
+  let timer, clue = film.clue, busy = false
+
+  function render(view, focus) {
+    const { owner, pick, answer, counts } = view
+    const streak = day && read('streak')
+    const again = day && streak?.day === day && streak.count > 1 ? '연속 ' + streak.count + '일째! ' : ''
+    panel.hidden = true
+    $('#film-clue').hidden = true
+    if ($('.fq-next')) $('.fq-next').hidden = true
+    result.hidden = false
+    if (owner) {
+      $('.fq-bill h1').textContent = '내가 낸 영화 퀴즈'
+      $('.fq-bill p').textContent = filmQuestion(face.anchor)
+    }
+    result.innerHTML = `${owner ? shareTools() : ''}
+      ${counts ? '<div class="fq-line fq-total"><b data-film-total aria-live="polite"></b><button type="button" data-refresh-film>새로고침</button></div>' : ''}
+      ${resultRows(face, answer, pick, counts)}
+      <div class="fq-again">
+        <a class="fq-cta" href="/film">${owner ? '다른 영화로 문제 내기' : '나도 친구에게 문제 내기'} ${icon('arrow', 17)}</a>
+        ${film.next ? `<a href="${h(film.next)}">한 문제 더</a>` : '<a href="/">오늘의 문제</a>'}
+      </div>
+      ${day ? `<p class="fq-return">${again}내일은 다른 영화로 만나요.</p>` : ''}
+      ${recordDetail(face, answer)}
+      ${owner ? '<button class="fq-close" type="button" data-close-film>이 퀴즈 종료하기</button>' : ''}`
+    if (focus) {
+      result.querySelector('h2').focus({ preventScroll: true })
+      if (result.getBoundingClientRect().top < 76) result.scrollIntoView({ block: 'start' })
+    }
+    if (counts) {
+      progress(view)
+      const refresh = $('[data-refresh-film]')
+      refresh.addEventListener('click', () => pending(refresh, () => update()))
+    }
+    if (owner) {
+      sharing()
+      $('[data-close-film]').addEventListener('click', (e) => {
+        if (!confirm('이 링크를 닫고 모두의 답을 지울까요? 닫으면 되돌릴 수 없어요.')) return
+        pending(e.currentTarget, async () => {
+          await request(api, { action: 'close' }, key)
+          write(id, null)
+          write('mine', mine())
+          location.replace('/film')
+        })
+      })
+      poll()
+    }
+  }
+
+  async function update() {
+    const view = await request(api, null, key)
+    if (view.counts) progress(view)
+  }
+
+  function poll() {
+    clearTimeout(timer)
+    if (document.hidden || !$('.fq-share') || Date.now() >= expires) return
+    timer = setTimeout(async () => {
+      try {
+        await update()
+        message.textContent = ''
+      } catch (error) {
+        explain(error)
+        if (error.status === 404) return
+      }
+      poll()
+    }, 15000)
+  }
+  document.addEventListener('visibilitychange', poll)
+  addEventListener('pagehide', () => clearTimeout(timer))
+  addEventListener('pageshow', (e) => { if (e.persisted) poll() })
+
+  clueButton.addEventListener('click', () => pending(clueButton, async () => {
+    const box = $('#film-clue')
+    if (box.hidden) {
+      if (!clue) clue = (await request(api + '?clue=1', null, key)).clue
+      box.innerHTML = clueRows(face, clue)
+    }
+    box.hidden = !box.hidden
+    clueButton.setAttribute('aria-expanded', String(!box.hidden))
+    clueButton.lastChild.textContent = box.hidden ? ' 단서 보기' : ' 단서 접기'
+  }))
+
+  for (const [index, button] of choices.entries()) button.addEventListener('click', () => {
+    if (busy) return
+    if (!id) {
+      local.save(index)
+      render({ answer: film.answer, pick: index }, true)
+      return
+    }
+    pending(button, async () => {
+      busy = true
+      write(id, { key, expires })
+      try {
+        const view = await request(api, { action: 'pick', index }, key)
+        render(view, true)
+      } catch (error) {
+        if (error.status !== 409) throw error
+        render(await request(api, null, key), true)
+      } finally { busy = false }
+    })
+  })
+
+  if (id && valid(read(id)?.key)) {
+    panel.hidden = true
+    message.textContent = '이 브라우저에서 푼 기록을 찾고 있어요.'
+    request(api, null, key).then((view) => {
+      if (view.counts) render(view, false)
+      else panel.hidden = false
+      message.textContent = ''
+    }).catch((error) => {
+      explain(error)
+      message.insertAdjacentHTML('beforeend', ' <a href="">다시 열기</a>')
+    })
+  } else if (Number.isInteger(local.index)) render({ answer: film.answer, pick: local.index }, false)
+}
+
+if ($('.fq-maker')) index($('.fq-maker'))
+if ($('[data-make-film]')) make($('[data-make-film]'))
+if ($('[data-fq-play]')) play()

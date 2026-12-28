@@ -1,0 +1,333 @@
+/* A cinema ticket. The poster is the stub, the three answers are printed on the ticket. */
+.fq-wrap, .fq-home {
+  --foil: #ffda70;
+  --paper: #fff7e6;
+  --red: #9a2435;
+  --cut: #dbc7ac;
+  --rubber: #251e2c;
+  color: var(--rubber);
+}
+.fq-wrap { padding-block: 26px 72px }
+.fq-home { margin-bottom: 48px }
+.fq-ticket {
+  --split: 43%;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--split) minmax(0,1fr);
+  background: var(--paper);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px #ead8bb;
+}
+.fq-ticket::before, .fq-ticket::after {
+  content: "";
+  position: absolute;
+  left: var(--split);
+  transform: translateX(-50%);
+  z-index: 2;
+  background: white;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+}
+.fq-ticket::before { top: -13px }
+.fq-ticket::after { bottom: -13px }
+.fq-poster {
+  color: var(--paper);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #8a1e34;
+  background-image: repeating-linear-gradient(to right, #53122655 0 3%, #c330390f 3% 9%, #f529361f 9% 12%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+.fq-poster::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, #ffdfab 0 6px, transparent 6px 13px);
+}
+.fq-bill { position: relative; z-index: 1; padding: 44px 20px 0; width: 100% }
+.fq-bill::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 19px;
+  background: radial-gradient(circle at 15px 9px, #ffdf8b 3px, transparent 3.5px) 50% 0/30px 18px repeat-x, #501629;
+  border-bottom: 2px solid #c66a3c;
+}
+.fq-poster h1 {
+  font-size: clamp(31px, 3.65vw, 52px);
+  line-height: 1.17;
+  font-weight: 910;
+  letter-spacing: -.06em;
+  text-shadow: 0 4px #4b1322;
+  color: var(--foil);
+}
+.fq-poster p { font-size: clamp(16px, 1.52vw, 20px); font-weight: 630; margin-top: 12px; line-height: 1.43 }
+.fq-art { display: block; width: 100%; height: auto; object-fit: contain; user-select: none; pointer-events: none }
+.fq-poster .fq-art { width: 105%; max-width: none; margin: 0 auto -4%; align-self: center; transform: translateX(-2.4%) }
+.fq-panel { padding: 30px clamp(28px, 3.7vw, 58px) 22px; margin-block: auto; min-width: 0 }
+.fq-line, .fq-marks, .fq-cite, .fq-again, .fq-next, .fq-recent, .fq-share-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.fq-line { font-size: 15px; font-weight: 715; color: var(--red); line-height: 1.35 }
+.fq-marks { gap: 1px; font-weight: 630; color: #584b44; font-size: 13px; flex-wrap: nowrap }
+.fq-marks > span { display: inline-flex; align-items: center }
+.fq-marks .ai-mark { margin: 0 2px 0 0 }
+.fq-marks > span:last-child { margin-left: 6px }
+[data-fq-play] h2, .fq-preview h1 {
+  font-weight: 855;
+  letter-spacing: -.047em;
+  font-size: clamp(27px, 2.57vw, 37px);
+  line-height: 1.25;
+  margin: 18px 0 10px;
+}
+.fq-context, .fq-reason, .fq-return, .fq-share p, .fq-preview > p, .fq-story-copy { color: #645449 }
+.fq-choices { display: grid; gap: 10px; margin-top: 21px }
+.fq-choices button, .fq-cta {
+  min-height: 57px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 20px 9px 16px;
+  text-align: left;
+  background: #fffefd;
+  box-shadow: 0 3px 0 #dfcaa8;
+  border: 1px solid var(--cut);
+  border-radius: 11px;
+  font-weight: 735;
+  line-height: 1.3;
+  font-size: 19px;
+}
+.fq-choices b, .fq-tally > div > span > b {
+  display: inline-grid;
+  place-items: center;
+  color: #a52d39;
+  background: #fcebe3;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 15px;
+  flex: none;
+}
+.fq-choices svg { margin-left: auto; color: #937b69 }
+.fq-choices button:active, .fq-cta:active { transform: translateY(2px); box-shadow: none }
+.fq-hint, .fq-cite a, .fq-next a, .fq-recent a, .fq-story a, .fq-explore > a, .fq-related a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+}
+.fq-hint { color: #6c4833; font-weight: 670; margin-top: 8px; font-size: 15px }
+.fq-cite { border-top: 1px dashed var(--cut); font-size: 13px; color: #725f51; margin-top: 4px; gap: 4px }
+.fq-cite a { font-weight: 660; gap: 0; min-height: 35px }
+.fq-next { margin: 9px 2px 0; color: #6a6464; font-size: 14px; gap: 0 14px }
+.fq-next a { color: var(--red); font-size: 17px; font-weight: 730 }
+.fq-recent { justify-content: start; gap: 4px 17px; padding: 8px 0; font-size: 15px }
+.fq-recent a, .fq-related a { color: var(--accent); font-weight: 665 }
+.fq-story {
+  display: grid;
+  grid-template-columns: 39% 1fr;
+  gap: 6%;
+  padding: 27px 0 21px;
+  border-block: 1px solid #e4e2e1;
+  margin-top: 25px;
+}
+.fq-story p:first-child { color: #635658 }
+.fq-story > div:first-child p { font-size: 14px; line-height: 1.45; font-weight: 680; color: var(--red) }
+.fq-story h2 { font-size: clamp(23px,2vw,29px); margin: 8px 0 4px; text-wrap: pretty }
+.fq-story a { min-height: 32px; font-size: 14px; font-weight: 680 }
+.fq-story-copy { font-size: 17px; line-height: 1.7; align-self: center }
+.fq-story-copy a, .fq-tally a, .fq-proof a, .fq-explore p a { color: inherit; text-decoration: underline; text-decoration-color: #b6a8a1; text-underline-offset: 3px }
+.fq-story-copy p a { display: inline; font-size: inherit }
+.fq-story-copy b { color: var(--red) }
+.fq-story-copy .fq-cite { margin-top: 12px; border: none }
+.fq-story-copy .fq-cite a { text-decoration: none }
+.fq-proof { font-size: 14px; margin-top: 12px; color: #584738 }
+.fq-proof summary { font-weight: 680; display: list-item; min-height: 36px; padding-block: 8px }
+.fq-proof p { margin: 8px 0 11px; line-height: 1.62 }
+.fq-proof section { margin-block: 12px }
+.fq-proof li {
+  list-style: none;
+  padding: 6px 0;
+  border-top: 1px solid #e8dcca;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: 14px;
+}
+.fq-proof li b { margin-left: auto }
+.fq-proof time { font-size: 13px; font-variant-numeric: tabular-nums; margin-right: 4px }
+.fq-proof .ai-mark { margin-left: 3px }
+.fq-panel .fq-proof .fq-cite { display: none }
+[data-fq-result] { scroll-margin-top: 80px }
+.fq-verdict { margin-top: 20px; line-height: 1.32; color: var(--red); font-size: clamp(23px, 2vw, 30px) }
+.fq-verdict:focus { outline: none }
+.fq-verdict span { color: var(--rubber) }
+.fq-reason { font-size: 16px; line-height: 1.5; margin-top: 6px }
+.fq-tally { margin: 14px 0 16px; font-size: 16px; font-variant-numeric: tabular-nums }
+.fq-tally > div { display: flex; justify-content: space-between; align-items: center; min-height: 42px; gap: 10px; padding: 5px 8px; border-top: 1px solid #eadbc4 }
+.fq-tally > div:first-child { font-size: 13px; color: #645449; border: 0; min-height: 32px }
+.fq-tally > div:first-child > * { max-width: 60% }
+.fq-tally > div > span { display: flex; gap: 6px; align-items: center }
+.fq-tally > div > span > b { width: 23px; height: 23px; border-radius: 5px; font-size: 13px; color: #745f53; background: #f5e9d5 }
+.fq-tally > div:not(:first-child) strong, .fq-tally em { white-space: nowrap }
+.fq-tally em, [data-votes] { color: #76564b; font-weight: 630; font-style: normal; font-size: 13px }
+[data-votes] { margin-right: 12px }
+.fq-right { background: #ddf0dc; color: #125d42; border-radius: 6px }
+.fq-cta {
+  font-size: 17px;
+  min-height: 49px;
+  border: 0;
+  background: #972439;
+  color: #fff;
+  box-shadow: 0 3px 0 #641a24;
+  text-align: center;
+  justify-content: center;
+  gap: 8px;
+}
+.fq-again, .fq-share-bar { flex-wrap: nowrap; font-weight: 680; gap: 18px }
+.fq-again a:first-child, .fq-share-bar .fq-cta { flex: 1 }
+.fq-again a:last-child, .fq-share-bar [data-share-film] { padding: 10px 0 }
+.fq-return, .fq-share p, .fq-preview > p { font-size: 14px; margin-top: 12px; line-height: 1.55 }
+.fq-share { margin-top: 14px }
+.fq-share output:not(:empty) { display: block; font-weight: 640; margin-top: 12px; font-size: 14px }
+.fq-total { margin: 12px 0 0; gap: 5px }
+.fq-close, .fq-total button { font-size: 13px; min-height: 36px; text-decoration: underline; text-underline-offset: 3px }
+.fq-message:not(:empty) { color: #932038; margin: 14px 0; font-size: 15px }
+.fq-empty { padding: 36px 0 64px }
+.fq-empty p { margin: 12px auto 24px }
+.fq-empty a + a { margin-left: 15px }
+
+.fq-maker, .fq-preview, .fq-explore, .fq-related { max-width: 850px; margin-inline: auto }
+.fq-explore, .fq-related { margin-top: 36px }
+.fq-explore p { margin: 9px 0; color: var(--dim) }
+.fq-related h2 { margin-bottom: 10px }
+.fq-related a { margin-right: 24px }
+.fq-maker header { position: relative; padding: 30px 210px 30px 0 }
+.fq-maker .fq-art { position: absolute; width: 205px; right: 0; bottom: 0 }
+.fq-maker header p { color: var(--dim); margin-top: 12px }
+.fq-maker .fq-line { border-bottom: 2px solid var(--rubber); padding: 21px 0 12px }
+.fq-maker h2 { font-size: 20px; color: var(--rubber) }
+.fq-find { display: flex; flex-wrap: wrap; gap: 10px }
+.fq-find label { display: flex; align-items: center; flex: 1 1 290px; position: relative }
+.fq-find label svg { position: absolute; left: 16px; color: var(--dim) }
+.fq-find input, .fq-find select { background: #fff; padding: 10px 14px; border: 1px solid #b7b7bc; border-radius: 10px; min-height: 50px; font-size: 16px }
+.fq-find input { padding-left: 46px; font-weight: 570 }
+.fq-find select { flex: 1 0 180px; max-width: 100% }
+.fq-maker ul { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 36px }
+.fq-maker li, .fq-maker li a { display: flex; align-items: center }
+.fq-maker li { border-bottom: 1px solid var(--edge-line); gap: 4px }
+.fq-maker li a:first-child { flex: 1; display: grid; grid-template-columns: 1fr auto; padding: 14px 0; gap: 2px 6px }
+.fq-maker li a span { font-size: 14px; color: var(--dim) }
+.fq-maker li a svg { grid-area: 1 / 2 / 3; color: var(--red) }
+.fq-maker li a:last-child { min-width: 50px; height: 42px; justify-content: center; background: #f4f3f5; border-radius: 8px; font-weight: 670; font-size: 14px }
+[data-more-films] { width: 100%; text-align: center; min-height: 48px; font-weight: 720; background: var(--paper); border-radius: 10px; margin-top: 18px }
+[data-no-films] { text-align: center; padding-block: 38px }
+[data-no-films] button { color: var(--accent); padding: 10px 0 }
+.fq-preview { max-width: 640px; background: var(--paper); padding: 32px; border-radius: 20px }
+.fq-preview h1 { font-size: clamp(25px, 2.5vw, 32px) }
+.fq-preview .fq-line { border-bottom: 1px dashed var(--cut); margin-bottom: 18px; padding-bottom: 16px }
+.fq-preview .fq-cta { width: 100% }
+.fq-preview .fq-verdict { font-size: 19px }
+.fq-preview .fq-verdict span { color: var(--red) }
+.fq-standalone .fq-cite { margin-top: 16px }
+@media (hover:hover) {
+  .fq-choices button:hover, .fq-choices button:focus-visible { background: var(--foil); border-color: #b57d46; box-shadow: 0 3px #bd8546 }
+  .fq-choices button:hover b { background: #812039; color: var(--paper) }
+  .fq-cta:hover { background: #79182b }
+  :is(.fq-wrap,.fq-home) a:not(.fq-cta):hover, .fq-hint:hover, .fq-proof summary:hover { color: var(--red); text-decoration: underline }
+}
+@media (max-width: 990px) {
+  .fq-ticket { --split: 40% }
+  .fq-panel { padding: 24px 23px 16px }
+  .fq-marks .ai-mark { width: 15px; height: 15px }
+  .fq-poster { justify-content: center }
+  .fq-bill { position: static; padding-top: 25px }
+  .fq-poster .fq-art { margin-top: 0 }
+  .fq-poster p { font-size: 16px }
+  .fq-story { grid-template-columns: 42% 1fr; gap: 4% }
+}
+@media (max-width: 760px) {
+  .fq-wrap { padding-block: 10px 52px }
+  .fq-home { margin-bottom: 33px }
+  .fq-ticket { display: block; border-radius: 16px }
+  .fq-ticket::before, .fq-ticket::after { display: none }
+  .fq-poster { min-height: 142px; text-align: left; align-items: flex-start }
+  .fq-bill { padding: 27px 10px 16px 20px; width: 57% }
+  .fq-bill::before { height: 13px; background-size: 22px 15px, auto; background-position: 50% -3px,0 0 }
+  .fq-poster::after { inset: auto 0 0; width: 100%; height: 2px; background: repeating-linear-gradient(to right, #ffdfab 0 6px, transparent 6px 13px) }
+  .fq-poster .fq-art { width: min(53%, 262px); margin: 0; position: absolute; bottom: -7%; right: -4%; transform: none }
+  .fq-poster h1 { font-size: clamp(21px,5.55vw,32px); text-shadow: 0 2px #4b1322 }
+  .fq-poster p { font-size: clamp(13px,3.55vw,16px); line-height: 1.42; margin-top: 8px }
+  .fq-panel { padding: 20px 19px 9px }
+  .fq-line { font-size: 14px; gap: 6px }
+  .fq-line .fq-marks { font-size: 12px; gap: 0 }
+  .fq-marks > span:last-child { margin-left: 3px }
+  [data-fq-play] h2 { margin: 12px 0 8px; font-size: clamp(23px, 6vw, 28px) }
+  .fq-context, .fq-reason { font-size: 14px; line-height: 1.48; text-wrap: pretty }
+  .fq-choices { margin-top: 14px; gap: 9px }
+  .fq-choices button { font-size: 17px; min-height: 51px; padding: 8px 11px; gap: 11px }
+  .fq-hint { font-size: 14px; margin-top: 6px }
+  .fq-cite { margin-top: 0; font-size: 12px }
+  .fq-next { margin-top: 5px; font-size: 13px }
+  .fq-next a { font-size: 15px }
+  .fq-story { display: block; margin-top: 20px; padding-block: 21px 15px }
+  .fq-story h2 { font-size: 23px }
+  .fq-story-copy { margin-top: 8px; font-size: 15px }
+  .fq-story-copy .fq-cite { margin-top: 5px }
+  .fq-verdict { margin-top: 14px; font-size: 21px }
+  .fq-verdict span { display: block }
+  .fq-tally { font-size: 15px; margin-top: 9px }
+  .fq-tally > div { padding-inline: 5px }
+  .fq-tally > div > span { gap: 5px }
+  .fq-cta { padding-inline: 10px; font-size: 15px; min-height: 48px }
+  .fq-again, .fq-share-bar { font-size: 14px; gap: 12px }
+  .fq-return, .fq-preview > p, .fq-share p { font-size: 13px }
+  .fq-proof { margin-top: 6px }
+  .fq-proof summary { min-height: 44px; padding-block: 12px }
+  .fq-maker header { padding: 20px 0 17px }
+  .fq-maker .fq-art { display: none }
+  .fq-maker ul { grid-template-columns: 1fr }
+  .fq-preview { padding: 20px 16px 10px; border-radius: 15px }
+  .fq-preview .fq-verdict span { display: inline }
+  .fq-maker .fq-line { padding-top: 16px }
+  .fq-find select { min-height: 44px }
+}
+@media (max-width: 415px) {
+  .fq-poster { min-height: 131px }
+  .fq-bill { padding-left: 15px }
+  .fq-next { justify-content: center; flex-direction: column }
+}
+@media (max-width: 374px) {
+  .fq-poster { min-height: 120px }
+  .fq-bill { width: 64%; padding-left: 13px }
+  .fq-bill p { font-size: 12.5px }
+  .fq-poster .fq-art { width: 46%; bottom: -3% }
+  .fq-panel { padding: 16px 13px 8px }
+  .fq-marks .ai-mark { width: 13px; height: 13px }
+  .fq-line { font-size: 13px }
+  .fq-tally > div > span { flex-wrap: wrap }
+  .fq-cta { gap: 5px; font-size: 14px }
+}
+
+.fq-sources { color: #725f51; font-size: 13px }
+.fq-sources summary { padding-block: 6px }
+.fq-sources p { padding-block: 4px; line-height: 1.55 }
+.fq-sources a { color: inherit; text-underline-offset: 3px }
+.fq-panel:has([data-fq-play][hidden]) .fq-sources { display: none }
+@media (max-width: 980px) {
+  .arcade-bar nav a[data-nav="party"] { display: none }
+}
