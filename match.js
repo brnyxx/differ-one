@@ -178,6 +178,7 @@ export function createCatalog(snapshot) {
       questions,
       people,
       byQuestion,
+      ...(key === 'movie' && Array.isArray(snapshot.answerWeeks) ? { answerWeeks: snapshot.answerWeeks } : {}),
       overlaps: questionOverlap(people),
       samples,
       name: t.name,

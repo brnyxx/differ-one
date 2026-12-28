@@ -1,5 +1,6 @@
 import { openArcade } from './arcade-store.js'
 import { openDuo } from './duo-store.js'
+import { openFilmQuiz } from './film-quiz-store.js'
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { validatePick, rank, measuredPair } from './match.js'
@@ -152,6 +153,7 @@ export function openRooms(path) {
   const readCrew = db.prepare('SELECT body FROM crews WHERE code=? AND expires>?')
   const arcade = openArcade(db, check)
   const duo = openDuo(db, { check, code, codePattern, token, requestId, meetingTime, day })
+  const filmQuiz = openFilmQuiz(db, { check, token, requestId, day })
   const findInvite = db.prepare(`SELECT 'appointment' AS type FROM rooms WHERE code=? AND expires>?
     UNION ALL SELECT 'crew' FROM crews WHERE code=? AND expires>?
     UNION ALL SELECT 'duo' FROM duo_invites WHERE code=? AND expires>? LIMIT 1`)
@@ -591,6 +593,7 @@ export function openRooms(path) {
     createSurvivorRoom,
     arcade,
     duo,
+    filmQuiz,
     find,
     view,
     act,
@@ -611,6 +614,7 @@ export function openRooms(path) {
       cleanCrews.run(now)
       arcade.clean(now)
       duo.clean(now)
+      filmQuiz.clean(now)
     },
     close: () => db.close(),
   }

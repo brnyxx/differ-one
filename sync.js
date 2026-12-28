@@ -1,24 +1,29 @@
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises'
 import { join } from 'node:path'
+import { addAnswerWeeks, filmAnswer, readAnswerWeeks } from './answer-weeks.js'
 import { topics } from './topics.js'
 export const dataDir = process.env.DATA_DIR || 'data'
 const base = 'https://www.genrank.com/api/v2/'
 const file = join(dataDir, 'index.json')
+const historyFile = join(dataDir, 'answer-weeks.json')
 export async function readIndex() {
   try {
-    return JSON.parse(await readFile(file, 'utf8'))
+    const snapshot = JSON.parse(await readFile(file, 'utf8'))
+    const rows = await readAnswerWeeks(historyFile, snapshot)
+    if (rows.length) snapshot.answerWeeks = rows
+    return snapshot
   } catch (e) {
     if (e.code === 'ENOENT') return null
     throw e
   }
 }
 
-async function get(endpoint, token) {
+async function get(endpoint, token, signal = AbortSignal.timeout(30000)) {
   const url = new URL(endpoint, base)
   url.searchParams.set('language', 'ko')
   const res = await fetch(url, {
     headers: { Authorization: 'Bearer ' + token },
-    signal: AbortSignal.timeout(30000),
+    signal,
     redirect: 'error',
   })
   // A successful response may still be an older copy of this request.
@@ -84,7 +89,11 @@ export async function sync(old, force = false) {
   if (old?.week && week < old.week)
     throw Object.assign(new Error('Earlier measurement'), { retryAfter: 60 })
   const slugs = [...new Set(Object.values(topics).flatMap((t) => Object.keys(t.questions)))]
-  if (!force && old?.version === 2 && old.week === week && slugs.every((s) => old.questions[s])) return old
+  const bulk = []
+  const withFilms = (snapshot) => addAnswerWeeks(historyFile, snapshot, old?.answerWeeks, bulk,
+    (endpoint, signal) => get(endpoint, key, signal))
+  if (!force && old?.version === 2 && old.week === week && slugs.every((s) => old.questions[s]))
+    return withFilms(old)
   const questions = {}
   for (let i = 0; i < slugs.length; i += 12) {
     const part = slugs.slice(i, i + 12)
@@ -92,7 +101,11 @@ export async function sync(old, force = false) {
     for (const row of data.results) {
       if (row.week_start !== week || row.cells_4w.to_week !== week) continue
       const q = condense(row)
-      if (q.items.length && part.includes(q.slug)) questions[q.slug] = q
+      if (q.items.length && part.includes(q.slug)) {
+        questions[q.slug] = q
+        const answer = filmAnswer(row, q.slug, week)
+        if (answer) bulk.push(answer)
+      }
     }
     const missing = part.filter((s) => !questions[s])
     if (missing.length) throw new Error('Missing measurement: ' + missing.join(','))
@@ -102,7 +115,7 @@ export async function sync(old, force = false) {
   const tmp = file + '.' + process.pid + '.tmp'
   await writeFile(tmp, JSON.stringify(next), { mode: 0o600 })
   await rename(tmp, file)
-  return next
+  return withFilms(next)
 }
 if (import.meta.main || process.argv[1]?.endsWith('/sync.js')) {
   try {
