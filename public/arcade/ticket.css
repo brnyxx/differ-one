@@ -4,22 +4,6 @@
   font-family: One; font-style: normal; font-weight: 45 930; font-display: swap;
   src: url('/differ-ui.woff2?v=24') format('woff2');
 }
-@font-face {
-  font-family: Cinema; font-style: normal; font-weight: 700; font-display: swap;
-  src: url('/arcade/cinema.woff2') format('woff2');
-}
-:root {
-  color-scheme: light;
-  --desk: #f4eee2;
-  --stock: #fffbef;
-  --red: #882637;
-  --wine: #6d1828;
-  --ink: #30201e;
-  --pencil: #655451;
-  --hair: #d2c4b4;
-  --blush: #eadacc;
-  --serif: Cinema, 'AppleMyungjo', 'Batang', serif;
-}
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body {
@@ -53,21 +37,11 @@ a, button, summary { text-underline-offset: 4px }
   width: min(1080px, 90vw);
   margin: 0 auto; min-height: 100svh; display: flex; flex-direction: column;
 }
-.mt-header,.mt-footer,.mt-logo,.mt-inbox,.mt-logo strong,.mt-main,.mt-text,.mt-other,.mt-other a,.mt-actions>a,
+.mt-main,.mt-text,.mt-other,.mt-other a,.mt-actions>a,
 .mt-actions>button,.mt-foot,.mt-cap,.mt-record summary,.mt-logos,.mt-logos li,.mt-menu,.mt-menu a,.mt-menu button {
   display: flex; align-items: center;
 }
-.mt-header,.mt-footer,.mt-foot,.mt-cap,.mt-record summary { justify-content: space-between }
-.mt-header { min-height: 95px; border-bottom: 1px solid var(--hair) }
-.mt-logo,.mt-inbox,.mt-footer a { min-height: 44px }
-.mt-logo { gap: 10px; color: var(--wine) }
-.mt-logo strong { font-size: 24px; font-weight: 930; line-height: 1; letter-spacing: -.055em }
-.mt-logo span { border-left: 1px solid #bfa8a1; padding-left: 12px; margin-left: 2px; font-weight: 740; line-height: 1.1 }
-.mt-inbox { font-weight: 680; gap: 7px; font-size: 15px }
-.mt-inbox span {
-  min-width: 18px; height: 18px; padding-inline: 5px; border-radius: 20px; color: white; background: var(--red);
-  font-size: 13px; text-align: center; line-height: 18px;
-}
+.mt-foot,.mt-cap,.mt-record summary { justify-content: space-between }
 #mt-work { margin-block: auto; padding-block: clamp(44px, 7vh, 93px) 36px }
 .mt-stage {
   display: grid; grid-template-columns: 45% 51%; gap: 0 4%;
@@ -160,18 +134,14 @@ a, button, summary { text-underline-offset: 4px }
 .mt-record th { font-weight: 650 }
 .mt-record th:first-child { text-align: left; width: 38% }
 .mt-record td { font-size: 20px; font-weight: 750 }
-.mt-footer { color: var(--pencil); font-size: 14px; gap: 10px; padding-bottom: max(18px,env(safe-area-inset-bottom)) }
-.mt-footer a { display: inline-flex; align-items: center; gap: 3px }
-.mt-footer .mt-home { font-weight: 670 }
 @media (hover: hover) {
   .mt-main:hover { background: var(--wine) }
   .mt-secondary:hover,.mt-tabs button[aria-pressed="false"]:hover { background: #f3e4d4 }
-  .mt-text:hover,.mt-other a:hover,.mt-inbox:hover,.mt-footer a:hover,.mt-record summary:hover b,.mt-menu :is(a,button):hover { color: var(--red); text-decoration: underline }
+  .mt-text:hover,.mt-other a:hover,.mt-record summary:hover b,.mt-menu :is(a,button):hover { color: var(--red); text-decoration: underline }
 }
 
 @media (max-width: 900px) {
   .mt-shell { width: min(560px, calc(100% - 44px)) }
-  .mt-header { min-height: 74px }
   #mt-work { padding-block: 36px 22px }
   .mt-stage { grid-template-columns: 100%; grid-template-areas: 'lead' 'rack' 'actions'; justify-items: center }
   .mt-lead { text-align: center; padding-bottom: 24px }
@@ -190,13 +160,6 @@ a, button, summary { text-underline-offset: 4px }
 }
 @media (max-width: 520px) {
   .mt-shell { width: calc(100% - 36px) }
-  .mt-header { min-height: 61px }
-  .mt-logo { gap: 7px }
-  .mt-logo strong { font-size: 19px }
-  .mt-logo svg { width: 29px; height: 23px }
-  .mt-logo span { font-size: 14px; padding-left: 9px }
-  .mt-inbox { font-size: 14px; gap: 5px }
-  .mt-inbox svg { width: 18px; height: 18px }
   #mt-work { padding-block: 24px 16px }
   .mt-lead { padding-bottom: 21px }
   .mt-lead h1 { font-size: clamp(23px, 6.5vw, 32px); letter-spacing: -.06em }
@@ -228,13 +191,11 @@ a, button, summary { text-underline-offset: 4px }
   .mt-record table { font-size: 14px }
   .mt-record td { font-size: 17px }
   .mt-record h2 { font-size: 23px }
-  .mt-footer { font-size: 13px }
 }
 @media (max-width: 365px) {
   .mt-shell { width: calc(100% - 28px) }
   .mt-card { --pad: 15px }
   .mt-cap { padding-inline: 9px }
-  .mt-logo span { display: none }
   .mt-tabs { gap: 6px }
   .mt-tabs button { font-size: 14px; padding-inline: 7px }
   .mt-film { grid-template-columns: minmax(0,1fr) 60px; gap: 7px }

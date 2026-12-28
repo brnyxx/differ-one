@@ -611,6 +611,7 @@ try {
     await a.locator('.watch-demo').click()
     for (const [path, name, expected] of [
       ['/demo', 'quiz', [1920, 1080, 46, 22]],
+      ['/demo/ticket', 'ticket', [1920, 1080, 30, 13]],
       ['/demo/duo', 'duo', [1920, 1080, 46, 22]],
       ['/demo/arcade', 'feature', [1920, 1080, 60, 32]],
       ['/demo/short', 'short', [1080, 1920, 15, 7]],
@@ -639,7 +640,8 @@ try {
       assert.equal(await a.locator('.play-cover').isVisible(), false)
       assert.equal(await v.evaluate((video) => video.controls), true)
       const scenes = a.locator('[data-action=play-chapter]')
-      const chapter = ['feature', 'quiz'].includes(name) ? scenes.filter({ hasText: 'GenRank API' }) : scenes.nth(1)
+      const hasApiChapter = ['feature', 'quiz', 'ticket'].includes(name)
+      const chapter = hasApiChapter ? scenes.filter({ hasText: 'GenRank API' }) : scenes.nth(1)
       await chapter.click()
       const start = await chapter.getAttribute('data-start')
       await a.locator(`[data-action=play-chapter][data-start="${start}"][aria-current=step]`).waitFor()
@@ -664,7 +666,7 @@ try {
         return [video.videoWidth, video.videoHeight, Math.round(video.duration), captions.cues.length]
       })
       assert.deepEqual(details, expected)
-      if (name === 'feature' || name === 'quiz') {
+      if (hasApiChapter) {
         const cue = await v.evaluate((video) => Array.from(video.textTracks[0].cues)
           .find((entry) => entry.text.includes('GenRank API'))?.startTime)
         assert.equal(cue, Number(start))
@@ -678,6 +680,12 @@ try {
       const href = await a.locator('#downloads a[download$=".vtt"]').first().getAttribute('href')
       assert.equal(href, await v.locator('track').getAttribute('src'))
       await v.evaluate((video) => video.pause())
+      if (name === 'ticket') {
+        await a.locator('.demo-actions .primary').click()
+        await a.waitForURL(site + '/ticket')
+        await a.locator('.mt-footer a[href="/demo/ticket"]').click()
+        await a.waitForURL(site + path)
+      }
       console.log('FILM', path, 'play, seek, captions', details)
     }
     await c.goto(site + '/demo/arcade?t=13')

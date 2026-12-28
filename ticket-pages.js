@@ -10,19 +10,32 @@ const badge = `<svg aria-hidden="true" viewBox="0 0 36 28" width="36" height="28
   <path d="M5 9h26v10H5zm0 0 13 8L31 9" stroke="#fff8ec" stroke-width="1.4"/>
 </svg>`
 
+export const ticketHeader = `<header class="mt-header">
+  <a class="mt-logo" href="/ticket" aria-label="THE ONE 영화 편지 처음으로">${badge}<strong>THE ONE</strong> <span>영화 편지</span></a>
+  <a class="mt-inbox" href="/ticket/mail">${letter} 편지함<span data-unread hidden></span></a>
+</header>`
+
+export function ticketFooter(video = false) {
+  return `<footer class="mt-footer">
+  ${video ? '<a href="/about#letter-guide" class="mt-home">편지 쓰는 법</a>' :
+    `<a href="/demo/ticket" class="mt-home">${icon('play', 15)} 30초 영상</a>`}
+  <a href="/">오락실 ${icon('right', 14)}</a>
+  <a href="${source('c', 'content-film')}" ${ext}>출처: GenRank.com ${icon('open', 13)}</a>
+</footer>`
+}
+
+export function ticketStyles(version) {
+  return `<link rel="preload" href="/arcade/cinema.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/arcade/ticket-nav.css?v=${version}">`
+}
+
 function layout(content, state) {
   return `<div class="mt-shell">
-    <header class="mt-header">
-      <a class="mt-logo" href="/ticket" aria-label="THE ONE 영화 편지 처음으로">${badge}<strong>THE ONE</strong> <span>영화 편지</span></a>
-      <a class="mt-inbox" href="/ticket/mail">${letter} 편지함<span data-unread hidden></span></a>
-    </header>
+    ${ticketHeader}
     <section id="mt-work">${content}</section>
     <noscript>편지를 쓰거나 답장하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
     <div id="mt-message" role="status" aria-live="polite" hidden></div>
-    <footer class="mt-footer">
-      <a href="/" class="mt-home">THE ONE 오락실 ${icon('right', 14)}</a>
-      <a href="${source('c', 'content-film')}" ${ext}>출처: GenRank.com ${icon('open', 13)}</a>
-    </footer>
+    ${ticketFooter()}
     <dialog id="mt-dialog" aria-labelledby="mt-dialog-title"></dialog>
     ${state ? `<script type="application/json" id="mt-data">${JSON.stringify(state).replaceAll('<', '\\u003c')}</script>` : ''}
   </div>`
@@ -107,7 +120,7 @@ export function mailPage(id, available = true) {
 
 export function ticketFrame(head, page, version) {
   return `${head}
-<link rel="preload" href="/arcade/cinema.woff2" as="font" type="font/woff2" crossorigin>
+${ticketStyles(version)}
 <link rel="stylesheet" href="/arcade/ticket.css?v=${version}">
 <script type="module" src="/arcade/ticket.js"></script>
 </head><body class="mt-page">

@@ -190,6 +190,8 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
     'demo-night.webm',
     'demo-quiz.mp4',
     'demo-quiz.webm',
+    'demo-ticket.mp4',
+    'demo-ticket.webm',
     'demo-duo.mp4',
     'demo-duo.webm',
   ]) {
@@ -211,6 +213,7 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
 for (const [path, file, width, height, duration, lines, chapters] of [
   ['/demo/arcade', 'demo', 1920, 1080, 60, 32, 8],
   ['/demo', 'demo-quiz', 1920, 1080, 46, 22, 8],
+  ['/demo/ticket', 'demo-ticket', 1920, 1080, 30, 13, 7],
   ['/demo/duo', 'demo-duo', 1920, 1080, 46, 22, 7],
   ['/demo/night', 'demo-night', 1920, 1080, 36, 18, 5],
   ['/demo/short', 'demo-short', 1080, 1920, 15, 7, 4],
@@ -230,12 +233,12 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     assert.match(html, /홍보 영상 재생/)
     assert.match(html, /id="demo-description">[^<]*GenRank API/)
     const finding = html.match(/<section class="demo-finding">([\s\S]*?)<\/section>/)?.[1]
-    assert.equal(finding?.split('href="https://www.genrank.com/ko-kr/q/').length - 1, file === 'demo-night' ? 3 : file === 'demo-duo' ? 2 : 1)
+    assert.equal(finding?.split('href="https://www.genrank.com/ko-kr/q/').length - 1, file === 'demo-night' ? 3 : ['demo-duo', 'demo-ticket'].includes(file) ? 2 : 1)
     assert.ok(html.includes('href="https://www.genrank.com/data/api"'))
     assert.ok(html.includes(`href="${path}" aria-current="page"`))
     assert.ok(html.includes(`${duration}초 · 한국어 음성·자막`))
     assert.ok(html.includes(`href="/${file}.ko.vtt?v=`))
-    assert.equal((html.match(/download="THE-ONE-/g) || []).length, file === 'demo-quiz' ? 16 : 15)
+    assert.equal((html.match(/download="THE-ONE-/g) || []).length, file === 'demo-quiz' ? 19 : 18)
     const poster = html.match(/<video [^>]*poster="([^"]+)"/)?.[1]
     assert.ok(poster?.startsWith(`/share/${file}.png?`))
     assert.equal((await get(poster, { method: 'HEAD' })).status, 200)
@@ -266,6 +269,17 @@ for (const [path, file, width, height, duration, lines, chapters] of [
       assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1440])
       assert.equal((await get('/arcade/film-ticket.js')).status, 200)
       assert.doesNotMatch(html, /이전 판에 나온 카드/)
+    } else if (file === 'demo-ticket') {
+      assert.match(cues[0], /요즘 잠을 설친다는 친구/)
+      assert.ok(cues.some((cue) => cue.startsWith('00:00:15.180 --> ') && cue.includes('GenRank API')))
+      assert.ok(cues.some((cue) => cue.includes('[화면 속 답장] 같이 볼까?')))
+      assert.match(html, /출처: GenRank.com · 2026-12-27 기준/)
+      assert.match(finding, /35쌍 중 단 한 쌍/)
+      assert.match(html, /영화 편지 쓰기/)
+      assert.ok(html.includes('href="/ticket/mail"'))
+      assert.ok(html.includes('/arcade/ticket-nav.css?v='))
+      assert.doesNotMatch(html, /player-pass|arcade-bar|arcade\/pass\.js/)
+      assert.doesNotMatch(html, /이전 판에 나온 카드|게임 결과도/)
     } else if (file === 'demo-duo') {
       assert.match(cues[0], /\[해설\] 창문 24칸 중에/)
       assert.match(html, /오래된 노트북으로 친구와 할 게임은/)
@@ -285,7 +299,7 @@ for (const [path, file, width, height, duration, lines, chapters] of [
     const play = { demo: 'telepathy', 'demo-short': 'gacha' }[file]
     const target = play ? '/arcade/' + play : file === 'demo-quiz' ?
       '/film/' + encodeURIComponent('기적') + '?week=2026-12-27' : file === 'demo-duo' ?
-      '/play/2026-12-27/1797fc98b0f33c04' : '/weekend#movie-night'
+      '/play/2026-12-27/1797fc98b0f33c04' : file === 'demo-ticket' ? '/ticket' : '/weekend#movie-night'
     assert.ok(html.includes(`<a class="primary" href="${target}">`))
     const seconds = (time) => Date.parse('1970-01-01T' + time + 'Z') / 1000
     let previous = 0
@@ -520,12 +534,14 @@ test('help page includes the guide, data sources and privacy links before hydrat
   const page = await get('/about')
   assert.equal(page.status, 200)
   const html = await page.text()
-  for (const topic of ['start', 'method', 'points', 'plan', 'privacy', 'credits']) {
+  for (const topic of ['start', 'method', 'points', 'plan', 'privacy', 'credits', 'letter-guide']) {
     assert.ok(html.includes('id="' + topic + '"') && html.includes('href="#' + topic + '"'), topic)
   }
   assert.equal(html.match(/class="help-route"/g)?.length, 3)
   assert.match(html, /data-open-pass/)
   assert.match(html, /href="\/join"/)
+  assert.ok(html.includes('href="/demo/ticket"') && html.includes('href="/ticket"'))
+  assert.match(html, /영화 편지의 기획과 화면 구성.*Claude Fable 5\.2/)
   const css = await get('/arcade/help.css')
   assert.equal(css.status, 200)
   assert.match(css.headers.get('content-type'), /^text\/css/)
@@ -576,6 +592,8 @@ test('every film credits the questions and cards in its recording', async (t) =>
     ]],
     ['/demo', ['q/film-korean-best-general-6', 'e/기적', 'e/7번방의-선물', 'e/리틀-포레스트', 'e/수상한-그녀',
       'q/korean-movies-internationally-acclaimed-ko', 'e/괴물', 'e/박쥐', 'e/버닝', 'e/부산행']],
+    ['/demo/ticket', ['q/film-japanese-best-general-2', 'q/film-japanese-best-general', 'c/content-film-japanese',
+      'e/러브레터-1995년-영화', 'e/바닷마을-다이어리']],
     ['/demo/duo', ['q/pc-games-all-time-ko', 'q/gaming-pc-best-general-5', 'e/마인크래프트', 'e/stardew-valley-2']],
     ['/demo/short', ['q/travel-attractions-best-general-2', 'e/서울하수도과학관',
       'q/korean-movies-internationally-acclaimed-ko', 'e/밀양']],

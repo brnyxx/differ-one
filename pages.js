@@ -1,11 +1,11 @@
 import { duoPath, duoStudy } from './duo.js'
 import { filmBook, filmPath } from './film-quiz.js'
 import { ticketDeck, ticketPath } from './ticket-pairs.js'
-import { ticketPage, mailPage, ticketFrame } from './ticket-pages.js'
+import { ticketPage, mailPage, ticketFrame, ticketHeader, ticketFooter, ticketStyles } from './ticket-pages.js'
 import { appearanceNote, filmMaker, filmPage } from './film-pages.js'
 import { endsInConsonant } from './public/arcade/film-view.js'
 import { duoIndex, duoIntro, duoInvite, duoResultPage } from './duo-pages.js'
-import { quizFilm, duoFilm, feature, filmWeek, short, weekend } from './demo.js'
+import { quizFilm, ticketFilm, duoFilm, feature, filmWeek, short, weekend } from './demo.js'
 import { createHash } from 'node:crypto'
 import { topics } from './topics.js'
 import { rank, validatePick, topicView, measuredPair } from './match.js'
@@ -43,7 +43,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = '한 문제를 풀고 친구와 답을 비교해 보세요. 영화 세 편을 그대로 두고 서로 다른 정답을 찾는 퀴즈예요. GenRank API로 모은 AI 답변에서 직접 단서를 찾을 수 있어요.'
-export const assetVersion = '44'
+export const assetVersion = '45'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -75,6 +75,7 @@ export function pageMeta(page) {
 export function frame(page, origin) {
   const { title, desc, share } = pageMeta(page)
   const video = page.video
+  const letterFilm = video === ticketFilm
   const path = h(origin + page.path)
   // Without a first measurement even the header's player pass would make another failed request.
   const waiting = page.status === 503 && !page.week
@@ -82,7 +83,7 @@ export function frame(page, origin) {
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${h(title)}</title><meta name="description" content="${h(desc)}">
-<meta name="theme-color" content="${page.ticket ? '#f4eee2' : '#ffffff'}">
+<meta name="theme-color" content="${page.ticket || letterFilm ? '#f4eee2' : '#ffffff'}">
 ${page.private ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${path}">`}
 <meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="THE ONE">
 ${video ? `<meta property="og:type" content="video.other"><meta property="og:video" content="${h(origin)}/${video.file}.mp4?v=${assetVersion}"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="${video.width}"><meta property="og:video:height" content="${video.height}">` : '<meta property="og:type" content="website">'}<meta property="og:title" content="${h(title)}">
@@ -105,19 +106,19 @@ ${waiting ? '' : `<script type="module" src="/client.js?v=${assetVersion}"></scr
 <link rel="stylesheet" href="/arcade.css?v=${assetVersion}">
 ${page.home ? `<link rel="stylesheet" href="/arcade/film.css?v=${assetVersion}"><script type="module" src="/arcade/film.js"></script>` : ''}
 ${page.zoneStyle ? `<link rel="stylesheet" href="/arcade/${page.zoneStyle}.css?v=${assetVersion}">` : ''}
-${waiting ? '' : '<script type="module" src="/arcade/pass.js"></script>'}
+${letterFilm ? ticketStyles(assetVersion) : waiting ? '' : '<script type="module" src="/arcade/pass.js"></script>'}
 ${page.script === 'quiz' || (!page.arcade && page.path.startsWith('/type/')) ?
   `<script type="module" src="/quiz.js?v=${assetVersion}"></script>` : page.script ?
   `<script type="module" src="/arcade/${page.script}.js"></script>` : ''}
-</head><body class="${page.arcade || video ? 'arcade' : 'legacy'}" data-week="${h(page.week || '')}" data-live-week="${h(page.liveWeek || page.week || '')}">
+</head><body class="${page.arcade || video ? 'arcade' : 'legacy'}${letterFilm ? ' letter-screening' : ''}" data-week="${h(page.week || '')}" data-live-week="${h(page.liveWeek || page.week || '')}">
 <a class="skip" href="#main">본문으로</a>
-${waiting ? '' : arcadeHeader(page)}
+${letterFilm ? ticketHeader : waiting ? '' : arcadeHeader(page)}
 ${page.delayed ? `<aside class="delayed" role="status">
   <strong>${page.retryNotice ? 'GenRank API에서 새 추천 기록을 불러오는 중 오류가 났어요.' : 'GenRank API에서 새 추천 기록을 확인하고 있어요.'}</strong>
   저장된 자료(${h(page.liveWeek || page.week)} 기준)로 게임을 계속할 수 있어요. ${h(page.retryNotice || '')}
 </aside>` : ''}
 <main id="main" class="${page.home ? 'home' : video ? 'screening' : 'inside'}">${page.body}</main>
-${waiting ? '' : arcadeFooter(video?.week || page.week)}
+${letterFilm ? ticketFooter(true) : waiting ? '' : arcadeFooter(video?.week || page.week)}
 <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 <div id="connection-status" role="status" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div><div id="room-status" class="sr-only" role="status"></div>
@@ -419,6 +420,10 @@ const films = [
     actions: [['/film/' + encodeURIComponent('기적') + '?week=' + quizFilm.week, '영상 속 문제 풀기'], ['/film', '친구에게 문제 내기']],
   },
   {
+    video: ticketFilm, path: '/demo/ticket', label: '영화 편지',
+    actions: [['/ticket', '친구에게 영화 편지 쓰기']],
+  },
+  {
     video: duoFilm, path: '/demo/duo', label: '2인 미션',
     actions: [['/play/2026-12-27/1797fc98b0f33c04', '영상 속 미션 해 보기'], ['/duo/start#light-up', '역할 완료 예시 보기']],
   },
@@ -436,12 +441,13 @@ const films = [
   },
 ]
 
-function demonstration(video) {
-  const selected = films.find((film) => film.video === video)
-  const { path, actions } = selected
+function demonstration(selected) {
+  const { video, path, actions } = selected
   const { file, week, duration, width, height, transcript, title, desc, audio, chapters, questions, finding } = video
   const tabs = films.map((film) => `<a href="${film.path}"${film === selected ? ' aria-current="page"' : ''}>
     ${film.label}<span>${film.video === short ? '세로 · ' : ''}${film.video.duration}초</span></a>`).join('')
+  const menu = `<nav class="demo-films" aria-label="홍보 영상 선택">${tabs}</nav>`
+  const isLetter = video === ticketFilm
   const scenes = chapters.map(({ start, title }, i) => {
     const time = Math.floor(start / 60) + ':' + String(Math.floor(start % 60)).padStart(2, '0')
     return `<button type="button" data-action="play-chapter" data-start="${start}" aria-controls="demo-video"${i ? '' : ' aria-current="step"'}>
@@ -459,8 +465,8 @@ function demonstration(video) {
     video,
     art: file,
     desc,
-    body: `<div class="arcade-wrap demo-wrap${height > width ? ' demo-vertical' : ''}">
-      <nav class="demo-films" aria-label="홍보 영상 선택">${tabs}</nav>
+    body: `<div class="arcade-wrap demo-wrap${height > width ? ' demo-vertical' : ''}${isLetter ? ' demo-letter' : ''}">
+      ${isLetter ? '' : menu}
       <div class="demo-stage">
         <header class="demo-title">
           <h1>${h(title)}</h1>
@@ -507,15 +513,16 @@ function demonstration(video) {
       </div>
       <details id="script">
         <summary>대본과 장면 설명 ${icon('down', 17)}</summary>
-        <p>장면 제목을 누르면 그 장면부터 재생돼요. 대괄호 안에는 말하는 사람의 이름이 나와요.${video === quizFilm ? '' : ' 괄호 안에는 효과음과 음악을 적었어요.'}</p>
-        <p>촬영에는 GenRank API로 받은 ${week} 기준 자료를 썼어요. 원문을 열면 지금은 다른 결과가 보일 수 있어요.${video === weekend || video === duoFilm || video === quizFilm ? '' : ' 촬영할 때는 이전 판에 나온 카드를 다시 불러왔어요. 직접 플레이하면 다른 카드가 나올 수 있어요.'}</p>
+        <p>장면 제목을 누르면 그 장면부터 재생돼요. ${isLetter ? '친구의 답장은 화면에 글로만 나와요.' : '대괄호 안에는 말하는 사람의 이름이 나와요.'}${video === quizFilm ? '' : ' 괄호 안에는 효과음과 음악을 적었어요.'}</p>
+        <p>촬영에는 GenRank API로 받은 ${week} 기준 자료를 썼어요. 원문을 열면 지금은 다른 결과가 보일 수 있어요.${video !== feature && video !== short ? '' : ' 촬영할 때는 이전 판에 나온 카드를 다시 불러왔어요. 직접 플레이하면 다른 카드가 나올 수 있어요.'}</p>
         ${transcript}
       </details>
+      ${isLetter ? menu : ''}
       <section class="demo-downloads" id="downloads">
         <h2>영상과 한국어 자막 내려받기</h2>
         ${video === quizFilm ? `<p><a href="/share/film-quiz.png?v=${assetVersion}" download="THE-ONE-영화퀴즈-기적.png">정답을 가린 〈기적〉 문제 이미지 저장 ${icon('download', 15)}</a><br>이미지의 QR을 찍으면 영상 속 문제를 풀 수 있어요. 누가 어떤 답을 골랐는지는 집계하지 않아요.</p>` : ''}
         <ul>${downloads}</ul>
-        <p>촬영용 브라우저에서 실제로 플레이한 화면이에요. AI의 추천이 달라지면 게임 결과도 달라질 수 있어요. <a href="/about#credits">제작 정보</a></p>
+        <p>${isLetter ? '실제 서비스 화면을 촬영했어요. 편지와 답장은 시연을 위해 썼어요. 매주 답변이 갱신되면 영화가 달라질 수 있어요.' : '촬영용 브라우저에서 실제로 플레이한 화면이에요. AI의 추천이 달라지면 게임 결과도 달라질 수 있어요.'} <a href="/about#credits">제작 정보</a></p>
       </section>
     </div>`,
   }
@@ -590,6 +597,7 @@ function about(catalog) {
           <p>친구는 제목을 보기 전에 자신이 보고 싶은 쪽을 고르거나 곧바로 편지를 읽을 수 있어요. 어느 쪽을 골랐는지는 답장할 때만 전달돼요. ‘선택 빼기’를 누르면 답장만 보내요.</p>
           <p>링크를 아는 사람은 누구나 편지를 읽을 수 있고, 처음 한 명만 답장할 수 있어요. 답장은 편지를 쓴 사람과 답장한 사람이 각자 쓰던 브라우저에서만 볼 수 있어요. 링크를 만든 지 14일이 지나면 편지가 닫혀요. 그전에 두 문장을 사진으로 저장해 보세요.</p>
           <a class="text-link" href="/ticket">영화 편지 쓰기 ${icon('arrow', 16)}</a>
+          <a class="text-link" href="/demo/ticket">${icon('play', 17)} 영화 편지 30초 영상 보기</a>
         </section>
         <section id="duo-guide">
           <h2>친구와 할 PC 게임을 고르고 역할을 나눠요</h2>
@@ -697,7 +705,8 @@ function about(catalog) {
         <details><summary>약속 투표방은 언제 사라지나요?</summary><p>모임은 기본 7일간 유지돼요. 두 약속을 확정한 새 모임은 합의한 날부터 21일간 유지돼요. 둘째 약속이 더 늦으면 끝난 다음 날까지 연장해요. 연장된 날짜를 당기거나 지워도 최소 하루 동안은 확인할 수 있어요. 모임 이름, 의견, 제외, 동의, 약속 시간과 참여 권한은 서버에서 만료 후 한 시간 안에 정리해요. 만든 사람은 언제든 모임을 삭제할 수 있어요. 개인 의견과 검색어를 GenRank에 보내지 않아요. 공개 예시 링크에 담은 의견은 링크를 가진 사람이 볼 수 있어요.</p></details></section>
         <section id="credits"><h2>데이터와 제작 도구</h2>
         <p><a href="https://www.genrank.com/data/api" ${ext}>GenRank API</a>로 AI가 추천한 항목과 횟수를 받았어요. 같은 답변에 두 영화가 함께 등장한 횟수는 THE ONE에서 셌어요. 게임에 몇 명이 함께할 수 있는지는 제작사와 스토어 안내에서 확인했어요.</p>
-        <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 영화 퀴즈의 고양이 세 마리, 2인 미션의 두 고양이와 마을, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 영화 퀴즈의 문구와 친구가 답을 보낸 뒤의 흐름을 검토할 때 Claude Fable 5.2의 의견을 참고했습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
+        <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 영화 퀴즈의 고양이 세 마리, 2인 미션의 두 고양이와 마을, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 영화 편지의 기획과 화면 구성, 영화 퀴즈에서 친구가 답을 보낸 뒤의 흐름을 다듬을 때 Claude Fable 5.2의 의견을 참고했습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
+        <p><a href="/demo/ticket">영화 편지</a>는 ${ticketFilm.week} 기준 4주간의 GenRank API 자료를 바탕으로 만들었습니다. 실제 화면에 코드로 그린 바닷가 풍경을 더했고, 편지와 답장은 촬영을 위해 썼습니다. 해설에는 ElevenLabs의 Yoori 음성을, 음악과 파도 소리, 종이 효과음에는 OpenAI Sound를 사용했습니다.</p>
         <p><a href="/demo">영화 퀴즈</a>와 <a href="/demo/duo">2인 미션</a>은 ${quizFilm.week} 기준 추천 기록과 실제 서비스 화면으로 제작했습니다. 퀴즈의 두 표는 촬영용입니다. 한국어 대화와 해설에는 ElevenLabs의 Yoori 음성을 썼습니다.</p>
         <p>기존 영상 <a href="/demo/arcade">우리 언제 한번 놀자</a>, <a href="/demo/short">과학관으로 어떻게 이겨?</a>, <a href="/demo/night">한 편만 골라야 해?</a>는 실제 게임과 약속 잡기 화면을 녹화하고, 영상에 맞춰 만든 3D 고양이와 소품을 더해 편집했습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 기준 자료입니다.</p>
         <p>영화 편지에는 고운바탕을 썼어요. <a href="/arcade/cinema-license.txt">고운바탕 저작권과 이용 조건</a></p>
@@ -992,11 +1001,8 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
     return crewPage(catalog, key)
   if (path === '/discover') return discoveries(catalog)
   if (path === '/about') return about(catalog)
-  if (path === '/demo') return demonstration(quizFilm)
-  if (path === '/demo/duo') return demonstration(duoFilm)
-  if (path === '/demo/arcade') return demonstration(feature)
-  if (path === '/demo/night') return demonstration(weekend)
-  if (path === '/demo/short') return demonstration(short)
+  const screening = films.find((film) => film.path === path)
+  if (screening) return demonstration(screening)
   if (path === '/new' || path === '/topics') {
     const creating = path === '/new'
     return {
@@ -1070,11 +1076,7 @@ export function sitemap(catalog, origin) {
     '/types',
     '/explore',
     '/discover',
-    '/demo',
-    '/demo/duo',
-    '/demo/arcade',
-    '/demo/night',
-    '/demo/short',
+    ...films.map((film) => film.path),
     '/about',
     '/new',
     '/topics',

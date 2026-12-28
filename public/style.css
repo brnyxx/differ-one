@@ -2148,9 +2148,35 @@ details.candidate > div {
   color: var(--text);
   padding: 20px 0 52px;
 }
+.letter-screening {
+  --accent: var(--red);
+  --violet: var(--wine);
+  --mint: var(--accent);
+  --bg: var(--desk);
+  --soft: var(--blush);
+  --text: var(--ink);
+  --surface: var(--stock);
+  --edge-line: var(--hair);
+  --dim: var(--pencil);
+}
+.letter-screening :is(.mt-header, .mt-footer) {
+  width: calc(100% - 2 * var(--gutter));
+  max-width: 1184px;
+  margin-inline: auto;
+}
+.letter-screening .screening { padding-top: clamp(16px, 3.2vw, 44px) }
+.demo-letter .demo-stage .demo-title h1 {
+  font: 700 clamp(25px, 2.6vw, 34px)/1.4 var(--serif);
+  text-wrap: balance;
+}
+.demo-letter .play-cover:is(:hover, :focus-visible) span { background: var(--violet) }
+.demo-letter .demo-player { border-radius: 6px }
+.demo-letter .demo-films { margin-top: 28px }
+.demo-letter .demo-actions { grid-template-columns: 1fr }
+.demo-letter .demo-actions a { padding-inline: 6px }
 .demo-films {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin: 0 auto clamp(20px, 3vw, 38px);
   max-width: 790px;
   border-bottom: 1px solid var(--edge-line);
@@ -2462,6 +2488,12 @@ details.candidate > div {
   }
   .demo-title p {
     margin-top: 4px;
+  }
+}
+@media (max-width: 780px) {
+  .demo-films {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 3px;
   }
 }
 @media (max-width: 600px) {

@@ -102,11 +102,15 @@ function storeMine(value) {
   badge()
 }
 function badge() {
+  const counter = $('#mine-count')
+  const resume = $('#resume')
+  if (!counter && !resume) return
   const mine = readMine()
   const count = Object.keys(mine).length
-  $('#mine-count').hidden = !count
-  $('#mine-count').textContent = count > 99 ? '99+' : count
-  const resume = $('#resume')
+  if (counter) {
+    counter.hidden = !count
+    counter.textContent = count > 99 ? '99+' : count
+  }
   if (resume) {
     resume.hidden = !count
     const key = Object.keys(mine).at(-1)

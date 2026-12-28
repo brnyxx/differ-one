@@ -1,0 +1,51 @@
+/* The letter, inbox and short film share the same type and navigation. */
+@font-face {
+  font-family: Cinema; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('/arcade/cinema.woff2') format('woff2');
+}
+:root {
+  color-scheme: light;
+  --desk: #f4eee2;
+  --stock: #fffbef;
+  --red: #882637;
+  --wine: #6d1828;
+  --ink: #30201e;
+  --pencil: #655451;
+  --hair: #d2c4b4;
+  --blush: #eadacc;
+  --serif: Cinema, 'AppleMyungjo', 'Batang', serif;
+}
+.mt-header,.mt-footer,.mt-logo,.mt-inbox,.mt-logo strong { display: flex; align-items: center }
+.mt-header,.mt-footer { justify-content: space-between }
+.mt-header { min-height: 95px; border-bottom: 1px solid var(--hair) }
+.mt-logo,.mt-inbox,.mt-footer a { min-height: 44px }
+.mt-logo { gap: 10px; color: var(--wine) }
+.mt-logo strong { font-size: 24px; font-weight: 930; line-height: 1; letter-spacing: -.055em }
+.mt-logo span { border-left: 1px solid #bfa8a1; padding-left: 12px; margin-left: 2px; font-weight: 740; line-height: 1.1 }
+.mt-inbox { font-weight: 680; gap: 7px; font-size: 15px }
+.mt-inbox span {
+  min-width: 18px; height: 18px; padding-inline: 5px; border-radius: 20px; color: white; background: var(--red);
+  font-size: 13px; text-align: center; line-height: 18px;
+}
+.mt-footer { color: var(--pencil); font-size: 14px; gap: 0 8px; flex-wrap: wrap; padding-bottom: max(18px,env(safe-area-inset-bottom)) }
+.mt-footer a { display: inline-flex; align-items: center; gap: 3px }
+.mt-footer .mt-home { font-weight: 670 }
+@media (hover: hover) {
+  .mt-inbox:hover,.mt-footer a:hover { color: var(--red); text-decoration: underline }
+}
+@media (max-width: 900px) {
+  .mt-header { min-height: 74px }
+}
+@media (max-width: 520px) {
+  .mt-header { min-height: 61px }
+  .mt-logo { gap: 7px }
+  .mt-logo strong { font-size: 19px }
+  .mt-logo svg { width: 29px; height: 23px }
+  .mt-logo span { font-size: 14px; padding-left: 9px }
+  .mt-inbox { font-size: 14px; gap: 5px }
+  .mt-inbox svg { width: 18px; height: 18px }
+  .mt-footer { font-size: 13px }
+}
+@media (max-width: 365px) {
+  .mt-logo span { display: none }
+}

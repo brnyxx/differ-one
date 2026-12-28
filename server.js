@@ -15,7 +15,7 @@ import {
   TYPE_MAP,
 } from './diagnosis.js'
 import { check, openRooms, codePattern, pickFor, pageSize } from './rooms.js'
-import { quizFilm, duoFilm, feature, short, weekend } from './demo.js'
+import { quizFilm, ticketFilm, duoFilm, feature, short, weekend } from './demo.js'
 import { frame, pageFor, pageMeta, sitemap, errorPage } from './pages.js'
 import { arcadePack } from './arcade-pack.js'
 import * as classic from './diagnosis-classic.js'
@@ -62,6 +62,7 @@ const assets = new Set([
   'arcade/ticket-view.js',
   'arcade/ticket-image.js',
   'arcade/ticket.css',
+  'arcade/ticket-nav.css',
   'arcade/cinema.woff2',
   'arcade/cinema-license.txt',
   'arcade/request.js',
@@ -110,6 +111,7 @@ const assets = new Set([
   'pretendard-license.txt',
   'share/demo.png',
   'share/demo-quiz.png',
+  'share/demo-ticket.png',
   'share/demo-duo.png',
   'share/demo-night.png',
   'share/demo-short.png',
@@ -339,9 +341,9 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       const post = req.method === 'POST'
       check(['GET', 'HEAD'].includes(req.method) || (api && post), '허용되지 않은 요청이에요.', 405)
       const file = path.slice(1)
-      if (/^demo(?:-quiz|-duo|-short|-night)?\.(mp4|webm)$/.test(file)) return await serveDemo(req, res, file)
+      if (/^demo(?:-quiz|-ticket|-duo|-short|-night)?\.(mp4|webm)$/.test(file)) return await serveDemo(req, res, file)
       if (file.endsWith('.ko.vtt')) {
-        const film = [quizFilm, duoFilm, feature, short, weekend].find((entry) => file === entry.file + '.ko.vtt')
+        const film = [quizFilm, ticketFilm, duoFilm, feature, short, weekend].find((entry) => file === entry.file + '.ko.vtt')
         check(film, '등록되지 않은 자막이에요.', 404)
         return send(200, film.captions, 'text/vtt; charset=utf-8', 'no-cache')
       }
