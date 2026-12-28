@@ -1,7 +1,7 @@
 import { icon } from '../art.js'
 import { h } from './common.js'
 import { kstDay } from './data.js'
-import { clueRows, filmQuestion, recordDetail, resultRows } from './film-view.js'
+import { clueRows, filmQuestion, filmSource, recordDetail, replyPlan, replyTable, resultRows } from './film-view.js'
 import { request } from './pass.js'
 import { normalize, searchForms } from './search.js'
 
@@ -64,23 +64,23 @@ function recent() {
 recent()
 addEventListener('pageshow', (event) => { if (event.persisted) recent() })
 
-function explain(error) {
-  message.textContent = error.message
+function explain(error, output = message) {
+  output.textContent = error.message
   if (error.status === 404 || error.reason === 'week_changed') {
-    message.insertAdjacentHTML('beforeend', ' <a href="/film">새 퀴즈 만들기</a>')
+    output.insertAdjacentHTML('beforeend', ' <a href="/film">새 퀴즈 만들기</a>')
   }
 }
 
-async function pending(button, fn) {
+async function pending(button, fn, output = message) {
   if (button.disabled) return
   button.disabled = true
-  message.textContent = ''
-  const timer = setTimeout(() => { message.textContent = '응답을 기다리고 있어요. 연결이 느리면 조금 더 걸릴 수 있어요.' }, 1500)
+  output.textContent = ''
+  const timer = setTimeout(() => { output.textContent = '응답을 기다리고 있어요. 연결이 느리면 조금 더 걸릴 수 있어요.' }, 1500)
   try {
     await fn()
-    message.textContent = ''
+    output.textContent = ''
   } catch (error) {
-    explain(error)
+    explain(error, output)
   } finally {
     button.disabled = false
     clearTimeout(timer)
@@ -133,22 +133,110 @@ function index(maker) {
   addEventListener('pageshow', () => filter(false))
 }
 
+// Public pages are cached. Only the browser can generate a stable request
+// ID for the exact answer being previewed. The invitation always has its own key.
+async function createLink(face, requestId, { variant = 0, next, parentId, key = '' } = {}) {
+  if (!write('mine', mine())) throw new Error('퀴즈 링크를 보관하려면 이 사이트의 브라우저 저장 공간을 허용해 주세요.')
+  const quiz = await request('/api/film', {
+    week: face.week, title: face.anchor.slug, variant, requestId,
+    question: face.slug, choices: face.choices.map((m) => m.slug),
+    ...(next ? { parentId, reply: { target: face.choices[next.answer.correct].slug, anchor: next.anchor.slug } } : {}),
+  }, key)
+  if (!write(quiz.id, { key: quiz.key, expires: quiz.expires })) {
+    throw new Error('결과를 저장할 공간이 부족해요. 공간을 비우고 다시 눌러 주세요.')
+  }
+  const name = (next?.anchor || face.anchor).name
+  write('mine', [{ id: quiz.id, name, expires: quiz.expires }, ...mine().filter((r) => r.id !== quiz.id)])
+  location.assign(route(quiz.id))
+}
+
 function make(button) {
-  const { face, variant = 0 } = film
-  // Public pages are cached. Only the browser may mint the creation ID there.
   const requestId = film.requestId || token()
-  button.addEventListener('click', () => pending(button, async () => {
-    if (!write('mine', mine())) throw new Error('퀴즈 링크를 보관하려면 이 사이트의 브라우저 저장 공간을 허용해 주세요.')
-    const quiz = await request('/api/film', {
-      week: face.week, title: face.anchor.slug, variant, requestId,
-      question: face.slug, choices: face.choices.map((m) => m.slug),
-    }, '')
-    if (!write(quiz.id, { key: quiz.key, expires: quiz.expires })) {
-      throw new Error('결과를 저장할 공간이 부족해요. 공간을 비우고 다시 눌러 주세요.')
-    }
-    write('mine', [{ id: quiz.id, name: face.anchor.name, expires: quiz.expires }, ...mine().filter((r) => r.id !== quiz.id)])
-    location.assign(route(quiz.id))
+  button.addEventListener('click', () => pending(button, () => createLink(film.face, requestId, { variant: film.variant })))
+}
+
+function studio(container) {
+  const { face, original, turns } = JSON.parse($('#film-studio-data').textContent)
+  const choices = [...container.querySelectorAll('[data-right]')]
+  const panels = [...container.querySelectorAll('[data-show]')]
+  const button = container.querySelector('[data-invite-set]')
+  const warning = container.querySelector('.fq-message')
+  let selected = original
+  const ids = new Map()
+  choices.forEach((el, i) => el.addEventListener('click', () => {
+    if (button.disabled || i === selected) return
+    choices[selected].setAttribute('aria-pressed', 'false')
+    panels[selected].hidden = true
+    el.setAttribute('aria-pressed', 'true')
+    panels[i].hidden = false
+    selected = i
+    warning.textContent = ''
   }))
+  button.addEventListener('click', () => pending(button, () => {
+    if (!ids.has(selected)) ids.set(selected, token())
+    return createLink(face, ids.get(selected), { next: selected === original ? null : turns[selected] })
+  }, warning))
+}
+
+function previewReply(view, start, key, ids) {
+  const { face } = film
+  const dialog = document.createElement('dialog')
+  dialog.className = 'fq-remix'
+  dialog.setAttribute('aria-labelledby', 'fq-remix-title')
+  dialog.innerHTML = `<section>
+    <header><h2 id="fq-remix-title">친구에게 낼 새 문제</h2>
+      <button type="button" data-cancel-reply autofocus>닫기 ${icon('close', 18)}</button></header>
+    <p>보기는 그대로예요. 정답으로 만들 영화를 골라 보세요.</p>
+    <div class="fq-set" role="group" aria-label="새 문제의 정답">
+      ${view.replies.map((reply, i) => !reply ? '' : `<button type="button" data-target="${i}">
+        <span aria-hidden="true">${'ABC'[i]}</span>${h(face.choices[i].name)}</button>`).join('')}
+    </div>
+    <div data-proof aria-live="polite" aria-atomic="true"></div>
+    <button class="fq-cta" data-create-reply type="button">정답을 가린 초대 링크 만들기 ${icon('join', 16)}</button>
+    <p>${view.counts ? '원래 문제에 받은 표는 그대로 남아요. ' : ''}새 링크로 14일 동안 답을 받아요.</p>
+    <p class="fq-message" role="status"></p>
+    <div class="fq-cite">${filmSource(face)}</div>
+  </section>`
+  const cancel = dialog.querySelector('[data-cancel-reply]')
+  const proof = dialog.querySelector('[data-proof]')
+  const button = dialog.querySelector('[data-create-reply]')
+  const warning = dialog.querySelector('.fq-message')
+  const targets = [...dialog.querySelectorAll('[data-target]')]
+  if (targets.length === 1) dialog.querySelector('section > p').textContent = '보기 세 편은 그대로 두고, 이 영화가 정답인 문제를 찾았어요.'
+  let current = start
+  function choose(index) {
+    if (button.disabled) return
+    current = index
+    for (const el of targets) el.setAttribute('aria-pressed', String(+el.dataset.target === current))
+    proof.innerHTML = replyTable(face, view.answer, view.replies[current])
+    warning.textContent = ''
+  }
+  for (const el of targets) el.addEventListener('click', () => choose(+el.dataset.target))
+  choose(current)
+  cancel.addEventListener('click', () => dialog.close())
+  dialog.addEventListener('cancel', (event) => { if (button.disabled) event.preventDefault() })
+  dialog.addEventListener('close', () => dialog.remove(), { once: true })
+  button.addEventListener('click', () => pending(button, async () => {
+    if (!ids.has(current)) ids.set(current, token())
+    cancel.disabled = true
+    try {
+      await createLink(face, ids.get(current), { next: view.replies[current], parentId: film.id, key: film.id ? key : '' })
+    } finally {
+      cancel.disabled = false
+    }
+  }, warning))
+  document.body.append(dialog)
+  dialog.showModal()
+}
+
+// Reuse the same focusable action when a new vote changes the suggested film.
+function offerReply(button, view) {
+  const plan = replyPlan(film.face, view)
+  button.hidden = !plan
+  if (!plan) return
+  button.dataset.index = plan.index
+  button.querySelector('b').textContent = plan.label
+  button.querySelector('small').textContent = plan.note
 }
 
 function localAnswer() {
@@ -251,6 +339,7 @@ function play() {
   const hint = clueButton.lastChild.textContent
   if (day) dateNotice(day)
   let timer, clue = film.clue, busy = false
+  const replyIds = new Map()
 
   function render(view, focus) {
     const { owner, pick, answer, counts } = view
@@ -268,6 +357,9 @@ function play() {
     result.innerHTML = `${owner ? shareTools() : ''}
       ${counts ? '<div class="fq-line fq-total"><b data-film-total aria-live="polite"></b><button type="button" data-refresh-film>새로고침</button></div>' : ''}
       ${resultRows(face, answer, pick, counts)}
+      <button class="fq-reply" type="button" data-reply-film aria-haspopup="dialog" hidden>
+        <span><small></small><b></b></span>${icon('arrow', 20)}
+      </button>
       <div class="fq-again">
         ${invite ? `<button type="button" class="fq-cta" data-invite-film>친구 초대 링크 만들기 ${icon('join', 16)}</button>` :
           `<a class="fq-cta" href="/film">${owner ? '다른 영화로 문제 내기' : '나도 친구에게 문제 내기'} ${icon('arrow', 17)}</a>`}
@@ -282,6 +374,9 @@ function play() {
       ${day ? `<p class="fq-return">${again}밤 12시에 새 문제가 나와요.</p>` : ''}
       ${recordDetail(face, answer)}
       ${owner ? '<button class="fq-close" type="button" data-close-film>이 퀴즈 종료하기</button>' : ''}`
+    const reply = result.querySelector('[data-reply-film]')
+    offerReply(reply, view)
+    reply.addEventListener('click', () => previewReply(view, Number(reply.dataset.index), key, replyIds))
     if (invite) make(result.querySelector('[data-invite-film]'))
     if (local) result.querySelector('[data-replay-film]').addEventListener('click', () => {
       result.hidden = true
@@ -325,7 +420,10 @@ function play() {
 
   async function update() {
     const view = await request(api, null, key)
-    if (view.counts) progress(view)
+    if (view.counts) {
+      progress(view)
+      offerReply($('[data-reply-film]'), view)
+    }
   }
 
   function poll() {
@@ -380,7 +478,7 @@ function play() {
     if (busy) return
     if (!id) {
       local.save(index)
-      render({ answer: film.answer, pick: index }, true)
+      render({ answer: film.answer, replies: film.replies, pick: index }, true)
       return
     }
     pending(button, async () => {
@@ -407,9 +505,10 @@ function play() {
       explain(error)
       message.insertAdjacentHTML('beforeend', ' <a href="">다시 열기</a>')
     })
-  } else if (Number.isInteger(local.index)) render({ answer: film.answer, pick: local.index }, false)
+  } else if (Number.isInteger(local.index)) render({ answer: film.answer, replies: film.replies, pick: local.index }, false)
 }
 
+if ($('#film-studio')) studio($('#film-studio'))
 if ($('.fq-maker')) index($('.fq-maker'))
 if ($('[data-make-film]')) make($('[data-make-film]'))
 if ($('[data-fq-play]')) play()

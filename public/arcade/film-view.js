@@ -49,3 +49,54 @@ export function recordDetail(face, answer) {
       ${answer.hits[i].length ? `<ul>${answer.hits[i].map(({ week, ai }) => `<li><time datetime="${week}">${date(week)}</time>${aiBadge(ai, 15)}</li>`).join('')}</ul>` : ''}</section>`).join('')}
     <div class="fq-cite">${filmSource(face)}</div></details>`
 }
+
+// A guest's choice comes first. Only the owner sees the most popular wrong
+// answer as the default, and only when there is a single leader.
+export function replyPlan(face, view) {
+  const { replies, pick, counts, owner, answer } = view
+  const available = replies?.findIndex(Boolean) ?? -1
+  if (available < 0) return null
+  let index = available
+  let label = '오답을 골라 새 문제 내기'
+  let note = '보기는 그대로 두고 문제 속 영화만 바꿔요.'
+  if (owner) {
+    const wrong = counts.map((n, i) => i === answer.correct ? 0 : n)
+    const most = Math.max(...wrong)
+    if (!most) return null
+    const leader = wrong.indexOf(most)
+    if (leader !== wrong.lastIndexOf(most)) {
+      note = '두 오답이 ' + most + '표씩 받았어요.'
+    } else if (replies[leader]) {
+      index = leader
+      label = '이 오답으로 다시 문제 내기'
+      note = '가장 많이 고른 오답은 ' + quoted(face.choices[index]) + ' · ' + most + '표'
+    } else {
+      note = '가장 많이 고른 오답으로는 새 문제를 만들 수 없어요. 다른 오답을 써 볼까요?'
+    }
+  } else if (pick !== answer.correct) {
+    if (replies[pick]) {
+      index = pick
+      label = '내 답이 맞는 새 문제 보기'
+      note = quoted(face.anchor) + ' 대신 ' + quoted(replies[pick].anchor) + (endsInConsonant(replies[pick].anchor) ? '이라면?' : '라면?')
+    } else {
+      note = '내가 고른 답으로는 새 문제가 없어요. 다른 오답을 써 볼까요?'
+    }
+  }
+  return { index, label, note }
+}
+
+export function replyTable(face, before, after) {
+  const { anchor, answer } = after
+  const chosen = face.choices[answer.correct]
+  const once = answer.hits[answer.correct][0]
+  const score = (a, i) => `<td${a.correct === i ? ' class="is-correct"' : ''}>${a.hits[i].length}번${a.correct === i ? '<small>정답</small>' : ''}</td>`
+  return `<h3>${h(filmQuestion(anchor))}</h3>
+    <p>이번엔 <b>${h(quoted(chosen))}</b>${endsInConsonant(chosen) ? '이' : '가'} 정답이에요.</p>
+    <table>
+      <caption>보기 세 편이 문제 속 영화와 함께 나온 횟수</caption>
+      <thead><tr><th scope="col">보기</th><th scope="col"><small>푼 문제</small>${filmLink(face.anchor)}</th>
+        <th scope="col"><small>새 문제</small>${filmLink(anchor)}</th></tr></thead>
+      <tbody>${face.choices.map((m, i) => `<tr><th scope="row">${filmLink(m)}</th>${score(before, i)}${score(answer, i)}</tr>`).join('')}</tbody>
+    </table>
+    <p class="fq-reason">${Number(once.week.slice(5, 7))}월 ${Number(once.week.slice(8))}일 ${aiBadge(once.ai, 16)} 답변에서만 ${h(quoted(anchor))}${joiner(anchor)} ${h(quoted(chosen))}${endsInConsonant(chosen) ? '이' : '가'} 함께 나왔어요.</p>`
+}

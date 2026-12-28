@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { authoredFilm, resolveFilm, dailyFilm, nextFilm, filmAnswer, filmBook, filmChallenge, filmClue, filmFace, filmPath } from './film-quiz.js'
+import { authoredFilm, resolveFilm, dailyFilm, nextFilm, filmAnswer, filmReplyViews, filmBook, filmChallenge, filmClue, filmFace, filmPath } from './film-quiz.js'
 import { aiMark, aiServices } from './public/ai.js'
 import { icon } from './public/art.js'
 import { aiBadge, h } from './public/arcade/common.js'
@@ -27,13 +27,14 @@ function bill(title, lead, small = '') {
   </div>${art}</div>`
 }
 
-function ballot(face, mode) {
+function ballot(face, mode, reversible = false) {
   const shared = mode === 'shared'
   const first = face.choices[0].n
   const same = face.choices.every((item) => item.n === first)
   const label = shared ? '친구가 낸 영화 퀴즈' : mode === 'daily' ? '오늘의 영화 퀴즈' : '영화 퀴즈'
   return `<section class="fq-ticket" id="film-quiz" data-film="${mode}">
-    ${bill(label, shared ? '답을 고르면 보기마다<br>몇 표를 받았는지 보여요.' : '한 문제 풀고, 좋아하는 영화로<br>친구에게 퀴즈를 내보세요.')}
+    ${bill(label, shared ? '답을 고르면 보기마다<br>몇 표를 받았는지 보여요.' : reversible ?
+      '틀리면 내 답이 맞는 문제를<br>찾아 친구에게 낼 수 있어요.' : '한 문제 풀고, 좋아하는 영화로<br>친구에게 퀴즈를 내보세요.')}
     <div class="fq-panel">
       <div class="fq-line"><span><small>질문</small> ${h(face.label)}</span><span class="fq-marks">${aiServices.map((name) => `<span title="${name}">${aiMark(name, 17)}</span>`).join('')}<span>답변 24개</span></span></div>
       <div data-fq-play>
@@ -84,12 +85,84 @@ function evidence(topic) {
   </article>`
 }
 
+// Show a second, unrelated set of choices while the daily answer is still hidden.
+// Prefer three equal totals and three real 0/1/2 patterns, one per answer.
+const studios = new WeakMap()
+function studio(topic, today) {
+  const book = filmBook(topic)
+  if (!studios.has(book)) {
+    const picks = []
+    for (const quiz of book.list) {
+      if (!quiz.uniform || quiz.choices.some((m) => m.name.length > 12)) continue
+      const replies = filmReplyViews(quiz)
+      if (replies.filter(Boolean).length !== 2) continue
+      const face = filmFace(topic, quiz)
+      const answer = filmAnswer(quiz)
+      const turns = replies.map((r) => r || { anchor: face.anchor, answer })
+      const distinct = turns.filter((r) => new Set(r.answer.hits.map((list) => list.length)).size === 3).length
+      const weight = distinct * 50 + Math.min(face.choices[0].n, 10) * 2 -
+        [...face.choices, ...turns.map((r) => r.anchor)].reduce((s, m) => s + Math.max(m.name.length - 5, 0), 0)
+      picks.push({ face, turns, original: answer.correct, weight })
+    }
+    studios.set(book, picks.sort((a, b) => b.weight - a.weight))
+  }
+  const sample = studios.get(book).find(({ face, turns }) =>
+    !turns.some((turn) => turn.anchor.slug === today.anchor.slug) &&
+    !face.choices.every((c) => today.choices.some((v) => v.slug === c.slug)))
+  if (!sample) return ''
+  const { face, turns, original } = sample
+  const num = (n) => n.toLocaleString('ko-KR')
+  const state = JSON.stringify({ face, turns, original }).replaceAll('<', '\\u003c')
+  return `<section class="fq-story fq-studio" aria-labelledby="studio-title" id="film-studio">
+    <div>
+      <p>친구에게 문제 내기</p>
+      <h2 id="studio-title">정답부터 골라 보세요</h2>
+      <p class="fq-studio-info">세 편 모두 ${face.choices[0].n}번씩 추천됐어요. <strong>어느 영화를 골라도 그 영화만 정답인 문제</strong>가 있어요.</p>
+      <div class="fq-set" role="group" aria-label="정답으로 정할 영화">
+        ${face.choices.map((item, i) => `<button type="button" data-right="${i}" aria-pressed="${i === original}">
+          <span aria-hidden="true">${'ABC'[i]}</span>${h(item.name)}</button>`).join('')}
+      </div>
+      <noscript>다른 정답을 고르려면 자바스크립트를 켜 주세요.</noscript>
+    </div>
+    <div class="fq-console">
+      <div aria-live="polite" aria-atomic="true">${turns.map(({ anchor, answer }, i) => {
+        const only = answer.hits[i][0]
+        return `<div data-show="${i}" ${i === original ? '' : 'hidden'}>
+          <h3>${h(filmQuestion(anchor))}</h3>
+          <p>${Number(only.week.slice(5, 7))}월 ${Number(only.week.slice(8))}일 ${aiBadge(only.ai, 16)} 답변에만 ${filmLink(anchor)}${joiner(anchor)} ${filmLink(face.choices[i])}${endsInConsonant(face.choices[i]) ? '이' : '가'} 함께 나왔어요.</p>
+          <ul>${face.choices.map((m, k) => `<li ${i === k ? 'class="is-answer"' : ''}>${i === k ? '<b>정답</b>' : ''}${filmLink(m)} <strong>${answer.hits[k].length}번</strong></li>`).join('')}</ul>
+        </div>`
+      }).join('')}</div>
+      <div class="fq-launch"><button type="button" class="fq-cta" data-invite-set>이 문제로 친구 초대하기 ${icon('join', 16)}</button>
+        <span>정답을 가린 링크가 생겨요.</span></div>
+      <p class="fq-message" role="status"></p>
+      <div class="fq-cite">${filmSource(face)}</div>
+    </div>
+    <details class="fq-report">
+      <summary>오답 두 개가 모두 정답이 될 수 있는 문제는 ${num(book.total)}개 중 ${num(book.bothCount)}개예요.</summary>
+      <p>보기 세 편과 AI 답변 24개는 그대로 두고, 문제에서 함께 추천됐다고 묻는 영화 한 편만 바꿔 봤어요.
+        ${num(book.total * 2)}개 오답 중 ${num(book.replyCount)}개에서 그 오답만 딱 한 번 함께 나온 영화를 찾았어요.
+        처음 만든 ${num(book.total)}문제 중 두 오답 모두로 새 문제를 낼 수 있는 경우가 ${num(book.bothCount)}개였어요. 같은 보기가 여러 문제에 쓰이기도 해요.</p>
+      <p>예시 질문은 “<a href="${source('q', face.slug)}" ${ext}>${h(face.question)}</a>”입니다. ${face.week} 기준 4주 동안 같은 AI가 같은 주에 같은 질문에 답한 기록에서 함께 나온 횟수를 셌어요.</p>
+      <table>
+        <caption>각 영화와 같은 답변에 나온 횟수</caption>
+        <thead><tr><th scope="col">문제 속 영화</th>${face.choices.map((m) => `<th scope="col">${filmLink(m)}</th>`).join('')}</tr></thead>
+        <tbody>${turns.map(({ anchor, answer }) => `<tr><th scope="row">${filmLink(anchor)}</th>${answer.hits.map((a) => `<td>${a.length === 1 ? '<b>1번</b>' : a.length + '번'}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+      <p>${book.sheets.size}개 질문의 GenRank 원문</p>
+      <p>${[...book.sheets.values()].map(({ q }) => `<a href="${source('q', q.slug)}" ${ext}>${h(q.label)}</a>`).join(' · ')}</p>
+    </details>
+    <script type="application/json" id="film-studio-data">${state}</script>
+  </section>`
+}
+
 function publicRound(topic, puzzle, day = '', suffix = '') {
   const face = filmFace(topic, puzzle)
+  const replies = filmReplyViews(puzzle)
   const pick = nextFilm(topic, puzzle)
   const continuation = pick && puzzle.choices[filmAnswer(puzzle).correct].slug === pick.anchor.slug
-  return `${day ? '<a class="fq-new-day" data-film-day hidden>오늘의 새 문제 풀기</a>' : ''}${ballot(face, day ? 'daily' : 'round')}
-    ${data({ face, day, archived: !!suffix, clue: filmClue(puzzle), answer: filmAnswer(puzzle), continuation, next: pick ? filmPath(pick.anchor.slug) + suffix : '' })}
+  return `${day ? '<a class="fq-new-day" data-film-day hidden>오늘의 새 문제 풀기</a>' : ''}${ballot(face, day ? 'daily' : 'round', replies.filter(Boolean).length === 2)}
+    ${data({ face, day, archived: !!suffix, clue: filmClue(puzzle), answer: filmAnswer(puzzle), replies, continuation, next: pick ? filmPath(pick.anchor.slug) + suffix : '' })}
     <nav class="fq-next" aria-label="영화 퀴즈">
       <a href="/film">좋아하는 영화로 문제 내기 ${icon('arrow', 17)}</a>
       ${day ? '<span>매일 자정에 새 문제가 나와요.</span>' : '<a href="/">오늘의 문제</a>'}
@@ -99,7 +172,7 @@ function publicRound(topic, puzzle, day = '', suffix = '') {
 export function filmHome(topic) {
   const day = kstDay()
   const puzzle = dailyFilm(topic, day)
-  return !puzzle ? unavailable() : `<div class="fq-home">${publicRound(topic, puzzle, day)}${evidence(topic)}</div>`
+  return !puzzle ? unavailable() : `<div class="fq-home">${publicRound(topic, puzzle, day)}${studio(topic, puzzle) || evidence(topic)}</div>`
 }
 
 export function filmPage(topic, slug, suffix) {

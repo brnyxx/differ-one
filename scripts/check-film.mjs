@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { inviteMatrix } from '../public/invite.js'
-import { dailyFilm, filmAnswer, filmBook, filmPath, nextFilm } from '../film-quiz.js'
+import { dailyFilm, filmAnswer, filmBook, filmPath, filmReplyViews, nextFilm } from '../film-quiz.js'
 import { initial } from '../public/arcade/search.js'
 
 async function checkTicket(page, face, capture, dir) {
@@ -246,4 +246,137 @@ export async function checkFilmTabs({ page, site, newPage, capture }) {
   assert.equal(await blocked.locator('[data-film-total]').count(), 0)
   await capture(blocked, 'film-no-storage')
   await blocked.close()
+}
+
+// A friend can turn their pick into the next answer. All browser contexts
+// below are independent and their invitations exist only in this memory DB.
+export async function checkFilmReplies({ page, newPage, capture, site, catalog }) {
+  const movie = catalog.movie
+  const quiz = filmBook(movie).list.find((q) => filmReplyViews(q).filter(Boolean).length === 2)
+  if (!quiz) return
+  const original = site + filmPath(quiz.anchor.slug)
+  const getFilm = (p) => p.evaluate(() => JSON.parse(document.querySelector('#film-data').textContent))
+  const next = (p) => p.waitForURL(/\/film\/share\/[a-z0-9]{12}$/)
+  const question = '[data-film-pick]'
+  const opener = '[data-reply-film]'
+  const dialog = '.fq-remix[open]'
+  const ready = (p) => p.locator('[data-film-total]').waitFor()
+  const state = (p) => p.locator('[data-votes]').allTextContents()
+  const check = async (p, target, choice) => {
+    await p.locator(dialog).waitFor()
+    const selected = p.locator('[data-target][aria-pressed="true"]')
+    assert.equal(await selected.getAttribute('data-target'), String(target))
+    assert.ok((await p.locator('[data-proof] h3').innerText()).includes(choice.anchor.name))
+    assert.equal(await p.locator('[data-proof] tbody tr').count(), 3)
+    assert.equal(await p.locator('[data-proof] tbody tr').nth(target).locator('td.is-correct:last-child').count(), 1)
+    assert.equal(await p.locator('[data-proof] th a[href*="/ko-kr/e/"]').count(), 5)
+    assert.ok(await p.locator(dialog).evaluate((node) => node.clientWidth >= node.scrollWidth - 1))
+    assert.equal(await p.locator(dialog + ' time').getAttribute('datetime'), movie.week)
+  }
+  const create = async (p) => {
+    const url = p.url()
+    await p.click('[data-create-reply]')
+    await p.waitForURL((u) => u.href !== url && u.pathname.startsWith('/film/share/'))
+    await ready(p)
+    assert.deepEqual(await state(p), ['0표', '0표', '0표'])
+    return p.url()
+  }
+
+  await page.goto(original)
+  const { face, replies, answer } = await getFilm(page)
+  const [first, second] = replies.flatMap((entry, i) => entry ? [i] : [])
+  await page.locator(question).nth(first).click()
+  await page.locator(opener).waitFor()
+  await capture(page, 'replies-wrong')
+  await page.click(opener)
+  await check(page, first, replies[first])
+  await capture(page, 'replies-dialog')
+  for (const [width, height] of [[320, 568], [360, 740], [390, 844], [768, 1024], [1366, 820]]) {
+    await page.setViewportSize({ width, height })
+    await page.click('[data-target="' + second + '"]')
+    await check(page, second, replies[second])
+    await capture(page, 'replies-' + width)
+    await page.click('[data-target="' + first + '"]')
+    await check(page, first, replies[first])
+  }
+  await page.keyboard.press('Escape')
+  await page.locator(dialog).waitFor({ state: 'detached' })
+  assert.ok(await page.locator(opener).evaluate((el) => el === document.activeElement))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.click(opener)
+  const url = await create(page)
+  const room = await getFilm(page)
+  assert.equal(room.face.anchor.slug, replies[first].anchor.slug)
+  assert.deepEqual(room.face.choices, face.choices)
+  assert.ok(!('answer' in room) && !('replies' in room))
+  assert.ok(await page.locator(opener).isHidden())
+  await capture(page, 'replies-owner')
+  const friend = await newPage()
+  await friend.goto(url)
+  assert.ok(await friend.locator(opener).isHidden())
+  assert.equal(await friend.locator('[data-votes]').count(), 0)
+  await friend.locator(question).nth(second).click()
+  await ready(friend)
+  await friend.click(opener)
+  assert.equal(await friend.locator('[data-target][aria-pressed=true]').getAttribute('data-target'), String(second))
+  const url2 = await create(friend)
+  const third = await getFilm(friend)
+  assert.deepEqual(third.face.choices, face.choices)
+  assert.equal(third.face.slug, face.slug)
+  assert.notEqual(third.face.anchor.slug, room.face.anchor.slug)
+  assert.ok(!(await friend.content()).includes(room.id))
+  await page.click('[data-refresh-film]')
+  await page.locator('[data-votes="' + second + '"]').filter({ hasText: '1표' }).waitFor()
+  await page.locator(opener).waitFor()
+  assert.ok((await page.locator(opener).innerText()).includes(face.choices[second].name))
+  await capture(page, 'replies-top-miss')
+  await page.click(opener)
+  assert.equal(await page.locator('[data-target][aria-pressed=true]').getAttribute('data-target'), String(second))
+  await page.click('[data-cancel-reply]')
+  await page.goto(url2)
+  await page.locator(question).nth(second).click()
+  await ready(page)
+  assert.match(await page.locator('.fq-verdict').innerText(), /맞혔어요/)
+  await page.goto(url)
+  await ready(page)
+  assert.deepEqual(await state(page), face.choices.map((_, i) => i === second ? '1표' : '0표'))
+
+  const extra = await newPage(320, 640)
+  await extra.goto(url)
+  await extra.locator(question).nth(answer.correct).click()
+  await ready(extra)
+  await page.click('[data-refresh-film]')
+  await page.locator(opener).filter({ hasText: '1표씩' }).waitFor()
+  await capture(page, 'replies-tie')
+  await extra.close()
+  await friend.close()
+  for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1366, 840]]) {
+    const p = await newPage(width, height)
+    await p.goto(site)
+    if (!await p.locator('#film-studio').count()) { await p.close(); continue }
+    const { face, original, turns } = await p.evaluate(() => JSON.parse(document.querySelector('#film-studio-data').textContent))
+    await p.locator('#film-studio').evaluate((el) => el.scrollIntoView())
+    for (const i of [0, 1, 2]) {
+      await p.click('[data-right="' + i + '"]')
+      assert.equal(turns[i].answer.correct, i)
+      assert.equal(await p.locator('[data-show]:visible').count(), 1)
+      assert.ok((await p.locator('[data-show]:visible h3').innerText()).includes(turns[i].anchor.name))
+      assert.ok((await p.locator('[data-show]:visible .is-answer').innerText()).includes(face.choices[i].name))
+    }
+    const i = width === 390 ? original : (original + 1) % 3
+    await p.click('[data-right="' + i + '"]')
+    await capture(p, 'replies-studio-' + width)
+    if (width === 320) {
+      await p.click('.fq-report summary')
+      await p.locator('.fq-report table').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      await capture(p, 'replies-studio-proof')
+    }
+    await p.click('[data-invite-set]')
+    await next(p)
+    await ready(p)
+    const sent = await getFilm(p)
+    assert.equal(sent.face.anchor.slug, turns[i].anchor.slug)
+    assert.ok((await p.locator('.fq-right').innerText()).includes(face.choices[i].name))
+    await p.close()
+  }
 }

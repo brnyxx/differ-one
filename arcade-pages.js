@@ -292,7 +292,7 @@ export function lobby(catalog) {
   return {
     home: true, coverFile: 'film-start', arcade: true, script: 'hub', path: '/', zoneStyle: 'home',
     title: `THE ONE · 친구에게 내는 영화 퀴즈와 미니게임 24개 · ${report.week} 기준`,
-    desc: '같은 답변에 딱 한 번 함께 나온 영화를 맞혀 보세요. GenRank API로 모은 AI 답변 24개가 오늘의 영화 퀴즈가 됩니다. 좋아하는 영화로 친구에게 문제를 내고, 미니게임 24개도 즐겨 보세요.',
+    desc: '틀린 답으로 친구에게 새 영화 퀴즈를 내보세요. 보기 세 편을 그대로 두고, GenRank API로 모은 AI 답변 24개에서 내 오답만 정답이 되는 문제를 찾아요. 미니게임 24개도 즐겨 보세요.',
     body: `<div class="arcade-wrap lobby">
       ${filmHome(catalog.movie)}
       <div class="lobby-title" id="arcade">

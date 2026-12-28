@@ -1,5 +1,5 @@
 /* A cinema ticket. The poster is the stub, the three answers are printed on the ticket. */
-.fq-wrap, .fq-home {
+.fq-wrap, .fq-home, .fq-remix {
   --foil: #ffda70;
   --paper: #fff7e6;
   --red: #9a2435;
@@ -171,7 +171,7 @@
 .fq-proof li b { margin-left: auto }
 .fq-proof time { font-size: 13px; font-variant-numeric: tabular-nums; margin-right: 4px }
 .fq-proof .ai-mark { margin-left: 3px }
-.fq-panel .fq-proof .fq-cite { display: none }
+.fq-panel .fq-proof .fq-cite, .fq-preview .fq-proof .fq-cite { display: none }
 [data-fq-result] { scroll-margin-top: 80px }
 .fq-verdict { margin-top: 20px; line-height: 1.32; color: var(--red); font-size: clamp(23px, 2vw, 30px) }
 .fq-verdict:focus { outline: none }
@@ -404,3 +404,171 @@ body:has(.fq-screen[open]) { overflow: hidden }
 .fq-sources p { padding-block: 4px; line-height: 1.55 }
 .fq-sources a { color: inherit; text-underline-offset: 3px }
 .fq-panel:has([data-fq-play][hidden]) .fq-sources { display: none }
+
+/* Choose the ending first. Keep the three films in place while the prompt changes. */
+.fq-studio {
+  grid-template-columns: minmax(0, 41fr) minmax(0, 53fr);
+  gap: 10px 6%;
+  align-items: start;
+  margin-top: 21px;
+}
+.fq-studio h2 { font-size: clamp(26px, 2.6vw, 36px); color: var(--rubber) }
+.fq-studio-info { font-size: 17px; line-height: 1.56; color: #55484a; text-wrap: pretty }
+.fq-studio-info strong { color: var(--rubber) }
+.fq-set { display: flex; align-items: stretch; gap: 8px; margin: 18px 0 5px; flex-wrap: wrap }
+.fq-set button {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1.35;
+  min-height: 48px;
+  border-radius: 8px;
+  border: 1.5px solid #c7b6a5;
+  padding: 8px 12px;
+  background: #fff;
+  color: #453a38;
+  font-size: 16px;
+  font-weight: 740;
+  box-shadow: 0 2px #e5d7c3;
+}
+.fq-set button span { font-size: 13px; font-weight: 840; color: var(--red) }
+.fq-set button[aria-pressed="true"] { background: #183f39; color: #fff; border-color: #183f39; box-shadow: 0 2px #0a2923 }
+.fq-set button[aria-pressed="true"] span { color: #ffdf88 }
+.fq-set button:active { transform: translateY(1px) }
+.fq-console {
+  position: relative;
+  border-left: 2px dashed #dccebd;
+  padding-left: clamp(20px, 3vw, 48px);
+  min-width: 0;
+}
+.fq-console h3 { font-size: clamp(20px, 1.72vw, 25px); font-weight: 820; letter-spacing: -.043em; text-wrap: pretty }
+.fq-console h3 + p { margin: 8px 0; font-size: 15px; color: #635353 }
+.fq-studio :is(ul, p, td, th) a { color: inherit; display: inline; font-weight: inherit; font-size: inherit }
+.fq-studio :is(p, th) a, .fq-remix th a { text-decoration: underline; text-decoration-color: #bda590; text-underline-offset: 3px }
+.fq-console ul { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 8px 0 12px; font-size: 15px; color: #635353 }
+.fq-console li { list-style: none; display: flex; gap: 5px; align-items: center; min-height: 32px }
+.fq-console li.is-answer { color: #175b42; font-weight: 750 }
+.fq-console li.is-answer b { background: #def0d9; color: #125136; border-radius: 4px; line-height: 1.5; padding: 1px 5px; font-size: 12px }
+.fq-launch { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap }
+.fq-launch span { color: #6c5546; font-size: 14px }
+.fq-launch button { font-size: 16px; min-height: 46px }
+.fq-console .fq-cite { margin-top: 10px; border: none }
+.fq-report { grid-column: 1/-1; color: #58463e; font-size: 15px; margin-top: 4px }
+.fq-report summary { padding-block: 11px; min-height: 44px; font-weight: 680; text-wrap: pretty; cursor: pointer }
+.fq-report p { max-width: 860px; margin: 9px 0; line-height: 1.65 }
+.fq-report table { width: 100%; max-width: 680px; text-align: center }
+.fq-report :is(th,td) { padding: 7px 3px; border-bottom: 1px solid #d8cabe }
+.fq-report td b { color: #0b674d; background: #e6f6e2; padding: 4px 6px; border-radius: 6px; display: inline-block }
+.fq-report table caption { text-align: left; font-size: 15px; font-weight: 685; padding: 4px 0 }
+
+/* The invitation is not created until the player has inspected the new answer. */
+.fq-reply {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  margin: 0 0 14px;
+  padding: 11px 15px;
+  border-radius: 10px;
+  color: #382615;
+  background: #ffdf83;
+  box-shadow: 0 3px #cf9c42;
+  text-align: left;
+  font-size: 18px;
+  line-height: 1.32;
+}
+.fq-reply small { display: block; font-size: 14px; color: #624018; margin-bottom: 2px; font-weight: 580 }
+.fq-reply svg { flex: none }
+.fq-reply:active { transform: translateY(2px); box-shadow: none }
+.fq-remix {
+  background: var(--paper);
+  color: var(--rubber);
+  padding: 0;
+  border: 0;
+  margin: auto;
+  max-height: calc(100dvh - 34px);
+  max-width: none;
+  width: min(548px, 100% - 28px);
+  border-radius: 18px;
+  overscroll-behavior: contain;
+}
+.fq-remix::backdrop { background: #201725bb }
+.fq-remix section { padding: 0 26px 10px }
+.fq-remix header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -26px 20px;
+  padding: 6px 22px 6px 26px;
+  background: #842036;
+  color: #fff9e9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fq-remix header h2 { font-size: 21px; font-weight: 785 }
+.fq-remix header button { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; font-size: 14px; font-weight: 630 }
+.fq-remix header button:focus-visible { outline: 2px solid var(--foil); outline-offset: 2px }
+.fq-remix .fq-set { margin-top: 12px }
+.fq-remix .fq-set button { flex: 1; font-size: 16px; text-wrap: pretty }
+.fq-remix section > p:first-of-type { color: #614b3b; line-height: 1.46 }
+.fq-remix [data-proof] { margin-top: 22px; border-top: 2px dashed var(--cut); padding-top: 19px }
+.fq-remix h3 { font-size: clamp(22px, 5.6vw, 27px); text-wrap: pretty }
+.fq-remix h3 + p { font-size: 17px; margin-top: 7px; color: #11593d }
+.fq-remix table { width: 100%; font-size: 15px; margin: 15px 0 11px; table-layout: fixed; border-collapse: collapse; line-height: 1.35 }
+.fq-remix caption { height: 1px; width: 1px; position: absolute; clip-path: inset(50%); overflow: hidden }
+.fq-remix :is(td,th) { vertical-align: middle; text-align: center; padding: 8px 4px; border-bottom: 1px solid #eadbc4 }
+.fq-remix tr th:first-child { width: 42%; text-align: left; padding-left: 0; font-weight: 660 }
+.fq-remix thead small { color: #645449; display: block; font-size: 13px; margin-bottom: 3px; font-weight: 530 }
+.fq-remix th, .fq-remix td { overflow-wrap: anywhere }
+.fq-remix tbody td { font-variant-numeric: tabular-nums }
+.fq-remix tr .is-correct { background: #eedfc4; color: #61482e; font-weight: 750 }
+.fq-remix tr .is-correct:last-child { background: #15593f; color: #fff }
+.fq-remix .is-correct small { font-weight: 625; margin-left: .4em; font-size: 12px }
+.fq-remix .fq-cta { width: 100%; margin-top: 19px }
+.fq-remix .fq-cta + p { font-size: 14px; color: #664d37; margin: 11px 0 9px; text-align: center }
+.fq-remix .fq-cite { margin-top: 7px }
+@media (hover: hover) {
+  .fq-set button:hover { border-color: #183f39 }
+  .fq-reply:hover { background: #ffcf58 }
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-show]:not([hidden]), .fq-remix [data-proof] h3, .fq-remix .is-correct:last-child {
+    animation: fq-change .22s ease-out;
+  }
+  @keyframes fq-change { from { opacity: .45; transform: translateY(-4px) } }
+}
+@media (max-width: 920px) {
+  .fq-studio { display: block }
+  .fq-studio-info { font-size: 15px }
+  .fq-set { margin: 11px 0 16px }
+  .fq-set button { padding-inline: 10px; gap: 6px; font-size: 15px }
+  .fq-console { padding: 18px 0 0; border-left: none; border-top: 1px dashed var(--cut) }
+  .fq-console ul { font-size: 14px; gap: 0 12px }
+}
+@media (max-width: 760px) {
+  .fq-reply { font-size: 16px; padding: 10px 12px }
+  .fq-reply small { font-size: 13px }
+  .fq-studio { padding-bottom: 12px }
+  .fq-studio h2 { font-size: 24px }
+  .fq-console h3 + p, .fq-report { font-size: 14px }
+  .fq-remix section { padding: 0 16px 7px }
+  .fq-remix header { margin: 0 -16px 15px; padding: 4px 16px }
+  .fq-remix header h2 { font-size: 18px }
+  .fq-remix section > p:first-of-type, .fq-remix .fq-reason { font-size: 14px }
+  .fq-remix .fq-set button, .fq-remix h3 + p { font-size: 15px }
+  .fq-remix .fq-set button { padding-inline: 7px; flex: 1 1 100px; min-height: 46px }
+  .fq-remix [data-proof] { margin-top: 16px; padding-top: 14px }
+  .fq-remix tr .is-correct small { display: block; margin: 2px 0 0 }
+  .fq-remix .fq-cite { font-size: 13px }
+  .fq-remix table { font-size: 14px }
+}
+@media (max-width: 515px) {
+  .fq-launch { justify-content: center; margin-top: 4px }
+  .fq-launch button { width: 100% }
+  .fq-studio .fq-set button { font-size: 14px; padding-inline: 6px }
+}

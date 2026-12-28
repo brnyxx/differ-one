@@ -9,12 +9,15 @@ import { createHash } from 'node:crypto'
 import { duoStudy, duoPath, duoSpec, replayTarget } from '../duo.js'
 import { aiName, aiServices } from '../public/ai.js'
 import { arcadePack } from '../arcade-pack.js'
+import { cleanName } from '../public/arcade/data.js'
 import { linkPoints } from '../public/arcade/party.js'
 import { countPairs } from '../public/bill.js'
 import { entityUrl } from '../public/ui.js'
 import { newCover } from '../social.js'
 import { readIndex, dataDir } from '../sync.js'
-import { filmBook, filmPath, filmAnswer, filmClue, nextFilm } from '../film-quiz.js'
+import {
+  dailyFilm, filmBook, filmPath, filmAnswer, filmClue, filmFace, filmReplies, filmReplyViews, nextFilm,
+} from '../film-quiz.js'
 import { createCatalog, rank } from '../match.js'
 import { movieNight, movieStudy, pairStudy } from '../findings.js'
 import { pageFor, pageMeta, sitemap, frame } from '../pages.js'
@@ -51,7 +54,69 @@ const catalog = createCatalog(data)
 // Recount every generated quiz by looking up the two titles in each single
 // AI response. The cells_4w totals alone cannot verify an answer.
 const films = filmBook(catalog.movie)
-let variants = 0, filmContrasts = 0
+let variants = 0, filmContrasts = 0, replyCount = 0, bothCount = 0
+const filmRows = new Map()
+const choiceGroups = new Map()
+for (const [slug, sheet] of films.sheets) {
+  const weeks = data.answerWeeks.filter((r) => r.slug === slug).sort((a, b) => a.week.localeCompare(b.week))
+  const rows = weeks.flatMap(({ week, services }) =>
+    services.map((titles, i) => ({ week, ai: aiServices[i], titles: new Set(titles) })))
+  assert.equal(rows.length, 24, slug)
+  assert.equal(new Set(rows.map((r) => r.week + ':' + r.ai)).size, rows.length, slug)
+  assert.equal(weeks[0].week, data.questions[slug].from)
+  assert.equal(weeks.at(-1).week, data.week)
+  // Reuse only the editorial list of eligible titles. No joint counts,
+  // hit indices or masks from the generator are inputs to the recount.
+  const titles = new Map()
+  for (const title of sheet.candidates) {
+    const records = rows.filter((row) => row.titles.has(title.slug))
+    const { name: full } = catalog.movie.byQuestion.get(slug).find((e) => e.slug === title.slug)
+    const name = (cleanName(full) || full).replace(/^〈(.+)〉$/, '$1')
+    assert.equal(title.name, name, title.slug)
+    assert.equal(title.n, records.length, title.slug)
+    titles.set(title.slug, { records, face: { slug: title.slug, name, n: records.length } })
+  }
+  filmRows.set(slug, titles)
+}
+
+// A question and an unordered set of three choices can recur with many
+// anchors. Count the set once, but check the two wrong picks of every quiz.
+function possibleAnswers(slug, choices) {
+  const key = JSON.stringify([slug, ...choices.toSorted()])
+  if (choiceGroups.has(key)) return choiceGroups.get(key)
+  const winners = new Map(choices.map((choice) => [choice, new Set()]))
+  assert.equal(winners.size, 3, key)
+  for (const [anchor, { records }] of filmRows.get(slug)) {
+    if (winners.has(anchor)) continue
+    const singles = choices.filter((choice) => records.filter((r) => r.titles.has(choice)).length === 1)
+    if (singles.length === 1) winners.get(singles[0]).add(anchor)
+  }
+  choiceGroups.set(key, winners)
+  return winners
+}
+
+function recountFilm(puzzle, choices) {
+  const slug = puzzle.sheet.q.slug
+  const titles = filmRows.get(slug)
+  const { records, face: anchor } = titles.get(puzzle.anchor.slug)
+  const clue = records.map(({ week, ai, titles }) => ({
+    week, ai, also: choices.flatMap((choice, i) => titles.has(choice) ? [i] : []),
+  }))
+  const hits = choices.map((_, i) => clue.filter((r) => r.also.includes(i)).map(({ week, ai }) => ({ week, ai })))
+  const answer = { correct: hits.findIndex((arr) => arr.length === 1), hits }
+  const context = [slug, anchor.slug, ...choices].join(' / ')
+  assert.equal(hits.filter((arr) => arr.length === 1).length, 1, context)
+  assert.deepEqual(filmClue(puzzle), clue, context)
+  assert.deepEqual(filmAnswer(puzzle), answer, context)
+  const face = filmFace(catalog.movie, puzzle)
+  assert.equal(face.week, data.week, context)
+  assert.equal(face.question, data.questions[slug].text, context)
+  assert.deepEqual(face.anchor, anchor, context)
+  assert.deepEqual(face.choices, choices.map((choice) => titles.get(choice).face), context)
+  return { anchor, answer }
+}
+
+const rotate = (list) => [...list.slice(1), list[0]]
 const rotation = new Set()
 let cursor = films.list[0]
 let continuations = 0
@@ -70,23 +135,59 @@ if (films.list.length > 1) assert.equal(cursor, films.list[0])
 assert.equal(rotation.size, films.pool.size)
 for (const list of films.pool.values()) for (const puzzle of list) {
   const slug = puzzle.sheet.q.slug
-  const rows = data.answerWeeks.filter((r) => r.slug === slug).flatMap((r) => r.services)
-  assert.equal(rows.length, 24)
-  const withTitle = rows.filter((items) => items.includes(puzzle.anchor.slug))
-  assert.equal(withTitle.length, filmClue(puzzle).length)
-  const counts = puzzle.choices.map((e) => withTitle.filter((items) => items.includes(e.slug)).length)
-  assert.deepEqual(counts, filmAnswer(puzzle).hits.map((arr) => arr.length))
-  assert.equal(counts.filter((hits) => hits === 1).length, 1)
-  assert.equal(counts.indexOf(1), filmAnswer(puzzle).correct)
-  const totals = puzzle.choices.map((e) => rows.filter((items) => items.includes(e.slug)).length)
+  const choices = puzzle.choices.map((e) => e.slug)
+  const original = recountFilm(puzzle, choices)
+  const counts = original.answer.hits.map((arr) => arr.length)
+  const totals = choices.map((choice) => filmRows.get(slug).get(choice).records.length)
   const contrast = new Set(totals).size === 1 && counts.includes(0) && counts.some((n) => n > 1)
   assert.equal(puzzle.contrast, contrast)
   if (contrast) filmContrasts++
+  const winners = possibleAnswers(slug, choices)
+  assert.ok(winners.get(choices[original.answer.correct]).has(original.anchor.slug))
+  const replies = filmReplies(puzzle)
+  assert.equal(replies.length, 3)
+  const expected = choices.map((choice, i) => {
+    const allowed = winners.get(choice)
+    const reply = replies[i]
+    const context = [slug, original.anchor.slug, choice].join(' / ')
+    if (i === original.answer.correct || !allowed.size) {
+      assert.equal(reply, null, context)
+      return null
+    }
+    assert.ok(reply && allowed.has(reply.anchor.slug), context)
+    assert.ok(reply.sheet === puzzle.sheet && reply.choices !== puzzle.choices, context)
+    assert.notEqual(reply.anchor.slug, original.anchor.slug, context)
+    const view = recountFilm(reply, choices)
+    assert.equal(view.answer.correct, i, context)
+    return view
+  })
+  assert.deepEqual(filmReplyViews(puzzle), expected)
+  // Invitations may shuffle the options. The reply must follow the film,
+  // even when its letter and the positions of the other hits have changed.
+  const shuffled = { ...puzzle, choices: rotate(puzzle.choices) }
+  assert.deepEqual(filmReplyViews(shuffled), rotate(expected).map((view, correct) =>
+    view && { anchor: view.anchor, answer: { correct, hits: rotate(view.answer.hits) } }))
+  assert.deepEqual(recountFilm(puzzle, choices), original)
+  const available = expected.filter(Boolean).length
+  replyCount += available
+  if (available === 2) bothCount++
   variants++
 }
 assert.equal(films.total, variants)
 assert.equal(films.contrasts, filmContrasts)
+assert.equal(films.replyCount, replyCount)
+assert.equal(films.bothCount, bothCount)
+const allThree = [...choiceGroups.values()].filter((winners) => [...winners.values()].every((s) => s.size)).length
 const quizzes = new Map(films.list.map((p) => [filmPath(p.anchor.slug), p]))
+function verifyFilmData(page, url) {
+  const config = JSON.parse(page.body.split('id="film-data" type="application/json">')[1].split('</script>')[0])
+  const quiz = url.pathname === '/' ? dailyFilm(catalog.movie, config.day) : quizzes.get(url.pathname)
+  assert.deepEqual(config.face, filmFace(catalog.movie, quiz), url.pathname)
+  assert.deepEqual(config.clue, filmClue(quiz), url.pathname)
+  assert.deepEqual(config.answer, filmAnswer(quiz), url.pathname)
+  assert.deepEqual(config.replies, filmReplyViews(quiz), url.pathname)
+  return config
+}
 
 // Recount the set of (game A, game B) independently from the saved
 // measurements. Per-service ties must not turn a majority into unanimity.
@@ -289,7 +390,7 @@ for (const url of urls) {
     assert.equal((page.body.match(/data-film-pick=/g) || []).length, 3)
     assert.ok(page.body.includes(data.week))
     const next = nextFilm(catalog.movie, p)
-    const config = JSON.parse(page.body.split('id="film-data" type="application/json">')[1].split('</script>')[0])
+    const config = verifyFilmData(page, url)
     assert.equal(config.next, next ? filmPath(next.anchor.slug) : '')
     assert.equal(!!config.continuation, next?.anchor.slug === p.choices[config.answer.correct].slug)
     quizzes.delete(url.pathname)
@@ -317,6 +418,7 @@ for (const url of urls) {
     if (results.length) assert.ok(guide.includes(comparable.length + '장') && guide.includes('>' + results.length + '장<'))
   }
   if (url.pathname === '/') {
+    if (films.list.length) verifyFilmData(page, url)
     const previews = [...page.body.matchAll(/<article data-score-example[^>]*>([\s\S]*?)<\/article>/g)]
     assert.equal(previews.length, new Set(contrasts.map((e) => e.topic)).size)
     for (const [, body] of previews) verifyContrast(body)
@@ -447,7 +549,11 @@ console.log(
       week: data.week,
       simulated: rollover,
       onDemand,
-      filmQuiz: { titles: films.list.length, questions: films.sheets.size, variants, contrasts: filmContrasts, rotation: rotation.size, continuations },
+      filmQuiz: {
+        titles: films.list.length, questions: films.sheets.size, variants, contrasts: filmContrasts,
+        wrongChoices: variants * 2, replyCount, bothCount, choiceGroups: choiceGroups.size, allThree,
+        rotation: rotation.size, continuations,
+      },
       film: { total, pairwise, gaps, twoWeekChoices: countPairs(movieNight(movie)?.plans || []) },
       categories: categoryPages.size,
       distinctFiles: raster.size,
