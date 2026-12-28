@@ -13,10 +13,12 @@
 
 ## 영화 퀴즈에 반영한 점
 
+[공모전 개발 작품 303건과 상세 64건 비교](contest-comparison.md)에서 영화, 친구 초대, 일일 퀴즈가 실제로 어디까지 겹치는지 다시 확인했다.
+
 [〈기적〉 문제](https://differ.brian-dev.cloud/film/기적?week=2026-12-27)는 첫 화면에서 바로 풀 수 있다. [단서](screens/film-clue.webp)에서 다섯 답변을 읽고 각 제목을 직접 세면, 영화를 한 편도 본 적 없는 사람도 맞힐 수 있다. 2026년 12월 27일 기준으로 세 영화의 전체 추천 횟수는 똑같이 10회다. 같은 답변에 나온 다른 작품에 따라 구별할 수 있는 문제를 우선 골랐다.
 
-- [사이표](https://www.genrank.com/ko-kr/contest/works/dev/0647)는 두 영화를 이어 줄 작품을 찾아 준다. THE ONE에서는 친구 한 명이 문제를 만든다. 영화 한 편을 고르면 보기 세 개가 생긴다. 상대는 링크를 열어 원하는 때 답한다.
-- [AI 눈치게임](https://www.genrank.com/ko-kr/contest/works/dev/0604)에서는 어떤 답변이 더 자주 나올지 예상한다. THE ONE에서는 영화를 보지 않은 사람도 스스로 답을 알아낼 수 있게 날짜별 추천 기록을 단서로 제공한다. 정답을 납득한 사람은 바로 같은 문제를 보낼 수 있다.
+- [사이표](https://www.genrank.com/ko-kr/contest/works/dev/0647)는 두 영화를 이어 줄 작품을 찾아 준다. [영화 퀴즈와 초대](https://parksuwan1234.github.io/saipyo/play.html)도 있다. THE ONE에서는 틀린 답을 다음 문제의 정답으로 삼아 같은 세 보기로 문제를 주고받는다.
+- [AI 눈치게임](https://www.genrank.com/ko-kr/contest/works/dev/0604)에서는 친구와 선택이 얼마나 겹쳤는지에 따라 점수가 바뀐다. THE ONE에서는 영화를 보지 않은 사람도 스스로 답을 알아낼 수 있게 날짜별 추천 기록을 단서로 제공한다. 정답을 납득한 사람은 바로 같은 문제를 보낼 수 있다.
 - [젠페어](https://genpair-live.genpair.workers.dev/)는 두 사람에게 맞는 장소를 찾는다. THE ONE에서는 한 사람이 대화방에 낸 문제에 여러 친구가 답할 수 있다. 만났을 때는 정답이 보이지 않는 QR 초대장을 보여 준다.
 
 ## 2인 PC 게임을 기획할 때 참고한 세 서비스
