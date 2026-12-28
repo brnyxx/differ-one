@@ -41,7 +41,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = 'GenRank API로 모은 AI 답변으로 미니게임 24개를 즐겨 보세요. 나를 닮은 고양이를 찾고 친구와 이번 주말에 할 일을 골라 보세요.'
-export const assetVersion = '38'
+export const assetVersion = '39'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
