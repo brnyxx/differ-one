@@ -264,6 +264,7 @@ function reading(mail, storage, focus = true) {
     mail.reply ? '주고받은 두 문장을 사진으로 간직해 보세요.' : '이 편지엔 이미 답장이 왔어요. 두 사람만 답장을 볼 수 있어요.'
   const share = typeof navigator.share === 'function'
   const tools = waiting ? [
+    ...(share ? [['copy', '보낼 링크 복사', 'copy']] : []),
     ['save', '사진 저장', 'download'],
   ] : []
   const action = waiting ? `<button type="button" class="mt-main" data-mail="${share ? 'share' : 'copy'}">
@@ -281,8 +282,8 @@ function reading(mail, storage, focus = true) {
       ${!waiting && !canReply ? `<a href="/ticket" class="mt-text">나도 영화 편지 쓰기 ${icon('arrow', 17)}</a>` : ''}
       ${access ? `<p class="mt-warning">${access}</p>` : ''}
       ${hint(`${expiry(mail.expires)}까지 열 수 있어요.${waiting ? ' 이 링크에 답장할 수 있는 사람은 한 명이에요.' : ''}`)}
-      ${owner || recipient ? `<details class="mt-manage"><summary>${owner ? '링크와 편지 관리' : '답장 관리'}</summary>
-        ${waiting ? menu([...(share ? [['copy', '링크 복사', 'copy']] : []), ['check', '답장 확인', 'reset']]) : ''}
+      ${owner || recipient ? `<details class="mt-manage"><summary>${owner ? '편지 관리' : '답장 관리'}</summary>
+        ${waiting ? menu([['check', '답장 확인', 'reset']]) : ''}
         <button type="button" class="mt-remove" data-mail="${owner ? 'close' : 'retract'}">${owner ? '편지 삭제' : '답장 취소'}</button>
       </details>` : ''}
     </div>
@@ -415,13 +416,17 @@ async function copy() {
   }
 }
 
+function showEvidence(animate = false) {
+  const heading = $('#mt-detail')
+  if (!heading) return
+  $('#sources').open = true
+  heading.focus({ preventScroll: true })
+  heading.scrollIntoView({ block: 'start', behavior: animate && !reduced() ? 'smooth' : 'instant' })
+}
+
 async function click(trigger) {
   const action = trigger.dataset.mail
-  if (action === 'proof') {
-    $('#sources').open = true
-    $('#mt-detail').focus({ preventScroll: true })
-    $('#mt-detail').scrollIntoView({ block: 'start', behavior: reduced() ? 'instant' : 'smooth' })
-  }
+  if (action === 'proof') showEvidence(true)
   if (action === 'hide-source') {
     const source = $('#sources')
     source.open = false
@@ -515,6 +520,7 @@ function submit(event) {
 
 async function start() {
   if (state?.pair) {
+    if (location.hash === '#mt-detail') showEvidence()
     if (!reduced() && location.pathname === '/ticket' && !location.hash) {
       const stop = () => clearTimeout(automatic)
       automatic = setTimeout(() => {
@@ -579,4 +585,5 @@ window.addEventListener('storage', (event) => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && current?.role === 'sender' && !current.answered) update(false)
 })
+box.dataset.ready = 'true'
 start()

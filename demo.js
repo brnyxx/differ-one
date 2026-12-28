@@ -450,7 +450,7 @@ export const ticketFilm = film({
   file: 'demo-ticket',
   week: '2026-12-27',
   title: '잠 못 드는 친구에게 보내는 영화 한 편',
-  desc: '‘일본 멜로’와 ‘잔잔하고 따뜻한 일본 영화’. GenRank API로 모은 답변에서 두 질문에 어울리는 영화가 어떻게 달라졌는지 보세요.',
+  desc: '‘일본 멜로’와 ‘잔잔하고 따뜻한 일본 영화’. 두 편 중 어떤 영화가 각 질문에 더 자주 나왔는지 GenRank API로 확인했어요.',
   duration: 30,
   scenes: [
     {

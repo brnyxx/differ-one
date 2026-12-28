@@ -253,6 +253,7 @@ a, button, summary { text-underline-offset: 4px }
 .mt-written h2 { font-size: clamp(33px, 3.4vw, 44px); margin: 0 }
 .mt-mail-line { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--hair) }
 .mt-written blockquote,.mt-form blockquote { font: 700 clamp(19px,1.7vw,22px)/1.65 var(--serif); color: var(--ink); letter-spacing: -.04em }
+.mt-mail-line blockquote,.mt-reaction { text-wrap: balance }
 .mt-reply blockquote { color: var(--red) }
 .mt-form blockquote { padding-block: 10px 16px; border-bottom: 1px solid var(--hair) }
 .mt-stub { display: flex; gap: 8px; align-items: center; justify-content: space-between;
@@ -289,6 +290,7 @@ a, button, summary { text-underline-offset: 4px }
 #mt-dialog .mt-text { margin: 5px auto 0 }
 #mt-message { position: fixed; width: max-content; max-width: 90vw; bottom: max(24px,env(safe-area-inset-bottom)); left: 50%;
   transform: translateX(-50%); z-index: 4; background: var(--ink); color: var(--stock); padding: 12px 18px; font-size: 15px; border-radius: 6px; pointer-events: none }
+#mt-message button { text-decoration: underline; padding: 10px 5px; margin-block: -10px; pointer-events: auto }
 .mt-alert { padding: 12px 20px; background: var(--wine); color: var(--stock); text-align: center }
 @media (max-width: 900px) {
   .mt-return { margin: -10px 0 3px }
@@ -325,7 +327,7 @@ a, button, summary { text-underline-offset: 4px }
 #mt-detail { scroll-margin-top: 22px }
 #mt-detail:focus { outline: none }
 .mt-picked { font-weight: 650; margin-bottom: 6px; font-size: 15px; color: var(--pencil) }
-.mt-reaction { margin-bottom: 8px; color: var(--pencil); line-height: 1.52; font-size: 15px }
+.mt-reaction { margin-top: 12px; color: var(--pencil); line-height: 1.52; font-size: 15px }
 .mt-credit span { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 610; color: var(--ink) }
 .mt-envelope .mt-form h2 { text-align: center; line-height: 1.45; margin-top: 5px }
 .mt-prompts { display: grid; margin-top: 24px; gap: 10px }
@@ -353,6 +355,12 @@ a, button, summary { text-underline-offset: 4px }
 .mt-envelope .mt-form { padding-bottom: 14px }
 .mt-pick-reply { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; margin: 9px 0 -8px }
 .mt-pick-reply button { min-height: 44px; color: var(--pencil); text-decoration: underline; flex-shrink: 0 }
+#mt-subtotal { width: 20px; height: 20px; margin: 0 8px 0 0; vertical-align: middle; cursor: pointer; accent-color: var(--red) }
+#mt-subtotal+label { display: inline-flex; align-items: center; min-height: 46px; vertical-align: middle; font-weight: 700; color: var(--wine); cursor: pointer }
+#mt-subtotal:not(:checked)~table .mt-sums tr:last-child,
+#mt-subtotal:checked~table :is(.mt-zero,.mt-sums tr:first-child) { display: none }
+.mt-record .mt-evidence { margin-bottom: 14px }
+.mt-evidence .mt-sums { background: var(--stock) }
 .mt-record .mt-evidence caption { text-align: left; line-height: 1.6; margin-bottom: 12px }
 .mt-evidence th img { display: inline-block; margin-right: 5px; vertical-align: middle }
 .mt-evidence b { color: var(--wine) }

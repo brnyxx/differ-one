@@ -33,7 +33,7 @@ export function whyThis(pair) {
   if (!proof) return '질문에 따라 더 자주 나온 영화가 달라요.'
   const { flips } = proof
   if (flips === 6) return '질문을 바꾸니 여섯 곳 모두 다른 영화를 더 자주 꼽았어요.'
-  if (flips === 0) return '합계는 뒤집혀도 AI별로는 한 곳도 순서가 바뀌지 않았어요.'
+  if (flips === 0) return '합계에서만 순서가 뒤집힌 이유는 뭘까요?'
   return 'AI 여섯 곳 중 ' + flips + '곳에서 더 자주 나온 영화가 달라졌어요.'
 }
 
@@ -42,6 +42,23 @@ export function writeLabel(movie) {
   if (name.length > 12) return '이 영화로 편지 쓰기'
   const by = endsInConsonant(movie)
   return '〈' + name + '〉' + (by && by !== 8 ? '으로' : '로') + ' 편지 쓰기'
+}
+
+// Recount only if removing services that named neither title on the first
+// question actually restores the first lead on the second question.
+function recount(pair) {
+  const { rows, flips } = pair.proof
+  if (flips) return
+  const absent = rows.filter(({ cells: [[a, b]] }) => a === 0 && b === 0)
+  if (!absent.length) return
+  const rest = rows.filter((row) => !absent.includes(row))
+  const counts = [0, 1].map((q) => [0, 1].map((m) => rest.reduce((n, row) => n + row.cells[q][m], 0)))
+  if (counts[1][0] <= counts[1][1]) return
+  return { absent, counts, size: rest.length }
+}
+
+function evidenceCells(cells) {
+  return cells.map(([a, b]) => `<td>${a > b ? '<b>' + a + '</b>' : a} / ${b > a ? '<b>' + b + '</b>' : b}</td>`).join('')
 }
 
 function method(pair) {
@@ -54,17 +71,24 @@ function method(pair) {
   const comparison = similar === 1 ? '편지로 고른 ' + comparable + '쌍 중 이런 경우는 이 두 편뿐이에요.' :
     '편지로 고른 ' + comparable + '쌍 중 ' + similar + '쌍이 그랬어요.'
   const neutral = rows.filter(({ cells }) => cells.some(([a, b]) => a === b)).length
-  const ties = rows.filter(({ cells: [[a, b], [c, d]] }) => a === b && c < d)
-  const example = !flips && ties.length ? ` ${ties.map((row) => row.name).join(', ')}${endsInConsonant(ties.at(-1)) ? '은' : '는'} ‘${ask(questions[0])}’에서 동률이었지만 ‘${ask(questions[1])}’에선 〈${movies[1].name}〉${endsInConsonant(movies[1]) ? '을' : '를'} 더 자주 언급했어요.` : ''
+  const check = recount(pair)
+  const group = check && ['', '한', '두', '세', '네', '다섯'][check.absent.length] + ' 곳'
+  const toggle = check ? `<p>첫 질문에선 ${h(check.absent.map((r) => r.name).join(', '))}${endsInConsonant(check.absent.at(-1)) ? '이' : '가'} 두 영화 모두 언급하지 않았어요. 이 ${group}을 빼면 두 번째 질문에서도 〈${h(movies[0].name)}〉${endsInConsonant(movies[0]) ? '이' : '가'} 앞서요.</p>
+    <input type="checkbox" id="mt-subtotal" aria-controls="mt-by-service"><label for="mt-subtotal">표에서 이 ${group} 빼고 보기</label>` : ''
   return `<h3 id="mt-detail" tabindex="-1">AI 한 곳씩 따로 보면 어땠을까요?</h3>
-    <p>${result}${h(example)} ${comparison}</p>
-    <table class="mt-evidence">
+    <p>${result} ${comparison}</p>
+    ${toggle}
+    <table id="mt-by-service" class="mt-evidence">
       <caption>한 칸에 ${h(movies[0].name)} / ${h(movies[1].name)} 순으로 적었어요. 질문마다 한 곳당 4번씩 물었어요.</caption>
       <thead><tr><th scope="col">AI</th>${questions.map((q) => `<th scope="col">${external('q', q, ask(q))}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map(({ name, cells, reversed }) => `<tr><th scope="row">${aiMark(name, 15)}${h(name)}${reversed ? '<small>순서 바뀜</small>' : ''}</th>
-        ${cells.map(([a, b]) => `<td>${a > b ? '<b>' + a + '</b>' : a} / ${b > a ? '<b>' + b + '</b>' : b}</td>`).join('')}</tr>`).join('')}</tbody>
+      ${check ? `<tbody class="mt-sums" aria-live="polite" aria-atomic="true">
+        <tr><th scope="row">전체 ${rows.length}곳</th>${evidenceCells(questions.map((q) => q.counts))}</tr>
+        <tr><th scope="row">나머지 ${check.size}곳</th>${evidenceCells(check.counts)}</tr>
+      </tbody>` : ''}
+      <tbody>${rows.map((row) => `<tr${check?.absent.includes(row) ? ' class="mt-zero"' : ''}><th scope="row">${aiMark(row.name, 15)}${h(row.name)}${row.reversed ? '<small>순서 바뀜</small>' : ''}</th>
+        ${evidenceCells(row.cells)}</tr>`).join('')}</tbody>
     </table>
-    <p>${neutral ? '적어도 한 질문에서 동률인 ' + neutral + '곳은 순서가 바뀐 것으로 세지 않았어요. ' : ''}4주 합계를 비교했어요. 같은 주에 답이 바뀌었다는 뜻은 아니에요.</p>`
+    <p>${neutral ? '여섯 곳 중 ' + neutral + '곳은 한 질문에서 동률이라 순서가 뒤집힌 것으로 세지 않았어요. ' : ''}4주 합계를 비교했어요. 같은 주에 답이 바뀌었다는 뜻은 아니에요.</p>`
 }
 
 export function responseLine({ pair, choice, reaction }, reader = false) {
@@ -138,11 +162,11 @@ export function letterBody({ pair, week, choice, note, reply, reaction, expires 
   return `<article class="mt-card mt-paper">
     <div class="mt-cap"><b>영화 편지</b><span>THE ONE &nbsp; / &nbsp; ${sent}</span></div>
     <div class="mt-written">
-      <div class="mt-salute"><div><p>권하고 싶은 영화</p>
+      <div class="mt-salute"><div><p>${reply ? h(ask(pair.questions[choice])) : '권하고 싶은 영화'}</p>
         <h2>${h(pair.movies[choice].name)}</h2></div>${seal(sent.slice(2))}</div>
-      <div class="mt-opener">${h(opening(pair, choice))}</div>
+      ${reply ? '' : `<div class="mt-opener">${h(opening(pair, choice))}</div>`}
       <div class="mt-mail-line"><p>보낸 한 줄</p><blockquote>${h(note)}</blockquote></div>
-      ${reply ? `<div class="mt-mail-line mt-reply"><p>답장</p>${Number.isInteger(reaction) ? `<div class="mt-reaction">${h(responseLine({ pair, choice, reaction }))}</div>` : ''}<blockquote>${h(reply)}</blockquote></div>` : ''}
+      ${reply ? `<div class="mt-mail-line mt-reply"><p>답장</p><blockquote>${h(reply)}</blockquote>${Number.isInteger(reaction) ? `<div class="mt-reaction">${h(responseLine({ pair, choice, reaction }))}</div>` : ''}</div>` : ''}
     </div>
     <div class="mt-stub">
       <table><caption>질문마다 답변 24개 중 나온 횟수</caption>
@@ -154,6 +178,6 @@ export function letterBody({ pair, week, choice, note, reply, reaction, expires 
         }).join('')}</tbody>
       </table>
     </div>
-    <div class="mt-credit"><span>${h(whyThis(pair))}</span>GenRank API · ${week} 기준 4주</div>
+    <div class="mt-credit">${reply ? '' : `<span>${h(whyThis(pair))}</span>`}GenRank API · ${week} 기준 4주</div>
   </article>`
 }

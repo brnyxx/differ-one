@@ -122,7 +122,11 @@ export function ticketFrame(head, page, version) {
   return `${head}
 ${ticketStyles(version)}
 <link rel="stylesheet" href="/arcade/ticket.css?v=${version}">
+<link rel="modulepreload" href="/arcade/ticket-view.js">
+<link rel="modulepreload" href="/arcade/film-view.js">
+<link rel="modulepreload" href="/art.js">
 <script type="module" src="/arcade/ticket.js"></script>
+<script src="/arcade/ticket-start.js"></script>
 </head><body class="mt-page">
 <a class="mt-skip" href="#main">본문으로</a>
 ${page.delayed ? `<aside class="mt-alert" role="status">

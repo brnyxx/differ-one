@@ -14,6 +14,24 @@ export async function checkTicket({ page, site, capture, catalog }) {
   assert.ok(pair)
   const largest = deck.pairs.slice().sort((a, b) =>
     Math.max(...b.movies.map((m) => m.name.length)) - Math.max(...a.movies.map((m) => m.name.length)))[0]
+  // A quick tap from the trailer can arrive before the module graph loads.
+  let resume
+  const downloading = new Promise((resolve) => { resume = resolve })
+  await page.route('**/arcade/ticket.js', async (route) => {
+    await downloading
+    await route.continue()
+  }, { times: 1 })
+  try {
+    await page.goto(site + '/ticket', { waitUntil: 'commit' })
+    await page.locator('[data-question="1"]').click()
+    await page.locator(action('write')).click()
+    assert.ok(await page.locator('#mt-message').isVisible())
+  } finally {
+    resume()
+  }
+  assert.equal(await page.locator('#mt-compose h2').innerText(), pair.movies[1].name)
+  assert.ok(await page.locator('#mt-message').isHidden())
+
   for (const [width, height] of [[390,844],[320,610],[360,710],[768,1024],[1024,768],[1366,832]]) {
     await page.setViewportSize({ width, height })
     await page.goto(site + '/ticket')
@@ -48,6 +66,33 @@ export async function checkTicket({ page, site, capture, catalog }) {
         await page.locator('#mt-detail').evaluate((e) => e.scrollIntoView())
         assert.equal(await table.locator('small').count(), deck.pairs[1].proof.flips)
         await capture(page, 'ticket-next-evidence')
+        const exclude = page.locator('#mt-subtotal')
+        if (await exclude.count()) {
+          const { proof, questions } = deck.pairs[1]
+          const sums = () => table.locator('.mt-sums tr:visible td').allTextContents()
+          const remaining = proof.rows.filter(({ cells: [[a, b]] }) => a + b > 0)
+          const expected = questions.map((q, i) => q.counts.map((_, j) =>
+            remaining.reduce((total, r) => total + r.cells[i][j], 0)).join(' / '))
+          const totals = questions.map((q) => q.counts.join(' / '))
+          const picked = await page.locator('[data-write-label]').innerText()
+          assert.deepEqual(await sums(), totals)
+          await page.locator('label[for="mt-subtotal"]').click()
+          assert.deepEqual(await sums(), expected)
+          assert.equal(await table.locator('tbody:last-child tr:visible').count(), remaining.length)
+          assert.equal(await page.locator('[data-write-label]').innerText(), picked)
+          await capture(page, 'ticket-next-recount')
+          await exclude.uncheck()
+          assert.deepEqual(await sums(), totals)
+          await page.setViewportSize({ width: 320, height: 610 })
+          await page.goto(site + '/ticket')
+          await page.goto(site + ticketPath(deck.pairs[1]) + '#mt-detail')
+          assert.ok(await page.locator('#sources[open]').count())
+          assert.ok((await page.locator('#mt-detail').boundingBox()).y < 120)
+          await exclude.focus()
+          await page.keyboard.press('Space')
+          assert.deepEqual(await sums(), expected)
+          await capture(page, 'ticket-recount-320')
+        }
       }
       continue
     }
@@ -105,7 +150,15 @@ export async function checkMail({ page, site, capture, newPage, dir, catalog }) 
   await page.locator(action('share')).click()
   assert.equal((await page.evaluate(() => window.lastShare)).url, url)
   assert.equal(await page.locator('.mt-written blockquote').innerText(), note)
+  assert.ok(await page.locator(action('copy')).isVisible())
   await capture(page, 'letter-link')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (text) => { window.copied = text } },
+    })
+  })
+  await page.locator(action('copy')).click()
+  assert.ok(await page.evaluate(() => window.copied === location.href))
   await photo(page, dir, 'letter-invitation', url)
   const guest = await newPage()
   const reader = await newPage(320, 660)
@@ -141,6 +194,11 @@ export async function checkMail({ page, site, capture, newPage, dir, catalog }) 
   await capture(guest, 'letter-answer')
   await guest.locator('#mt-answer [type="submit"]').click()
   await guest.locator('.mt-reply').waitFor()
+  assert.deepEqual(await guest.locator('.mt-written blockquote').allTextContents(), [note, thanks])
+  assert.equal(await guest.locator('.mt-opener').count(), 0)
+  assert.equal(await guest.locator('.mt-reply blockquote + .mt-reaction').count(), 1)
+  assert.deepEqual(await guest.locator('.mt-stub td').allTextContents(),
+    [1, 0].flatMap((i) => [1, 0].map((j) => pair.questions[i].counts[j] + '번')))
   await capture(guest, 'letter-return')
   await reader.goto(url)
   await reader.locator(action('open')).click()
@@ -172,6 +230,26 @@ export async function checkMail({ page, site, capture, newPage, dir, catalog }) 
   await page.reload()
   await page.locator('.mt-manage summary').click()
   await page.locator(action('check')).waitFor()
+
+  // Withhold the question after picking it. Only the reply should make the round trip.
+  await guest.goto(url)
+  await guest.locator('[data-prompt="0"]').click()
+  await guest.locator(action('answer')).click()
+  await guest.locator('#mt-note').fill(thanks)
+  await guest.locator(action('omit')).click()
+  const outgoing = guest.waitForRequest((req) => req.method() === 'POST' &&
+    new URL(req.url()).pathname.startsWith('/api/ticket/') && req.postDataJSON().action === 'reply')
+  await guest.locator('#mt-answer [type="submit"]').click()
+  assert.equal((await outgoing).postDataJSON().question, null)
+  await guest.locator('.mt-reply').waitFor()
+  await page.reload()
+  await page.locator('.mt-reply').waitFor()
+  for (const p of [page, guest]) {
+    assert.equal(await p.locator('.mt-reply blockquote').innerText(), thanks)
+    assert.equal(await p.locator('.mt-reaction').count(), 0)
+  }
+  await capture(guest, 'letter-reply-only')
+  await page.locator('.mt-manage summary').click()
   await page.locator(action('close')).click()
   await page.locator(action('confirm')).click()
   await page.locator('.mt-empty-list').waitFor()

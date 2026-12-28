@@ -37,13 +37,33 @@ export async function mailImage(mail, invite) {
     if (row) rows.push(row)
     return rows
   }
+  // Keep a short second sentence together when it fits on the next line.
+  const messageLines = (text, size, font = serif) => {
+    const lines = wrap(text, size, 870, font)
+    if (lines.length !== 2) return lines
+    let best = Infinity
+    for (const { index } of text.matchAll(/ /g)) {
+      const left = text.slice(0, index)
+      const right = text.slice(index + 1)
+      const a = c.measureText(left).width
+      const b = c.measureText(right).width
+      if (!a || !b || a > 870 || b > 870) continue
+      const cost = Math.abs(a - b) - (/[?!。.！？]$/.test(left) ? size * 4 : 0)
+      if (cost < best) {
+        best = cost
+        lines[0] = left
+        lines[1] = right
+      }
+    }
+    return lines
+  }
   const titleSize = title.length > 15 ? 66 : 80
   const heading = wrap(title, titleSize, 690)
-  const context = wrap(opening(pair, choice), 34, 870, family)
+  const context = reply ? [] : wrap(opening(pair, choice), 34, 870, family)
   const noteSize = 47
-  const body = wrap(note, noteSize, 870)
-  const answer = reply ? wrap(reply, noteSize, 870) : []
-  const response = reply && Number.isInteger(mail.reaction) ? wrap(responseLine(mail), 32, 870, family) : []
+  const body = messageLines(note, noteSize)
+  const answer = reply ? messageLines(reply, noteSize) : []
+  const response = reply && Number.isInteger(mail.reaction) ? messageLines(responseLine(mail), 32, family) : []
   const responseHeight = response.length ? response.length * 47 + 14 : 0
   const lead = 291 + heading.length * (titleSize + 16)
   const top = lead + context.length * 54 + 32
@@ -77,7 +97,7 @@ export async function mailImage(mail, invite) {
   rect(45, 45, width - 90, 112, red)
   typeLine('영 화  편 지', 94, 116, 46, paper, 700, serif)
   typeLine('THE ONE', 986, 118, 40, paper, 900, family, 'right')
-  typeLine('권하고 싶은 영화', 96, 246, 34, wine)
+  typeLine(reply ? ask(pair.questions[choice]) : '권하고 싶은 영화', 96, 246, 34, wine, 660, family, 'left', 640)
   const stamp = seal(writtenOn(mail.expires).slice(2)).replace('<svg ', ' <svg xmlns="http://www.w3.org/2000/svg" color="' + red + '" width="512" height="376" ')
   const img = new Image()
   img.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(stamp.trim())
@@ -90,8 +110,9 @@ export async function mailImage(mail, invite) {
   body.forEach((text, i) => typeLine(text, 96, top + 143 + i * 72, noteSize, ink, 700, serif))
   if (reply) {
     typeLine('답장', 96, middle + 44, 32, red)
-    response.forEach((text, i) => typeLine(text, 96, middle + 101 + i * 47, 32, '#614841'))
-    answer.forEach((text, i) => typeLine(text, 96, middle + responseHeight + 124 + i * 72, noteSize, wine, 700, serif))
+    answer.forEach((text, i) => typeLine(text, 96, middle + 124 + i * 72, noteSize, wine, 700, serif))
+    const afterReply = middle + 128 + answer.length * 72
+    response.forEach((text, i) => typeLine(text, 96, afterReply + i * 47, 32, '#614841'))
   }
 
   const cut = height - 434

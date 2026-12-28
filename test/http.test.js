@@ -275,6 +275,7 @@ for (const [path, file, width, height, duration, lines, chapters] of [
       assert.ok(cues.some((cue) => cue.includes('[화면 속 답장] 같이 볼까?')))
       assert.match(html, /출처: GenRank.com · 2026-12-27 기준/)
       assert.match(finding, /35쌍 중 단 한 쌍/)
+      assert.match(html, /id="demo-description">[^<]*각 질문에 더 자주 나[^<]*GenRank API/)
       assert.match(html, /영화 편지 쓰기/)
       assert.ok(html.includes('href="/ticket/mail"'))
       assert.ok(html.includes('/arcade/ticket-nav.css?v='))

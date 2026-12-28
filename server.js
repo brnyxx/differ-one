@@ -59,6 +59,7 @@ const assets = new Set([
   'arcade/film-view.js',
   'arcade/film-ticket.js',
   'arcade/ticket.js',
+  'arcade/ticket-start.js',
   'arcade/ticket-view.js',
   'arcade/ticket-image.js',
   'arcade/ticket.css',

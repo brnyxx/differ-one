@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { aiServices } from '../public/ai.js'
+import { letterBody, record } from '../public/arcade/ticket-view.js'
 import { createCatalog } from '../match.js'
 import { ticketDeck, envelopePath, ticketPath } from '../ticket-pairs.js'
 import { makeServer } from '../server.js'
@@ -176,11 +177,30 @@ test('the mail API derives all four counts and the two titles on the server and 
   await request(path, 404)
 })
 
+test('completed letters keep both notes before the four counts and show only a shared choice', () => {
+  const pair = deckOf(fixture()).pairs[0]
+  const draft = { pair, week, choice: 1, note }
+  assert.match(letterBody(draft), /class="mt-opener"/)
+  const complete = letterBody({ ...draft, reply, reaction: 0 })
+  const alone = letterBody({ ...draft, reply, reaction: null })
+  for (const html of [complete, alone]) {
+    assert.ok(html.includes(note) && html.includes(reply))
+    assert.ok(html.indexOf(note) < html.indexOf(reply) && html.indexOf(reply) < html.indexOf('<table>'))
+    assert.doesNotMatch(html, /mt-opener/)
+    assert.deepEqual([...html.matchAll(/<td>(\d+)번/g)].map((m) => Number(m[1])), [21, 5, 1, 19])
+    assert.ok(html.includes('GenRank API · ' + week))
+  }
+  assert.match(complete, /class="mt-reaction"/)
+  assert.doesNotMatch(alone, /class="mt-reaction"/)
+})
+
 test('each public film pair is searchable and no personal content enters HTML or search indexes', async (t) => {
   const { request, deck } = await start(t)
   const pair = deck.pairs[0]
   const page = await request('/ticket', 200)
   assert.ok(page.includes('요즘 그 친구에게'))
+  assert.ok(page.includes('src="/arcade/ticket-start.js"'))
+  await request('/arcade/ticket-start.js', 200)
   assert.ok(page.includes('AI 6곳') && page.includes(week))
   assert.ok((page.match(/class="on"/g) || []).length === 20)
   assert.ok(!page.includes('game-picker') && !page.includes('player-pass') && !page.includes('noindex'))
@@ -229,6 +249,20 @@ test('an aggregate flip can have six, zero or an intermediate number of individu
   const tie = crossing([[0,0,0,4],[2,0,2,1],[0,0,0,4],[0,0,1,2],[4,0,3,2],[4,1,2,0]])
   assert.equal(tie.proof.flips, 0)
   assert.deepEqual(tie.questions.map((q) => q.counts), [[10,1],[8,13]])
+  const proof = record(tie, week)
+  assert.match(proof, /표에서 이 세 곳 빼고 보기/)
+  assert.equal(proof.match(/class="mt-zero"/g).length, 3)
+  const sums = proof.split('class="mt-sums"')[1].split('</tbody>')[0]
+  assert.deepEqual([...sums.matchAll(/<td>(.*?)<\/td>/g)].map((m) => m[1].replace(/<\/?b>/g, '')),
+    ['10 / 1', '8 / 13', '10 / 1', '7 / 3'])
+  // A positive tie is different from never naming either film.
+  const equal = crossing([[1,1,0,4],[2,0,2,1],[1,1,0,4],[1,1,1,2],[4,0,3,2],[4,1,2,0]])
+  assert.equal(equal.proof.flips, 0)
+  assert.doesNotMatch(record(equal, week), /mt-subtotal/)
+  // Withholding the only double-zero row does not account for this reversal.
+  const partial = crossing([[0,0,0,4],[2,0,2,1],[1,1,0,4],[1,1,1,2],[4,0,3,2],[4,1,2,0]])
+  assert.equal(partial.proof.flips, 0)
+  assert.doesNotMatch(record(partial, week), /mt-subtotal/)
   const unanimous = [[4,0,0,4],[4,1,1,4],[4,0,0,3],[4,0,0,4],[4,1,2,4],[4,0,0,2]]
   assert.equal(crossing(unanimous).proof.flips, 6)
   assert.deepEqual(crossing(unanimous).questions.map((q) => q.counts), [[24,2],[3,21]])
