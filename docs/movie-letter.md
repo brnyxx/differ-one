@@ -6,6 +6,14 @@
 
 친구에게는 두 질문만 먼저 보인다. 친구가 ‘일본 멜로’를 고르면 [친구가 떠올린 쪽과 내가 고른 쪽이 다르다는 사실](screens/letter-different.webp)을 알 수 있다. ‘잔잔하고 따뜻한 일본 영화’를 고르면 [같은 쪽을 고른 편지](screens/letter-received.webp)를 본다. 건너뛰면 바로 편지가 열린다. 친구가 답장하면서 선택도 보내면 두 사람은 같은 기록과 각자의 말을 [한 장의 사진](screens/letter-keepsake.webp)으로 간직할 수 있다. 이 사례는 별도 브라우저로 재현한 예시다.
 
+## 30초 영상에서 같은 장면 찾기
+
+[잠 못 드는 친구에게 보내는 영화 한 편](https://differ.brian-dev.cloud/demo/ticket) · [휴대폰](screens/film-letter-390.webp) · [데스크톱](screens/film-letter-1366.webp) · [한국어 자막](https://differ.brian-dev.cloud/demo-ticket.ko.vtt)
+
+[두 질문](https://differ.brian-dev.cloud/demo/ticket?t=4) → [GenRank API에서 확인한 답변](https://differ.brian-dev.cloud/demo/ticket?t=15) → [한 줄 쓰기](https://differ.brian-dev.cloud/demo/ticket?t=18) → [친구의 답장](https://differ.brian-dev.cloud/demo/ticket?t=22)
+
+영상에 나온 질문과 횟수는 촬영 당시의 공개 화면에서 가져왔다. 편지를 만들고 답장을 주고받는 과정은 촬영용 저장소와 두 브라우저로 재현했다. 영상 속 편지와 답장은 예시다. 마지막 QR은 누구나 새 편지를 쓸 수 있는 공개 화면을 연다.
+
 ## 합계로는 같은 현상이지만 여섯 곳을 따로 보면 다르다
 
 기준은 2026년 12월 6·13·20·27일 측정 주다. 각 질문마다 24개 답변에서 같은 영화는 한 답변당 한 번만 센다. 아래 표의 두 수는 **각각의 제목이 나온 답변 수**다. 한 답변에 두 제목이 함께 나왔는지는 이 집계에서 알 수 없다. 칸마다 분모는 4다.

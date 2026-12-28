@@ -1,6 +1,6 @@
 # THE ONE · 영화 편지와 영화 퀴즈
 
-[영화 편지 쓰기](https://differ.brian-dev.cloud/ticket) · [편지함](https://differ.brian-dev.cloud/ticket/mail) · [오늘의 영화 퀴즈](https://differ.brian-dev.cloud/)
+[영화 편지 쓰기](https://differ.brian-dev.cloud/ticket) · [30초 영상과 대본](https://differ.brian-dev.cloud/demo/ticket) · [편지함](https://differ.brian-dev.cloud/ticket/mail) · [오늘의 영화 퀴즈](https://differ.brian-dev.cloud/)
 
 “요즘 잠을 설쳐.” 그 말이 마음에 남은 날, 친구에게 어떤 영화를 권할까요? **친구가 좋아할 질문을 고르면 두 편 중 AI 답변에 더 자주 나온 영화가 편지에 실립니다.** 한 줄을 써서 링크를 보내세요. 친구는 제목을 보기 전에 자기 쪽을 고를 수 있습니다. 답장이 오면 두 문장을 한 장으로 저장합니다.
 
@@ -149,7 +149,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 - 결과 공유 링크에는 12개의 선택이 포함됩니다. 저장한 이미지의 QR 코드는 캐릭터 소개로 연결됩니다. 새로고침을 대비해 답을 이 탭의 방문 기록에 남깁니다. 혼자 풀던 답은 같은 탭에서만 이어 풀 수 있도록 세션 저장소에 두고, 끝내거나 처음부터 다시 시작하면 삭제합니다. 친구 비교는 이 탭에서만 진행하며 상대의 답을 내 공유 주소에 붙이지 않습니다. 게임 초대 링크와 약속 초대 코드는 함께할 사람에게만 보냅니다. 결과 카드에는 방 코드, 개인별 투표와 참여 권한을 넣지 않습니다.
 - 온라인 모임은 기본 7일입니다. 두 약속을 확정한 모임은 합의한 날부터 21일간 유지하며 둘째 약속이 더 늦으면 끝난 다음 날까지 연장합니다. 저장해 둔 두 약속은 [내 모임](https://differ.brian-dev.cloud/mine)에서 개별 삭제할 수 있습니다. 시간 포함 공유는 받은 사람이 일정도 볼 수 있습니다.
 - 단일 서버 프로세스에서 SQLite 트랜잭션과 요청 ID를 사용해 중복 보상과 표의 중복 반영을 막습니다. 배포 시 데이터 디렉터리, API 키와 기존 DB를 코드에서 분리합니다. 운영 DB 백업에는 SQLite 온라인 백업을 사용합니다.
-- 이전 10문항 결과와 `/weekend`, `/new`, `/join`, `/r/:code`, `/try/*`, `/discover`, `/q/*`, `/e/*` 주소를 유지합니다. `/demo`에서 영화 퀴즈, `/demo/duo`에서 2인 미션, `/demo/arcade`와 `/demo/short`에서 카드 게임, `/demo/night`에서 가족 영화 편을 볼 수 있습니다.
+- 이전 10문항 결과와 `/weekend`, `/new`, `/join`, `/r/:code`, `/try/*`, `/discover`, `/q/*`, `/e/*` 주소를 유지합니다. `/demo/ticket`에서 영화 편지, `/demo`에서 영화 퀴즈, `/demo/duo`에서 2인 미션, `/demo/arcade`와 `/demo/short`에서 카드 게임, `/demo/night`에서 가족 영화 편을 볼 수 있습니다.
 - 내가 제안한 후보가 첫 번째가 아니고 아직 표를 받지 않았다면 약속 투표 화면에서 바로 열 수 있습니다. 누군가 투표한 후보는 모든 참여자가 동의 수를 눌러 볼 수 있습니다. 투표 전에는 다른 사람의 제안 때문에 내 목록이 바뀌지 않습니다.
 
 ## 구현 위치
