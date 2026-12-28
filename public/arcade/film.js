@@ -1,7 +1,7 @@
 import { icon } from '../art.js'
 import { h } from './common.js'
 import { kstDay } from './data.js'
-import { clueRows, filmQuestion, filmSource, recordDetail, replyPlan, replyTable, resultRows } from './film-view.js'
+import { clueRows, filmQuestion, filmSource, openReplies, recordDetail, replyPlan, replyTable, resultRows, roundTicket } from './film-view.js'
 import { request } from './pass.js'
 import { normalize, searchForms } from './search.js'
 
@@ -52,10 +52,12 @@ function recent() {
     `<a href="${route(r.id)}">${h(r.name)} <span>결과 보기</span> ${icon('right', 14)}</a>`).join('')}`
   for (const [i, status] of nav.querySelectorAll('a span').entries()) {
     const { id } = list[i]
-    request('/api/film/' + id, null, read(id)?.key).then(({ owner, counts }) => {
+    request('/api/film/' + id, null, read(id)?.key).then(({ owner, counts, inbox }) => {
       if (!owner || !counts) return
       const total = counts.reduce((sum, n) => sum + n, 0)
-      status.textContent = total ? '· 응답 ' + total + '개' : '· 응답 대기 중'
+      const left = inbox?.filter((link) => link !== film?.id && !read(link)?.answered).length
+      status.parentElement.classList.toggle('fq-unread', !!left)
+      status.textContent = left ? '· 답장 ' + left + '개 풀기' : total ? '· 응답 ' + total + '개' : '· 응답 대기 중'
     }).catch((error) => {
       status.textContent = error.status === 404 ? '· 종료됨' : '· 응답 확인 실패'
     })
@@ -135,10 +137,10 @@ function index(maker) {
 
 // Public pages are cached. Only the browser can generate a stable request
 // ID for the exact answer being previewed. The invitation always has its own key.
-async function createLink(face, requestId, { variant = 0, next, parentId, key = '' } = {}) {
+async function createLink(face, requestId, { variant = 0, next, parentId, key = '', ordered, hostPick, deliver } = {}) {
   if (!write('mine', mine())) throw new Error('퀴즈 링크를 보관하려면 이 사이트의 브라우저 저장 공간을 허용해 주세요.')
   const quiz = await request('/api/film', {
-    week: face.week, title: face.anchor.slug, variant, requestId,
+    week: face.week, title: face.anchor.slug, variant, requestId, ordered, hostPick, deliver,
     question: face.slug, choices: face.choices.map((m) => m.slug),
     ...(next ? { parentId, reply: { target: face.choices[next.answer.correct].slug, anchor: next.anchor.slug } } : {}),
   }, key)
@@ -150,9 +152,11 @@ async function createLink(face, requestId, { variant = 0, next, parentId, key = 
   location.assign(route(quiz.id))
 }
 
-function make(button) {
+function make(button, hostPick) {
   const requestId = film.requestId || token()
-  button.addEventListener('click', () => pending(button, () => createLink(film.face, requestId, { variant: film.variant })))
+  button.addEventListener('click', () => pending(button, () => createLink(film.face, requestId, {
+    variant: film.variant, ...(Number.isInteger(hostPick) ? { ordered: true, hostPick } : {}),
+  })))
 }
 
 function studio(container) {
@@ -174,26 +178,29 @@ function studio(container) {
   }))
   button.addEventListener('click', () => pending(button, () => {
     if (!ids.has(selected)) ids.set(selected, token())
-    return createLink(face, ids.get(selected), { next: selected === original ? null : turns[selected] })
+    return createLink(face, ids.get(selected), selected === original ? { ordered: true } : { next: turns[selected] })
   }, warning))
 }
 
 function previewReply(view, start, key, ids) {
   const { face } = film
+  const deliver = view.counts && !view.owner ? true : undefined
+  const replies = openReplies(view)
   const dialog = document.createElement('dialog')
   dialog.className = 'fq-remix'
   dialog.setAttribute('aria-labelledby', 'fq-remix-title')
   dialog.innerHTML = `<section>
-    <header><h2 id="fq-remix-title">친구에게 낼 새 문제</h2>
+    <header><h2 id="fq-remix-title">${deliver ? '친구에게 보낼 답장' : '친구에게 낼 새 문제'}</h2>
       <button type="button" data-cancel-reply autofocus>닫기 ${icon('close', 18)}</button></header>
-    <p>보기는 그대로예요. 정답으로 만들 영화를 골라 보세요.</p>
+    <p>보기는 그대로예요. 이번엔 어느 영화를 정답으로 할까요?</p>
     <div class="fq-set" role="group" aria-label="새 문제의 정답">
-      ${view.replies.map((reply, i) => !reply ? '' : `<button type="button" data-target="${i}">
+      ${replies.map((reply, i) => !reply ? '' : `<button type="button" data-target="${i}">
         <span aria-hidden="true">${'ABC'[i]}</span>${h(face.choices[i].name)}</button>`).join('')}
     </div>
     <div data-proof aria-live="polite" aria-atomic="true"></div>
-    <button class="fq-cta" data-create-reply type="button">정답을 가린 초대 링크 만들기 ${icon('join', 16)}</button>
-    <p>${view.counts ? '원래 문제에 받은 표는 그대로 남아요. ' : ''}새 링크로 14일 동안 답을 받아요.</p>
+    <button class="fq-cta" data-create-reply type="button">${deliver ? '이 문제로 답장 보내기' : '정답을 가린 초대 링크 만들기'} ${icon('join', 16)}</button>
+    <p>${deliver ? '문제를 낸 친구가 더원에서 바로 풀 수 있어요.' :
+      (view.counts ? '원래 문제에 받은 표는 그대로 남아요. ' : '') + '새 링크로 14일 동안 답을 받아요.'}</p>
     <p class="fq-message" role="status"></p>
     <div class="fq-cite">${filmSource(face)}</div>
   </section>`
@@ -202,13 +209,13 @@ function previewReply(view, start, key, ids) {
   const button = dialog.querySelector('[data-create-reply]')
   const warning = dialog.querySelector('.fq-message')
   const targets = [...dialog.querySelectorAll('[data-target]')]
-  if (targets.length === 1) dialog.querySelector('section > p').textContent = '보기 세 편은 그대로 두고, 이 영화가 정답인 문제를 찾았어요.'
+  if (targets.length === 1) dialog.querySelector('section > p').textContent = '보기는 그대로, 이번에는 이 영화가 정답이에요.'
   let current = start
   function choose(index) {
     if (button.disabled) return
     current = index
     for (const el of targets) el.setAttribute('aria-pressed', String(+el.dataset.target === current))
-    proof.innerHTML = replyTable(face, view.answer, view.replies[current])
+    proof.innerHTML = replyTable(face, view.answer, replies[current])
     warning.textContent = ''
   }
   for (const el of targets) el.addEventListener('click', () => choose(+el.dataset.target))
@@ -220,7 +227,7 @@ function previewReply(view, start, key, ids) {
     if (!ids.has(current)) ids.set(current, token())
     cancel.disabled = true
     try {
-      await createLink(face, ids.get(current), { next: view.replies[current], parentId: film.id, key: film.id ? key : '' })
+      await createLink(face, ids.get(current), { next: replies[current], parentId: film.id, key: film.id ? key : '', deliver })
     } finally {
       cancel.disabled = false
     }
@@ -231,9 +238,14 @@ function previewReply(view, start, key, ids) {
 
 // Reuse the same focusable action when a new vote changes the suggested film.
 function offerReply(button, view) {
-  const plan = replyPlan(film.face, view)
+  const waiting = view.inbox?.some((link) => !read(link)?.answered)
+  const plan = waiting ? null : replyPlan(film.face, view)
   button.hidden = !plan
-  if (!plan) return
+  if (!plan) {
+    delete button.dataset.index
+    button.querySelector('b').textContent = button.querySelector('small').textContent = ''
+    return
+  }
   button.dataset.index = plan.index
   button.querySelector('b').textContent = plan.label
   button.querySelector('small').textContent = plan.note
@@ -299,11 +311,40 @@ function sharing() {
   })
 }
 
-function progress(view) {
+// The sender sees only an anonymous inbox link. Do not include the next
+// title or suggest which choice the other person used as the new answer.
+function inbox(view) {
+  const nav = $('[data-inbox]')
+  if (!nav) return
+  const links = view.inbox || []
+  nav.hidden = !links.length
+  const items = links.map((id, i) => ({ id, n: links.length - i, done: !!read(id)?.answered }))
+  items.sort((a, b) => Number(a.done) - Number(b.done))
+  const tag = items.map((t) => t.id + Number(t.done)).join()
+  if (nav.dataset.list === tag) return
+  nav.dataset.list = tag
+  const link = ({ id, n, done }) => `<a href="${route(id)}">
+    <span>${done ? '다시 보기' : '답장 풀기'}${items.length > 1 ? ' ' + n : ''}</span> ${icon('arrow', 17)}</a>`
+  nav.innerHTML = !links.length ? '' : `<strong>${items[0].done ? '주고받은 문제' : '친구가 같은 보기로 새 문제를 보냈어요.'}</strong>
+    ${link(items[0])}${items.length > 1 ? `<details><summary>다른 답장 ${items.length - 1}개</summary>${items.slice(1).map(link).join('')}</details>` : ''}`
+}
+
+function voteSummary(view) {
   const total = view.counts.reduce((sum, n) => sum + n, 0)
-  const output = $('[data-film-total]')
-  output.textContent = total ? `${total}명 중 ${view.counts[view.answer.correct]}명이 맞혔어요.` :
+  if (!total) return view.trail?.length ? '답장을 보냈어요. 친구가 풀면 여기에 표시돼요.' :
     '아직 답이 없어요. 친구에게 링크를 보내 보세요.'
+  const right = view.counts[view.answer.correct]
+  const tally = `${total}명 중 ${right}명이 맞혔어요.`
+  if (!Number.isInteger(view.hostPick)) return tally
+  if (!view.owner) return total === 1 ? '첫 번째로 답했어요.' : tally
+  const same = view.counts[view.hostPick]
+  if (total > 1) return tally + ' 나와 같은 답 ' + same + '명'
+  return (right ? '친구가 맞혔어요!' : '친구가 틀렸어요.') + (same ? ' 나와 같은 답이에요.' : ' 나와 다른 답이에요.')
+}
+
+function progress(view) {
+  $('[data-film-total]').textContent = voteSummary(view)
+  inbox(view)
   for (const [i, n] of view.counts.entries()) $('[data-votes="' + i + '"]').textContent = n + '표'
 }
 
@@ -350,39 +391,54 @@ function play() {
     $('#film-clue').hidden = true
     if ($('.fq-next')) $('.fq-next').hidden = true
     result.hidden = false
-    if (owner) {
-      $('.fq-bill h1').textContent = '내가 낸 영화 퀴즈'
-      $('.fq-bill p').textContent = filmQuestion(face.anchor)
+    const bill = $('.fq-bill p')
+    if (!bill.dataset.default) bill.dataset.default = bill.innerHTML
+    if (owner) $('.fq-bill h1').textContent = view.trail?.length ? '내가 보낸 답장' : '내가 낸 영화 퀴즈'
+    bill.textContent = filmQuestion(face.anchor)
+    if (id && !owner && Number.isInteger(pick)) {
+      write(id, { key, expires, answered: true })
+      if (view.trail) recent()
     }
-    result.innerHTML = `${owner ? shareTools() : ''}
+    const link = film.next ? `<a data-next-film href="${h(film.next)}">${nextTitle
+      ? `<small>${nextTitle.length <= 8 ? '〈' + h(nextTitle) + '〉' : '정답 영화'}</small>이어 풀기 ${icon('arrow', 14)}`
+      : '한 문제 더'}</a>` : '<a href="/">오늘의 문제</a>'
+    result.innerHTML = `${owner ? '<nav data-inbox aria-label="친구가 보낸 답장" aria-live="polite" hidden></nav>' + shareTools() : ''}
       ${counts ? '<div class="fq-line fq-total"><b data-film-total aria-live="polite"></b><button type="button" data-refresh-film>새로고침</button></div>' : ''}
-      ${resultRows(face, answer, pick, counts)}
+      ${resultRows(face, answer, pick, counts, view.hostPick)}
+      ${invite ? `<div class="fq-compare">
+        <button type="button" class="fq-cta" data-invite-film aria-describedby="share-note">친구와 답 비교하기 ${icon('join', 16)}</button>
+        <p id="share-note">친구가 링크에서 답을 고르면 내 선택도 보여요.</p>
+      </div>` : ''}
+      ${view.sent ? `<a class="fq-sent" href="${route(view.sent)}">내가 보낸 답장 보기 ${icon('arrow', 16)}</a>` : ''}
       <button class="fq-reply" type="button" data-reply-film aria-haspopup="dialog" hidden>
         <span><small></small><b></b></span>${icon('arrow', 20)}
       </button>
+      ${roundTicket(face, view)}
       <div class="fq-again">
-        ${invite ? `<button type="button" class="fq-cta" data-invite-film>친구 초대 링크 만들기 ${icon('join', 16)}</button>` :
-          `<a class="fq-cta" href="/film">${owner ? '다른 영화로 문제 내기' : '나도 친구에게 문제 내기'} ${icon('arrow', 17)}</a>`}
-        ${film.next ? `<a data-next-film href="${h(film.next)}">${nextTitle
-          ? `<small>${nextTitle.length <= 8 ? '〈' + h(nextTitle) + '〉' : '정답 영화'}</small>이어 풀기 ${icon('arrow', 14)}`
-          : '한 문제 더'}</a>` : '<a href="/">오늘의 문제</a>'}
+        ${local ? '<button type="button" data-replay-film>다시 풀기</button>' : '<a href="/film">다른 영화로 문제 내기</a>'}
+        ${link}
       </div>
-      ${local ? `<div class="fq-alternatives">
-        ${invite ? '<a href="/film">다른 영화로 문제 내기</a>' : ''}
-        <button type="button" data-replay-film>다시 풀기</button>
-      </div>` : ''}
       ${day ? `<p class="fq-return">${again}밤 12시에 새 문제가 나와요.</p>` : ''}
       ${recordDetail(face, answer)}
       ${owner ? '<button class="fq-close" type="button" data-close-film>이 퀴즈 종료하기</button>' : ''}`
     const reply = result.querySelector('[data-reply-film]')
     offerReply(reply, view)
     reply.addEventListener('click', () => previewReply(view, Number(reply.dataset.index), key, replyIds))
-    if (invite) make(result.querySelector('[data-invite-film]'))
+    if (invite) make(result.querySelector('[data-invite-film]'), pick)
+    const download = result.querySelector('[data-save-rounds]')
+    download?.addEventListener('click', () => pending(download, async () => {
+      const { saveRoundTicket } = await import('./film-ticket.js').catch(() => {
+        throw new Error('이미지를 만들 수 없어요. 연결 상태를 확인하고 다시 눌러 주세요.')
+      })
+      await document.fonts.ready
+      saveRoundTicket(face, view)
+    }))
     if (local) result.querySelector('[data-replay-film]').addEventListener('click', () => {
       result.hidden = true
       result.replaceChildren()
       message.textContent = ''
       panel.hidden = false
+      bill.innerHTML = bill.dataset.default
       $('.fq-next').hidden = false
       clueButton.setAttribute('aria-expanded', 'false')
       clueButton.lastChild.textContent = hint
@@ -393,7 +449,8 @@ function play() {
       result.querySelector('h2').focus({ preventScroll: true })
       const limit = innerHeight - ($('.mobile-nav')?.offsetHeight || 0) - 14
       const top = result.getBoundingClientRect().top - 76
-      const bottom = result.querySelector('.fq-again').getBoundingClientRect().bottom - limit
+      const action = invite ? result.querySelector('.fq-compare') : !reply.hidden ? reply : result.querySelector('.fq-tally')
+      const bottom = action.getBoundingClientRect().bottom - limit
       // Keep both the verdict and the controls above the bottom navigation.
       const header = $('.arcade-bar')?.getBoundingClientRect().bottom || 0
       if (top < 0 || bottom > 0) scrollBy({ top: Math.min(top, Math.max(header, bottom)), behavior: 'instant' })
@@ -442,7 +499,12 @@ function play() {
   }
   document.addEventListener('visibilitychange', poll)
   addEventListener('pagehide', () => clearTimeout(timer))
-  addEventListener('pageshow', (e) => { if (e.persisted) poll() })
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted || !id || !valid(key)) return
+    request(api, null, key).then((view) => {
+      if (view.counts) render(view, false)
+    }).catch((error) => explain(error))
+  })
 
   clueButton.addEventListener('click', () => pending(clueButton, async () => {
     const box = $('#film-clue')

@@ -136,6 +136,14 @@
 .fq-next a { color: var(--red); font-size: 17px; font-weight: 730 }
 .fq-recent { justify-content: start; gap: 4px 17px; padding: 8px 0; font-size: 15px }
 .fq-recent a, .fq-related a { color: var(--accent); font-weight: 665 }
+.fq-home > .fq-recent { font-size: 14px; gap: 0 10px; padding: 0 0 6px }
+.fq-home > .fq-recent strong { order: -2; white-space: nowrap }
+.fq-recent .fq-unread { color: var(--red); font-weight: 750; order: -1 }
+.fq-home .fq-recent .fq-unread { padding-inline: 10px; border-radius: 8px; background: var(--foil) }
+@media (max-width: 760px) {
+  .fq-home .fq-recent a { min-height: 44px }
+  .fq-home .fq-recent:has(.fq-unread) a:not(.fq-unread) { display: none }
+}
 .fq-story {
   display: grid;
   grid-template-columns: 39% 1fr;
@@ -145,7 +153,7 @@
   margin-top: 25px;
 }
 .fq-story p:first-child { color: #635658 }
-.fq-story > div:first-child p { font-size: 14px; line-height: 1.45; font-weight: 680; color: var(--red) }
+.fq-story > div:first-child > p:first-child { font-size: 14px; line-height: 1.45; font-weight: 680; color: var(--red) }
 .fq-story h2 { font-size: clamp(23px,2vw,29px); margin: 8px 0 4px; text-wrap: pretty }
 .fq-story a { min-height: 32px; font-size: 14px; font-weight: 680 }
 .fq-story-copy { font-size: 17px; line-height: 1.7; align-self: center }
@@ -173,9 +181,78 @@
 .fq-proof .ai-mark { margin-left: 3px }
 .fq-panel .fq-proof .fq-cite, .fq-preview .fq-proof .fq-cite { display: none }
 [data-fq-result] { scroll-margin-top: 80px }
-.fq-verdict { margin-top: 20px; line-height: 1.32; color: var(--red); font-size: clamp(23px, 2vw, 30px) }
+.fq-verdict { text-wrap: pretty; margin-top: 20px; line-height: 1.32; color: var(--red); font-size: clamp(23px, 2vw, 30px) }
 .fq-verdict:focus { outline: none }
-.fq-verdict span { color: var(--rubber) }
+.fq-verdict span { color: var(--rubber); display: block }
+.fq-comparison { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 16px; margin: 9px 0; line-height: 1.48 }
+.fq-comparison div { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0 }
+.fq-comparison dt { color: #76564b; font-size: .9em }
+.fq-comparison dd { margin: 0; font-weight: 760 }
+.fq-compare { margin-bottom: 8px }
+.fq-compare .fq-cta { width: 100% }
+.fq-compare p { margin: 11px auto 4px; text-align: center; color: #674d39; font-size: 14px; line-height: 1.5 }
+.fq-compare + .fq-reply {
+  border-radius: 0;
+  color: var(--red);
+  background: none;
+  box-shadow: none;
+  font-size: 16px;
+  padding: 11px 0;
+  border-block: 1px dashed var(--cut);
+  margin-bottom: 0;
+}
+.fq-compare + .fq-reply small { color: #684c37; font-weight: 530 }
+[data-inbox] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  background: #ffdf83;
+  padding: 7px 14px;
+  margin: 12px 0;
+  border-radius: 10px;
+  font-size: 16px;
+  gap: 2px 10px;
+  line-height: 1.45;
+}
+[data-inbox] strong { flex: 1 1 150px; text-wrap: pretty }
+[data-inbox] details { width: 100%; padding: 4px 0; font-size: 14px }
+[data-inbox] a, .fq-sent, .fq-history button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #87152e;
+  font-weight: 740;
+}
+[data-inbox] details a { margin-right: 16px }
+.fq-history { margin: 14px 0 6px; padding-block: 16px 5px; border-block: 1px dashed var(--cut) }
+.fq-history h3 { font-size: 19px; margin-bottom: 8px; line-height: 1.4 }
+.fq-history li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 26px 1fr auto;
+  gap: 4px 9px;
+  padding-block: 10px;
+  font-size: 16px;
+  line-height: 1.47;
+}
+.fq-history li + li { border-top: 1px solid #eadbc4 }
+.fq-history li > span { display: grid; place-items: center; border-radius: 50%; width: 26px; height: 26px; color: white; background: #8a1e34; font-size: 13px; font-weight: 700 }
+.fq-history li svg { vertical-align: -2px }
+.fq-history li strong { color: #145a42 }
+.fq-history a:not(.fq-cite a) { text-decoration: underline #ceaf96; text-underline-offset: 3px }
+.fq-history p, .fq-history small { color: #645449; font-size: 14px }
+.fq-history .fq-cite { display: none }
+.fq-history p { margin-block: 7px }
+.fq-history button { font-size: 15px }
+@media (max-width: 940px) {
+  [data-inbox], .fq-comparison, .fq-history li { font-size: 15px }
+  .fq-history li { grid-template-columns: 26px 1fr }
+  .fq-history small { grid-column: 2 }
+  .fq-history h3 { font-size: 17px }
+  .fq-compare p { font-size: 13px }
+  .fq-compare + .fq-reply { font-size: 15px }
+}
 .fq-reason { font-size: 16px; line-height: 1.5; margin-top: 6px }
 .fq-tally { margin: 14px 0 16px; font-size: 16px; font-variant-numeric: tabular-nums }
 .fq-tally > div { display: flex; justify-content: space-between; align-items: center; min-height: 42px; gap: 10px; padding: 5px 8px; border-top: 1px solid #eadbc4 }
@@ -199,22 +276,17 @@
   gap: 8px;
 }
 .fq-again, .fq-share-bar { flex-wrap: nowrap; font-weight: 680; gap: 18px }
-.fq-again .fq-cta, .fq-share-bar .fq-cta { flex: 1 }
-.fq-again a:last-child, .fq-share-bar [data-share-film] { padding: 10px 0 }
-.fq-again [data-next-film] { text-align: center; max-width: 42%; line-height: 1.45 }
+.fq-share-bar .fq-cta { flex: 1 }
+.fq-again { font-size: 15px; color: #694732; margin: 6px 0 0 }
+.fq-again :is(a, button) { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding-block: 3px }
+.fq-again button { font-weight: 540 }
+.fq-again a:last-child { color: var(--red) }
+.fq-share-bar [data-share-film] { padding: 10px 0 }
+.fq-again [data-next-film] { flex-wrap: wrap; justify-content: flex-end; text-align: right; max-width: 76%; line-height: 1.45 }
 .fq-again [data-next-film] small { display: block; font-weight: 570; color: #735441 }
 .fq-again [data-next-film] svg { vertical-align: -.16em }
 .fq-return, .fq-share p, .fq-preview > p { font-size: 14px; margin-top: 12px; line-height: 1.55 }
-.fq-alternatives {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  margin: 9px 0 -6px;
-  color: #68412c;
-  font-size: 14px;
-  font-weight: 640;
-}
-.fq-alternatives :is(a, button), .fq-new-day {
+.fq-new-day {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -413,7 +485,7 @@ body:has(.fq-screen[open]) { overflow: hidden }
   margin-top: 21px;
 }
 .fq-studio h2 { font-size: clamp(26px, 2.6vw, 36px); color: var(--rubber) }
-.fq-studio-info { font-size: 17px; line-height: 1.56; color: #55484a; text-wrap: pretty }
+.fq-studio-info { margin-top: 8px; font-size: 17px; line-height: 1.56; color: #55484a; text-wrap: pretty }
 .fq-studio-info strong { color: var(--rubber) }
 .fq-set { display: flex; align-items: stretch; gap: 8px; margin: 18px 0 5px; flex-wrap: wrap }
 .fq-set button {
@@ -514,6 +586,7 @@ body:has(.fq-screen[open]) { overflow: hidden }
 .fq-remix header button { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; font-size: 14px; font-weight: 630 }
 .fq-remix header button:focus-visible { outline: 2px solid var(--foil); outline-offset: 2px }
 .fq-remix .fq-set { margin-top: 12px }
+.fq-remix .fq-set:has(button:only-child) { display: none }
 .fq-remix .fq-set button { flex: 1; font-size: 16px; text-wrap: pretty }
 .fq-remix section > p:first-of-type { color: #614b3b; line-height: 1.46 }
 .fq-remix [data-proof] { margin-top: 22px; border-top: 2px dashed var(--cut); padding-top: 19px }
@@ -535,6 +608,7 @@ body:has(.fq-screen[open]) { overflow: hidden }
 @media (hover: hover) {
   .fq-set button:hover { border-color: #183f39 }
   .fq-reply:hover { background: #ffcf58 }
+  .fq-compare + .fq-reply:hover b { text-decoration: underline }
 }
 @media (prefers-reduced-motion:no-preference) {
   [data-show]:not([hidden]), .fq-remix [data-proof] h3, .fq-remix .is-correct:last-child {

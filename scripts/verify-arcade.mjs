@@ -15,7 +15,7 @@ import { scoreBitmask as scoreClassic } from '../diagnosis-classic.js'
 import { checkPuzzles } from './check-puzzles.mjs'
 import { checkMarket } from './check-market.mjs'
 import { checkParty } from './check-party.mjs'
-import { checkFilm, checkFilmTabs, checkFilmReplies } from './check-film.mjs'
+import { checkFilm, checkFilmTabs, checkFilmReplies, checkFilmLetters } from './check-film.mjs'
 import { checkDuo } from './check-duo.mjs'
 
 const require = createRequire(import.meta.url)
@@ -33,16 +33,13 @@ const priorDate = new Date(Date.parse(snapshot.week) - 7 * 86400000).toISOString
 const prior = await readFile(join(dataDir, 'week-' + priorDate + '.json'), 'utf8')
   .then((data) => createCatalog(JSON.parse(data)))
   .catch((error) => { if (error.code !== 'ENOENT') throw error })
-const rooms = openRooms(':memory:')
-const server = makeServer({ catalog: () => catalog, snapshot,
+const store = { catalog: () => catalog, snapshot,
   programme: (week) => week === older.movie.week ? older : week === snapshot.week ? catalog : week === priorDate ? prior : undefined,
-}, rooms, site)
+}
 const errors = []
 const checkedViews = []
 let browser
 await mkdir(dir, { recursive: true })
-server.listen(port, '127.0.0.1')
-await once(server, 'listening')
 
 async function newPage(width = 390, height = 844) {
   const p = await browser.newPage({
@@ -98,7 +95,7 @@ async function covers({ page }) {
     const p = width === 390 ? page : await newPage(width, height)
     await p.goto(site + '/')
     await p.waitForFunction(() => localStorage.getItem('theone:pass:1'))
-    await p.evaluate(() => Promise.all([...document.querySelectorAll('.featured img')].map((img) => img.decode())))
+    await p.locator('.fq-ticket .fq-art').evaluateAll((images) => Promise.all(images.map((img) => img.decode())))
     const start = p.locator('[data-film-pick]')
     if (await start.count()) {
       assert.equal(await start.count(), 3)
@@ -117,9 +114,28 @@ async function covers({ page }) {
       assert.ok(box && box.height >= 44, 'arcade choices retain full touch targets')
     }
     await capture(p, 'lobby-' + width)
+    const loaded = await p.locator('[data-tile] .tile-cover img').count()
+    if (width === 390 || width > 1100) assert.ok(loaded < games.length, 'offscreen posters are deferred')
+    // WebKit doesn't fetch a below-the-fold lazy image solely for decode().
+    // Verify the lobby first, then scroll to the image like an actual visitor.
+    for (const poster of await p.locator('.featured img').all()) {
+      if (await poster.isVisible()) {
+        await poster.scrollIntoViewIfNeeded()
+        // srcset may select a different size on first intersection. Decode
+        // the chosen resource only after WebKit finishes the source change.
+        await p.waitForFunction((img) => img.complete && img.naturalWidth > 0, await poster.elementHandle())
+        await poster.evaluate((img) => img.decode())
+      } else {
+        // Assets inside the reveal panel are intentionally hidden until a
+        // choice is made. Validate the file without exposing the result.
+        await poster.evaluate(async (img) => {
+          const copy = new Image()
+          copy.src = img.currentSrc || img.src
+          await copy.decode()
+        })
+      }
+    }
     if (width === 390 || width > 1100) {
-      const loaded = await p.locator('[data-tile] .tile-cover img').count()
-      assert.ok(loaded < games.length, 'offscreen posters are deferred')
       for (const shelf of await p.locator('.shelf').all()) {
         await shelf.scrollIntoViewIfNeeded()
         await shelf.locator('.tile-cover[data-cover]').last().waitFor({ state: 'detached' })
@@ -129,6 +145,7 @@ async function covers({ page }) {
       await p.evaluate(() => scrollTo(0, 0))
       await capture(p, 'library-' + width, true)
     }
+    await p.evaluate(() => scrollTo(0, 0))
     const pass = p.locator('.pass-summary')
     assert.match(await pass.getAttribute('aria-label'), /도장 0\/24 · 500 NC/)
     if (width > 1100) {
@@ -846,9 +863,15 @@ try {
       executablePath: process.env.CHROME, args: ['--disable-background-networking','--disable-gpu','--mute-audio'],
     } : {}),
   })
-  const checks = { covers, film: checkFilm, filmReplies: checkFilmReplies, filmTabs: checkFilmTabs, duo: checkDuo, scoreCards, scoreArchive, measurements, guides, library, discovery, onboarding, compare, legacy, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
+  const checks = { covers, film: checkFilm, filmReplies: checkFilmReplies, filmLetters: checkFilmLetters, filmTabs: checkFilmTabs, duo: checkDuo, scoreCards, scoreArchive, measurements, guides, library, discovery, onboarding, compare, legacy, puzzles: checkPuzzles, market: checkMarket, party: checkParty, layouts }
   for (const [name, check] of Object.entries(checks)) {
     if (groups && !groups.includes(name)) continue
+    // Every group spawns multiple independent visitors on the same
+    // loopback address. Keep each full production rate limiter intact.
+    const rooms = openRooms(':memory:')
+    const server = makeServer(store, rooms, site)
+    server.listen(port, '127.0.0.1')
+    await once(server, 'listening')
     const page = await newPage()
     try {
       console.log('Checking', name)
@@ -861,12 +884,12 @@ try {
       errors.push([name, error.message])
     } finally {
       for (const context of browser.contexts()) await context.close()
+      await new Promise((resolve) => server.close(resolve))
+      rooms.close()
     }
   }
   console.log(engine, checkedViews.length, 'views checked.')
   assert.ok(!errors.length, JSON.stringify(errors, null, 2))
 } finally {
   await browser?.close()
-  server.close()
-  rooms.close()
 }

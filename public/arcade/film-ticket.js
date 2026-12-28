@@ -1,4 +1,5 @@
 import { icon } from '../art.js'
+import { source } from '../text.js'
 import { inviteMatrix } from '../invite.js'
 import { filmSource, filmQuestion, quoted, joiner } from './film-view.js'
 
@@ -20,8 +21,7 @@ function codeImage(url) {
   return code
 }
 
-export function drawFilmTicket(face, url, note) {
-  const code = codeImage(url)
+function ticketCanvas() {
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1440
@@ -64,6 +64,12 @@ export function drawFilmTicket(face, url, note) {
   line('THE ONE', 65, 111, 46, 900, '#fff5df')
   line('영화 퀴즈', 61, 228, 109, 915, '#4b1322')
   line('영화 퀴즈', 61, 219, 109, 915, gold)
+  return { canvas, ctx, line, box, ink, red }
+}
+
+export function drawFilmTicket(face, url, note) {
+  const code = codeImage(url)
+  const { canvas, ctx, line, box, ink, red } = ticketCanvas()
   line(face.label + '   /   AI 답변 24개', 68, 352, 41, 740, red)
   line(quoted(face.anchor) + joiner(face.anchor), 61, 457, 83, 880)
   line('딱 한 번만 함께 추천된 영화는?', 66, 542, 69, 860)
@@ -129,4 +135,35 @@ export function showTicket(face, url, expires) {
     opener?.focus({ preventScroll: true })
   }, { once: true })
   dialog.showModal()
+}
+
+// A completed game can travel outside the original room. The QR opens the
+// public GenRank question, never an invitation or any player's personal pick.
+export function saveRoundTicket(face, view) {
+  const rounds = [...view.trail, { anchor: face.anchor, answer: view.answer }]
+  if (rounds.length !== 3 || new Set(rounds.map((r) => r.answer.correct)).size !== 3) return
+  const { canvas, ctx, line, box, ink, red } = ticketCanvas()
+  line(face.label + '   /   4주간 AI 답변 24개', 65, 341, 38, 740, red)
+  line('세 편이 한 번씩 정답!', 60, 438, 82, 900)
+  line('한 답변에 딱 한 번만 함께 나온 영화들이에요.', 65, 511, 41, 615, '#654b40')
+  rounds.forEach(({ anchor, answer }, i) => {
+    const { ai, week } = answer.hits[answer.correct][0]
+    const y = 555 + i * 174
+    box(64, y, 952, 154, 22, '#fffefd')
+    box(83, y + 18, 65, 63, 15, '#faeade')
+    line(i + 1, 101, y + 66, 46, 880, red)
+    line(anchor.name, 170, y + 68, 51, 810, ink, 325)
+    line('→', 504, y + 68, 46, 770, '#86541a')
+    line(face.choices[answer.correct].name, 577, y + 68, 51, 820, '#13543a', 413)
+    line(week.slice(5).replace('-', '.') + '  ' + ai + ' 답변', 170, y + 124, 33, 630, '#69584c', 806)
+  })
+  for (let x = 45; x < 1080; x += 30) box(x, 1100, 17, 4, 2, '#c3a889')
+  line('GenRank.com', 67, 1216, 51, 870, red)
+  line(face.week + ' 기준 4주간 측정', 69, 1281, 38, 680, ink, 622)
+  line('QR로 질문 원문 보기', 67, 1365, 44, 760, ink, 622)
+  ctx.drawImage(codeImage(source('q', face.slug)), 722, 1129, 288, 288)
+  const file = document.createElement('a')
+  file.href = canvas.toDataURL('image/png')
+  file.download = 'THE-ONE-우리의-세-문제.png'
+  file.click()
 }

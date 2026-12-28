@@ -61,7 +61,7 @@ export function arcadeHeader(page) {
       ${home ? `<a class="head-invite" data-join href="/?zone=6#friend-guide">${icon('join', 18)} 초대 코드</a>` : ''}
       <a class="search-jump" href="/#find-game" aria-label="게임 검색">${icon('search', 22)}<span>게임 검색</span></a>
       <button type="button" class="pass-summary" data-open-pass aria-label="내 기록과 보상 보기" aria-haspopup="dialog">
-        ${!home ? `<span class="wallet">${tokenIcon('coin', 18)} <b><span data-balance>500</span> NC</b></span>` : ''}
+        ${!home && page.zoneStyle !== 'film' ? `<span class="wallet">${tokenIcon('coin', 18)} <b><span data-balance>500</span> NC</b></span>` : ''}
         ${icon('profile', 23)}<span>내 기록</span>
       </button>
     </div>
@@ -292,7 +292,7 @@ export function lobby(catalog) {
   return {
     home: true, coverFile: 'film-start', arcade: true, script: 'hub', path: '/', zoneStyle: 'home',
     title: `THE ONE · 친구에게 내는 영화 퀴즈와 미니게임 24개 · ${report.week} 기준`,
-    desc: '틀린 답으로 친구에게 새 영화 퀴즈를 내보세요. 보기 세 편을 그대로 두고, GenRank API로 모은 AI 답변 24개에서 내 오답만 정답이 되는 문제를 찾아요. 미니게임 24개도 즐겨 보세요.',
+    desc: '한 문제를 풀고 친구와 답을 비교해 보세요. 같은 세 편으로 문제를 주고받다 보면 내 오답이 다음 문제의 정답이 돼요. GenRank API로 모은 AI 답변에서 직접 단서를 찾을 수 있어요.',
     body: `<div class="arcade-wrap lobby">
       ${filmHome(catalog.movie)}
       <div class="lobby-title" id="arcade">
