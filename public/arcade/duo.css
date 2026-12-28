@@ -1,0 +1,480 @@
+/* The invitation is a paper ticket. The night view echoes the six columns
+   of houses in the downloadable card, in the same order as the source. */
+.duo-start, .duo-lead, .duo-page, [data-duo-resume] {
+  --ink: #22213e;
+  --paper: #fff3d9;
+  --seal: #a43723;
+  --hairline: #e5d6bb;
+  --mint: #284ab6;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.duo-start {
+  display: grid;
+  grid-template-columns: 47% 53%;
+  grid-template-areas: "prompt photo";
+  background: var(--paper);
+  border-radius: 22px;
+  overflow: hidden;
+}
+.duo-photo { grid-area: photo; position: relative }
+.duo-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 48%;
+}
+.duo-prompt {
+  grid-area: prompt;
+  padding: clamp(28px, 3vw, 42px) clamp(23px, 3.6vw, 52px);
+  align-self: center;
+}
+.duo-prompt h1 { font-size: clamp(36px, 4.05vw, 54px); line-height: 1.11; letter-spacing: -.058em; font-weight: 875 }
+.duo-prompt p { font-size: clamp(15px, 1.34vw, 18px); font-weight: 570; color: #57443c; margin-top: 12px }
+.duo-prompt form { margin-top: clamp(12px, 1.55vw, 20px) }
+.duo-proposal { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.duo-proposal strong { font-size: clamp(17px, 1.6vw, 21px); line-height: 1.3; letter-spacing: -.04em }
+.duo-vs { font-size: .8em; letter-spacing: 0; font-weight: 730; color: var(--seal); margin: 0 .1em }
+.duo-proposal a, .duo-said a {
+  flex: none;
+  display: inline-flex;
+  gap: 5px;
+  min-height: 44px;
+  align-items: center;
+  color: var(--seal);
+  font-size: 14px;
+  font-weight: 730;
+}
+.arcade .duo-speech { display: block; position: relative; border-radius: 12px; line-height: 1.2 }
+.duo-speech img, .duo-speech > span, .duo-speech > svg { position: absolute; z-index: 1; pointer-events: none }
+.duo-speech img { left: 10px; top: 50%; transform: translateY(-50%); object-fit: contain; image-rendering: pixelated; width: 45px; height: 45px }
+.duo-speech span { top: 10px; left: 65px; font-size: 12px; font-weight: 630; color: #6d5d54 }
+.duo-speech > svg { right: 14px; top: calc(50% - 10px) }
+.arcade .duo-speech select {
+  color: var(--ink);
+  background: #fffefb;
+  border: 1px solid #cdb694;
+  border-radius: inherit;
+  padding: 27px 40px 10px 64px;
+  font-size: clamp(16px, 1.35vw, 18px);
+  font-weight: 735;
+  text-overflow: ellipsis;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.arcade .duo-cta {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 55px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -.025em;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.duo-cta svg { color: #ffd176 }
+.duo-cta:active { transform: translateY(2px) }
+.duo-lead {
+  display: grid;
+  grid-template-columns: 39fr 61fr;
+  gap: clamp(25px,3vw,38px);
+  align-items: center;
+  margin: 0 0 32px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--edge-line);
+}
+.duo-lead h2 { font-size: clamp(21px, 2.1vw, 27px) }
+.duo-lead p { font-size: 15px; color: var(--dim); margin-top: 8px; line-height: 1.7 }
+.duo-lead p b { color: var(--seal) }
+.duo-lead p a { display: inline-block; white-space: nowrap; font-weight: 670; text-decoration: none; margin-right: 9px }
+.duo-evidence { line-height: 1.35; font-size: 14px }
+.duo-evidence li {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0,1.15fr) repeat(2,minmax(0,1fr));
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.duo-evidence li + li { border-top: 1px solid var(--edge-line) }
+.duo-evidence li span { display: flex; align-items: baseline; text-align: right; justify-content: end }
+.duo-evidence li span a { text-align: left; margin-right: 5px }
+.duo-evidence li > a { font-weight: 710 }
+.duo-evidence li svg { color: #858895 }
+.duo-evidence b { font-size: 18px; padding-left: 1px }
+.duo-evidence .duo-most b { color: var(--seal) }
+.duo-evidence small { display: block; color: var(--dim); margin-top: 3px; text-align: right }
+
+/* All dates are local to the browser. The saved link stays on this device. */
+[data-duo-resume] { border-bottom: 1px solid var(--edge-line); margin: 0 0 20px }
+[data-duo-resume] a, [data-duo-resume] summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 640;
+}
+[data-duo-resume] span { flex: none; margin-left: auto; color: var(--mint) }
+[data-duo-resume] summary { display: list-item; line-height: 46px; color: var(--dim) }
+.duo-page { padding-bottom: 70px }
+.duo-page :is([id],button,input,select), .duo-lead { scroll-margin-block: 24px 85px }
+.duo-back, .duo-more { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 680; font-size: 15px }
+.duo-back { margin: 8px 0; color: #565e72 }
+.duo-more { color: var(--mint); margin-top: 10px }
+.duo-order, [data-duo-room] {
+  display: grid;
+  grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr);
+  gap: clamp(30px, 5vw, 74px);
+  align-items: start;
+}
+.duo-order > *, [data-duo-room] > * { min-width: 0 }
+.duo-empty { padding-block: 42px; max-width: 620px; display: grid; gap: 18px }
+.duo-empty a { justify-self: start }
+.duo-ticket {
+  background: var(--paper);
+  padding: clamp(21px, 2.6vw, 38px);
+  border-radius: 21px;
+  --mint: #814120;
+  --side: clamp(21px, 2.6vw, 38px);
+}
+.duo-ticket h1 { font-weight: 870; font-size: clamp(34px, 3.75vw, 50px); letter-spacing: -.054em; line-height: 1.12 }
+.duo-said { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--seal); font-weight: 755; font-size: 17px; margin-bottom: 9px }
+.duo-said a { margin-block: -7px }
+.duo-reason, .duo-datetime { margin-top: 13px; line-height: 1.7; font-size: 15px; color: #493f3c }
+.duo-datetime { display: flex; align-items: center; gap: 8px; font-weight: 650 }
+.duo-fine, .duo-dateline { margin-top: 10px; font-size: 13.5px; color: var(--dim); font-weight: 510; line-height: 1.6 }
+.duo-ticket .duo-fine { color: #6e5844 }
+.duo-ticket .duo-fine + .duo-fine { margin-top: 6px }
+.duo-ticket blockquote { margin: 14px 0; font-weight: 600; font-size: 18px; overflow-wrap: anywhere }
+.duo-ticket h2 {
+  position: relative;
+  margin: 20px calc(-1 * var(--side)) 12px;
+  padding: 22px var(--side) 0;
+  border-top: 2px dashed #d8c09d;
+  font-size: clamp(22px, 2vw, 27px);
+}
+.duo-ticket h2::before, .duo-ticket h2::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: 0;
+  width: 10px;
+  height: 20px;
+  border-radius: 0 10px 10px 0;
+  background: #fff;
+}
+.duo-ticket h2::after { left: auto; right: 0; border-radius: 10px 0 0 10px }
+.duo-ticket fieldset { border: 0; min-width: 0 }
+.duo-ticket legend { padding: 0; margin-bottom: 10px; font-size: 15px; color: #594336 }
+.arcade .duo-role, .duo-roles li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 55px;
+  padding: 6px 15px 6px 8px;
+  border: 1px solid var(--hairline);
+  background: #fffefb;
+  border-radius: 12px;
+  font-weight: 720;
+  font-size: 17px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.duo-role + .duo-role, .duo-roles li + li { margin-top: 7px }
+.duo-role img, .duo-roles img { width: 42px; height: 42px; object-fit: contain; image-rendering: pixelated }
+.duo-role input { position: absolute; clip-path: inset(50%); width: 1px; height: 1px }
+.duo-role svg { color: transparent; border: 1px solid #c2b8ab; border-radius: 50%; width: 22px; height: 22px; padding: 2px }
+.duo-role:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink) }
+.duo-role input:checked ~ svg { color: #fff; background: var(--ink); border-color: var(--ink) }
+.duo-role:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px }
+.duo-time { margin: 10px 0 8px }
+.duo-time summary, .duo-method summary, .duo-story summary, .duo-send summary {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 48px;
+  font-weight: 670;
+  font-size: 15px;
+  list-style: none;
+}
+.duo-page summary::-webkit-details-marker { display: none }
+.duo-time b { margin-left: auto; color: var(--seal); flex: none; font-size: 14px }
+.duo-time > div { display: grid; gap: 10px; margin: 5px 0 14px; grid-template-columns: 1fr auto }
+.duo-time label { font-size: 14px; min-width: 0 }
+.arcade .duo-time :is(input,select), .arcade .duo-note input, .arcade .duo-send input { border-color: #cab99e; min-width: 0; min-height: 46px }
+.arcade .duo-note { display: block; font-size: 14px }
+.duo-note span { color: #795948; font-weight: 530; font-size: 13px; margin-left: 4px }
+.duo-note input { margin-top: 6px; font-weight: 520 }
+.duo-status:not(:empty) { padding: 12px 0; color: var(--seal); font-weight: 670 }
+.duo-tie { margin-top: 12px }
+.duo-tie a { display: inline-block; margin: 7px 4px 0 0; padding: 10px 12px; border-radius: 10px; background: white }
+.duo-tie [aria-current] { background: var(--ink); color: white }
+.duo-change { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin-bottom: 30px }
+.duo-change .duo-speech select { border-color: #b6bcc9 }
+.arcade .duo-change .secondary { background: var(--ink); color: white; border-color: transparent }
+
+
+.duo-story h2, .duo-sample h2, .duo-night h2, .duo-index h2 { font-size: clamp(23px, 2.2vw, 29px) }
+.duo-story p:not(.duo-dateline,.duo-fine), .duo-index p:not(.duo-fine,.duo-dateline),
+.duo-sample p:not(.duo-fine), .duo-night p:not(.duo-fine) { margin-top: 12px; line-height: 1.72 }
+.duo-story a, .duo-index p a, .duo-sample a { font-weight: 640 }
+.duo-table { table-layout: fixed; border-collapse: collapse; width: 100%; text-align: center; margin: 22px 0 6px; font-size: 15px }
+.duo-table caption { font-size: 14px; color: var(--dim); text-align: left; padding-bottom: 9px }
+.duo-table th, .duo-table td { padding: 10px 4px; border-bottom: 1px solid var(--edge-line) }
+.duo-table :is(th,td):first-child:not([colspan]) { text-align: left }
+.duo-table th { font-size: 14px; font-weight: 665 }
+.duo-table th[rowspan] { width: 27% }
+.duo-table thead th { background: #f3f5fa; line-height: 1.3; font-size: 13px }
+.duo-table thead th:not([rowspan]) { text-align: center }
+.duo-table thead th[rowspan], .duo-table thead tr:first-child th:nth-child(2), .duo-table thead tr:nth-child(2) th:nth-child(2),
+.duo-table :is(tbody,tfoot) :is(th,td:nth-child(3)) { border-right: 1px solid #daddE7 }
+.duo-table .duo-most { color: #982e19; background: #fff1d4; font-weight: 805 }
+.duo-table tfoot { font-weight: 770 }
+.duo-table tfoot :is(th,td) { border-top: 2px solid var(--ink) }
+.duo-story details, .duo-method { margin-top: 18px; border-block: 1px solid var(--edge-line) }
+.duo-story details[open], .duo-method[open] { padding-bottom: 18px }
+.duo-story summary, .duo-method summary { justify-content: space-between }
+.duo-page details[open] summary > svg:last-child { transform: rotate(180deg) }
+.duo-index { max-width: 910px }
+.duo-index section { padding-block: 30px 42px; border-bottom: 1px solid var(--edge-line) }
+.duo-index section:first-of-type { padding-top: 10px }
+.duo-index section:last-child { border-bottom: 0 }
+.duo-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 16px }
+.duo-options a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 660;
+  min-height: 48px;
+  padding: 8px 12px 8px 15px;
+  background: var(--paper);
+  border-radius: 12px;
+}
+.duo-options svg { color: var(--seal) }
+.duo-feature-list article { margin-top: 18px; display: grid; grid-template-columns: 30fr 70fr; gap: 24px; align-items: center }
+.duo-feature-list article > a { font-size: 19px; font-weight: 755; padding-block: 13px }
+.duo-feature-list article > a svg { color: var(--seal) }
+.duo-feature-list article + article { padding-top: 18px; border-top: 1px solid var(--edge-line) }
+.duo-weeks { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 25px }
+.duo-weeks h3 { color: var(--seal); margin-bottom: 6px }
+.duo-weeks > div > div { padding: 10px 0; display: grid; gap: 6px; border-bottom: 1px solid var(--edge-line) }
+.duo-weeks a { font-weight: 675 }
+.duo-weeks span { font-size: 14px }
+.duo-weeks > div > a { color: var(--mint); display: inline-block; padding-block: 12px }
+
+/* The same six houses appear on the shared invite and on the export. */
+.duo-sample { margin-top: 34px }
+.duo-sample figure { margin-block: 16px 10px }
+.duo-town { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 12px }
+.duo-sample figcaption { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); margin-top: 10px; font-size: 12px; line-height: 1.35; text-align: center }
+.duo-sample figcaption > span { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px }
+.duo-sample figcaption img { display: block; margin: 0 auto 4px }
+.duo-sample figcaption b { font-size: 14px }
+.duo-try { display: flex; align-items: center; gap: 7px; margin-top: 15px; font-size: 14px; font-weight: 710 }
+.duo-try button { min-height: 44px; padding: 6px 12px; border-radius: 9px; color: #41506b; border: 1px solid #b6bdca }
+.duo-try button[aria-pressed="true"] { background: var(--ink); color: #ffe49b; border-color: var(--ink) }
+.duo-try output { margin-left: auto }
+.duo-join { max-width: 1100px }
+.duo-roles { margin-block: 15px 20px }
+.duo-roles li { cursor: default; padding-block: 9px }
+.duo-roles small { display: block; color: #675645; margin-bottom: 2px }
+.duo-roles li.finished { background: #e2f5e4; border-color: #9dbca4 }
+.duo-roles li.finished b { color: #155c46; font-size: 14px; flex: none; white-space: nowrap }
+.duo-buttons { display: flex; flex-wrap: wrap; gap: 8px }
+.arcade .duo-buttons .duo-cta { margin: 0 }
+.arcade .duo-buttons .secondary { flex: auto; min-height: 46px }
+.duo-send > div { display: flex; justify-content: space-between; gap: 10px; align-items: start; margin-top: 6px }
+.duo-send summary, .duo-send [data-do="copy"], .duo-send b { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 690; min-height: 44px }
+.duo-send > div:has([open]) { flex-wrap: wrap }
+.duo-send details[open] { order: 3; width: 100% }
+.duo-send details > :not(summary) { display: block; max-width: 100%; margin: 0 auto 15px }
+.duo-send b { font-variant-numeric: tabular-nums; letter-spacing: .045em }
+.arcade .duo-delete { color: #755440; font-size: 13px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; margin-top: 6px }
+.duo-night { padding-top: 24px }
+.duo-night .duo-town { margin: 20px 0 4px }
+.duo-night b { font-size: 21px }
+@media (hover: hover) {
+  .arcade .duo-cta:hover, .arcade .duo-change .secondary:hover { background: #3a3760 }
+  .duo-role:hover, .arcade .duo-speech select:hover { border-color: var(--ink) }
+  .duo-proposal a:hover, .duo-evidence a:hover, .duo-feature-list article > a:hover, .duo-more:hover,
+  .duo-weeks a:hover, .duo-back:hover, .duo-send button:not(.duo-cta):hover { text-decoration: underline; text-underline-offset: 3px }
+  .duo-options a:hover { color: #fff; background: var(--ink) }
+  .duo-options a:hover svg { color: #ffe49b }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .duo-cta, .duo-role, .duo-options a { transition: background-color .15s ease, transform .13s ease, border-color .13s ease }
+}
+@media (max-width: 1100px) {
+  .duo-order, [data-duo-room] { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 32px }
+  .duo-speech img { left: 8px; width: 40px; height: 40px }
+  .duo-speech span { left: 55px }
+  .arcade .duo-speech select { padding-inline: 54px 34px }
+  .duo-speech > svg { right: 10px }
+  .duo-time > div { grid-template-columns: 1fr }
+  .duo-send > div { flex-wrap: wrap }
+  .duo-change { grid-template-columns: minmax(0,1fr); gap: 6px }
+  .duo-change .secondary { min-height: 44px }
+  .duo-lead { grid-template-columns: minmax(0,.8fr) minmax(0,1.3fr) }
+  .duo-table th { font-size: 13px }
+}
+@media (max-width: 915px) {
+  .duo-start { grid-template-columns: 50% 50% }
+  .duo-lead { grid-template-columns: 1fr; gap: 14px; margin-bottom: 24px; padding-block: 24px }
+  .duo-feature-list article { grid-template-columns: 1fr; gap: 3px }
+  .duo-order, [data-duo-room] { grid-template-columns: minmax(0,1fr); gap: 30px }
+  .duo-page:not(.duo-index) { max-width: 625px }
+  .duo-night { padding-top: 0 }
+  .duo-sample { margin-top: 28px }
+  .duo-time > div { grid-template-columns: 1fr auto }
+  .duo-change { grid-template-columns: minmax(0,1fr) auto }
+  .duo-prompt { padding-inline: 20px }
+  .duo-prompt h1 { font-size: 34px }
+}
+@media (max-width: 740px) {
+  .arcade .lobby { padding-top: 13px }
+  .duo-start { grid-template-columns: minmax(0,1fr); grid-template-areas: "photo" "prompt"; border-radius: 17px }
+  .duo-photo { height: clamp(124px, 45vw, 260px) }
+  .duo-photo img { object-position: 50% 54% }
+  .duo-prompt { padding: 18px clamp(16px, 4.5vw, 28px) 20px }
+  .duo-prompt h1 { font-size: clamp(29px, 7.85vw, 37px); line-height: 1.12 }
+  .duo-prompt p { font-size: 15px; margin-top: 8px; line-height: 1.45 }
+  .duo-prompt form { margin-top: 5px }
+  .duo-proposal strong { font-size: clamp(16px,4.6vw,19px) }
+  .arcade .duo-cta { min-height: 50px; margin-top: 10px; font-size: 17px }
+  .duo-prompt .duo-speech span { top: 9px }
+  .arcade .duo-speech select { padding-block: 25px 9px }
+  .duo-lead { padding-block: 22px; gap: 9px }
+  .duo-lead p { margin-top: 6px; font-size: 14px }
+  .duo-lead h2 { font-size: 21px }
+  .duo-weeks { grid-template-columns: minmax(0,1fr); gap: 18px }
+  .duo-index section { padding-block: 23px 30px }
+  .duo-options { gap: 6px; margin-top: 16px }
+  .duo-options a { min-height: 44px; padding-inline: 11px 8px; font-size: 15px; gap: 3px }
+  .duo-index p:not(.duo-fine), .duo-story p:not(.duo-fine), .duo-sample p:not(.duo-fine), .duo-night p:not(.duo-fine) { font-size: 15px }
+  .duo-back { margin: 2px 0 }
+  .duo-time > div { grid-template-columns: 1fr }
+  .duo-ticket { border-radius: 16px }
+  .duo-ticket h2 { padding-top: 18px; margin-top: 16px }
+  .duo-change { grid-template-columns: minmax(0,1fr) }
+  .duo-said { font-size: 16px }
+  .duo-fine, .duo-dateline { font-size: 13px }
+  .duo-evidence small { text-align: left; font-size: 12px; margin-top: 6px }
+  .duo-role span, .duo-roles li { font-size: 16px }
+}
+@media (max-width: 550px) {
+  .duo-evidence li { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 10px; padding-block: 8px }
+  .duo-evidence li > a { grid-column: 1 / -1 }
+  .duo-evidence li span { justify-content: start; font-size: 13px }
+  .duo-evidence b { font-size: 16px }
+  .duo-table :is(th,td) { padding: 8px 3px }
+  .duo-table :is(th,thead th) { font-size: 12px; line-height: 1.35 }
+  .duo-table th[rowspan] { width: 26% }
+  .duo-table .ai-mark { width: 14px; height: 14px }
+  .duo-sample figcaption { font-size: 11px }
+  .duo-time summary { font-size: 14px; gap: 6px }
+}
+@media (max-width: 370px) {
+  .duo-prompt { padding: 13px 12px 15px }
+  .duo-photo { height: 39vw }
+  .duo-prompt h1 { font-size: 27px }
+  .duo-prompt p { font-size: 14px }
+  .duo-proposal { gap: 5px }
+  .duo-proposal strong { font-size: 15px }
+  .duo-proposal a, .duo-said a { font-size: 13px; letter-spacing: -.04em }
+  .duo-proposal a svg { display: none }
+  .duo-ticket { --side: 15px; padding: 18px var(--side) }
+  .duo-said { font-size: 15px }
+  .duo-speech img { width: 32px; height: 32px }
+  .duo-speech span { left: 45px }
+  .arcade .duo-speech select { padding-inline: 44px 28px }
+  .duo-speech > svg { right: 6px }
+  .duo-try { font-size: 13px; gap: 4px }
+  .duo-try button { padding: 6px 8px }
+  .duo-evidence li span { font-size: 12.5px }
+  .duo-send summary, .duo-send [data-do="copy"], .duo-send b { font-size: 13px }
+  .duo-send > div { gap: 5px }
+  .duo-table .ai-mark { display: block; margin-bottom: 4px }
+}
+
+
+.duo-practice {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr);
+  gap: clamp(28px, 5vw, 72px);
+  margin: 0 0 42px;
+  color: #fff9e9;
+  background: #232643;
+  border-radius: 20px;
+  padding: clamp(20px, 3.2vw, 38px);
+  scroll-margin-top: 20px;
+}
+.duo-lead:has(+ .duo-practice) { margin: 0; border-bottom: none }
+.duo-practice h2 { display: flex; align-items: center; gap: 14px; color: #fff5c7 }
+.duo-practice h2 small { font-weight: 675; color: #ffcb73; letter-spacing: -.01em }
+.duo-practice p { margin-top: 10px; font-weight: 675 }
+.duo-practice p a { color: #ffcb73; margin-left: 5px; font-size: 15px }
+.duo-teaser > a {
+  color: #dfe2fb;
+  font-size: 14px;
+  display: inline-flex;
+  gap: 3px;
+  min-height: 44px;
+  align-items: center;
+  margin: 5px 0 -10px;
+}
+.duo-teaser p[data-trial-help] { margin-top: 7px; color: #d9dff4; font-size: 15px; font-weight: 525 }
+.duo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px }
+.duo-actions button {
+  display: inline-flex;
+  align-items: center;
+  flex: 1 0 auto;
+  gap: 6px;
+  color: #fff;
+  background: #363958;
+  border: 1px solid #868aaa;
+  border-radius: 9px;
+  min-height: 49px;
+  padding: 5px 12px 5px 7px;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 685;
+}
+.duo-actions img { image-rendering: pixelated }
+.duo-actions button svg { margin-left: auto; color: #363958; border: 1px solid #a1aaca; border-radius: 50% }
+.duo-actions [aria-pressed="true"] { color: #201f40; background: #a6e6ca; border-color: #a6e6ca }
+.duo-actions [aria-pressed="true"]:nth-child(2) { background: #ffbbd0; border-color: #ffbbd0 }
+.duo-actions [aria-pressed="true"] svg { border-color: #201f40; color: #fff; background: #201f40 }
+.duo-practice :focus-visible { outline-color: #ffec94 }
+.duo-practice figcaption { margin-top: 14px; text-align: center; font-size: 13px; color: #c5cbe0 }
+.duo-practice output { display: block; color: #ffdb87; margin-bottom: 4px; font-size: 17px; font-weight: 700 }
+.duo-practice figcaption a, .duo-teaser > a:hover { text-decoration: underline; text-underline-offset: 3px }
+@media (hover: hover) {
+  .duo-actions button:hover { border-color: #ffe494 }
+  .arcade .duo-practice a:hover { color: #fff }
+}
+@media (max-width: 815px) {
+  .duo-practice { grid-template-columns: minmax(0,1fr); gap: 18px; margin-bottom: 30px; border-radius: 16px }
+  .duo-practice h2 { gap: 9px }
+  .duo-practice p, .duo-teaser p[data-trial-help] { font-size: 14px }
+  .duo-actions { margin-top: 12px }
+  .duo-actions button { min-height: 45px }
+  .duo-practice output { font-size: 15px }
+  .duo-practice figcaption { font-size: 12px }
+}
+@media (max-width: 370px) {
+  .duo-practice { padding: 15px 13px }
+  .duo-practice h2 { font-size: 20px }
+}

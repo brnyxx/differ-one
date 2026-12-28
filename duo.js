@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { aiName, aiServices } from './public/ai.js'
 import { duoMission } from './public/arcade/duo-missions.js'
 
@@ -104,7 +105,33 @@ export function duoSpec(topic, { first, second, question, game }) {
   const picked = [pair.first, pair.second].find((e) => e.slug === game)
   if (!picked || (selected.winner && selected.winner !== picked)) return null
   const counts = picked === pair.first ? selected.row.a.counts : selected.row.b.counts
-  return { week: topic.week, first, second, question, game, name: picked.name, counts, ...duoMission(game) }
+  return { week: topic.week, first, second, question, game, name: picked.name, counts,
+    questionLabel: selected.row.q.label, replay: replayPath(topic.week, pair, question, game), ...duoMission(game) }
+}
+
+// A postcard's QR fits the existing 78-byte encoder, even when slugs
+// are in Korean. Anyone can rebuild this index from the public catalog.
+// There is no lookup of a room, calendar, player, or completion state.
+const replayIndexes = new WeakMap()
+function replayPath(week, pair, question, game) {
+  const args = JSON.stringify([pair.first.slug, pair.second.slug, question, game])
+  return '/play/' + week + '/' + createHash('sha256').update(args).digest('hex').slice(0, 16)
+}
+
+export function replayTarget(topic, path) {
+  if (!replayIndexes.has(topic)) {
+    const links = new Map()
+    for (const pair of duoStudy(topic).pairs) {
+      for (const { q, gap } of pair.rows) {
+        for (const game of gap ? [gap > 0 ? pair.first : pair.second] : [pair.first, pair.second]) {
+          const query = new URLSearchParams({ q: q.slug, pick: game.slug, week: topic.week })
+          links.set(replayPath(topic.week, pair, q.slug, game.slug), duoPath(pair) + '?' + query)
+        }
+      }
+    }
+    replayIndexes.set(topic, links)
+  }
+  return replayIndexes.get(topic).get(path)
 }
 
 // Two adjacent 4-week windows can have identical totals yet no longer

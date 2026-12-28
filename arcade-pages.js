@@ -1,3 +1,4 @@
+import { duoIntro } from './duo-pages.js'
 import { scorePreview, scoreGuide } from './score-pages.js'
 import { games, byGame, parties, zones } from './public/arcade/games.js'
 import { shortNumber, topics } from './public/arcade/data.js'
@@ -79,7 +80,7 @@ export function arcadeFooter(week) {
     <div class="foot-index">
       <a href="/" class="one-logo" aria-label="THE ONE 홈">${mascot(1, 32)}${wordmark}</a>
       <nav aria-label="게임"><b>게임</b><a href="/#games">모든 게임</a><a href="/?zone=6#games">친구 게임</a><a href="/types">캐릭터 도감</a></nav>
-      <nav aria-label="친구와 약속"><b>친구와 약속</b><a href="/join">초대 코드 입력</a><a href="/mine">내 모임</a><a href="/explore">주말에 할 일 찾기</a><a href="/weekend">주말 상영표</a></nav>
+      <nav aria-label="친구와 약속"><b>친구와 약속</b><a href="/duo">둘이 할 PC 게임 고르기</a><a href="/join">초대 코드 입력</a><a href="/mine">내 모임</a><a href="/explore">주말에 할 일 찾기</a><a href="/weekend">주말 상영표</a></nav>
       <nav aria-label="서비스 안내"><b>더 알아보기</b><a href="/about">이용 방법</a><a href="/demo">소개 영상</a><a href="/discover">이번 주 추천 분석</a><a href="/topics">질문과 답변</a></nav>
     </div>
     <div class="foot-data"><a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 12)}</a> <span data-measured-week>${week ? h(week) + ' 기준' : ''}</span><span>NC는 게임 포인트예요. 현금으로 바꿀 수 없어요.</span></div>
@@ -182,7 +183,7 @@ function firstGame(catalog, report) {
     : '두 나라를 각각 몇 번 추천했는지 세었어요. AI에 물어본 질문은 서로 달라요.'
   return `<section class="hero-game" aria-label="내 취향 테스트 첫 문제">
     <img src="/arcade/travel.webp" srcset="/arcade/travel-sm.webp 990w, /arcade/travel.webp 1983w"
-      sizes="(max-width: 980px) 94vw, (max-width: 1280px) 60vw, 762px" alt="" width="1983" height="793" fetchpriority="high">
+      sizes="(max-width: 980px) 94vw, (max-width: 1280px) 60vw, 762px" alt="" width="1983" height="793" loading="lazy">
     <div class="hero-question">
       <span class="quiz-start">내 취향 테스트 <b>1 / ${quiz.totalRounds}</b></span>
       <h2>${h(question.prompt).replace(', ', ',<br>')}</h2>
@@ -288,12 +289,13 @@ export function lobby(catalog) {
   const report = catalogReport(catalog)
   const marks = `<span aria-hidden="true">${report.models.map(({ name }) => aiMark(name, 16)).join('')}</span>`
   return {
-    home: true, arcade: true, script: 'hub', path: '/', zoneStyle: 'home',
-    title: `THE ONE · AI 답변으로 즐기는 미니게임 24개 · ${report.week} 기준`,
-    desc: '내가 고른 여행지를 AI도 추천했을까요? 취향 테스트로 나를 닮은 고양이를 찾고, 친구와 같은 카드를 고를 수 있을지 도전해 보세요.',
+    home: true, coverFile: 'duo-start', arcade: true, script: 'hub', path: '/', zoneStyle: 'home',
+    title: `THE ONE · 토요일 밤, 둘이 할 PC 게임과 미션 · ${report.week} 기준`,
+    desc: '친구가 저사양 노트북을 쓴다면 어떤 게임이 좋을까요? GenRank API로 실제 추천을 비교해 둘이 할 게임을 고르고, 각자 맡을 미션과 약속 시간을 정하세요. 미니게임 24개도 무료로 즐겨 보세요.',
     body: `<div class="arcade-wrap lobby">
-      <div class="lobby-title">
-        <h1>AI 답변으로 즐기는 <strong>미니게임 24개</strong></h1>
+      ${duoIntro(catalog.game)}
+      <div class="lobby-title" id="arcade">
+        <h2>AI 답변으로 즐기는 <strong>미니게임 24개</strong></h2>
         <a class="watch-demo" href="/demo" aria-label="1분 소개 영상 보기">${icon('play', 19)} 1분 소개</a>
       </div>
       <div class="featured">

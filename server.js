@@ -20,6 +20,7 @@ import { frame, pageFor, pageMeta, sitemap, errorPage } from './pages.js'
 import { arcadePack } from './arcade-pack.js'
 import * as classic from './diagnosis-classic.js'
 import { coverCache } from './social.js'
+import { duoSpec, replayTarget } from './duo.js'
 import { aiIcon, aiServices } from './public/ai.js'
 import { games } from './public/arcade/games.js'
 
@@ -48,6 +49,14 @@ const assets = new Set([
   'arcade/party.css',
   'arcade/taste.css',
   'arcade/home.css',
+  'arcade/duo.css',
+  'arcade/duo.js',
+  'arcade/town.js',
+  'arcade/duo.webp',
+  'arcade/duo-sm.webp',
+  'arcade/guide-start.webp',
+  'arcade/guide-choose.webp',
+  'arcade/guide-complete.webp',
   'arcade/help.css',
   'arcade/market.css',
   'arcade/cartridges.webp',
@@ -84,6 +93,8 @@ const assets = new Set([
   'share/demo-night.png',
   'share/demo-short.png',
   'share/home.png',
+  'share/duo-start.png',
+  'share/duo-pick.png',
   'share/room.png',
   'share/movie.png',
   'share/game.png',
@@ -340,6 +351,20 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           )
         )
       }
+      const postcard = path.match(/^\/play\/(\d{4}-\d{2}-\d{2})\/[0-9a-f]{16}$/)
+      if (postcard) {
+        const when = postcard[1]
+        const history = when === catalog.game.week ? catalog : store.programme?.(when)
+        const target = history && replayTarget(history.game, path)
+        if (target) {
+          res.setHeader('Location', target)
+          return send(302, '')
+        }
+        return send(404, frame({
+          path: '/duo', private: true, status: 404, arcade: true, zoneStyle: 'duo', title: '지난 미션',
+          body: '<div class="arcade-wrap duo-empty"><h1>이 엽서의 추천 기록을 찾을 수 없어요.</h1><p>이번 주 자료로 다른 미션을 골라 보세요.</p><a class="primary" href="/duo">이번 주 게임 고르기</a></div>',
+        }, site))
+      }
       const pairCover = path.match(/^\/pair-cover\/(movie|outing|game|trip)\.png$/)
       if (pairCover) {
         rate(req, 5)
@@ -368,7 +393,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         return send(200, sitemap(catalog, site), 'application/xml; charset=utf-8', 'public, max-age=3600')
       if (api) {
         const arcadeAction = post && path === '/api/arcade/play'
-        rate(req, post && !arcadeAction ? (path === '/api/rooms' || path === '/api/arcade/pass' ? 40 : 5) : 1)
+        rate(req, post && !arcadeAction ? (path === '/api/rooms' || path === '/api/duo' || path === '/api/arcade/pass' ? 40 : 5) : 1)
         const key = req.headers.authorization?.match(/^Bearer ([\w-]{32})$/)?.[1]
         const input = post ? await body(req, site) : null
         if (post) catalog = store.catalog()
@@ -406,6 +431,16 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           res.setHeader('Vary', 'Accept-Encoding')
           if (compressed) res.setHeader('Content-Encoding', 'gzip')
           return send(200, compressed ? pack.gzip : pack.json, 'application/json; charset=utf-8', 'public, max-age=3600')
+        }
+        if (post && path === '/api/duo') {
+          check(input.week === store.snapshot.week, '이번 주 추천이 달라졌어요. 새 기록을 보고 미션을 다시 골라 주세요.', 409, 'week_changed')
+          const spec = duoSpec(catalog.game, input)
+          check(spec, '두 게임과 친구의 조건을 다시 골라 주세요.')
+          return json(rooms.duo.create(spec, input), 201)
+        }
+        if (/^\/api\/duo\/[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/.test(path)) {
+          const id = path.slice('/api/duo/'.length)
+          return json(post ? rooms.duo.act(id, key, input) : rooms.duo.view(id, key))
         }
         if (post && path === '/api/arcade/invite')
           return json(rooms.arcade.invite(key, input.code, input.any === true ? rooms.invitationType : null))
@@ -576,7 +611,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         }
         check(false, '요청을 찾을 수 없어요.', 404)
       }
-      const dated = /^\/(plan|e|q|topic|c)\//.test(path) && s.has('week')
+      const dated = (/^\/(plan|e|q|topic|c)\//.test(path) || /^\/duo\/[^/]+\/[^/]+$/.test(path)) && s.has('week')
       const reportWeek = path.startsWith('/type/') && s.has('r') && s.get('w')
       const requested = reportWeek || (dated && s.get('week'))
       const saved = requested && store.programme?.(requested)
@@ -585,13 +620,16 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       // measurements. Keep the actual game, pass and pack on the live week.
       const scores = path === '/arcade/telepathy' && s.get('scoreWeek')
       const page = pageFor(saved || catalog, url, store.snapshot.week, rooms.verifyReceipt, {
+        previousGame: path === '/duo' && store.programme?.(
+          new Date(Date.parse(activeWeek) - 7 * 86400000).toISOString().slice(0, 10)
+        )?.game,
         scoreArchive: scores && datePattern.test(scores) && scores !== store.snapshot.week
           ? { week: scores, catalog: store.programme?.(scores) } : undefined,
         diagnosisStats: rooms.diagnosisSummary(activeWeek),
         getReactions: (list) => rooms.getReactions(activeWeek, list),
       })
       if (saved && requested !== store.snapshot.week) page.private = true
-      if (!page.private && !page.status && !page.video) {
+      if (!page.private && !page.status && !page.video && !page.coverFile) {
         const { hash, art } = pageMeta(page)
         if (!publicCovers.has(catalog)) publicCovers.set(catalog, new Map())
         publicCovers.get(catalog).set(hash, { art, title: page.title || 'THE ONE' })

@@ -17,13 +17,16 @@ await mkdir(destination, { recursive: true })
 const site = 'https://differ.brian-dev.cloud'
 const routes = [...sitemap(catalog, site).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]))
 const seen = new Set()
+const duoOnly = process.argv.includes('--duo')
 const cards = []
 for (const url of routes) {
   const page = pageFor(catalog, url)
   if (page.private || page.status || page.video) continue
+  if (duoOnly && !page.coverFile) continue
   const { hash, art } = pageMeta(page)
-  if (seen.has(hash)) throw new Error('Duplicate public image for ' + url.pathname)
-  seen.add(hash)
+  const key = page.coverFile || hash
+  if (seen.has(key)) throw new Error('Duplicate public image for ' + url.pathname)
+  seen.add(key)
   const parts = url.pathname.split('/')
   const topic = catalog[art]
   const name =
@@ -35,11 +38,13 @@ for (const url of routes) {
   const heading = character ? character.name :
     parts[1] === 'type' ? page.title.split(' · ')[0] :
     page.path === '/weekend' ? '취향은 셋,\n영화는 두 편' :
-    page.path === '/' ? '연차 5일, 어디로 떠날까요?' :
+    page.path === '/' ? '토요일 밤, 둘이\n무슨 게임 할까?' :
+    page.path === '/duo' ? '너는 벽을 쌓아.\n난 지붕을 올릴게.' :
     game ? game.title : name || page.title.replace(' · ' + snapshot.week + ' 기준', '')
   const subtitle = character ? '12번 고르면 나를 닮은 고양이가 나와요' :
     page.path === '/weekend' ? '이번 주와 다음 주, 어떤 영화부터 볼까요?' :
-    page.path === '/' ? '내 선택과 AI의 추천을 비교해 보세요' :
+    page.path === '/' ? '친구의 한마디로 정하는 PC 게임과 2인 미션' :
+    page.path === '/duo' ? '게임 두 개를 고르고 미션을 나눠 보세요' :
     game ? game.subtitle : ({
       e: '이 이름이 나온 질문에서 취향을 골라요.',
       q: '어떤 답을 AI가 가장 많이 추천했을까요?',
@@ -49,8 +54,8 @@ for (const url of routes) {
     }[parts[1]] || '친구와 함께 다음 약속을 정해요.')
   const tag = character ? '취향 고양이  ' + String(character.code).padStart(2, '0') + ' / 24' :
     page.path === '/weekend' ? '주말 상영표' :
-    page.path === '/' ? '미니게임 24개' : game ? game.topic : topic?.name || 'AI 통계 오락실'
-  cards.push({ title: heading, subtitle, hash, art, topic: tag,
+    page.coverFile ? '둘이 밝히는 마을' : game ? game.topic : topic?.name || 'AI 통계 오락실'
+  cards.push({ title: heading, subtitle, hash, art, topic: tag, coverFile: page.coverFile,
     pet: character && { ...portraitFrame(character.code), tier: character.tier },
     scene: game && sceneFrame(game.slug), path: url.pathname })
 
@@ -74,7 +79,7 @@ try {
   const pictures = {
     logo: asSvg(wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#8dffd0')),
     blueLogo: asSvg(wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('currentColor', '#14203d')),
-    travel: await embedded('arcade/travel.webp', 'image/webp'),
+    duo: await embedded('arcade/duo.webp', 'image/webp'),
     interests: await embedded('arcade/interests.webp', 'image/webp'),
     home: await embedded('arcade/moon.webp', 'image/webp'),
     topics: await embedded('arcade/topics.webp', 'image/webp'),
@@ -125,11 +130,31 @@ try {
         ctx.fillStyle = { movie: '#322039', trip: '#332445', game: '#1a2740', outing: '#16333b' }[art] || '#181431'
         ctx.fillRect(0, 0, 1200, 630)
         ctx.imageSmoothingEnabled = false
-        const light = path === '/' || !!scene || !!pet || path === '/weekend'
-        if (path === '/') {
-          ctx.fillStyle = '#c6efff'
+        const light = !!scene || !!pet || path === '/weekend'
+        if (path === '/' || path === '/duo') {
+          const dark = path === '/duo'
+          ctx.fillStyle = dark ? '#232643' : '#fff3d9'
           ctx.fillRect(0, 0, 1200, 630)
-          ctx.drawImage(images.travel, -250, 0, 1575, 630)
+          ctx.save()
+          ctx.beginPath()
+          ctx.roundRect(592, 43, 569, 544, 27)
+          ctx.clip()
+          ctx.imageSmoothingEnabled = true
+          ctx.drawImage(images.duo, 468, 43, 816, 544)
+          ctx.restore()
+          ctx.drawImage(dark ? images.logo : images.blueLogo, 46, 59, 238, 39)
+          ctx.fillStyle = dark ? '#ffdf90' : '#a43723'
+          setFont(27, 740)
+          ctx.fillText(topic, 312, 90, 237)
+          ctx.fillStyle = dark ? '#fff1cf' : '#22213e'
+          setFont(77, 885)
+          title.split('\n').forEach((line, i) => ctx.fillText(line, 43, 262 + i * 96, 518))
+          ctx.fillStyle = dark ? '#ffeabd' : '#53423a'
+          setFont(32, 650)
+          ctx.fillText(subtitle, 46, 449, 505)
+          setFont(24, 590)
+          ctx.fillText('differ.brian-dev.cloud    ·    GenRank API', 46, 565, 522)
+          return canvas.toDataURL().split(',')[1]
         } else if (frame) {
           ctx.save()
           ctx.globalCompositeOperation = 'screen'
@@ -291,8 +316,11 @@ try {
   const start = Number(process.env.CARD_START || 0)
   const end = Number(process.env.CARD_END || cards.length)
   for (const card of cards.slice(start, end)) {
+    if (card.coverFile && !(duoOnly || process.argv.includes('--fallbacks'))) continue
     const bytes = await tab.evaluate((spec) => window.drawCard(spec), card)
-    await writeFile(join(destination, card.hash + '.png'), Buffer.from(bytes, 'base64'))
+    const file = card.coverFile ? new URL('../public/share/' + card.coverFile + '.png', import.meta.url) :
+      join(destination, card.hash + '.png')
+    await writeFile(file, Buffer.from(bytes, 'base64'))
   }
   console.log(
     'Public cards',

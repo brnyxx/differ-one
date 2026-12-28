@@ -1,3 +1,5 @@
+import { duoPath, duoStudy } from './duo.js'
+import { duoIndex, duoInvite, duoResultPage } from './duo-pages.js'
 import { feature, filmWeek, short, weekend } from './demo.js'
 import { createHash } from 'node:crypto'
 import { topics } from './topics.js'
@@ -36,7 +38,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = 'GenRank API로 모은 AI 답변으로 미니게임 24개를 즐겨 보세요. 나를 닮은 고양이를 찾고 친구와 이번 주말에 할 일을 골라 보세요.'
-export const assetVersion = '33'
+export const assetVersion = '34'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -47,7 +49,7 @@ export function pageMeta(page) {
   const desc = page.desc || homeDesc
   const art = page.art || 'home'
   // Private links may show a public code or two public titles, never member names or choices.
-  const fixed = page.video || page.private || page.status
+  const fixed = page.video || page.private || page.status || page.coverFile
   // A game's instructions can change without a new title. Keep old shared links intact.
   const cover = page.gameCover ? '\narcade-2\n' + JSON.stringify(page.gameCover) : ''
   const hash = fixed
@@ -57,6 +59,7 @@ export function pageMeta(page) {
         .digest('hex')
         .slice(0, 24)
   const share =
+    (page.coverFile && '/share/' + page.coverFile + '.png?v=' + assetVersion) ||
     page.planImage || (page.preview && pageMeta(page.preview).share) ||
     (fixed
       ? '/share/' + art + '.png' + (page.video ? '?v=' + assetVersion : '')
@@ -92,6 +95,7 @@ ${video ? '' : page.path.startsWith('/type/')
 ${waiting ? '' : `<script type="module" src="/client.js?v=${assetVersion}"></script>`}`}
 <link rel="stylesheet" href="/vendor/daisyui.css?v=5.8.3">
 <link rel="stylesheet" href="/arcade.css?v=${assetVersion}">
+${page.home ? `<link rel="stylesheet" href="/arcade/duo.css?v=${assetVersion}"><script type="module" src="/arcade/duo.js"></script>` : ''}
 ${page.zoneStyle ? `<link rel="stylesheet" href="/arcade/${page.zoneStyle}.css?v=${assetVersion}">` : ''}
 ${waiting ? '' : '<script type="module" src="/arcade/pass.js"></script>'}
 ${page.script === 'quiz' || (!page.arcade && page.path.startsWith('/type/')) ?
@@ -474,7 +478,7 @@ function demonstration(video) {
           <div>${questions.map(({ slug, label }) =>
             `<a href="${source('q', slug)}" ${ext}>${questions.length > 1 ? h(label) : 'GenRank에서 질문과 답변 보기'} ${icon('open', 14)}</a>`
           ).join('')}
-          ${video === feature ? `<a href="/arcade/telepathy?scoreWeek=${filmWeek}#score-guide">촬영 당시 점수 비교 ${icon('right', 14)}</a>` : ''}</div>
+          ${video === feature ? `<a href="/arcade/telepathy?scoreWeek=${filmWeek}#score-guide">촬영 당시 점수 비교 ${icon('right', 14)}</a><a href="/duo">둘이 할 게임 고르고 미션 나누기 ${icon('right', 14)}</a>` : ''}</div>
         </section>
         <div class="demo-copy">
           <p id="demo-description">${h(desc)}</p>
@@ -507,19 +511,45 @@ function about(catalog) {
   ]
   return {
     path: '/about', arcade: true, zoneStyle: 'help',
-    title: '오락실과 주말 약속 이용 방법',
-    desc: '나를 닮은 고양이를 찾고 친구와 주말 약속을 잡는 방법을 알려 드려요. GenRank API로 모은 AI 답변을 어떻게 쓰는지, 모임 정보는 언제 지우는지도 확인할 수 있어요.',
+    title: '2인 미션과 오락실 이용 방법',
+    desc: '게임 두 개를 비교하고 미션을 나눠 엽서를 완성하는 과정을 휴대폰 화면으로 보여 드려요. GenRank API 추천 기록을 쓰는 방법과 초대 링크의 공개 범위도 알아보세요.',
     body: `<div class="help-page arcade-wrap">
       <aside>
         <a href="/" class="back-lobby">${icon('back', 16)} 오락실</a>
         <h1>이용 방법</h1>
         <nav aria-label="도움말 목차">
-          <a href="#start">처음이라면</a><a href="#method">AI 추천 횟수</a>
+          <a href="#duo-guide">둘이 밝히는 마을</a><a href="#start">미니게임 24개</a><a href="#method">AI 추천 횟수</a>
           <a href="#points">도장과 포인트</a><a href="#plan">약속 잡기</a>
           <a href="#privacy">저장과 공유</a><a href="#credits">제작 정보</a>
         </nav>
       </aside>
       <div class="help-content">
+        <section id="duo-guide">
+          <h2>친구와 미션을 나눠 마을을 밝혀요</h2>
+          <p>토요일에 둘이 할 PC 게임을 못 정했다면, <a href="/">첫 화면</a>에서 친구가 한 말과 가장 가까운 문장을 골라 보세요. 친구가 아직 접속하지 않았다면 <a href="/#light-up">마을에 불 켜기</a>부터 혼자 해 볼 수 있어요.</p>
+          <div class="help-phones">${[
+            ['start', '친구의 말 고르기', '“내 노트북은 사양이 낮아.” 친구가 한 말에 맞는 질문에서 두 게임이 몇 번씩 나왔는지 확인해요.'],
+            ['choose', '두 사람이 할 일 나누기', '나는 씨앗을 심고 친구는 물을 주기로 했어요. 시간을 정하고 초대장을 보내요. 수락하면 각자 할 일을 달력에 담을 수 있어요.'],
+            ['complete', '엽서 저장하기', '게임에서 맡은 일을 마치고 두 사람 모두 완료를 누르면, 추천 횟수만큼 창문이 켜진 엽서를 받을 수 있어요.'],
+          ].map(([id, title, text], i) => `<figure>
+            <a href="/arcade/guide-${id}.webp" target="_blank" rel="noopener" aria-label="${title} 화면 크게 보기">
+              <img width="390" height="844" src="/arcade/guide-${id}.webp" alt="${title} · 휴대폰 화면"></a>
+            <figcaption><b>${i + 1}. ${title}</b>${text}</figcaption>
+          </figure>`).join('')}</div>
+          <p class="help-source">2026-12-27 기준 · 390px 휴대폰 화면 · 그림을 누르면 크게 볼 수 있어요.</p>
+          <p><a href="${source('q', 'gaming-pc-best-general-5')}" ${ext}>저사양 노트북 질문</a>에 대한 답변 24개 중
+            <a href="${source('e', 'stardew-valley-2')}" ${ext}>스타듀 밸리</a>는 22개에, <a href="${source('e','마인크래프트')}" ${ext}>마인크래프트</a>는 1개에 나왔어요.
+            집 한 채는 AI 한 곳, 창문 한 칸은 답변 하나예요. 새 측정 결과가 나오면 같은 질문에서도 다른 게임이 더 많이 나올 수 있어요.</p>
+          <a class="text-link" href="/duo">비교할 게임 고르기 ${icon('arrow', 16)}</a>
+          <details><summary>두 게임 중 하나를 어떻게 고르나요?</summary>
+            <p>두 사람이 함께할 수 있는 PC 게임 중, 두 질문 이상에 모두 등장한 게임끼리 비교해요. 말풍선의 문장은 상황에 맞춰 쓴 표현이에요. 실제 질문은 결과에서 ‘실제로 어떤 질문을 했나요?’를 누르면 보여요.</p>
+            <p>친구가 한 말에 해당하는 질문에서 더 자주 나온 게임을 골라요. 횟수가 같으면 두 사람이 직접 정할 수 있어요. 미션은 THE ONE에서 제안해요. 게임 구매나 기기 사양 확인, 미션 완료 처리는 직접 해 주세요.</p>
+            <a href="/duo#pairs" class="text-link">이번 주에 추천이 뒤집힌 경우 ${icon('right',16)}</a>
+          </details>
+          <details><summary>친구가 초대를 수락했는지 어떻게 아나요?</summary>
+            <p>초대장에 두 사람이 모였다는 안내가 뜨면 ‘달력에 저장’을 누르세요. 내가 맡은 일과 친구가 맡은 일, 약속 시간과 메모, 초대 링크를 담은 일정 파일을 내려받을 수 있어요. 같은 브라우저에서 홈을 열면 약속이 맨 위에 남아 있어요.</p>
+          </details>
+        </section>
         <section id="start">
           <div class="help-welcome">
             <div><h2>어떤 게임부터 해 볼까요?</h2><p>AI가 추천한 영화, 여행지, 게임이 문제로 나와요. 가입 없이 바로 시작할 수 있어요.</p>
@@ -529,7 +559,7 @@ function about(catalog) {
           ${shortcuts.map(([slug, title, tip]) => `<a href="${byGame.get(slug).href}" class="help-route">
             ${cover(byGame.get(slug), true)}<span><b>${title}</b><small>${tip}</small></span>${icon('right', 18)}</a>`).join('')}
           <details><summary>친구가 코드를 보냈어요. 어디에 넣나요?</summary>
-            <p><a href="/join">초대 코드 입력</a>에서 9자리 코드나 링크를 붙여 넣으세요. 게임방, 취향 비교방, 약속 투표방을 모두 찾을 수 있어요. 방을 확인한 다음 참여할 수 있어요.</p>
+            <p><a href="/join">초대 코드 입력</a>에서 9자리 코드나 링크를 붙여 넣으세요. 2인 미션, 게임방, 취향 비교방, 약속 투표방을 모두 찾을 수 있어요. 방을 확인한 다음 참여할 수 있어요.</p>
           </details>
           <details><summary>친구를 초대하려면요?</summary>
             <p><a href="/arcade/telepathy">친구와 같은 카드 고르기</a>에서 나를 포함한 인원과 별명을 정하고 ‘초대방 만들기’를 누르세요. 링크를 보내거나 옆에 있는 친구에게 QR을 보여 주세요. 다 모이면 게임이 시작돼요.</p>
@@ -581,6 +611,10 @@ function about(catalog) {
         <details><summary>이름과 게임 기록은 어디에 남나요?</summary>
         <p>가입하지 않아도 기록을 다시 볼 수 있도록 이 브라우저에 무작위로 만든 번호를 남겨요. 서버에는 이 번호와 함께 별명, 취향 테스트 결과, 도장, 포인트와 모은 카드를 저장해요. 사이트 데이터를 지우면 기록을 다시 찾을 수 없어요.</p><p>별명과 점수는 주간 순위표에 공개될 수 있어요. 실명이나 연락처는 쓰지 마세요.</p>
         <p>게임 책갈피는 이 브라우저에만 남아요. 약속을 잡으려고 저장한 장소나 작품은 고른 질문과 함께 서버에 남아요. <a href="/explore#shortlist">저장 목록</a>에서 뺄 수 있어요. 주말 약속 찾기에서 이름이나 초성을 입력하면 이 브라우저에서만 검색해요.</p>
+        </details>
+        <details><summary>2인 미션 초대장과 엽서의 QR은 어떻게 다른가요?</summary>
+          <p>초대 링크와 초대장의 QR을 받은 사람은 시간과 메모, 두 사람의 역할과 완료 표시를 볼 수 있어요. 먼저 수락한 한 명만 함께할 수 있어요. 초대를 보낸 사람이 ‘초대와 기록 삭제’를 누르거나 초대한 지 21일이 지나면 더 이상 열리지 않아요. 연락처나 비밀번호는 메모에 적지 마세요.</p>
+          <p>엽서의 QR은 누구나 다시 해 볼 수 있는 공개 질문으로 이어져요. 두 게임과 질문, 측정 주는 같아도 기존 약속과 메모, 참여 기록은 열리지 않아요. 측정 자료가 보관 기간을 지나면 이번 주 게임을 새로 고를 수 있어요.</p>
         </details>
         <details><summary>취향 테스트를 공유하면 무엇이 보이나요?</summary><p>풀던 답은 이 탭에 남아요. 페이지를 새로 열거나 홈으로 돌아가도 같은 탭에서 이어서 풀 수 있어요. 결과 링크를 보내면 받은 사람이 내가 고른 답 12개를 모두 볼 수 있어요. 이미지로 저장한 카드의 QR 코드를 찍으면 캐릭터 소개만 나와요.</p>
         <p>같은 주에 푼 결과끼리만 비교할 수 있어요. 친구가 보낸 결과를 열어 비교해도 친구에게 내 답이 전송되지는 않아요. 공유하려면 ‘친구에게 내 답 보내기’를 누르세요.</p><p>취향 비교방은 21일 동안 열려요. 링크를 아는 사람은 방에 올린 별명과 테스트 결과를 볼 수 있어요.</p>
@@ -678,6 +712,7 @@ function topicPage(t, suffix = '') {
   }
 }
 function questionPage(t, q, suffix = '') {
+  const duo = !suffix && t.key === 'game' && duoStudy(t).pairs.find((p) => p.rows.some((r) => r.q.slug === q.slug))
   const examples = [...t.people.values()]
     .filter((e) => e.signals.has(q.slug))
     .sort((a, b) => b.signals.get(q.slug).n - a.signals.get(q.slug).n)
@@ -691,7 +726,9 @@ function questionPage(t, q, suffix = '') {
       .join(', ')} 등이 나온 이유를 보고 다른 사람의 의견과 겹치는지 확인해 보세요.`,
     body: `<div class="narrow">
     ${secondaryHeader(t, q.text, '‘' + q.label + '’에 연결된 질문이에요.', '/topic/' + t.key + suffix)}
-    ${q.category ? categoryLink(q.category, suffix) : ''}${sourceLine(t, 'q', q.slug)}<div class="actions"><a class="btn solid" href="/new/${t.key}?q=${q.slug}">이 이유로 모임 만들기 ${icon('arrow', 16)}</a>
+    ${q.category ? categoryLink(q.category, suffix) : ''}${sourceLine(t, 'q', q.slug)}<div class="actions">
+    ${duo ? `<a class="btn line" href="${duoPath(duo)}?q=${encodeURIComponent(q.slug)}">이 질문으로 2인 미션 보기 ${icon('arrow',16)}</a>` : ''}
+    <a class="btn solid" href="/new/${t.key}?q=${q.slug}">이 이유로 모임 만들기 ${icon('arrow', 16)}</a>
     <a class="btn line" href="/try/${t.key}?q=${q.slug}">다른 의견과 합쳐 보기</a></div>
     <h2>이 질문에 나왔던 ${h(t.unit)}</h2><p class="hint">최근 4주 답변의 언급 횟수예요. 이름을 누르면 그 후보를 언급한 질문을 볼 수 있어요.</p>
     <div class="list">${
@@ -723,6 +760,8 @@ function entityPage(t, e, suffix = '') {
     body: `<div class="narrow">
     ${secondaryHeader(t, e.name, `최근 4주 동안 질문 ${reasons.length}개에 대한 AI 답변에 나왔어요.`, '/topic/' + t.key + suffix)}
     ${sourceLine(t, 'e', e.slug)}<div class="actions">${actionLink(t, e)}
+      ${!suffix && t.key === 'game' && duoStudy(t).pairs.some((p) => p.first === e || p.second === e)
+        ? `<a class="btn solid" href="/duo?game=${encodeURIComponent(e.slug)}#choose">친구와 할 미션 고르기 ${icon('arrow',16)}</a>` : ''}
       ${scored ? `<a class="text-link" href="${h(scoreGuideUrl(comparison))}">친구와 같은 카드 고르기 ${icon('right', 15)}</a>` : ''}</div>
     ${scored ? `<h2>어떤 질문에서 몇 점일까요?</h2>
       <p>둘 다 이 카드를 골랐을 때 받는 점수예요. AI가 적게 추천할수록 점수가 높아요.</p>` : '<h2>어떤 점이 마음에 드나요?</h2>'}
@@ -824,6 +863,13 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
   const stats = extra.diagnosisStats || { total: 0, byType: {} }
   const getReactions = extra.getReactions || (() => ({}))
   if (path === '/') return lobby(catalog)
+  if (path === '/duo') return duoIndex(catalog.game, params, extra.previousGame)
+  if (route === 'duo' && parts.length === 2 && /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{9}$/.test(key))
+    return duoInvite(key)
+  if (route === 'duo' && parts.length === 3) {
+    const result = duoResultPage(catalog.game, decodeURIComponent(key), decodeURIComponent(slug), params, latest && latest !== catalog.game.week ? suffix : '')
+    return result || errorPage()
+  }
   if (route === 'arcade' && (parts.length === 2 || (parts.length === 3 && slug)))
     return gamePage(catalog, key, slug, { selection: params.get('card'), archive: extra.scoreArchive }) || errorPage()
   if (path === '/weekend') return weekendHome(catalog)
@@ -922,6 +968,8 @@ export function sitemap(catalog, origin) {
     '/topics',
     '/join',
   ])
+  paths.add('/duo')
+  for (const pair of duoStudy(catalog.game).pairs) paths.add(duoPath(pair))
   for (const game of games) paths.add('/arcade/' + game.slug)
   for (const tp of [...codes, ...TYPES]) paths.add('/type/' + tp.slug)
   for (const t of Object.values(catalog)) {

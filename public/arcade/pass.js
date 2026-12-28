@@ -121,7 +121,7 @@ export async function request(path, body, bearer = key) {
 export async function openInvite(code, any = false) {
   await ready()
   const { game, type } = await request('/api/arcade/invite', { code, any })
-  const path = type === 'appointment' ? '/r/' : type === 'crew' ? '/crew/' : '/arcade/' + game + '/'
+  const path = type === 'duo' ? '/duo/' : type === 'appointment' ? '/r/' : type === 'crew' ? '/crew/' : '/arcade/' + game + '/'
   location.assign(path + code)
 }
 

@@ -6,7 +6,7 @@
   justify-content: space-between;
 }
 .lobby-title { gap: 12px; margin-bottom: 14px }
-.lobby-title h1 { font-size: 26px; letter-spacing: -.04em; font-weight: 760 }
+.lobby-title h2 { font-size: 26px; letter-spacing: -.04em; font-weight: 760 }
 .lobby-title strong { font-weight: 835 }
 .watch-demo {
   display: inline-flex;
@@ -383,7 +383,7 @@
 @media (max-width: 700px) {
   .lobby { padding-block: 5px 42px }
   .lobby-title { margin-bottom: 5px; gap: 8px }
-  .lobby-title h1 { font-size: 19px; letter-spacing: -.032em }
+  .lobby-title h2 { font-size: 19px; letter-spacing: -.032em }
   .watch-demo { font-size: 13px; gap: 4px }
   .featured { gap: 14px }
   .hero-game { min-height: 210px; border-radius: 14px }
@@ -452,7 +452,7 @@
   .arcade .first-actions .du-btn { font-size: 14px; padding-inline: 12px }
 }
 @media (max-width: 374px) {
-  .lobby-title h1 { font-size: 17px }
+  .lobby-title h2 { font-size: 17px }
   .lobby-title a { font-size: 12px }
   .hero-question { padding: 13px }
   .quiz-start { font-size: 12px }
