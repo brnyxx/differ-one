@@ -55,8 +55,8 @@ export function openDuo(db, { check, code, codePattern, token, requestId, meetin
     check(typeof note === 'string', '친구에게 남길 말을 확인해 주세요.')
     const line = note.normalize('NFC').trim().replace(/\s+/gu, ' ')
     check(line.length <= 50 && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(line), '친구에게 남길 말은 50자 이내로 적어 주세요.')
-    const { week, first, second, question, game, name, title, roles } = spec
-    const plan = { week, first, second, question, game, name, title, roles, note: line, role, start, minutes }
+    const { week, first, second, question, game, name, title, roles, counts } = spec
+    const plan = { week, first, second, question, game, name, title, roles, counts, note: line, role, start, minutes }
     const now = Date.now()
     const prior = byRequest.get(id, now)
     if (prior) {

@@ -10,7 +10,7 @@ const day = 86400000
 const spec = {
   week: '2026-12-27', first: 'game-one', second: 'game-two',
   question: 'co-op', game: 'game-three', name: '함께 짓기',
-  title: '우리 집 완성하기', roles: ['벽 쌓기', '지붕 올리기'],
+  counts: [1, 2, 2, 3, 0, 3], title: '우리 집 완성하기', roles: ['벽 쌓기', '지붕 올리기'],
 }
 const input = {
   requestId: 'a'.repeat(32), role: 1, start: now + 5 * day, minutes: 90, note: '지난번에 짓던 집 마저 짓자!',
@@ -29,7 +29,7 @@ test('an invite previews the verified game and note without exposing either iden
   const rooms = setup(t)
   const { duo } = rooms
   const owner = duo.create({ ...spec, internal: 'hidden' }, {
-    ...input, note: '  지난번에\n짓던  집 마저 짓자! ', title: 'spoofed', roles: ['mine'],
+    ...input, note: '  지난번에\n짓던  집 마저 짓자! ', title: 'spoofed', roles: ['mine'], counts: [99],
     game: 'other', ownerKey: 'spoofed', done: [true, true], expires: now + 50 * day,
   })
   const { code, key } = owner
