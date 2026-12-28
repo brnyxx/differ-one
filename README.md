@@ -138,7 +138,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 - `QA_PART=scoreCards,scoreArchive node scripts/verify-arcade.mjs`로 320·390·768·1366px에서 카드 바꾸기, 원문 링크, 점수 설명과 게임 시작, 카드별 기록까지 확인합니다. 촬영 주의 비교표와 현재 게임의 측정 주가 다를 때와 자료 보관 기간이 지났을 때도 확인합니다. `verify-findings.mjs`는 브라우저에 전달하는 게임 카드로 다시 집계하고 모든 비교 행의 원문 주소와 점수를 검증합니다.
 - `node scripts/cover-variants.mjs`는 원본 표지가 바뀔 때만 실행합니다. `cwebp`가 필요하며, 일반 실행과 배포에는 저장소의 WebP 파일을 씁니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--missing`으로 새 그림만 만들 수 있습니다. `ticket-covers.mjs`는 영화 편지용 공개 표지와 개인 정보가 없는 봉투를 따로 만듭니다. `--duo`로 홈과 미션 선택 화면용 1200×630 그림만 내보냅니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
-- 2026-12-27 자료에서 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)의 공개 페이지 2,963개의 제목, 설명, 이미지와 원문 링크를 검증합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
+- 2026-12-27 자료의 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)에는 영화 편지 첫 화면과 영화 35쌍, 소개 영상을 포함해 공개 페이지가 3,000개 있습니다. 제목, 설명, 공유 이미지와 원문 링크를 검사합니다. 편지함과 개인 편지 주소는 제외합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
 
 ## 운영과 공유 범위
 

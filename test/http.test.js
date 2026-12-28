@@ -542,6 +542,7 @@ test('help page includes the guide, data sources and privacy links before hydrat
   assert.match(html, /data-open-pass/)
   assert.match(html, /href="\/join"/)
   assert.ok(html.includes('href="/demo/ticket"') && html.includes('href="/ticket"'))
+  assert.ok(html.includes('편지 링크 만들기') && html.includes('보낼 링크 복사'))
   assert.match(html, /영화 편지의 기획과 화면 구성.*Claude Fable 5\.2/)
   const css = await get('/arcade/help.css')
   assert.equal(css.status, 200)
