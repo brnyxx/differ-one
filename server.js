@@ -461,7 +461,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         return send(200, sitemap(catalog, site), 'application/xml; charset=utf-8', 'public, max-age=3600')
       if (api) {
         const arcadeAction = post && path === '/api/arcade/play'
-        rate(req, post && !arcadeAction ? (path === '/api/rooms' || path === '/api/film' || path === '/api/duo' || path === '/api/arcade/pass' ? 40 : 5) : 1)
+        rate(req, post && !arcadeAction ? (path === '/api/rooms' || path === '/api/ticket' || path === '/api/film' || path === '/api/duo' || path === '/api/arcade/pass' ? 40 : 5) : 1)
         const key = req.headers.authorization?.match(/^Bearer ([\w-]{32})$/)?.[1]
         const input = post ? await body(req, site) : null
         if (post) catalog = store.catalog()
@@ -500,6 +500,9 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           if (compressed) res.setHeader('Content-Encoding', 'gzip')
           return send(200, compressed ? pack.gzip : pack.json, 'application/json; charset=utf-8', 'public, max-age=3600')
         }
+        if (post && path === '/api/ticket') return json(rooms.tickets.create(catalog.movie, key, input), 201)
+        const envelope = path.match(/^\/api\/ticket\/([\w-]{22})$/)?.[1]
+        if (envelope) return json(post ? rooms.tickets.change(envelope, key, input) : rooms.tickets.view(envelope, key))
         if (post && path === '/api/film') {
           if (Object.hasOwn(input, 'reply') || Object.hasOwn(input, 'parentId') || Object.hasOwn(input, 'deliver')) {
             check(input.hostPick === undefined && input.ordered === undefined &&
