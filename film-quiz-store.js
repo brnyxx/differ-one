@@ -16,6 +16,19 @@ export function openFilmQuiz(db, { check, token, requestId, day }) {
     quiz TEXT NOT NULL REFERENCES film_quizzes(id) ON DELETE CASCADE,
     voter TEXT NOT NULL, pick INTEGER NOT NULL, PRIMARY KEY(quiz,voter)) WITHOUT ROWID`).run()
   db.prepare('CREATE INDEX IF NOT EXISTS film_tally ON film_answers(quiz,pick)').run()
+  // The voter explicitly sends a second quiz to the first quiz's owner.
+  // Removing either quiz severs the thread. No secret or voter key is copied.
+  db.prepare(`CREATE TABLE IF NOT EXISTS film_letters(
+    child TEXT PRIMARY KEY REFERENCES film_quizzes(id) ON DELETE CASCADE,
+    parent TEXT NOT NULL, voter TEXT NOT NULL, UNIQUE(parent,voter),
+    FOREIGN KEY(parent,voter) REFERENCES film_answers(quiz,voter) ON DELETE CASCADE)`).run()
+  const deliver = db.prepare('INSERT INTO film_letters(child,parent,voter) VALUES(?,?,?)')
+  const previous = db.prepare(`SELECT q.id,q.spec FROM film_letters l JOIN film_quizzes q ON q.id=l.parent
+    WHERE l.child=? AND q.expires>?`)
+  const incoming = db.prepare(`SELECT q.id FROM film_letters l JOIN film_quizzes q ON q.id=l.child
+    WHERE l.parent=? AND q.expires>? ORDER BY q.expires DESC,q.id`)
+  const sent = db.prepare(`SELECT q.id FROM film_letters l JOIN film_quizzes q ON q.id=l.child
+    WHERE l.parent=? AND l.voter=? AND q.expires>?`)
   const prior = db.prepare('SELECT * FROM film_quizzes WHERE request=? AND expires>?')
   const taken = db.prepare('SELECT 1 FROM film_quizzes WHERE id=?')
   const insert = db.prepare('INSERT INTO film_quizzes(id,expires,request,owner_key,spec) VALUES(?,?,?,?,?)')
@@ -40,7 +53,19 @@ export function openFilmQuiz(db, { check, token, requestId, day }) {
     }
   }
 
-  function create(spec, request) {
+  function history(id) {
+    const result = []
+    const now = Date.now()
+    while (result.length < 2) {
+      const old = previous.get(id, now)
+      if (!old) break
+      result.unshift(JSON.parse(old.spec))
+      id = old.id
+    }
+    return result
+  }
+
+  function create(spec, request, letter) {
     check(requestId(request), '요청을 다시 시작해 주세요.')
     const { week, slug, anchor, choices, correct } = spec || {}
     check(
@@ -50,19 +75,35 @@ export function openFilmQuiz(db, { check, token, requestId, day }) {
       Number.isInteger(correct) && correct >= 0 && correct < choices.length,
       '영화와 보기를 다시 확인해 주세요.'
     )
-    const body = JSON.stringify({ week, slug, anchor, choices, correct })
+    const { hostPick } = spec
+    check(hostPick === undefined || (Number.isInteger(hostPick) && choices[hostPick]),
+      '내가 고른 영화를 확인해 주세요.')
+    const body = JSON.stringify({ week, slug, anchor, choices, correct, hostPick })
     const now = Date.now()
-    const hash = digest('create', request)
+    let voter
+    if (letter) {
+      const { parent, key } = letter
+      const old = find(parent)
+      voter = validKey(key) && digest(parent, key)
+      check(voter && mine.get(parent, voter), '답을 고른 사람만 문제를 보낼 수 있어요.', 403)
+      const chain = [...history(parent), old.spec]
+      check(hostPick === undefined && chain.every((p) => p.week === week && p.slug === slug &&
+        p.choices.length === choices.length && p.choices.every((s, i) => s === choices[i]) &&
+        p.correct !== correct), '이미 정답으로 나온 영화예요. 다른 영화를 골라 주세요.', 409)
+    }
+    const hash = digest(letter ? 'letter:' + letter.parent + ':' + voter : 'create', request)
     const saved = prior.get(hash, now)
     if (saved) {
       check(saved.spec === body, '이미 다른 퀴즈에 사용한 요청 번호예요.', 409)
       return { id: saved.id, key: saved.owner_key, expires: saved.expires }
     }
+    if (letter) check(!sent.get(letter.parent, voter, now), '이미 이 문제에 답장을 보냈어요.', 409)
     let id = quizId()
     while (taken.get(id)) id = quizId()
     const key = token()
     const expires = now + 14 * day
     insert.run(id, expires, hash, key, body)
+    if (letter) deliver.run(id, letter.parent, voter)
     return { id, key, expires }
   }
 
@@ -81,7 +122,19 @@ export function openFilmQuiz(db, { check, token, requestId, day }) {
     if (counts) {
       for (const item of tally.all(id)) counts[item.pick] = item.total
     }
-    return { id, expires, spec, owner, counts, pick }
+    const view = { id, expires, spec, owner, counts, pick }
+    if (counts) {
+      const earlier = history(id)
+      if (earlier.length) view.earlier = earlier
+      if (owner) {
+        const inbox = incoming.all(id, Date.now())
+        if (inbox.length) view.inbox = inbox.map((r) => r.id)
+      } else {
+        const outbox = sent.get(id, digest(id, key), Date.now())
+        if (outbox) view.sent = outbox.id
+      }
+    }
+    return view
   }
   function view(id, key) {
     const row = find(id)
@@ -107,7 +160,7 @@ export function openFilmQuiz(db, { check, token, requestId, day }) {
   }
 
   return {
-    create: (spec, request) => change(() => create(spec, request)),
+    create: (spec, request, letter) => change(() => create(spec, request, letter)),
     view,
     answer: (id, key, index) => change(() => answer(id, key, index)),
     close: (id, key) => change(() => close(id, key)),

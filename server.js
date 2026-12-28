@@ -21,7 +21,7 @@ import { arcadePack } from './arcade-pack.js'
 import * as classic from './diagnosis-classic.js'
 import { coverCache } from './social.js'
 import {
-  authoredFilm, filmAnswer, filmBook, filmClue, filmReplies, filmReplyViews, filmSpec, resolveFilm,
+  authoredFilm, filmAnswer, filmBook, filmClue, filmFace, filmReplies, filmReplyViews, filmSpec, resolveFilm,
 } from './film-quiz.js'
 import { sharedFilmPage } from './film-pages.js'
 import { duoSpec, replayTarget } from './duo.js'
@@ -416,7 +416,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           if (error.status !== 404) throw error
         }
         const { movie, quiz } = view ? filmFor(view.spec) : {}
-        const page = sharedFilmPage(movie, quiz, id, view?.expires)
+        const page = sharedFilmPage(movie, quiz, id, view?.expires, Number.isInteger(view?.spec.hostPick))
         return send(page.status, frame({ ...page, week: movie?.week || catalog.movie.week, liveWeek: catalog.movie.week }, site))
       }
       const postcard = path.match(/^\/play\/(\d{4}-\d{2}-\d{2})\/[0-9a-f]{16}$/)
@@ -501,11 +501,27 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
           return send(200, compressed ? pack.gzip : pack.json, 'application/json; charset=utf-8', 'public, max-age=3600')
         }
         if (post && path === '/api/film') {
-          if (Object.hasOwn(input, 'reply') || Object.hasOwn(input, 'parentId')) {
+          if (Object.hasOwn(input, 'reply') || Object.hasOwn(input, 'parentId') || Object.hasOwn(input, 'deliver')) {
+            check(input.hostPick === undefined && input.ordered === undefined &&
+              (input.deliver === undefined || (input.deliver === true && typeof input.parentId === 'string')),
+            '친구에게 보낼 문제를 확인해 주세요.')
             const spec = filmReplySpec(input, key, rooms.filmQuiz, catalog, store)
-            return json(rooms.filmQuiz.create(spec, input.requestId), 201)
+            const letter = input.deliver ? { parent: input.parentId, key } : undefined
+            return json(rooms.filmQuiz.create(spec, input.requestId, letter), 201)
           }
           check(input.week === catalog.movie.week, '영화 추천 기록이 바뀌었어요. 새 문제를 골라 주세요.', 409, 'week_changed')
+          // A public round has a fixed order. Never attach a pick to a
+          // shuffled maker preview, or to an invitation sent as a reply.
+          if (input.ordered !== undefined || input.hostPick !== undefined) {
+            check(input.ordered === true && input.variant === 0 &&
+              (input.hostPick === undefined || Number.isInteger(input.hostPick)), '보기를 다시 확인해 주세요.')
+            const original = filmBook(catalog.movie).pool.get(input.title)?.[0]
+            check(original && original.sheet.q.slug === input.question && Array.isArray(input.choices) &&
+              input.choices.length === 3 && original.choices.every((m, i) => input.choices[i] === m.slug),
+              '보고 있던 문제가 바뀌었어요. 문제를 다시 확인해 주세요.', 409, 'week_changed')
+            const spec = { ...filmSpec(catalog.movie, original), hostPick: input.hostPick }
+            return json(rooms.filmQuiz.create(spec, input.requestId), 201)
+          }
           const spec = authoredFilm(catalog.movie, input.title, input.variant, input.requestId)
           check(spec, '영화와 보기를 다시 골라 주세요.')
           if (input.question != null || input.choices != null) {
@@ -519,16 +535,22 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         if (filmId) {
           if (post && input.action === 'close') return json(rooms.filmQuiz.close(filmId, key))
           const saved = rooms.filmQuiz.view(filmId, key)
-          const { quiz } = filmFor(saved.spec)
+          const { movie, quiz } = filmFor(saved.spec)
           check(quiz, '이 문제의 추천 기록을 찾을 수 없어요. 새 퀴즈를 부탁해 보세요.', 404)
           if (s.has('clue')) {
             check(!post, '단서는 조회만 할 수 있어요.', 405)
             return json({ clue: filmClue(quiz) })
           }
           check(!post || input.action === 'pick', '보기를 하나 골라 주세요.')
-          const { owner, pick, counts, expires } = post ? rooms.filmQuiz.answer(filmId, key, input.index) : saved
-          return json({ owner, pick, counts, expires,
-            ...(counts ? { answer: filmAnswer(quiz), replies: filmReplyViews(quiz) } : {}) })
+          const view = post ? rooms.filmQuiz.answer(filmId, key, input.index) : saved
+          const { owner, pick, counts, expires, inbox, sent, earlier } = view
+          if (!counts) return json({ owner, pick, counts, expires })
+          // Include only the questions and their verifiable answers. Prior
+          // rooms' URLs, players' picks, totals and keys stay private.
+          const trail = earlier?.map((previous) => resolveFilm(movie, previous)).filter(Boolean)
+            .map((q) => ({ anchor: filmFace(movie, q).anchor, answer: filmAnswer(q) }))
+          return json({ owner, pick, counts, expires, inbox, sent, trail,
+            hostPick: saved.spec.hostPick, answer: filmAnswer(quiz), replies: filmReplyViews(quiz) })
         }
         if (post && path === '/api/duo') {
           const current = input.week === store.snapshot.week

@@ -18,7 +18,7 @@ const requestId = 'a'.repeat(32)
 const reply = { target: '바다', anchor: '섬' }
 const form = { week, title: '강', variant: 0, requestId, question: slug }
 
-function fixture() {
+function fixture(more = {}) {
   // With 강 the three choices occur 3, 1 and 0 times. With 섬 they
   // occur 2, 0 and 1 times. No other anchor can make 들 the answer.
   const hits = {
@@ -27,6 +27,7 @@ function fixture() {
     산: [3, 8, 9],
     바다: [6, 7, 12],
     섬: [0, 1, 6, 10, 11, 13, 14],
+    ...more,
   }
   const dates = ['2026-11-08', '2026-11-15', '2026-11-22', week]
   const items = Object.entries(hits).map(([name, list]) => ({
@@ -59,8 +60,8 @@ async function start(t, store, rooms) {
   }
 }
 
-async function current(t) {
-  const snapshot = fixture()
+async function current(t, more) {
+  const snapshot = fixture(more)
   const catalog = createCatalog(snapshot)
   const rooms = openRooms(':memory:')
   t.after(() => rooms.close())
@@ -197,4 +198,65 @@ test('an archived reply keeps the original week through cleanup and restart unti
   await reopened.cleanup()
   assert.equal(reopened.programme(week), undefined)
   await again('/api/film', 409, { ...form, choices, reply })
+})
+
+test('the comparison discloses the host pick only after voting and does not count it as a vote', async (t) => {
+  const { rooms, request, source } = await current(t)
+  const body = { ...form, choices: source.choices, hostPick: 0, ordered: true }
+  for (const change of [{ hostPick: -1 }, { hostPick: 3 }, { hostPick: '1' },
+    { ordered: false }, { ordered: undefined }, { variant: 1 }, { reply }, { deliver: true }])
+    await request('/api/film', 400, { ...body, ...change })
+  await request('/api/film', 409, { ...body, choices: body.choices.toReversed() })
+  const invite = await request('/api/film', 201, body)
+  assert.deepEqual(await request('/api/film', 201, body), invite)
+  await request('/api/film', 409, { ...body, hostPick: 1 })
+  assert.deepEqual(rooms.filmQuiz.view(invite.id).spec, { ...source, hostPick: 0 })
+  const api = '/api/film/' + invite.id
+  const html = await request('/film/share/' + invite.id, 200)
+  assert.doesNotMatch(html, /"(hostPick|answer|replies|counts|correct|trail)":/)
+  assert.equal((await request(api, 200, undefined, invite.key)).hostPick, 0)
+  for (const path of [api, api + '?clue=1']) assert.ok(!('hostPick' in await request(path, 200, undefined, guest)))
+  const voted = await request(api, 200, { action: 'pick', index: 2 }, guest)
+  assert.deepEqual([voted.hostPick, voted.pick, voted.counts], [0, 2, [0, 0, 1]])
+  assert.ok(!('hostPick' in await request(api, 200, undefined, 'z'.repeat(32))))
+})
+
+test('a reply reaches only the author, supports three distinct answers and never forwards a previous vote', async (t) => {
+  const { request, source } = await current(t, { 숲: [0, 6, 7, 13, 15] })
+  const { choices } = source
+  const posted = await request('/api/film', 201, { ...form, choices, hostPick: 0, ordered: true })
+  const api = '/api/film/' + posted.id
+  const first = { ...form, choices, parentId: posted.id, deliver: true, reply, requestId: 'b'.repeat(32) }
+  for (const key of [guest, posted.key, undefined]) await request('/api/film', 403, first, key)
+  await request(api, 200, { action: 'pick', index: 1 }, guest)
+  const letter = await request('/api/film', 201, first, guest)
+  assert.deepEqual(await request('/api/film', 201, first, guest), letter)
+  await request('/api/film', 409, { ...first, requestId: 'c'.repeat(32) }, guest)
+  const received = await request(api, 200, undefined, posted.key)
+  assert.deepEqual(received.inbox, [letter.id])
+  assert.ok(!JSON.stringify(received).includes(letter.key))
+  const copy = await request(api, 200, undefined, guest)
+  assert.equal(copy.sent, letter.id)
+  assert.ok(!copy.inbox)
+  const other = await request(api, 200, { action: 'pick', index: 1 }, 'x'.repeat(32))
+  assert.ok(!other.sent && !other.inbox)
+  assert.ok(!JSON.stringify(other).includes(letter.id))
+  const next = '/api/film/' + letter.id
+  assert.ok(!JSON.stringify(await request(next, 200, undefined, guest)).includes('trail'))
+  const back = 'w'.repeat(32)
+  const answer = await request(next, 200, { action: 'pick', index: 0 }, back)
+  assert.ok(!JSON.stringify(answer).includes(posted.id))
+  assert.ok(!('hostPick' in answer))
+  assert.deepEqual(answer.trail.map((r) => r.anchor.slug), ['강'])
+  const second = { ...first, requestId: 'd'.repeat(32), parentId: letter.id, title: '섬' }
+  await request('/api/film', 409, { ...second, reply: { target: '산', anchor: '강' } }, back)
+  const last = await request('/api/film', 201, { ...second, reply: { target: '들', anchor: '숲' } }, back)
+  const finish = await request('/api/film/' + last.id, 200, { action: 'pick', index: 2 }, 'y'.repeat(32))
+  assert.deepEqual(finish.trail.map((r) => r.anchor.slug), ['강', '섬'])
+  assert.equal(new Set([...finish.trail.map((r) => r.answer.correct), finish.answer.correct]).size, 3)
+  assert.deepEqual((await request(next, 200, undefined, letter.key)).inbox, [last.id])
+  await request(next, 200, { action: 'close' }, letter.key)
+  assert.ok(!('inbox' in await request(api, 200, undefined, posted.key)))
+  assert.ok(!('sent' in await request(api, 200, undefined, guest)))
+  assert.ok(!('trail' in await request('/api/film/' + last.id, 200, undefined, last.key)))
 })
