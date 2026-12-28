@@ -1,7 +1,7 @@
 import { icon } from '../art.js'
 import { escapeHtml as h } from '../text.js'
 import { request } from './request.js'
-import { filmStrip, letter, letterBody, pen, record, writtenOn, ask } from './ticket-view.js'
+import { filmStrip, letter, letterBody, pen, record, writtenOn, ask, responseLine, writeLabel } from './ticket-view.js'
 
 const $ = (selector) => document.querySelector(selector)
 const box = $('#mt-work')
@@ -16,7 +16,7 @@ const issueKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
 const prefix = 'theone:mail:1:'
 const memory = new Map()
 const valid = (entry) => /^[\w-]{22}$/.test(entry?.id) && /^[\w-]{32}$/.test(entry.key) && entry.expires > Date.now()
-let current, draft, responseDraft
+let current, draft, responseDraft, reaction
 let turn = 0
 let changing = false
 let alertTimer, automatic, poll, draftKey
@@ -126,6 +126,7 @@ function question(index, animate = true) {
   for (const tab of box.querySelectorAll('[data-question]'))
     tab.setAttribute('aria-pressed', String(Number(tab.dataset.question) === turn))
   $('[data-asked]').textContent = state.pair.questions[index].text
+  $('[data-write-label]').textContent = writeLabel(state.pair.movies[index])
   tally.innerHTML = filmStrip(state.pair, index)
   if (animate && !reduced()) {
     tally.getAnimations().forEach((a) => a.cancel())
@@ -149,10 +150,12 @@ function field(caption, placeholder) {
 
 function compose() {
   const { pair, week } = state
+  const selected = pair.movies[turn]
+  const prompt = pair.questions[turn]
   draftKey ||= issueKey()
   replace(`<form id="mt-compose" class="mt-stage" data-state="compose">
     <div class="mt-lead">
-      <button class="mt-return" data-mail="back" type="button">${icon('back', 17)} 두 편 다시 보기</button>
+      <button class="mt-return" data-mail="back" type="button">${icon('back', 17)} 질문 다시 고르기</button>
       <h1>왜 지금 이 영화를 <br>권하고 싶나요?</h1>
       <p>요즘 그 친구를 보며 든 생각을 적어 보세요.</p>
     </div>
@@ -160,9 +163,8 @@ function compose() {
       <div class="mt-card mt-editor">
         <div class="mt-cap"><b>영화 편지</b><span>THE ONE &nbsp; / &nbsp; ${writtenOn()}</span></div>
         <div class="mt-form">
-          <fieldset><legend>친구에게 권할 한 편</legend>
-            ${pair.movies.map((m, i) => `<label class="mt-pick"><input type="radio" name="film" value="${i}" ${i === turn ? 'checked' : ''}><span><small>${h(ask(pair.questions[i]))} · 24번 중 ${pair.questions[i].counts[i]}번</small>${h(m.name)}</span>${icon('check')}</label>`).join('')}
-          </fieldset>
+          <p class="mt-picked">${h(ask(prompt))} · 24번 중 ${prompt.counts[turn]}번</p>
+          <h2>${h(selected.name)}</h2>
           ${field('친구에게 한마디', '요즘 잠을 잘 못 잔다고 했잖아. 이거 보는 동안은 좀 쉬었으면 해서.')}
         </div>
         <div class="mt-foot"><span>한 사람에게 보내는 편지</span>${letter}</div>
@@ -172,10 +174,7 @@ function compose() {
       <button class="mt-main" type="submit">${letter} 편지 링크 만들기</button>
       ${hint('링크를 아는 사람은 14일 동안 읽을 수 있어요. 링크를 만든 뒤 직접 친구에게 보내세요.')}
     </div></form>${record(pair, week, state.stats)}`)
-  if (draft) {
-    $('#mt-compose').elements.film.value = draft.choice
-    restoreLine(draft.note)
-  }
+  if (draft) restoreLine(draft)
 }
 
 function restoreLine(text) {
@@ -205,6 +204,50 @@ function menu(actions) {
     `<button type="button" data-mail="${action}">${icon(symbol, 17)} ${title}</button>`).join('')}</nav>`
 }
 
+function sealed(mail) {
+  const invite = !mail.answered
+  current = mail
+  replace(`<div class="mt-stage" data-state="sealed">
+    <div class="mt-lead">
+      <h1>영화 편지가 <br>도착했어요.</h1>
+      <p>${invite ? '친구가 나를 생각하며 한 편을 골랐어요.' : '이미 답장이 도착한 편지예요. 보낸 편지만 볼 수 있어요.'}</p>
+    </div>
+    <div class="mt-rack">
+      <div class="mt-card mt-envelope">
+        <div class="mt-cap"><b>영화 편지</b><span>THE ONE</span></div>
+        <div class="mt-form">
+          ${invite ? `<h2>지금 보고 싶은 영화는<br>어느 쪽인가요?</h2>
+            <div class="mt-prompts">${mail.prompts.map((q, i) => `<button type="button" data-mail="open" data-prompt="${i}">
+              ${h(ask(q))} ${icon('arrow', 18)}</button>`).join('')}</div>` :
+            `<h2>친구가 고른 영화를<br>확인해 보세요.</h2>`}
+        </div>
+        <div class="mt-fold" aria-hidden="true">${letter}</div>
+        <div class="mt-foot"><span>${expiry(mail.expires)}까지</span>${letter}</div>
+      </div>
+    </div>
+    <div class="mt-actions">
+      <button class="${invite ? 'mt-text' : 'mt-main'}" data-mail="open">${invite ? '고르지 않고 읽기' : '편지 읽기'} ${icon('arrow', 17)}</button>
+      ${hint(invite ? '하나를 고르면 편지가 열려요. 내 선택은 답장을 보낼 때만 친구에게 전해져요.' : '답장은 주고받은 두 사람만 볼 수 있어요.')}
+    </div>
+  </div>`, false)
+}
+
+async function unseal(button) {
+  const chosen = current.prompts[Number(button.dataset.prompt)]?.slug
+  await busy(button, async () => {
+    try {
+      // The choice stays in this page until the user explicitly sends a reply.
+      const mail = await request(endpoint(current.id) + '?open=1')
+      const picked = mail.pair.questions.findIndex((q) => q.slug === chosen)
+      reaction = !mail.answered && picked !== -1 ? picked : null
+      reading(mail)
+    } catch (error) {
+      if (error.status === 404) return gone(current.id)
+      throw error
+    }
+  })
+}
+
 function reading(mail, storage, focus = true) {
   clearTimeout(poll)
   current = mail
@@ -212,9 +255,11 @@ function reading(mail, storage, focus = true) {
   const recipient = mail.role === 'recipient'
   const waiting = owner && !mail.answered
   const canReply = !owner && !mail.answered
-  const heading = owner ? waiting ? '편지가 다 됐어요.' : '친구가 답장을 <br>보냈어요.' :
-    recipient ? '답장을 보냈어요.' : '영화 편지가 <br>도착했어요.'
+  const paired = canReply && Number.isInteger(reaction)
+  const heading = paired ? reaction === mail.choice ? '친구와 같은 쪽을 <br>골랐어요.' : '친구와 다른 쪽을 <br>골랐어요.' : owner ? waiting ? '편지가 다 됐어요.' : '친구가 답장을 <br>보냈어요.' :
+    recipient ? '답장을 보냈어요.' : '친구가 권한 <br>영화예요.'
   const guidance = waiting ? '친구 한 명에게 보내세요. 답장이 오면 편지함에서 볼 수 있어요.' :
+    paired ? responseLine({ ...mail, reaction }, true) :
     canReply ? '친구가 고른 한 편에 답장을 남겨 보세요.' :
     mail.reply ? '주고받은 두 문장을 사진으로 간직해 보세요.' : '이 편지엔 이미 답장이 왔어요. 두 사람만 답장을 볼 수 있어요.'
   const share = typeof navigator.share === 'function'
@@ -228,11 +273,12 @@ function reading(mail, storage, focus = true) {
   const access = !storage && (owner || recipient) ? '브라우저 저장이 꺼져 있어요. 이 화면을 나가면 편지함에서 다시 열 수 없어요.' :
     storage === 'sessionStorage' ? '이 탭을 닫기 전까지만 편지함에서 확인할 수 있어요.' : ''
   replace(`<div class="mt-stage" data-state="letter">
-    <div class="mt-lead"><h1>${heading}</h1><p>${guidance}</p></div>
+    <div class="mt-lead"><h1>${heading}</h1><p>${h(guidance)}</p></div>
     <div class="mt-rack">${letterBody(mail)}</div>
     <div class="mt-actions">
       ${action}
-      ${!waiting ? `<a href="/ticket" class="mt-text">나도 영화 편지 쓰기 ${icon('arrow', 17)}</a>` : ''}
+      ${canReply ? `<button class="mt-text" type="button" data-mail="reselect">다시 고르기</button>` : ''}
+      ${!waiting && !canReply ? `<a href="/ticket" class="mt-text">나도 영화 편지 쓰기 ${icon('arrow', 17)}</a>` : ''}
       ${access ? `<p class="mt-warning">${access}</p>` : ''}
       ${hint(`${expiry(mail.expires)}까지 열 수 있어요.${waiting ? ' 이 링크에 답장할 수 있는 사람은 한 명이에요.' : ''}`)}
       ${owner || recipient ? `<details class="mt-manage"><summary>${owner ? '링크와 편지 관리' : '답장 관리'}</summary>
@@ -256,12 +302,14 @@ function answer() {
       <div class="mt-form">
         <h2>${h(current.pair.movies[current.choice].name)}</h2>
         <blockquote>${h(current.note)}</blockquote>
-        ${field('내 답장', '그 말 들으니까 보고 싶어졌어. 우리 같이 볼까?')}
+        ${Number.isInteger(reaction) ? `<div class="mt-pick-reply">내가 고른 쪽 · ${h(ask(current.pair.questions[reaction]))}
+          <button type="button" data-mail="omit">선택 빼기</button></div>` : ''}
+        ${field('친구에게 한 줄', '그 말 들으니까 보고 싶어졌어. 우리 같이 볼까?')}
       </div>
       <div class="mt-foot"><span>영화 편지</span>${letter}</div>
     </div></div>
     <div class="mt-actions"><button class="mt-main" type="submit">${letter} 답장 보내기</button>
-      ${hint('답장은 한 명만 보낼 수 있어요. 보낸 친구와 나만 각자 쓰던 브라우저에서 읽을 수 있어요.')}</div>
+      ${hint((Number.isInteger(reaction) ? '내가 고른 쪽도 함께 전해져요. ' : '') + '답장은 보낸 친구와 나만 각자 쓰던 브라우저에서 읽을 수 있어요. 한 명만 답장할 수 있어요.')}</div>
   </form>`)
   if (responseDraft) restoreLine(responseDraft)
   $('#mt-note').focus()
@@ -303,7 +351,7 @@ function saveResult(mail, key) {
   // Never include a browser capability, the text, or a film choice in a URL.
   if (mail.role === 'sender') history.pushState(null, '', route(mail.id))
   reading(mail, saved)
-  draftKey = draft = responseDraft = null
+  draftKey = draft = responseDraft = reaction = null
 }
 
 async function inbox() {
@@ -369,15 +417,28 @@ async function copy() {
 
 async function click(trigger) {
   const action = trigger.dataset.mail
+  if (action === 'proof') {
+    $('#sources').open = true
+    $('#mt-detail').focus({ preventScroll: true })
+    $('#mt-detail').scrollIntoView({ block: 'start', behavior: reduced() ? 'instant' : 'smooth' })
+  }
   if (action === 'hide-source') {
     const source = $('#sources')
     source.open = false
     source.querySelector('summary').focus()
   }
   if (action === 'dismiss') dialog.close()
+  if (action === 'open') await unseal(trigger)
+  if (action === 'reselect') sealed({ ...current, prompts: current.pair.questions })
+  if (action === 'omit') {
+    responseDraft = $('#mt-note').value
+    reaction = null
+    answer()
+    notify('내 선택은 보내지 않아요.')
+  }
   if (action === 'write') compose()
   if (action === 'back') {
-    draft = { choice: $('#mt-compose').elements.film.value, note: $('#mt-note').value }
+    draft = $('#mt-note').value
     replace(front)
     question(turn, false)
   }
@@ -429,18 +490,22 @@ function submit(event) {
   const form = event.target
   const text = normalized(form)
   if (!text) return
-  const choice = Number(form.elements.film?.value)
+  const choice = turn
   busy(event.submitter, async () => {
     try {
       const result = form.id === 'mt-compose'
         ? await request('/api/ticket', {
-          week: state.week, pair: state.pair.id, movie: state.pair.movies[choice].slug, choice, note: text,
+          week: state.week, pair: state.pair.id, choice, note: text,
+          question: state.pair.questions[choice].slug, movie: state.pair.movies[choice].slug,
         }, draftKey)
-        : await request(endpoint(current.id), { action: 'reply', reply: text }, draftKey)
+        : await request(endpoint(current.id), {
+          action: 'reply', reply: text,
+          question: Number.isInteger(reaction) ? current.pair.questions[reaction].slug : null,
+        }, draftKey)
       saveResult(result, draftKey)
     } catch (error) {
       if (error.reason === 'answered') {
-        reading(await request(endpoint(current.id)))
+        reading(await request(endpoint(current.id) + '?open=1'))
         notify('이미 답장이 도착한 편지예요.')
       } else if (error.status === 404 && current) gone(current.id)
       else throw error
@@ -468,7 +533,8 @@ async function start() {
       getEntries()
       const key = memory.get(state.id)?.key
       const mail = await request(endpoint(state.id), null, key)
-      const saved = mail.role !== 'guest' ? remember(mail, key) : null
+      if (mail.prompts) return sealed(mail)
+      const saved = remember(mail, key)
       reading(mail, saved, false)
     } else await inbox()
   } catch (error) {

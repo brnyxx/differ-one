@@ -36,7 +36,7 @@ function fixture({ a = 19, b = 1, c = 5, d = 21 } = {}) {
 }
 
 const deckOf = (snapshot) => ticketDeck(createCatalog(snapshot).movie)
-const mail = (deck) => ({ week, pair: deck.pairs[0].id, choice: 1, movie: deck.pairs[0].movies[1].slug, note })
+const mail = (deck) => ({ week, pair: deck.pairs[0].id, choice: 1, question: deck.pairs[0].questions[1].slug, movie: deck.pairs[0].movies[1].slug, note })
 
 test('two real positive observations in both questions and a four-answer gap on each side are required', () => {
   const deck = deckOf(fixture())
@@ -143,17 +143,35 @@ test('the mail API derives all four counts and the two titles on the server and 
     await request('/api/ticket', 400, { ...form, ...fields }, sender)
   await request('/api/ticket', 400, form)
   await request('/api/ticket', 409, { ...form, pair: 'unknown' }, sender)
+  await request('/api/ticket', 409, { ...form, question: first }, sender)
   await request('/api/ticket', 409, { ...form, movie: deck.pairs[0].movies[0].slug }, sender)
   const data = { ...form, counts: [0, 24], names: ['내 영화'], expires: 99999 }
   const created = await request('/api/ticket', 201, data, sender)
   assert.deepEqual(created.pair, deck.pairs[0])
   assert.equal(JSON.stringify(created).includes(sender), false)
   const path = '/api/ticket/' + created.id
-  assert.equal((await request(path, 200)).role, 'guest')
+  const sealed = await request(path, 200)
+  assert.equal(sealed.role, 'guest')
+  assert.equal(sealed.prompts.length, 2)
+  for (const key of ['pair','note','reply','reaction','choice']) assert.equal(sealed[key], undefined)
+  const open = await request(path + '?open=1', 200)
+  assert.equal(open.note, note)
+  assert.equal(open.answered, false)
+  assert.equal((await request(path, 200, undefined, sender)).answered, false)
+  await request(path, 400, { action: 'reply', reply, question: 'unavailable' }, guest)
   await request(path, 403, { action: 'close' }, guest)
-  await request(path, 200, { action: 'reply', reply }, guest)
-  assert.equal((await request(path, 200)).reply, undefined)
-  assert.equal((await request(path, 200, undefined, sender)).reply, reply)
+  const answer = await request(path, 200, { action: 'reply', reply, question: first }, guest)
+  assert.equal(answer.reaction, 0)
+  assert.equal((await request(path + '?open=1', 200)).reply, undefined)
+  assert.equal((await request(path + '?open=1', 200, undefined, other)).reaction, undefined)
+  const sent = await request(path, 200, undefined, sender)
+  assert.equal(sent.reply, reply)
+  assert.equal(sent.reaction, 0)
+  await request(path, 409, { action: 'reply', reply, question: second }, guest)
+  await request(path, 200, { action: 'retract' }, guest)
+  assert.equal((await request(path, 200, undefined, sender)).reaction, undefined)
+  const anonymous = await request(path, 200, { action: 'reply', reply }, other)
+  assert.equal(anonymous.reaction, null)
   await request(path, 200, { action: 'close' }, sender)
   await request(path, 404)
 })
@@ -162,7 +180,7 @@ test('each public film pair is searchable and no personal content enters HTML or
   const { request, deck } = await start(t)
   const pair = deck.pairs[0]
   const page = await request('/ticket', 200)
-  assert.ok(page.includes('두 편 중 어느 쪽이'))
+  assert.ok(page.includes('요즘 그 친구에게'))
   assert.ok(page.includes('AI 6곳') && page.includes(week))
   assert.ok((page.match(/class="on"/g) || []).length === 20)
   assert.ok(!page.includes('game-picker') && !page.includes('player-pass') && !page.includes('noindex'))
@@ -192,4 +210,30 @@ test('a quiet week without a reversal still explains what is missing and links t
   const page = await request('/ticket', 200)
   assert.ok(page.includes('지금은 짝을 이룬 영화가 없어요.') && page.includes('/ticket/mail'))
   assert.ok((await request('/ticket/aaabbbcccdddeeff', 404)).includes('지금 고를 수 없어요.'))
+})
+
+
+test('an aggregate flip can have six, zero or an intermediate number of individual flips', () => {
+  function crossing(rows) {
+    const data = fixture()
+    for (const [i, q] of Object.values(data.questions).entries()) {
+      for (const [j, item] of q.items.entries()) {
+        item.by = aiServices.map((ai, k) => [ai, rows[k][2 * i + j], 4]).filter(([, n]) => n > 0)
+        item.n = item.by.reduce((sum, [, n]) => sum + n, 0)
+      }
+      // Other titles establish all six service identities even at a double tie.
+      q.items.push({ name: q.slug, slug: q.slug, id: q.slug, n: 6, d: 24, by: aiServices.map((ai) => [ai, 1, 4]) })
+    }
+    return deckOf(data).pairs[0]
+  }
+  const tie = crossing([[0,0,0,4],[2,0,2,1],[0,0,0,4],[0,0,1,2],[4,0,3,2],[4,1,2,0]])
+  assert.equal(tie.proof.flips, 0)
+  assert.deepEqual(tie.questions.map((q) => q.counts), [[10,1],[8,13]])
+  const unanimous = [[4,0,0,4],[4,1,1,4],[4,0,0,3],[4,0,0,4],[4,1,2,4],[4,0,0,2]]
+  assert.equal(crossing(unanimous).proof.flips, 6)
+  assert.deepEqual(crossing(unanimous).questions.map((q) => q.counts), [[24,2],[3,21]])
+  unanimous[1] = [0,1,4,1]
+  assert.equal(crossing(unanimous).proof.flips, 6, 'a reversal in either direction counts')
+  unanimous[1] = [0,1,0,1]
+  assert.equal(crossing(unanimous).proof.flips, 5)
 })

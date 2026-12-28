@@ -2,7 +2,7 @@ import { icon } from './public/art.js'
 import { endsInConsonant } from './public/arcade/film-view.js'
 import { escapeHtml as h, source, ext } from './public/text.js'
 import { ticketDeck, ticketPath, envelopePath } from './ticket-pairs.js'
-import { ask, filmStrip, letter, pen, record, swap } from './public/arcade/ticket-view.js'
+import { ask, filmStrip, letter, pen, record, swap, whyThis, writeLabel } from './public/arcade/ticket-view.js'
 
 const base = { ticket: true, art: 'movie' }
 const badge = `<svg aria-hidden="true" viewBox="0 0 36 28" width="36" height="28" fill="none">
@@ -35,14 +35,14 @@ function intro(pair, week, index, stats, next, prev) {
   const number = String(index + 1).padStart(2, '0')
   return `<div class="mt-stage" data-state="front">
     <div class="mt-lead">
-      <h1>두 편 중 어느 쪽이 <br>친구에게 어울릴까요?</h1>
-      <p>질문을 바꾸면 더 자주 나온 영화도 바뀌어요.<br>한 편을 골라 친구에게 편지를 보내세요.</p>
+      <h1>요즘 그 친구에게 <br>어떤 영화를 권할까요?</h1>
+      <p>친구가 좋아할 만한 쪽을 골라 보세요.<br>AI 답변에 더 자주 나온 영화로 편지를 써요.</p>
     </div>
     <div class="mt-rack">
       <article class="mt-card mt-front" aria-label="두 질문에 따라 달라지는 영화 추천">
         <div class="mt-cap"><b>영화 두 편</b><span>NO. ${number} &nbsp; / &nbsp; ${String(stats.total).padStart(2, '0')}</span></div>
         <div class="mt-question">
-          <h2>AI에게 이렇게 물었어요</h2>
+          <h2>두 질문 중 하나를 눌러 보세요.</h2>
           <div role="group" aria-label="질문 선택" class="mt-tabs">
             ${pair.questions.map((q, i) => `<button type="button" data-question="${i}" aria-pressed="${i === 0}" title="${h(q.text)}">${h(ask(q))}</button>`).join(swap)}
           </div>
@@ -55,7 +55,8 @@ function intro(pair, week, index, stats, next, prev) {
       </article>
     </div>
     <div class="mt-actions">
-      <button class="mt-main" type="button" data-mail="write">${pen} 둘 중 한 편으로 편지 쓰기</button>
+      <button class="mt-main" type="button" data-mail="write">${pen} <span data-write-label>${h(writeLabel(pair.movies[0]))}</span></button>
+      ${pair.proof ? `<button class="mt-why" type="button" data-mail="proof">${h(whyThis(pair))} ${icon('down', 14)}</button>` : ''}
       ${next ? `<nav class="mt-other" aria-label="다른 영화">
         ${prev ? `<a href="${prev}" aria-label="이전 두 편" class="mt-prev">${icon('back', 17)}</a>` : ''}
         <a href="${next}" data-next>다른 두 편 보기 ${icon('arrow', 18)}</a>

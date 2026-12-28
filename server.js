@@ -517,7 +517,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         }
         if (post && path === '/api/ticket') return json(rooms.tickets.create(catalog.movie, key, input), 201)
         const envelope = path.match(/^\/api\/ticket\/([\w-]{22})$/)?.[1]
-        if (envelope) return json(post ? rooms.tickets.change(envelope, key, input) : rooms.tickets.view(envelope, key))
+        if (envelope) return json(post ? rooms.tickets.change(envelope, key, input) : rooms.tickets.view(envelope, key, s.get('open') === '1'))
         if (post && path === '/api/film') {
           if (Object.hasOwn(input, 'reply') || Object.hasOwn(input, 'parentId') || Object.hasOwn(input, 'deliver')) {
             check(input.hostPick === undefined && input.ordered === undefined &&

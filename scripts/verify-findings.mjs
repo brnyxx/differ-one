@@ -375,6 +375,7 @@ for (const pair of letters.pairs) {
   letterPages.set(ticketPath(pair), pair)
   assert.ok(pair.questions[0].slug !== pair.questions[1].slug)
   assert.equal(pair.questions[0].category, pair.questions[1].category)
+  let flips = 0
   for (const [i, q] of pair.questions.entries()) {
     const original = data.questions[q.slug]
     assert.equal(original.week, data.week)
@@ -390,6 +391,22 @@ for (const pair of letters.pairs) {
     }
     assert.deepEqual(hits, q.counts)
     assert.ok(hits[i] - hits[1 - i] >= 4)
+  }
+  if (pair.proof) {
+    for (const ai of aiServices) {
+      const row = pair.proof.rows.find((r) => r.name === ai)
+      const cells = pair.questions.map((q) => pair.movies.map((movie) => {
+        const entry = data.questions[q.slug].items.find((m) => m.slug === movie.slug)
+        return entry.by.filter(([service]) => aiName(service) === ai)
+          .reduce((sum, [, n]) => sum + n, 0)
+      }))
+      const [[a, b], [c, d]] = cells
+      const reversed = (a > b && c < d) || (a < b && c > d)
+      assert.equal(row.reversed, reversed)
+      assert.deepEqual(row.cells, cells)
+      if (reversed) flips++
+    }
+    assert.equal(flips, pair.proof.flips)
   }
 }
 const rendered = new Set(),
@@ -593,7 +610,8 @@ console.log(
       week: data.week,
       simulated: rollover,
       onDemand,
-      letters: letters.stats,
+      letters: { ...letters.stats, flips: Array.from({ length: 7 }, (_, n) =>
+        letters.pairs.filter((p) => p.proof?.flips === n).length) },
       filmQuiz: {
         titles: films.list.length, questions: films.sheets.size, variants, contrasts: filmContrasts,
         wrongChoices: variants * 2, replyCount, bothCount, choiceGroups: choiceGroups.size, allThree,

@@ -1,5 +1,5 @@
 import { inviteMatrix } from '../invite.js'
-import { ask, seal, shortDate, writtenOn, opening } from './ticket-view.js'
+import { ask, seal, shortDate, writtenOn, opening, responseLine } from './ticket-view.js'
 
 // Render in this browser. The original line, the reply and the invitation
 // are never sent to a thumbnail or QR service. Completed letters omit the URL.
@@ -43,10 +43,12 @@ export async function mailImage(mail, invite) {
   const noteSize = 47
   const body = wrap(note, noteSize, 870)
   const answer = reply ? wrap(reply, noteSize, 870) : []
+  const response = reply && Number.isInteger(mail.reaction) ? wrap(responseLine(mail), 32, 870, family) : []
+  const responseHeight = response.length ? response.length * 47 + 14 : 0
   const lead = 291 + heading.length * (titleSize + 16)
   const top = lead + context.length * 54 + 32
   const middle = top + body.length * 72 + 114
-  const height = Math.max(1440, middle + (reply ? 138 + answer.length * 72 : 0) + 487)
+  const height = Math.max(1440, middle + responseHeight + (reply ? 138 + answer.length * 72 : 0) + 487)
   canvas.width = width
   canvas.height = height
   function rect(x, y, w, height, fill) {
@@ -88,7 +90,8 @@ export async function mailImage(mail, invite) {
   body.forEach((text, i) => typeLine(text, 96, top + 143 + i * 72, noteSize, ink, 700, serif))
   if (reply) {
     typeLine('답장', 96, middle + 44, 32, red)
-    answer.forEach((text, i) => typeLine(text, 96, middle + 124 + i * 72, noteSize, wine, 700, serif))
+    response.forEach((text, i) => typeLine(text, 96, middle + 101 + i * 47, 32, '#614841'))
+    answer.forEach((text, i) => typeLine(text, 96, middle + responseHeight + 124 + i * 72, noteSize, wine, 700, serif))
   }
 
   const cut = height - 434

@@ -77,6 +77,55 @@ function rotateSubjects(pairs) {
   return result
 }
 
+// Each question must account for the same six services, four trials each.
+// sync.js keeps nonzero counts in "by" and all trials in "d". An absent
+// title/question never reaches this step. Do not infer individual weeks.
+function serviceComparison(pair, topic) {
+  const tables = []
+  for (const q of pair.questions) {
+    const people = topic.byQuestion.get(q.slug)
+    const observed = new Set()
+    for (const p of people) {
+      const cell = p.signals.get(q.slug)
+      if (!measured(cell)) continue
+      for (const [model] of cell.by) observed.add(aiName(model))
+    }
+    if (!aiServices.every((name) => observed.has(name))) return
+    const columns = pair.movies.map((m) => {
+      const cell = people.find((p) => p.slug === m.slug).signals.get(q.slug)
+      return new Map(cell.by.map(([name, n]) => [aiName(name), n]))
+    })
+    tables.push(aiServices.map((ai) => columns.map((counts) => counts.get(ai) ?? 0)))
+  }
+  const rows = aiServices.map((name, i) => {
+    const [a, b] = tables.map((table) => table[i])
+    return { name, cells: [a, b], reversed: (a[0] - a[1]) * (b[0] - b[1]) < 0 }
+  })
+  return { rows, flips: rows.filter((r) => r.reversed).length }
+}
+
+function letterOrder(selected, topic) {
+  const deck = rotateSubjects(selected)
+  const frequency = new Map()
+  for (const pair of deck) {
+    const proof = serviceComparison(pair, topic)
+    if (!proof) continue
+    pair.proof = proof
+    frequency.set(proof.flips, (frequency.get(proof.flips) || 0) + 1)
+  }
+  const complete = [...frequency.values()].reduce((sum, n) => sum + n, 0)
+  for (const { proof } of deck) if (proof) {
+    proof.comparable = complete
+    proof.similar = frequency.get(proof.flips)
+  }
+  // A pair with a reversal in the combined total may have no individual
+  // reversal. Let readers check this beside a pair where all six did.
+  const all = deck.find((p) => p.proof?.flips === aiServices.length)
+  const none = deck.find((p) => p.proof?.flips === 0)
+  if (!all || !none) return deck
+  return [all, none, ...rotateSubjects(deck.filter((p) => p !== all && p !== none))]
+}
+
 function addTo(map, name, item) {
   if (!map.has(name)) map.set(name, [])
   map.get(name).push(item)
@@ -123,7 +172,7 @@ export function ticketDeck(topic) {
       .filter((pair) => pair && pair.min >= minGap).sort(order)[0]
     if (best) selected.push(best)
   }
-  const pairs = rotateSubjects(selected)
+  const pairs = letterOrder(selected, topic)
   const deck = {
     week: topic.week, pairs, byId: new Map(pairs.map((p) => [p.id, p])),
     stats: {

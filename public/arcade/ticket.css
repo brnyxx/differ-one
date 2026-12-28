@@ -260,14 +260,7 @@ a, button, summary { text-underline-offset: 4px }
 .mt-return svg { margin-right: 4px }
 .mt-form,.mt-written { padding: 24px var(--pad) 30px }
 .mt-form legend,.mt-label,.mt-written p { font-size: 15px; color: var(--pencil); font-weight: 620; padding: 0 0 8px }
-.mt-pick { display: flex; align-items: center; gap: 18px; position: relative; min-height: 60px; border-bottom: 1px solid var(--hair); cursor: pointer }
-.mt-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; left: 1px; top: 50%; margin: 0 }
-.mt-pick:focus-within { outline: 2px solid #245c7d; outline-offset: 3px }
-.mt-pick span,.mt-form h2,.mt-written h2 { font: 700 clamp(25px, 2.5vw, 35px)/1.3 var(--serif); letter-spacing: -.05em }
-.mt-pick span { padding-block: 7px; flex: 1; color: var(--pencil) }
-.mt-pick svg { width: 25px; height: 25px; border-radius: 50%; border: 1px solid #c9ae9d; color: transparent; padding: 3px }
-.mt-pick input:checked+span { color: var(--red) }
-.mt-pick input:checked~svg { background: var(--red); color: white; border-color: var(--red) }
+.mt-form h2,.mt-written h2 { font: 700 clamp(25px, 2.5vw, 35px)/1.3 var(--serif); letter-spacing: -.05em }
 .mt-label { display: block; margin-top: 22px }
 .mt-form textarea, #mt-dialog input {
   display: block; resize: vertical; width: 100%; padding: 12px 14px; background: #fffdf7; color: var(--ink);
@@ -281,8 +274,6 @@ a, button, summary { text-underline-offset: 4px }
 .mt-salute { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px }
 .mt-salute svg { max-width: 104px; width: 24%; color: var(--red) }
 .mt-opener { line-height: 1.55; font-size: 16px; color: var(--pencil); margin-top: 13px; letter-spacing: -.02em }
-.mt-pick span small { display: block; font: 600 14px/1.5 One,sans-serif; letter-spacing: -.02em; color: var(--pencil); margin-bottom: 2px }
-.mt-pick:has(input:checked) span small { color: var(--red) }
 .mt-manage { text-align: center; font-size: 14px; color: var(--pencil) }
 .mt-manage summary { padding: 11px; cursor: pointer; min-height: 44px }
 .mt-manage[open] { background: #fffbef96; border: 1px solid var(--hair) }
@@ -348,12 +339,10 @@ a, button, summary { text-underline-offset: 4px }
   .mt-written,.mt-form { padding-block: 18px 20px }
   .mt-written { min-height: 170px }
   .mt-written h2 { font-size: 28px }
-  .mt-stub table, .mt-stub caption,.mt-pick span small { font-size: 13px }
+  .mt-stub table, .mt-stub caption { font-size: 13px }
   .mt-opener { font-size: 14px; margin-top: 12px }
   .mt-mail-line { margin-top: 12px; padding-top: 12px }
   .mt-form legend,.mt-label,.mt-written p { font-size: 14px; padding-bottom: 5px }
-  .mt-pick span { font-size: 23px }
-  .mt-pick { min-height: 50px }
   .mt-label { margin-top: 16px }
   .mt-form textarea { font-size: 16px; padding: 10px }
   .mt-form blockquote,.mt-written blockquote { font-size: 18px }
@@ -364,4 +353,58 @@ a, button, summary { text-underline-offset: 4px }
   .mt-list p,.mt-empty p { font-size: 15px }
   .mt-list li b { font-size: 20px }
   .mt-menu button { font-size: 14px }
+}
+
+
+.mt-actions .mt-why {
+  margin: 0; min-height: 44px; text-align: center; font-size: 14px; color: var(--pencil);
+  line-height: 1.5; text-wrap: balance; word-break: keep-all; display: block;
+}
+.mt-actions .mt-why:hover { color: var(--red); text-decoration: underline }
+#mt-detail { scroll-margin-top: 22px }
+#mt-detail:focus { outline: none }
+.mt-picked { font-weight: 650; margin-bottom: 6px; font-size: 15px; color: var(--pencil) }
+.mt-reaction { margin-bottom: 8px; color: var(--pencil); line-height: 1.52; font-size: 15px }
+.mt-credit span { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 610; color: var(--ink) }
+.mt-envelope .mt-form h2 { text-align: center; line-height: 1.45; margin-top: 5px }
+.mt-prompts { display: grid; margin-top: 24px; gap: 10px }
+.mt-prompts button {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  text-align: left; min-height: 58px; border: 1px solid var(--red); background: #fff7e9; border-radius: 4px;
+  font-size: 19px; font-weight: 700; color: var(--wine); padding: 10px 20px;
+}
+.mt-prompts button:is(:focus-visible,:active) { background: var(--red); color: var(--stock) }
+@media (hover:hover) {
+  .mt-prompts button:hover { background: var(--red); color: var(--stock) }
+}
+.mt-fold {
+  height: 84px; position: relative; display: grid; place-items: center; overflow: hidden;
+}
+.mt-fold::before,.mt-fold::after {
+  content: ''; width: 53%; position: absolute; background: var(--hair); height: 1px; top: 28%;
+  left: -1%; transform: rotate(12deg);
+}
+.mt-fold::after { left: auto; right: -1%; transform: rotate(-12deg) }
+.mt-fold svg {
+  width: 46px; height: 46px; background: var(--red); z-index: 1; border-radius: 50%;
+  color: var(--stock); padding: 10px; outline-offset: 3px; outline: 1px solid var(--red);
+}
+.mt-envelope .mt-form { padding-bottom: 14px }
+.mt-pick-reply { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; margin: 9px 0 -8px }
+.mt-pick-reply button { min-height: 44px; color: var(--pencil); text-decoration: underline; flex-shrink: 0 }
+.mt-record .mt-evidence caption { text-align: left; line-height: 1.6; margin-bottom: 12px }
+.mt-evidence th img { display: inline-block; margin-right: 5px; vertical-align: middle }
+.mt-evidence b { color: var(--wine) }
+.mt-evidence small { display: block; margin-top: 3px; font-weight: 670; color: var(--red) }
+.mt-record .mt-evidence td { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums }
+@media (max-width: 520px) {
+  .mt-prompts { margin-top: 17px }
+  .mt-prompts button { padding-inline: 16px; min-height: 54px; font-size: 17px }
+  .mt-picked,.mt-reaction,.mt-pick-reply { font-size: 14px }
+  .mt-credit span { font-size: 13px }
+  .mt-fold { height: 68px }
+  .mt-fold svg { width: 38px; height: 38px; padding: 8px }
+}
+@media (max-width: 380px) {
+  .mt-actions .mt-why { font-size: 13px }
 }

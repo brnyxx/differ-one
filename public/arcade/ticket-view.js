@@ -28,6 +28,57 @@ export function filmStrip(pair, turn) {
   </div>`
 }
 
+export function whyThis(pair) {
+  const proof = pair.proof
+  if (!proof) return '질문에 따라 더 자주 나온 영화가 달라요.'
+  const { flips } = proof
+  if (flips === 6) return '질문을 바꾸니 여섯 곳 모두 다른 영화를 더 자주 꼽았어요.'
+  if (flips === 0) return '합계는 뒤집혀도 AI별로는 한 곳도 순서가 바뀌지 않았어요.'
+  return 'AI 여섯 곳 중 ' + flips + '곳에서 더 자주 나온 영화가 달라졌어요.'
+}
+
+export function writeLabel(movie) {
+  const name = movie.name
+  if (name.length > 12) return '이 영화로 편지 쓰기'
+  const by = endsInConsonant(movie)
+  return '〈' + name + '〉' + (by && by !== 8 ? '으로' : '로') + ' 편지 쓰기'
+}
+
+function method(pair) {
+  const { proof, movies, questions } = pair
+  if (!proof) return ''
+  const { flips, similar, comparable, rows } = proof
+  const result = flips === 6 ? '여섯 곳 모두 두 질문에서 더 자주 나온 영화가 달랐어요.' :
+    !flips ? '합계와 달리, 두 영화의 순서가 뒤집힌 곳은 없어요.' :
+    '여섯 곳 중 ' + flips + '곳은 두 질문에서 더 자주 나온 영화가 달랐어요.'
+  const comparison = similar === 1 ? '편지로 고른 ' + comparable + '쌍 중 이런 경우는 이 두 편뿐이에요.' :
+    '편지로 고른 ' + comparable + '쌍 중 ' + similar + '쌍이 그랬어요.'
+  const neutral = rows.filter(({ cells }) => cells.some(([a, b]) => a === b)).length
+  const ties = rows.filter(({ cells: [[a, b], [c, d]] }) => a === b && c < d)
+  const example = !flips && ties.length ? ` ${ties.map((row) => row.name).join(', ')}${endsInConsonant(ties.at(-1)) ? '은' : '는'} ‘${ask(questions[0])}’에서 동률이었지만 ‘${ask(questions[1])}’에선 〈${movies[1].name}〉${endsInConsonant(movies[1]) ? '을' : '를'} 더 자주 언급했어요.` : ''
+  return `<h3 id="mt-detail" tabindex="-1">AI 한 곳씩 따로 보면 어땠을까요?</h3>
+    <p>${result}${h(example)} ${comparison}</p>
+    <table class="mt-evidence">
+      <caption>한 칸에 ${h(movies[0].name)} / ${h(movies[1].name)} 순으로 적었어요. 질문마다 한 곳당 4번씩 물었어요.</caption>
+      <thead><tr><th scope="col">AI</th>${questions.map((q) => `<th scope="col">${external('q', q, ask(q))}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(({ name, cells, reversed }) => `<tr><th scope="row">${aiMark(name, 15)}${h(name)}${reversed ? '<small>순서 바뀜</small>' : ''}</th>
+        ${cells.map(([a, b]) => `<td>${a > b ? '<b>' + a + '</b>' : a} / ${b > a ? '<b>' + b + '</b>' : b}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table>
+    <p>${neutral ? '적어도 한 질문에서 동률인 ' + neutral + '곳은 순서가 바뀐 것으로 세지 않았어요. ' : ''}4주 합계를 비교했어요. 같은 주에 답이 바뀌었다는 뜻은 아니에요.</p>`
+}
+
+export function responseLine({ pair, choice, reaction }, reader = false) {
+  if (reaction !== 0 && reaction !== 1) return ''
+  const q = pair.questions[reaction]
+  const name = ask(q)
+  if (!reader) return choice === reaction ? '두 사람 모두 ‘' + name + '’ 쪽을 골랐어요.' :
+    '보낸 사람은 ‘' + ask(pair.questions[choice]) + '’, 받은 사람은 ‘' + name + '’ 쪽을 골랐어요.'
+  return choice === reaction ?
+    '친구도 ‘' + name + '’ 쪽을 골랐어요. 둘의 마음이 통했네요.' :
+    '내가 고른 ‘' + name + '’에선 〈' + pair.movies[reaction].name + '〉 ' + q.counts[reaction] +
+    '번, 친구가 보낸 〈' + pair.movies[choice].name + '〉 ' + q.counts[choice] + '번이었어요.'
+}
+
 // A printed stub also works on the back of the ticket. Each number links
 // to its question column and its film row through the source table.
 export function record(pair, week, stats) {
@@ -43,6 +94,7 @@ export function record(pair, week, stats) {
         <thead><tr><th scope="col">영화</th>${questions.map((q) => `<th scope="col">${external('q', q, ask(q))}</th>`).join('')}</tr></thead>
         <tbody>${movies.map((m, i) => `<tr><th scope="row">${external('e', m, m.original)}</th>${questions.map((q) => `<td>${q.counts[i]}번</td>`).join('')}</tr>`).join('')}</tbody>
       </table>
+      ${method(pair)}
       <h3>GenRank에서 질문 원문 보기</h3>
       ${questions.map((q) => `<p>${external('q', q, q.text)}</p>`).join('')}
       <p>${external('c', { slug: questions[0].category }, '같은 분류의 다른 질문')}</p>
@@ -81,7 +133,7 @@ export function opening(pair, choice) {
   return `AI에게 ${object(a)} 물었을 땐 24번 중 ${a.counts[choice]}번, ${object(b)} 물었을 땐 ${b.counts[choice]}번 나왔어요.`
 }
 
-export function letterBody({ pair, week, choice, note, reply, expires }) {
+export function letterBody({ pair, week, choice, note, reply, reaction, expires }) {
   const sent = writtenOn(expires)
   return `<article class="mt-card mt-paper">
     <div class="mt-cap"><b>영화 편지</b><span>THE ONE &nbsp; / &nbsp; ${sent}</span></div>
@@ -90,7 +142,7 @@ export function letterBody({ pair, week, choice, note, reply, expires }) {
         <h2>${h(pair.movies[choice].name)}</h2></div>${seal(sent.slice(2))}</div>
       <div class="mt-opener">${h(opening(pair, choice))}</div>
       <div class="mt-mail-line"><p>보낸 한 줄</p><blockquote>${h(note)}</blockquote></div>
-      ${reply ? `<div class="mt-mail-line mt-reply"><p>답장</p><blockquote>${h(reply)}</blockquote></div>` : ''}
+      ${reply ? `<div class="mt-mail-line mt-reply"><p>답장</p>${Number.isInteger(reaction) ? `<div class="mt-reaction">${h(responseLine({ pair, choice, reaction }))}</div>` : ''}<blockquote>${h(reply)}</blockquote></div>` : ''}
     </div>
     <div class="mt-stub">
       <table><caption>질문마다 답변 24개 중 나온 횟수</caption>
@@ -102,6 +154,6 @@ export function letterBody({ pair, week, choice, note, reply, expires }) {
         }).join('')}</tbody>
       </table>
     </div>
-    <div class="mt-credit">GenRank API · ${week} 기준 4주</div>
+    <div class="mt-credit"><span>${h(whyThis(pair))}</span>GenRank API · ${week} 기준 4주</div>
   </article>`
 }
