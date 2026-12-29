@@ -12,7 +12,8 @@ const overlap = (a, b) => a.hits.filter((n) => b.hits.includes(n))
 
 // A hit identifies one question, one measurement week and one AI service.
 // Equal four-week totals cannot tell us whether two titles appeared together.
-function questionRecords(topic, q) {
+export function measuredFilms(topic, q) {
+  if (!Array.isArray(topic?.answerWeeks)) return
   const end = Date.parse(topic.week)
   if (!Number.isFinite(end)) return
   const records = []
@@ -44,6 +45,13 @@ function questionRecords(topic, q) {
       !same(counts, aiServices.map((name) => measured.get(name) || 0))) continue
     titles.push({ slug: e.slug, name: short(e), original: e.name, n: s.n, hits })
   }
+  return { q, titles, records }
+}
+
+function questionRecords(topic, q) {
+  const data = measuredFilms(topic, q)
+  if (!data) return
+  const { titles, records } = data
   const unique = titles.filter((t) => !titles.some((other) => other !== t &&
     (other.name === t.name || other.slug === t.slug)))
   if (unique.length < 4) return
