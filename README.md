@@ -6,7 +6,7 @@
 
 [한국 영화 명작](https://differ.brian-dev.cloud/) · [가족과 볼 한국 영화](https://differ.brian-dev.cloud/reel/family) · [한국 영화 다섯 편](https://differ.brian-dev.cloud/reel/korean) · [세계 영화 명작](https://differ.brian-dev.cloud/reel/world)
 
-[45초 소개 영상과 한국어 자막](https://differ.brian-dev.cloud/demo/reel) · [촬영 당시 24개 답변의 영화 목록](https://differ.brian-dev.cloud/demo/reel#recording) · [〈기생충〉이 빠진 답변](https://differ.brian-dev.cloud/demo/reel#record-12)
+[45초 소개 영상과 한국어 자막](https://differ.brian-dev.cloud/demo/reel) · [촬영 기록](docs/shooting-guide.md) · [촬영 당시 24개 답변의 영화 목록](https://differ.brian-dev.cloud/demo/reel#recording) · [〈기생충〉이 빠진 답변](https://differ.brian-dev.cloud/demo/reel#record-12)
 
 ## 로컬 실행
 
@@ -47,9 +47,15 @@ npm start
 
 [2026년 12월 13일 구글 AI 개요](https://differ.brian-dev.cloud/demo/reel#record-9)는 [역대 최고의 한국 영화](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko)로 열두 편을 꼽았습니다. 그중 〈살인의 추억〉을 지우면 열한 편이 남습니다. 나머지 23개 답변과 대조하면 〈기생충〉은 22개, 〈하녀〉는 17개, 〈바보들의 행진〉은 한 개에 더 나옵니다. **다른 답변에 한 번도 나오지 않은 영화는 [〈돼지가 우물에 빠진 날〉](https://www.genrank.com/ko-kr/e/돼지가-우물에-빠진-날) 한 편**입니다.
 
+| 빨간 줄 한 편과 회색 줄 열 편 | 나머지 23개 답변과 대조한 결과 | 친구가 받은 초대 |
+|---|---|---|
+| ![열두 편에서 돼지가 우물에 빠진 날만 남은 화면](docs/screens/festival-unique.png) | ![다른 답변 23개에 나온 횟수와 해당 답변의 날짜 및 AI 이름](docs/screens/festival-unique-proof.png) | ![날짜와 관람처를 보고 함께 볼지 정하는 초대장](docs/screens/festival-unique-invited.png) |
+
+[그날 답변의 열두 편](docs/screens/festival-unique-record.png) · [작품 정보와 홍상수 감독의 데뷔작 소개](https://www.koreafilm.or.kr/cinematheque/programs/PI_01631)
+
 - 빨간 줄은 내가 본 영화, 회색 줄은 다른 답변에도 나온 영화입니다. 회색 줄을 그은 작품은 관람 기록에 넣지 않습니다. [초대받은 사람의 화면](https://differ.brian-dev.cloud/?week=2026-12-27#cut=1z1909utkkbjbbS)에는 보낸 사람의 관람 기록을 표시하지 않습니다.
 - [선정 기준](public/reel-model.js)은 같은 질문에 대한 4주간의 답변 24개입니다. 한 답변에 든 영화가 3~12편이고, 내가 본 영화가 하나 이상 포함돼야 합니다. 이 답변에만 등장한 영화가 정확히 한 편이고 아직 보지 않았다면 [집에서 볼 수 있는지](public/reel-discovery.js) 확인해 제안합니다. 4주 집계와 직접 센 횟수가 다르거나 해당 답변의 작품을 모두 확인할 수 없으면 그 답변은 쓰지 않습니다.
-- 답변이 여럿이면 내가 본 영화가 많이 포함된 순으로 고릅니다. 그 수가 같으면 내가 본 영화가 앞쪽에 모인 답변, 전체 작품 수가 많은 답변, 최근 답변 순입니다. 이때 첫 영화만 새로 정합니다. 다음 주부터는 앞서 본 영화를 빼고 다시 한 편씩 고릅니다.
+- 답변이 여럿이면 내가 본 영화가 많이 포함된 순으로 고릅니다. 그 수가 같으면 내가 본 영화가 앞쪽에 모인 답변, 전체 작품 수가 많은 답변, 최근 답변 순입니다. 첫 영화를 바꾼 뒤에는 앞서 본 영화를 빼고 한 편만 남는 답변이 있을 때까지 다음 금요일을 채웁니다.
 
 ## 한 줄이 다음 금요일의 초대장이 됩니다
 

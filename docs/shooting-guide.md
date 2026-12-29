@@ -1,6 +1,21 @@
 # THE ONE 홍보 영상 촬영 기록
 
-[46초 소개 영상](https://differ.brian-dev.cloud/demo)에서 영화 퀴즈를 풀고 친구에게 문제를 내는 과정을 보여 준다. 탭으로 다른 네 편도 볼 수 있다. 영상은 재생 버튼을 눌러야 시작한다. ‘자막 켜기’로 한국어 대사를 확인한다. 장면 바로가기와 대본에서 제목을 누르면 해당 장면부터 재생한다.
+## 대표 영상 · 남은 한 편
+
+[45초 소개 영상](https://differ.brian-dev.cloud/demo/reel)과 [한국어 대본](https://differ.brian-dev.cloud/demo/reel#script)은 첫 화면에서 볼 영화를 고르는 순간부터 다음 금요일의 초대장을 여는 데까지 따라간다. 재생 버튼을 누르면 한국어 해설이 나온다. ‘자막 켜기’와 장면별 이동을 지원한다.
+
+- **0~12초** 금요일 밤, 이미 본 〈기생충〉이 또 나온다. [역대 최고의 한국 영화는?](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko)에 AI 여섯 곳이 4주 동안 답한 [24개 목록](https://differ.brian-dev.cloud/demo/reel#recording)을 GenRank API로 확인한다. 촬영 기준일은 2026년 12월 27일이다.
+- **12~24초** [12월 특집](https://differ.brian-dev.cloud/?week=2026-12-27#special)에서 직접 그은 선이 23칸에 그어진다. 한 칸만 남는다. [12월 20일 ChatGPT의 두 편](https://differ.brian-dev.cloud/demo/reel#record-12)과 [〈하녀〉의 계단을 다시 본 봉준호 감독의 이야기](reel-sources.md)를 보여 준다.
+- **24~33초** 첫 화면에서 세 포스터를 누른다. [12월 6일 ChatGPT가 꼽은 네 편](https://differ.brian-dev.cloud/demo/reel#record-0)에서 본 영화를 지우면 〈시〉가 남는다.
+- **33~45초** 〈시〉에 관람 도장을 찍고 다음 영화인 〈하녀〉의 초대장을 연다. 1월 8일부터 남은 네 금요일을 보여 준다. 마지막 QR은 [촬영 당시의 질문과 영화](https://differ.brian-dev.cloud/?week=2026-12-27)를 연다.
+
+공개 사이트를 휴대폰 너비 390px로 촬영했다. 포스터와 확대 장면에는 직접 그린 삽화를 썼다. 한국어 해설은 ElevenLabs Yoori, 음악과 효과음은 OpenAI Sound로 제작했다. 1920×1080, 초당 30프레임으로 내보낸다. 사이트에서 만드는 세로형 10초 초대장은 이 소개 영상과 별개다.
+
+[재생 확인](../scripts/check-reel-video.mjs)은 Playwright가 있는 환경에서 `PW=/path/to/playwright-core node scripts/check-reel-video.mjs --live`로 실행한다. WebKit은 `--webkit`을 덧붙인다. 계정에 로그인하거나 메시지를 보내지 않는다.
+
+## 이전 콘텐츠 영상
+
+[46초 영화 퀴즈 영상](https://differ.brian-dev.cloud/demo)에서 영화 퀴즈를 풀고 친구에게 문제를 내는 과정을 보여 준다. 탭으로 다른 네 편도 볼 수 있다. 영상은 재생 버튼을 눌러야 시작한다. ‘자막 켜기’로 한국어 대사를 확인한다. 장면 바로가기와 대본에서 제목을 누르면 해당 장면부터 재생한다.
 
 | 영상과 대본 | 길이와 화면 | 이야기 |
 | --- | --- | --- |
@@ -10,7 +25,7 @@
 | [과학관으로 어떻게 이겨?](https://differ.brian-dev.cloud/demo/short#script) | 15초 · 1080×1920 | 무료 팩에서 뽑은 서울하수도과학관으로 영화 〈밀양〉과 겨룬다. |
 | [한 편만 골라야 해?](https://differ.brian-dev.cloud/demo/night#script) | 36초 · 1920×1080 | 세 식구가 각자 보고 싶은 영화를 말하고 두 토요일의 상영 순서를 정한다. |
 
-## 대표 영상 · 친구에게 내는 영화 퀴즈
+## 친구에게 내는 영화 퀴즈
 
 2026-12-27 측정 주에 공개한 [〈기적〉 문제](https://differ.brian-dev.cloud/film/기적?week=2026-12-27)를 46초 동안 따라간다. 출처는 [가족과 볼 한국 영화](https://www.genrank.com/ko-kr/q/film-korean-best-general-6)와 [해외에서도 인정받은 한국 영화](https://www.genrank.com/ko-kr/q/korean-movies-internationally-acclaimed-ko) 두 질문이다.
 
@@ -83,6 +98,6 @@
 
 ## 교체와 확인
 
-- 다섯 영상은 모두 초당 30프레임이다. 영화 퀴즈의 QR은 [공개 문제 이미지](../public/share/film-quiz.png)와 같은 〈기적〉 문제로 연결된다. 촬영용 초대장의 QR이나 참여 코드를 공개하지 않는다. 본편과 영화 편은 마지막 QR이 각각 공개 [친구 초대 화면](https://differ.brian-dev.cloud/arcade/telepathy)과 [두 주 상영표](https://differ.brian-dev.cloud/weekend#movie-night)로 열리는지 확인한다.
+- 이전 콘텐츠 다섯 편은 모두 초당 30프레임이다. 영화 퀴즈의 QR은 [공개 문제 이미지](../public/share/film-quiz.png)와 같은 〈기적〉 문제로 연결된다. 촬영용 초대장의 QR이나 참여 코드를 공개하지 않는다. 본편과 영화 편은 마지막 QR이 각각 공개 [친구 초대 화면](https://differ.brian-dev.cloud/arcade/telepathy)과 [두 주 상영표](https://differ.brian-dev.cloud/weekend#movie-night)로 열리는지 확인한다.
 - `public/demo{,-quiz,-duo,-short,-night}.{mp4,webm}`과 `public/share/demo{,-quiz,-duo,-short,-night}.png`를 함께 교체한다. `demo.js`의 측정 주, 장면, 자막 시각, 출처와 재생 시간을 갱신한다. 이 시각으로 탐색 버튼과 대본, WebVTT가 만들어진다. `pages.js`에서 영상 설명과 파일 버전을 확인한다.
 - [실행 환경 준비](../README.md) 후 `QA_PART=movie node scripts/verify-journey.mjs`로 다섯 영상의 재생·탐색·자막을 확인한다. WebKit은 끝에 `--webkit`을 붙인다.
