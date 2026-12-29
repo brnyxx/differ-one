@@ -3,7 +3,7 @@ import { reels, programmeFor } from './reel.js'
 import { coverStory } from './public/reel-discovery.js'
 import { openingPair } from './public/reel-model.js'
 import { festivalEntry } from './public/reel-festival.js'
-import { entryView, nFilms } from './public/reel-view.js'
+import { entryView, nFilms, film, brand, arrow } from './public/reel-view.js'
 
 export const logo = `<svg class="wordmark" viewBox="0 0 153 29" fill="currentColor" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="THE ONE">
 <path d="M0 1h22v6h-7v21H7V7H0zM24 1h8v10h6V1h8v27h-8V17h-6v11h-8zM49 1h19v6H57v4h10v6H57v5h11v6H49zM79 10Q79 0 90.8 0T103 10v9q0 10-12 10T79 19Zm8 0v9q0 4 4 4t4-4v-9q0-4-4-4t-4 4ZM106 1h8l7 14V1h7.4v27h-8L113 14v14h-7zM132 1h20v6h-12v4h11v6h-11v5h12v6h-20z" fill-rule="evenodd"/></svg>`
@@ -61,14 +61,17 @@ export function reelFrame(head, page, version) {
   const week = page.liveWeek || page.week
   return `${head}
     <link rel="stylesheet" href="/reel.css?v=${version}">
-    <link rel="stylesheet" href="/reel-festival.css?v=${version}">
+    ${page.video ? `<link rel="stylesheet" href="/reel-video.css?v=${version}">
+    <script type="module" src="/demo-controls.js?v=${version}"></script>` : `<link rel="stylesheet" href="/reel-festival.css?v=${version}">
     <link rel="stylesheet" href="/reel-feature.css?v=${version}">
     <link rel="stylesheet" href="/reel-trailer.css?v=${version}">
-    <script type="module" src="/reel.js?v=${version}"></script>
+    <script type="module" src="/reel.js?v=${version}"></script>`}
     </head><body>
     <a href="#main" class="skip">본문으로</a>
     <header><a class="mast" href="/">${logo}<span>남은 한 편</span></a>
-      ${page.ready ? '<button id="saved" hidden>본 영화 <span>0</span></button>' : ''}
+      ${page.video ? '<a class="screen-return" href="/">상영표 만들기 →</a>' : page.ready ? `<nav class="mast-links" aria-label="영화제">
+        <a href="/demo/reel" aria-label="45초 소개 영상"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path fill="currentColor" d="M1 0v14l12-7z"/></svg>소개 영상</a>
+        <button id="saved" hidden>본 영화 <span>0</span></button></nav>` : ''}
     </header>
     ${page.delayed ? `<aside class="delayed" role="status">
       <strong>${page.retryNotice ? 'GenRank API에서 새 추천 기록을 불러오는 중 오류가 났어요.' : 'GenRank API에서 새 추천 기록을 확인하고 있어요.'}</strong>
@@ -78,4 +81,75 @@ export function reelFrame(head, page, version) {
     <dialog id="drawer" aria-labelledby="drawer-title"></dialog>
     <div id="live" role="status" aria-live="polite" class="sr"></div>
     </body></html>`
+}
+
+// A chapter or showtime can point at the exact list of names in the film.
+// Older GenRank pages can roll forward. Never substitute a different week.
+function filmedAnswers(topic, week) {
+  const issue = topic?.week === week && programmeFor(topic).get('/')
+  if (!issue) return '<p class="archive-unavailable">촬영한 주의 영화 목록을 불러오지 못했어요. 영상과 대본은 그대로 볼 수 있어요.</p>'
+  return `<details id="recording"><summary>촬영 당시 답변 ${issue.rows.length}개에 나온 영화</summary>
+    <p>${issue.from}부터 ${week}까지 GenRank API가 집계한 영화 제목이에요. 질문 링크에서는 최근 답변을 볼 수 있어요.</p>
+    <ol class="filmed-answers">${issue.rows.map(row => `<li id="record-${row.id}">
+      <a href="#record-${row.id}" class="record-time">${brand(row.ai)} <time datetime="${row.week}">${row.week}</time></a>
+      <div>${row.titles.map(key => film(issue, key)).join(' · ') || '집계된 영화가 없어요.'}</div>
+      <a href="${source('q', issue.slug)}" ${ext}>GenRank 질문 ↗</a>
+    </li>`).join('')}</ol>
+  </details>`
+}
+
+export function reelScreening(video, version, topic) {
+  const { title, file, week, desc, duration, chapters, transcript, finding, questions, audio } = video
+  const url = '/' + file
+  const chapterButtons = chapters.map(({ start, title }, i) =>
+    `<button type="button" data-action="play-chapter" data-start="${start}" aria-controls="demo-video"${i ? '' : ' aria-current="step"'}>
+      <span>0:${String(Math.floor(start)).padStart(2, '0')}</span>${h(title)}<span class="sr">부터 재생</span></button>`).join('')
+  return {
+    reel: true, path: '/demo/reel', video, week, title: title + ' · 45초 소개 영상', desc, art: file,
+    body: `<article class="reel-screening" data-reel-video>
+      <div class="reel-heading"><p class="edition">소개 영상 · ${duration}초 · ${audio}</p>
+        <h1>집에서 여는 금요 영화제</h1></div>
+      <div class="reel-film">
+        <div class="demo-player">
+          <video width="${video.width}" height="${video.height}" id="demo-video" controls playsinline preload="metadata"
+            poster="/share/${file}.png?v=${version}" aria-label="${h(title)}" aria-describedby="demo-description">
+            <source src="${url}.mp4?v=${version}" type="video/mp4">
+            <source src="${url}.webm?v=${version}" type="video/webm">
+            <track kind="captions" label="한국어" srclang="ko" src="${url}.ko.vtt?v=${version}">
+            <a href="${url}.mp4">영상 열기</a>
+          </video>
+          <button type="button" class="play-cover" data-action="play-film" aria-label="45초 홍보 영상 재생" hidden>
+            <span>재생</span></button>
+        </div>
+        <p class="demo-error" role="status" hidden>재생할 수 없어요. <a href="${url}.mp4" download>MP4로 내려받기</a></p>
+        <p class="demo-cc-error" role="status" hidden>자막을 불러오지 못했어요. <a href="#script">대본 보기</a></p>
+        <div class="screen-options">
+          <button type="button" id="film-captions" aria-label="한국어 자막" aria-controls="demo-video" aria-pressed="false" hidden>자막 켜기</button>
+          <a href="#script">대본 보기</a><a href="#downloads">내려받기 ↓</a>
+        </div>
+        <p id="demo-description">${h(desc)}</p>
+      </div>
+      <aside class="programme-chapters">
+        <nav aria-label="장면 바로 가기"><h2>장면 바로 가기</h2>${chapterButtons}</nav>
+        <a class="primary" href="/?week=${week}">영상 속 상영표 만들기 ${arrow}</a>
+      </aside>
+      <section class="demo-finding">
+        <h2>${h(finding[0])}</h2>
+        <p>${h(finding[1])}</p>
+        <p><a href="${source('q', questions[0].slug)}" ${ext}>GenRank에서 질문 보기 ↗</a> · ${week} 기준 4주</p>
+        <p>두 영화와 봉준호 감독의 인연은 <a href="https://www.khan.co.kr/article/201905221927001" ${ext}>칸 기자회견 보도 ↗</a>와 <a href="https://www.cultura.co.kr/news/articleView.html?idxno=491" ${ext}>감독 인터뷰 ↗</a>에서 확인했어요.</p>
+      </section>
+      <div class="screening-notes">
+        ${filmedAnswers(topic, week)}
+        <details id="script"><summary>한국어 대본과 장면 설명</summary>${transcript}</details>
+        <section id="downloads"><h2>영상과 자막 내려받기</h2>
+          <div>${[['mp4', 'MP4'], ['webm','WebM'], ['ko.vtt','한국어 자막 VTT']].map(([type, label]) =>
+            `<a href="${url}.${type}?v=${version}" download="THE-ONE-남은-한-편.${type}">${label} ↓</a>`).join('')}
+            <a href="/share/${file}.png?v=${version}" download="THE-ONE-남은-한-편.png">표지 PNG ↓</a></div>
+        </section>
+      </div>
+    </article>`,
+    footer: `<div class="links"><a href="https://www.genrank.com/data/api" ${ext}>GenRank API ↗</a> · ${week} 기준 4주</div>
+      <div class="links"><a href="/about#credits">제작 정보</a><a href="/">상영표 만들기</a></div>`,
+  }
 }

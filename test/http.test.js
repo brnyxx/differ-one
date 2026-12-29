@@ -188,6 +188,8 @@ test('the demo is public and supports seeking on mobile browsers', async (test) 
     'demo-short.webm',
     'demo-night.mp4',
     'demo-night.webm',
+    'demo-reel.mp4',
+    'demo-reel.webm',
     'demo-quiz.mp4',
     'demo-quiz.webm',
     'demo-ticket.mp4',
@@ -500,7 +502,7 @@ test('first measurement outage is visible, retryable and never exposes API error
   assert.match(content, /role="alert">GenRank API에서 첫 추천 기록을 불러오지 못했어요/)
   assert.match(content, /한국 시간 .*자동으로 다시 시도/)
   assert.match(content, /href="">페이지 다시 열기/)
-  assert.match(content, /href="\/demo-quiz\.mp4">46초 소개 영상 보기/)
+  assert.match(content, /href="\/demo-reel\.mp4">45초 소개 영상 보기/)
   assert.doesNotMatch(content, /src="\/(arcade\/pass|client)\.js/)
   assert.ok(content.includes('noindex'))
   assert.ok(!content.includes('private network detail'))
@@ -535,14 +537,17 @@ test('help page includes the guide, data sources and privacy links before hydrat
   const page = await get('/about')
   assert.equal(page.status, 200)
   const html = await page.text()
-  for (const topic of ['start', 'method', 'points', 'plan', 'privacy', 'credits', 'letter-guide']) {
+  for (const topic of ['start', 'method', 'points', 'plan', 'privacy', 'credits', 'festival-guide', 'letter-guide']) {
     assert.ok(html.includes('id="' + topic + '"') && html.includes('href="#' + topic + '"'), topic)
   }
   assert.equal(html.match(/class="help-route"/g)?.length, 3)
   assert.match(html, /data-open-pass/)
   assert.match(html, /href="\/join"/)
   assert.ok(html.includes('href="/demo/ticket"') && html.includes('href="/ticket"'))
+  assert.ok(html.includes('href="/demo/reel"') && html.includes('금요 상영표 만들기'))
   assert.ok(html.includes('편지 링크 만들기') && html.includes('보낼 링크 복사'))
+  assert.ok(html.includes('/share/reel-guide.png?v='))
+  assert.equal((await get('/share/reel-guide.png', { method: 'HEAD' })).status, 200)
   assert.match(html, /영화 편지의 기획과 화면 구성.*Claude Fable 5\.2/)
   const css = await get('/arcade/help.css')
   assert.equal(css.status, 200)
@@ -664,4 +669,42 @@ test('the filmed score reference can use an archived week without moving the pla
   assert.match(expired, /보관 기간이 지났어요/)
   assert.doesNotMatch(expired, /첫날의 영화/)
   assert.ok((await (await get('/demo/arcade')).text()).includes('/arcade/telepathy?scoreWeek=' + week + '#score-guide'))
+})
+
+test('the Friday festival film has a permanent address, captions, chapters and an honest archive fallback', async (test) => {
+  const { get } = await setup(test)
+  const response = await get('/demo/reel')
+  assert.equal(response.status, 200)
+  const html = await response.text()
+  assert.match(html, /<link rel="canonical" href="https:\/\/example.org\/demo\/reel">/)
+  assert.match(html, /property="og:video" content="https:\/\/example.org\/demo-reel.mp4\?v=/)
+  assert.match(html, /<source src="\/demo-reel.mp4\?v=\d+" type="video\/mp4">/)
+  assert.match(html, /<source src="\/demo-reel.webm\?v=\d+" type="video\/webm">/)
+  assert.match(html, /<track kind="captions" label="한국어" srclang="ko" src="\/demo-reel.ko.vtt/)
+  assert.match(html, /href="\/\?week=2026-12-27">영상 속 상영표 만들기/)
+  assert.match(html, /촬영한 주의 영화 목록을 불러오지 못했어요/)
+  assert.doesNotMatch(html, /id="record-\d+"|<script type="module" src="\/client.js/)
+  assert.equal((html.match(/data-action="play-chapter"/g) || []).length, 7)
+  assert.equal((html.match(/data-action="play-scene"/g) || []).length, 7)
+  assert.ok((await (await get('/sitemap.xml')).text()).includes('<loc>' + site + '/demo/reel</loc>'))
+  for (const path of ['/demo-controls.js','/reel-video.css','/share/demo-reel.png']) {
+    assert.equal((await get(path, { method: 'HEAD' })).status, 200)
+  }
+  const captions = await get('/demo-reel.ko.vtt')
+  assert.equal(captions.status, 200)
+  assert.match(captions.headers.get('content-type'), /^text\/vtt/)
+  const [header, ...cues] = (await captions.text()).trim().split('\n\n')
+  assert.equal(header, 'WEBVTT')
+  assert.equal(cues.length, 18)
+  assert.match(cues[2], /GenRank API로/)
+  let prev = '00:00:00.000'
+  for (const cue of cues) {
+    const [range, line] = cue.split('\n')
+    const [from, arrow, to] = range.split(' ')
+    assert.equal(arrow, '-->')
+    assert.equal(from, prev)
+    assert.ok(to > from && html.includes(line))
+    prev = to
+  }
+  assert.equal(prev, '00:00:45.000')
 })

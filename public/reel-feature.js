@@ -1,7 +1,7 @@
 import { escapeHtml as h, ext, source, endsInConsonant } from './text.js'
 import { aiMark, aiServices } from './ai.js'
 import { contactPlate } from './reel-art.js'
-import { art, brand, credit, film, ledger, time, arrow } from './reel-view.js'
+import { art, brand, credit, film, ledger, time, arrow, recordedAnswer } from './reel-view.js'
 import { advance, exception, oncePerWeek, openingEvidence, staircase } from './reel-discovery.js'
 import { programme } from './reel-programme.js'
 import { penLayer } from './reel-cut-model.js'
@@ -109,7 +109,7 @@ export function firstFeature(issue, state, run) {
     return `<p class="edition">${answer(issue, gap.row)} · 〈${name(gap.slug)}〉${suffix(gap.slug, '이가')} 빠진 유일한 답변</p>
       <h1 id="headline" tabindex="-1">${story ? '〈기생충〉은 빠졌는데,<br>두 편 다 봉준호와 인연이 있어요' : '이 두 편이 나왔어요'}<span class="ink">.</span></h1>
       ${doubleBill(issue, gap)}
-      <span class="measure">${credit(issue)} · 답변 ${issue.rows.length}개</span>
+      <span class="measure">${credit(issue)} ${recordedAnswer(issue, gap.row) || '· 답변 ' + issue.rows.length + '개'}</span>
       ${story ? `<p class="editorial"><strong>계단에 얽힌 이야기</strong> ${intro} ${interview}</p>` : ''}
       <p class="opening-rule">${openingText(issue, opening)}</p>`
   }

@@ -19,6 +19,14 @@ const by = (row) => `<span>${brand(row.ai)} ${time(row.week)}</span>`
 const question = (issue) => `<div class="ask">${external(source('q', issue.slug), h(issue.text))}</div>`
 const name = (issue, slug) => h(issue.films[slug].name)
 export const film = (issue, slug) => `<a href="${source('e', slug)}" ${ext}>${name(issue, slug)}<span class="sr"> (GenRank 새 창)</span></a>`
+// The promotional film preserves its source edition even after the live question changes.
+export function recordedAnswer(issue, row) {
+  if (issue.week !== '2026-12-27' || issue.slug !== 'korean-films-all-time-ko') return ''
+  const answer = issue.rows.find((item) => item.week === row.week && item.ai === row.ai)
+  if (!answer) return ''
+  return `<a class="recording-link" href="/demo/reel#record-${answer.id}" ${ext}>그날의 목록 보기 ↗</a>`
+}
+
 export const credit = (issue) => `${external(source('q', issue.slug), 'GenRank.com')} · ${h(issue.week)} 기준 4주`
 const rowCredit = (issue, row) => external(source('q', issue.slug), by(row))
 const titles = (issue, list) => list.map((key) => `<span class="cut">${name(issue, key)}</span>`).join('')

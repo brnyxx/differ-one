@@ -433,3 +433,20 @@ dialog .primary{justify-content:center}
  .choice,.seat{pointer-events:none}
  .primary{margin-bottom:15px!important}
 }
+.mast-links,.mast-links>a{display:flex;gap:18px;align-items:center}
+.mast-links>a{gap:6px;text-decoration:none;font-size:14px;font-weight:680;min-height:44px;margin-block:-10px}
+.mast-links>a:hover,.mast-links>a svg{color:var(--red)}
+@media(max-width:730px){
+ .mast-links{gap:13px}
+ .mast-links>a{gap:4px;font-size:13px}
+ .mast-links>a svg{width:10px}
+}
+@media(max-width:370px){
+ .mast-links{gap:10px}
+ .mast-links>a,#saved{font-size:12px}
+ .mast-links>a svg{width:9px}
+ header .mast .wordmark{width:74px}
+ header .mast{font-size:14px;gap:6px}
+}
+a.recording-link{display:inline-block;margin-left:4px;white-space:nowrap;text-decoration:underline;text-underline-offset:.2em;font-weight:670}
+.cut-source a.recording-link,.next-source a.recording-link{display:block;margin:6px 0;font-size:14px}

@@ -1,4 +1,4 @@
-import { reelFrame, reelPage } from './reel-pages.js'
+import { reelFrame, reelPage, reelScreening } from './reel-pages.js'
 import { programmeFor } from './reel.js'
 import { duoPath, duoStudy } from './duo.js'
 import { filmBook, filmPath } from './film-quiz.js'
@@ -7,7 +7,7 @@ import { ticketPage, mailPage, ticketFrame, ticketHeader, ticketFooter, ticketSt
 import { filmMaker, filmPage } from './film-pages.js'
 import { recordFrame, filmIndexRecord, filmQuestionRecord, filmRecord } from './reel-records.js'
 import { duoIndex, duoIntro, duoInvite, duoResultPage } from './duo-pages.js'
-import { quizFilm, ticketFilm, duoFilm, feature, filmWeek, short, weekend } from './demo.js'
+import { reelFilm, quizFilm, ticketFilm, duoFilm, feature, filmWeek, short, weekend } from './demo.js'
 import { createHash } from 'node:crypto'
 import { topics } from './topics.js'
 import { rank, validatePick, topicView, measuredPair } from './match.js'
@@ -45,7 +45,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = '한 문제를 풀고 친구와 답을 비교해 보세요. 영화 세 편을 그대로 두고 서로 다른 정답을 찾는 퀴즈예요. GenRank API로 모은 AI 답변에서 직접 단서를 찾을 수 있어요.'
-export const assetVersion = '51'
+export const assetVersion = '52'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -526,6 +526,7 @@ function demonstration(selected) {
         <h2>영상과 한국어 자막 내려받기</h2>
         ${video === quizFilm ? `<p><a href="/share/film-quiz.png?v=${assetVersion}" download="THE-ONE-영화퀴즈-기적.png">정답을 가린 〈기적〉 문제 이미지 저장 ${icon('download', 15)}</a><br>이미지의 QR을 찍으면 영상 속 문제를 풀 수 있어요. 누가 어떤 답을 골랐는지는 집계하지 않아요.</p>` : ''}
         <ul>${downloads}</ul>
+        <p><a href="/demo/reel">남은 한 편 · 금요 영화제 45초 영상</a></p>
         <p>${isLetter ? '실제 서비스 화면을 촬영했어요. 편지와 답장은 시연을 위해 썼어요. 매주 답변이 갱신되면 영화가 달라질 수 있어요.' : '촬영용 브라우저에서 실제로 플레이한 화면이에요. AI의 추천이 달라지면 게임 결과도 달라질 수 있어요.'} <a href="/about#credits">제작 정보</a></p>
       </section>
     </div>`,
@@ -539,20 +540,27 @@ function about(catalog) {
     ['sniper', '45초 동안 드문 답 찾기', 'AI가 딱 한 번 추천한 이름을 찾아보세요.'],
   ]
   return {
-    path: '/about', arcade: true, zoneStyle: 'help',
-    title: '친구에게 영화 퀴즈 내는 법과 미니게임 이용 방법',
-    desc: '좋아하는 영화로 친구에게 문제를 내고 답을 확인하는 과정을 휴대폰 화면으로 보여 드려요. GenRank API 추천 기록을 쓰는 방법과 초대 링크의 공개 범위도 알아보세요.',
+    path: '/about', arcade: true, zoneStyle: 'help', coverFile: 'reel-guide',
+    title: '금요 상영표 만들기와 영화 퀴즈, 미니게임 이용 방법',
+    desc: 'GenRank API로 받은 영화 목록에서 본 작품을 지우고 금요 상영표를 만드는 방법이에요. 예고편으로 친구를 초대하는 법, 영화 퀴즈와 미니게임 이용 방법도 알아보세요.',
     body: `<div class="help-page arcade-wrap">
       <aside>
         <a href="/arcade" class="back-lobby">${icon('back', 16)} 오락실</a>
         <h1>이용 방법</h1>
         <nav aria-label="도움말 목차">
-          <a href="#film-guide">친구에게 영화 퀴즈 내기</a><a href="#letter-guide">영화 편지 쓰기</a><a href="#duo-guide">둘이 할 PC 게임</a><a href="#start">미니게임 24개</a><a href="#method">AI 추천 횟수</a>
+          <a href="#festival-guide">금요 상영표 만들기</a><a href="#film-guide">친구에게 영화 퀴즈 내기</a><a href="#letter-guide">영화 편지 쓰기</a><a href="#duo-guide">둘이 할 PC 게임</a><a href="#start">미니게임 24개</a><a href="#method">AI 추천 횟수</a>
           <a href="#points">도장과 포인트</a><a href="#plan">약속 잡기</a>
           <a href="#privacy">저장과 공유</a><a href="#credits">제작 정보</a>
         </nav>
       </aside>
       <div class="help-content">
+        <section id="festival-guide">
+          <h2>금요일마다 볼 영화 한 편씩 정하기</h2>
+          <p>‘내가 본 영화로 만들기’를 누르고 기억나는 작품을 골라 보세요. GenRank가 모은 AI 답변에서 본 영화를 지우고 남은 작품으로 상영표를 만들어요. 첫 금요일을 정한 뒤 상영표를 저장하세요.</p>
+          <p>같이 보고 싶은 영화가 있으면 ‘10초 예고편으로 초대하기’를 눌러 링크를 보내세요. 친구가 그 영화를 이미 봤다면 다른 영화로 답장할 수 있어요. 함께 본 뒤에는 ‘봤어요’를 누르세요. 달력에는 앞으로 볼 영화만 담겨요.</p>
+          <a class="text-link" href="/">내 상영표 만들기 ${icon('arrow', 16)}</a>
+          <a class="text-link" href="/demo/reel">${icon('play', 17)} 45초 소개 영상 보기</a>
+        </section>
         <section id="film-guide">
           <h2>같은 영화 세 편으로 친구와 문제 주고받기</h2>
           <p>단체 대화방에서 친구와 영화를 얘기하다 “이건 너도 틀릴걸?” 싶을 때, 오늘의 문제를 보내 보세요. 친구가 답을 고르면 서로 어떤 영화를 골랐는지 비교할 수 있어요.</p>
@@ -690,7 +698,7 @@ function about(catalog) {
         <a class="text-link" href="https://www.genrank.com/methodology?hl=ko" ${ext}>GenRank.com 측정 방법 ${icon('open', 15)}</a></details></section>
         <section id="privacy"><h2>저장과 공유 범위</h2>
         <h3>금요 영화제</h3>
-        <p><a href="/">남은 한 편</a>에서 고른 영화와 관람 도장은 이 브라우저에만 저장해요. ‘본 영화’에서 모두 지울 수 있어요. 공유 링크에는 시작할 때 고른 영화와 첫 금요일, 직접 정한 개막작이 들어가요. 도장은 공유하지 않아요. 티켓 이미지에는 도장도 찍혀요. 달력 파일에는 남은 회차와 상영표 복원 주소가 들어가요.</p>
+        <p><a href="/">남은 한 편</a>에서 고른 영화와 관람 도장은 이 브라우저에만 저장해요. ‘본 영화’에서 모두 지울 수 있어요. 공유 링크에는 시작할 때 고른 영화와 첫 금요일, 직접 정한 개막작이 들어가요. 도장은 공유하지 않아요. 티켓 이미지에는 도장도 찍혀요. 예고편을 보내면 함께 볼 영화와 날짜, 답변에서 지운 제목과 선 모양이 보여요. 링크에 담는 선은 16곳의 높이만 기억해요. 달력 파일에는 남은 회차와 상영표 복원 주소가 들어가요.</p>
         <details><summary>이름과 게임 기록은 어디에 남나요?</summary>
         <p>가입하지 않아도 기록을 다시 볼 수 있도록 이 브라우저에 무작위로 만든 번호를 남겨요. 서버에는 이 번호와 함께 별명, 취향 테스트 결과, 도장, 포인트와 모은 카드를 저장해요. 사이트 데이터를 지우면 기록을 다시 찾을 수 없어요.</p><p>별명과 점수는 주간 순위표에 공개될 수 있어요. 실명이나 연락처는 쓰지 마세요.</p>
         <p>게임 책갈피는 이 브라우저에만 남아요. 약속을 잡으려고 저장한 장소나 작품은 고른 질문과 함께 서버에 남아요. <a href="/explore#shortlist">저장 목록</a>에서 뺄 수 있어요. 주말 약속 찾기에서 이름이나 초성을 입력하면 이 브라우저에서만 검색해요.</p>
@@ -712,7 +720,8 @@ function about(catalog) {
         <details><summary>약속 투표방은 언제 사라지나요?</summary><p>모임은 기본 7일간 유지돼요. 두 약속을 확정한 새 모임은 합의한 날부터 21일간 유지돼요. 둘째 약속이 더 늦으면 끝난 다음 날까지 연장해요. 연장된 날짜를 당기거나 지워도 최소 하루 동안은 확인할 수 있어요. 모임 이름, 의견, 제외, 동의, 약속 시간과 참여 권한은 서버에서 만료 후 한 시간 안에 정리해요. 만든 사람은 언제든 모임을 삭제할 수 있어요. 개인 의견과 검색어를 GenRank에 보내지 않아요. 공개 예시 링크에 담은 의견은 링크를 가진 사람이 볼 수 있어요.</p></details></section>
         <section id="credits"><h2>데이터와 제작 도구</h2>
         <p><a href="https://www.genrank.com/data/api" ${ext}>GenRank API</a>로 AI가 추천한 항목과 횟수를 받았어요. 같은 답변에 두 영화가 함께 등장한 횟수는 THE ONE에서 셌어요. 게임에 몇 명이 함께할 수 있는지는 제작사와 스토어 안내에서 확인했어요.</p>
-        <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 영화 퀴즈의 고양이 세 마리, 2인 미션의 두 고양이와 마을, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 영화 편지의 기획과 화면 구성, 영화 퀴즈에서 친구가 답을 보낸 뒤의 흐름을 다듬을 때 Claude Fable 5.2의 의견을 참고했습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
+        <p>ChatGPT와 Codex로 기획을 다듬고 화면, 데이터 처리, 서버, 테스트와 문서를 개발했습니다. OpenAI 이미지 생성 도구로 영화 퀴즈의 고양이 세 마리, 2인 미션의 두 고양이와 마을, 오락실의 밤하늘, 게임 표지 24장, 취향 캐릭터 24종, 질문별 고양이 12종, 주제별 아이콘과 영화관 일러스트를 만들었습니다. 금요 상영표와 예고편 초대 방식, 영화 편지의 기획과 화면 구성, 영화 퀴즈에서 친구가 답을 보낸 뒤의 흐름을 다듬을 때 Claude Fable 5.2의 의견을 참고했습니다. 이전 버전 이견일치의 코드와 화면 검토에는 Claude Code의 Claude Opus 5.6을 사용했습니다.</p>
+        <p><a href="/demo/reel">남은 한 편</a>은 GenRank API로 받은 ${reelFilm.week} 기준 4주간의 영화 추천 기록으로 만들었습니다. 실제 서비스 화면과 직접 그린 삽화를 썼습니다. 해설은 ElevenLabs의 Yoori 음성으로, 음악과 효과음은 OpenAI Sound로 제작했습니다. 〈하녀〉를 다시 본 이야기는 <a href="https://www.khan.co.kr/article/201905221927001" ${ext}>칸 기자회견 보도</a>에서 확인했습니다.</p>
         <p><a href="/demo/ticket">영화 편지</a>는 ${ticketFilm.week} 기준 4주간의 GenRank API 자료를 바탕으로 만들었습니다. 실제 화면에 코드로 그린 바닷가 풍경을 더했고, 편지와 답장은 촬영을 위해 썼습니다. 해설에는 ElevenLabs의 Yoori 음성을, 음악과 파도 소리, 종이 효과음에는 OpenAI Sound를 사용했습니다.</p>
         <p><a href="/demo">영화 퀴즈</a>와 <a href="/demo/duo">2인 미션</a>은 ${quizFilm.week} 기준 추천 기록과 실제 서비스 화면으로 제작했습니다. 퀴즈의 두 표는 촬영용입니다. 한국어 대화와 해설에는 ElevenLabs의 Yoori 음성을 썼습니다.</p>
         <p>기존 영상 <a href="/demo/arcade">우리 언제 한번 놀자</a>, <a href="/demo/short">과학관으로 어떻게 이겨?</a>, <a href="/demo/night">한 편만 골라야 해?</a>는 실제 게임과 약속 잡기 화면을 녹화하고, 영상에 맞춰 만든 3D 고양이와 소품을 더해 편집했습니다. 참여자 이름과 선택은 시연용입니다. AI 추천 횟수는 <a href="${source()}" ${ext}>GenRank.com</a>의 ${filmWeek} 기준 자료입니다.</p>
@@ -992,6 +1001,7 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
     return crewPage(catalog, key)
   if (path === '/discover') return discoveries(catalog)
   if (path === '/about') return about(catalog)
+  if (path === '/demo/reel') return reelScreening(reelFilm, assetVersion, extra.screening || catalog.movie)
   const screening = films.find((film) => film.path === path)
   if (screening) return demonstration(screening)
   if (path === '/new' || path === '/topics') {
@@ -1069,6 +1079,7 @@ export function sitemap(catalog, origin) {
     '/types',
     '/explore',
     '/discover',
+    '/demo/reel',
     ...films.map((film) => film.path),
     '/about',
     '/new',

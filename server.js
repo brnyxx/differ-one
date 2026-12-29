@@ -15,7 +15,7 @@ import {
   TYPE_MAP,
 } from './diagnosis.js'
 import { check, openRooms, codePattern, pickFor, pageSize } from './rooms.js'
-import { quizFilm, ticketFilm, duoFilm, feature, short, weekend } from './demo.js'
+import { reelFilm, quizFilm, ticketFilm, duoFilm, feature, short, weekend } from './demo.js'
 import { frame, pageFor, pageMeta, sitemap, errorPage } from './pages.js'
 import { arcadePack } from './arcade-pack.js'
 import * as classic from './diagnosis-classic.js'
@@ -71,6 +71,7 @@ const assets = new Set([
   'reel-world-art.js',
   'reel-view.js',
   'share/reel.png',
+  'share/reel-guide.png',
   'share/reel-family.png',
   'share/reel-korean.png',
   'share/reel-world.png',
@@ -132,6 +133,9 @@ const assets = new Set([
   'invite.js',
   'appointment.js',
   'client.js',
+  'demo-controls.js',
+  'reel-video.css',
+  'share/demo-reel.png',
   'program.js',
   'bill.js',
   'quiz.js',
@@ -247,8 +251,8 @@ export async function openStore(dir, rooms, first) {
       // Shared programmes can be opened the following weekend, after their room expires.
       // These archives only hold public measurements, never people's choices.
       const age = Date.parse(current.week) - Date.parse(week)
-      // Keep the published quiz and mission recordings playable from their QR codes.
-      if (age >= 0 && (age <= 28 * 86400000 || week === duoFilm.week || week === quizFilm.week)) {
+      // Keep each recorded edition available from its QR code.
+      if (age >= 0 && (age <= 28 * 86400000 || week === duoFilm.week || week === quizFilm.week || week === reelFilm.week)) {
         if (!published.has(week)) {
           const prior = past.get(week) || createCatalog(JSON.parse(await readFile(join(dir, f), 'utf8')))
           published.set(week, prior)
@@ -395,9 +399,9 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       const post = req.method === 'POST'
       check(['GET', 'HEAD'].includes(req.method) || (api && post), '허용되지 않은 요청이에요.', 405)
       const file = path.slice(1)
-      if (/^demo(?:-quiz|-ticket|-duo|-short|-night)?\.(mp4|webm)$/.test(file)) return await serveDemo(req, res, file)
+      if (/^demo(?:-reel|-quiz|-ticket|-duo|-short|-night)?\.(mp4|webm)$/.test(file)) return await serveDemo(req, res, file)
       if (file.endsWith('.ko.vtt')) {
-        const film = [quizFilm, ticketFilm, duoFilm, feature, short, weekend].find((entry) => file === entry.file + '.ko.vtt')
+        const film = [reelFilm, quizFilm, ticketFilm, duoFilm, feature, short, weekend].find((entry) => file === entry.file + '.ko.vtt')
         check(film, '등록되지 않은 자막이에요.', 404)
         return send(200, film.captions, 'text/vtt; charset=utf-8', 'no-cache')
       }
@@ -464,7 +468,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
               body: opening ? `<div class="empty"><h1>AI 답변을 기다리고 있어요</h1>
                 <p class="delayed" role="${retryAt ? 'alert' : 'status'}">${message}</p>
                 <a class="primary" href="">페이지 다시 열기</a>
-                <a href="/demo-quiz.mp4">46초 소개 영상 보기</a></div>` :
+                <a href="/demo-reel.mp4">45초 소개 영상 보기</a></div>` :
                 `<div class="narrow error-box"><strong>THE ONE</strong><h1>AI 답변을 기다리고 있어요</h1>
                 <p class="delayed" role="${retryAt ? 'alert' : 'status'}">${message}</p>
                 <div class="actions"><a class="btn solid" href="">페이지 다시 열기</a>
@@ -835,6 +839,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       // measurements. Keep the actual game, pass and pack on the live week.
       const scores = path === '/arcade/telepathy' && s.get('scoreWeek')
       const page = pageFor(saved || catalog, url, store.snapshot.week, rooms.verifyReceipt, {
+        screening: path === '/demo/reel' && store.programme?.(reelFilm.week)?.movie,
         previousGame: path === '/duo' && store.programme?.(
           new Date(Date.parse(activeWeek) - 7 * 86400000).toISOString().slice(0, 10)
         )?.game,

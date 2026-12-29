@@ -12,12 +12,17 @@ const scenes = {
   reel: ['기생충', '살인의-추억', '올드보이', '시'],
   'reel-family': ['극한직업', '7번방의-선물', '완득이', '라디오-스타-영화'],
   'reel-korean': ['명량', '하녀', '올드보이', '헤어질-결심'],
+  'reel-guide': ['하녀', '시', '오발탄', '명량'],
   'reel-world': ['시민-케인', '현기증', '대부', '대부-2'],
 }
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
-  for (const { cover, name } of reels) {
+  const guide = { cover: 'reel-guide', name: '남은 한 편 이용 방법' }
+  for (const { cover, name } of [...reels, guide]) {
+    if (process.argv.includes('--guide') && cover !== guide.cover) continue
     const [a, b, c, d] = scenes[cover]
+    const title = cover === 'reel' ? '본 영화로 여는<br>금요 영화제'
+      : cover === guide.cover ? '금요 상영표로<br>친구 초대하기' : '본 영화를 지우면<br>한 편이 남아요'
     await page.setContent(`<!doctype html><html lang="ko"><style>
       @font-face{font-family:One;src:url('data:font/woff2;base64,${font.toString('base64')}') format('woff2');font-weight:45 930}
       *{margin:0;box-sizing:border-box} body{font:700 30px One;letter-spacing:-.035em;color:#20241f;background:#f5f2e9;overflow:hidden}
@@ -39,7 +44,7 @@ try {
       figure.on:after{display:none}
     </style>
     <main><header><b>THE ONE</b>남은 한 편</header>
-    <h1>${cover === 'reel' ? '본 영화로 여는<br>금요 영화제' : '본 영화를 지우면<br>한 편이 남아요'}<span>.</span></h1>
+    <h1>${title}<span>.</span></h1>
     <p>${name}<span>GenRank API</span></p></main>
     <article>${[[d, a, b, c, d], [c, d, a, b, c]].map((strip) =>
       `<section>${strip.map((key) => `<figure class="${(cover === 'reel' ? key !== b : key === d) ? 'on' : ''}">${printFor(key)}</figure>`).join('')}</section>`).join('')}</article></html>`)

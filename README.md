@@ -4,6 +4,8 @@
 
 [한국 영화 명작](https://differ.brian-dev.cloud/) · [가족과 볼 한국 영화](https://differ.brian-dev.cloud/reel/family) · [한국 영화 다섯 편](https://differ.brian-dev.cloud/reel/korean) · [세계 영화 명작](https://differ.brian-dev.cloud/reel/world)
 
+[45초 소개 영상과 한국어 자막](https://differ.brian-dev.cloud/demo/reel) · [촬영 당시 24개 답변의 영화 목록](https://differ.brian-dev.cloud/demo/reel#recording) · [〈기생충〉이 빠진 답변](https://differ.brian-dev.cloud/demo/reel#record-12)
+
 ## 로컬 실행
 
 Node.js 22.13 이상에서 서버 환경 변수 `GENRANK_API_KEY`를 설정합니다. [API 키를 발급](https://www.genrank.com/data/api)받은 뒤 저장소 루트에서 아래 명령을 순서대로 실행하고 [localhost:8932](http://localhost:8932)를 엽니다. 별도의 npm 패키지를 설치할 필요가 없습니다.

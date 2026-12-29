@@ -1,5 +1,5 @@
 import { escapeHtml as h, source, ext, endsInConsonant } from './text.js'
-import { art, arrow, brand, time, credit, film, info, ledger, finding } from './reel-view.js'
+import { art, arrow, brand, time, credit, film, info, ledger, finding, recordedAnswer } from './reel-view.js'
 import { evidence } from './reel-engine.js'
 import { dateAt, festival, openingPair, printedTicket, ticketCode } from './reel-model.js'
 import { coverStory, fridayPlan, oncePerWeek, openingEvidence } from './reel-discovery.js'
@@ -299,6 +299,7 @@ export function screeningDetails(issue, state, rows, index) {
     <section class="next-source">
       <h3>이 영화가 ${index + 1}주 차인 이유</h3>
       ${proofLink(issue, row)}
+      ${recordedAnswer(issue, row)}
       <p class="answer-cut">${row.titles.map((key) => key === row.slug ?
         `<b>${film(issue, key)}</b>` : watched.has(key) ? `<s>${film(issue, key)}</s>` : film(issue, key)).join(' · ')}</p>
       <p>${row.type ? openingText(issue, row) : row.manual ? '한 편으로 좁혀지지 않아, 이 답변에 함께 나온 영화 중에서 직접 고른 개막작이에요.' : (index ? '앞에서 본 것으로 가정한 영화까지' : '처음 고른 영화를') + ' 지우면 이 답변에는 〈' + filmName(row.slug) + '〉 한 편만 남아요.'}</p>

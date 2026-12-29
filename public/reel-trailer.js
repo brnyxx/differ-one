@@ -6,7 +6,7 @@ import { bindPencil, defaultLine } from './reel-pencil.js'
 import { recordPreview, recordingType } from './reel-recording.js'
 import { programme } from './reel-programme.js'
 import { viewing } from './reel-watch.js'
-import { brand, film, time, credit } from './reel-view.js'
+import { brand, film, time, credit, recordedAnswer } from './reel-view.js'
 
 function reference(issue, { row, kind, slug, gap }) {
   const list = row.titles.map(key => {
@@ -18,6 +18,7 @@ function reference(issue, { row, kind, slug, gap }) {
   return `<details class="cut-source"><summary>${brand(row.ai)} ${time(row.week)} 측정 · 답변에 나온 영화</summary>
     <p>${h(issue.text)}<br>${list}</p><p>${note}</p>
     <p>${credit(issue)} · <a href="${source('q', issue.slug)}" ${ext}>최신 질문 열기 ↗</a></p>
+    ${recordedAnswer(issue, row)}
     <a href="/e/movie/${encodeURIComponent(slug)}?week=${issue.week}">이 영화가 나온 다른 답변 보기</a>
   </details>`
 }

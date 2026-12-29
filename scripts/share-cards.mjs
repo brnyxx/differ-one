@@ -23,7 +23,7 @@ const cards = []
 for (const url of routes) {
   const page = pageFor(catalog, url)
   // Movie letters and the main film pages have their own card renderers.
-  if (page.private || page.status || page.video || page.ticket || page.reel) continue
+  if (page.private || page.status || page.video || page.ticket || page.reel || page.coverFile === 'reel-guide') continue
   if (duoOnly && !page.coverFile) continue
   const { hash, art } = pageMeta(page)
   const key = page.coverFile || hash
@@ -58,7 +58,6 @@ for (const url of routes) {
         outing: '어떤 질문에 이 장소가 나왔을까요?', trip: '이 여행지를 추천한 질문을 살펴보세요.' })[art],
       quiz: '열두 번 고르면 내 취향을 닮은 고양이가 나와요.',
       explore: '하고 싶은 일을 골라 친구에게 제안하세요.',
-      about: '친구와 영화 퀴즈를 주고받는 법',
       q: '어떤 답을 AI가 가장 많이 추천했을까요?',
       type: '이전 취향 테스트 10문항 결과예요',
       types: '고양이 24마리 중에 나를 닮은 고양이는?',
