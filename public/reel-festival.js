@@ -5,6 +5,8 @@ import { dateAt, festival, openingPair, printedTicket, ticketCode } from './reel
 import { coverStory, fridayPlan, oncePerWeek, openingEvidence } from './reel-discovery.js'
 import { featureEntry, firstFeature, fourWeeks, openingText, stepShortcut, ticketFinding } from './reel-feature.js'
 import { programme } from './reel-programme.js'
+import { penLayer, penPath } from './reel-cut-model.js'
+import { defaultLine } from './reel-pencil.js'
 import { viewing, watchLinks } from './reel-watch.js'
 
 const filmName = (slug) => h(programme[slug].title)
@@ -135,7 +137,7 @@ function bill(issue, run, state) {
         ${completed < steps.length ? '<button data-do="calendar">달력에 담기</button>' : ''}
         <button data-do="share">링크 공유</button>
       </div>`}
-    <div class="bill-source">${!state.omit && issue.path === '/' && !run.first && state.seeds.length <= 3 ? '티켓의 QR로 이 상영표를 열 수 있어요. 관람 도장은 사진에만 남아요.<br>' : ''}${microSource(issue)}<br>오른쪽 로고를 누르면 그 주에 던진 질문이 열려요.${steps.some((row) => viewing(row.slug).href.includes('deep.wavve.com')) ? '<br>영화를 누르면 구독처도 볼 수 있어요. 대여료는 2026. 12. 29. 확인했어요.' : ''}</div>
+    <div class="bill-source">${!state.omit && issue.path === '/' && !run.first && state.seeds.length <= 3 ? '티켓의 QR로 이 상영표를 열 수 있어요. 관람 도장은 사진에만 남아요.<br>' : ''}${microSource(issue)}<br>날짜 옆 로고를 누르면 GenRank의 최신 질문 페이지가 열려요.${steps.some((row) => viewing(row.slug).href.includes('deep.wavve.com')) ? '<br>영화를 누르면 구독처도 볼 수 있어요. 대여료는 2026. 12. 29. 확인했어요.' : ''}</div>
   </section>`
 }
 
@@ -195,6 +197,17 @@ function nextFilm(remaining) {
     <button data-film="${remaining.id}">작품 정보 · 관람 도장</button>`
 }
 
+function trailerButton(row, line = defaultLine, reply = false) {
+  if (!row) return ''
+  return `<button data-teaser="${row.id}" class="cut-launch">
+    <span aria-hidden="true">${art(row.slug)}
+      <svg class="pen-print" viewBox="0 0 240 56" preserveAspectRatio="none"><path d="${penPath(line)}"/></svg>
+      <svg class="roll-play" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#20241f"/><path d="M9 6.5v11L18 12z" fill="white"/></svg>
+    </span>
+    <span>10초 예고편으로 ${reply ? '답장' : '초대'}하기<small>${line !== defaultLine ? '내가 그은 선이 장면을 바꿔요' : '〈' + filmName(row.slug) + '〉를 고른 과정이 담겨요'}</small></span>${arrow}
+  </button>`
+}
+
 function featuredBrief(issue, state, run, remaining, label) {
   const { seeds } = state
   const n = run.steps.length
@@ -205,9 +218,11 @@ function featuredBrief(issue, state, run, remaining, label) {
   return `<div class="brief feature-story">
     <div class="top-line">${back}<button data-do="custom" class="edit-films">${editIcon} 본 영화 바꾸기</button></div>
     ${state.shared ? '<p class="received">공유받은 상영표예요. 내 관람 기록은 그대로예요.</p>' : ''}
+    ${state.reply ? '<p class="received">받은 영화 〈' + filmName(seeds[0]) + '〉는 뺐어요. 다른 영화로 답장해 보세요.</p>' : ''}
     ${heading}
     <div class="poster-actions">${remaining ? nextFilm(remaining) : '<button class="primary" data-do="custom">다음 상영표 만들기</button>'}</div>
-    ${remaining?.slug === '하녀' ? '<p class="service-hint">한국영상자료원에서 김기영 감독의 1960년작을 선택하세요.</p>' : ''}
+    ${remaining?.slug === '하녀' ? '<p class="service-hint">한국영상자료원에서 〈하녀〉(1960) 옆 재생 버튼을 누르세요.</p>' : ''}
+    ${trailerButton(remaining, state.line, state.reply)}
     ${!state.done.length ? stepShortcut(issue, seeds, run.steps) : ''}
     <div class="keep-bill">
       <details class="starting"><summary>${label} · 뺀 영화 ${seeds.length}편</summary>${names(seeds)}</details>
@@ -245,6 +260,7 @@ export function runningView(issue, state, run = fridayPlan(issue, state.seeds)) 
           '<strong>마지막 영화까지 다 보셨어요.</strong>'}
         ${state.saved ? '<button data-do="manage">저장한 상영표 관리</button>' : '<button data-do="pin">이 상영표 저장</button>'}
       </div>` : ''}
+      ${!state.omit ? trailerButton(remaining, state.line, state.reply) : ''}
       ${!run.first ? testSeed(state, pair) : ''}
       <button data-do="custom" class="edit-films">${editIcon} 본 영화 고르기</button>
     </div>`}
@@ -276,7 +292,10 @@ export function screeningDetails(issue, state, rows, index) {
     </div>
     <strong class="offer-info">${h(offer.caption)}</strong>${watchLinks(row.slug)}
     ${state.omit ? '<p>답변을 뺀 결과를 보고 있어요. 원래 상영표에서 관람을 기록할 수 있어요.</p>' :
-      `<button class="attend" data-stamp="${row.id}">${checkIcon} ${done ? '관람 기록 취소' : '봤어요 · 관람 도장 찍기'}</button>`}
+      `<button class="attend" data-stamp="${row.id}" ${done ? '' : 'data-pencil'}>${checkIcon}
+        ${done ? '관람 기록 취소' : '봤어요 · 관람 도장 찍기' + penLayer}</button>
+      ${!done && rows.some((s) => s.id !== row.id && !state.done.includes(s.slug)) ?
+        '<p class="after-stamp">버튼을 누르거나 선을 그으면 다음 영화 예고편이 열려요.</p>' : ''}`}
     <section class="next-source">
       <h3>이 영화가 ${index + 1}주 차인 이유</h3>
       ${proofLink(issue, row)}

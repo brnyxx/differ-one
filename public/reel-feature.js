@@ -4,6 +4,7 @@ import { contactPlate } from './reel-art.js'
 import { art, brand, credit, film, ledger, time, arrow } from './reel-view.js'
 import { advance, exception, oncePerWeek, openingEvidence, staircase } from './reel-discovery.js'
 import { programme } from './reel-programme.js'
+import { penLayer } from './reel-cut-model.js'
 import { viewing } from './reel-watch.js'
 
 const name = (key) => h(programme[key].title)
@@ -41,10 +42,14 @@ export function featureEntry(issue, gap, custom) {
     <div class="playbill contact">
       <div class="stub"><a href="${source('q', issue.slug)}" ${ext}>${h(issue.text)} ↗</a><strong>${issue.rows.length}개 답변</strong></div>
       <h2>${issue.rows.length}번 중 ${count}번 나온 〈${film(issue, slug)}〉.<br><em>나머지 한 번</em>엔 뭘 꼽았을까요?</h2>
-      <button class="premiere reveal" data-demo="${h(slug)}" aria-label="${name(slug)} 빼고 상영표 만들기">
+      <div class="reveal">
         ${contacts(issue, gap)}
-        <span class="primary">〈${name(slug)}〉 빼고 상영표 만들기 ${arrow}</span>
-      </button>
+        <button class="premiere primary" data-demo="${h(slug)}" data-pencil aria-label="${name(slug)} 빼고 상영표 만들기">
+          <span>〈${name(slug)}〉 지워 보기<small>가로로 줄을 긋거나 눌러 보세요</small></span>
+          <svg aria-hidden="true" width="37" height="32" viewBox="0 0 37 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 28c19-7 23 3 34-1M27 3l6 6-14 14-9 2 3-8zM22 8l6 6M13 17l6 6"/></svg>
+          ${penLayer}
+        </button>
+      </div>
       ${custom}
       <noscript><p>아래에서 이번 상영표와 날짜별 답변을 열 수 있어요. 영화를 직접 고르려면 자바스크립트를 켜 주세요.</p></noscript>
     </div>
@@ -105,7 +110,7 @@ export function firstFeature(issue, state, run) {
       <h1 id="headline" tabindex="-1">${story ? '〈기생충〉은 빠졌는데,<br>두 편 다 봉준호와 인연이 있어요' : '이 두 편이 나왔어요'}<span class="ink">.</span></h1>
       ${doubleBill(issue, gap)}
       <span class="measure">${credit(issue)} · 답변 ${issue.rows.length}개</span>
-      ${story ? `<p class="editorial"><strong>관람 포인트</strong> ${intro} ${interview}</p>` : ''}
+      ${story ? `<p class="editorial"><strong>계단에 얽힌 이야기</strong> ${intro} ${interview}</p>` : ''}
       <p class="opening-rule">${openingText(issue, opening)}</p>`
   }
   const note = oncePerWeek(issue, first.slug)

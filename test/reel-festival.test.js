@@ -140,7 +140,9 @@ test('film and screening details keep the viewing page separate from the measure
   issue.films['시'].name = '<input>'
   const run = festival(issue, [seed])
   const result = screeningDetails(issue, state([seed]), run.steps, 0)
-  assert.match(result, /웨이브 · 대여 1,540원/)
+  assert.match(result, /웨이브 · 대여/)
+  assert.equal(viewing('시', Date.parse('2026-12-31')).caption, '웨이브 · 대여 1,540원')
+  assert.equal(viewing('시', Date.parse('2027-02-01')).caption, '웨이브 · 대여 확인')
   assert.ok(result.includes(viewing('시').href) && result.includes(source('q', question)))
   assert.ok(!result.includes('<input>'))
   assert.match(result, /&lt;input&gt;/)

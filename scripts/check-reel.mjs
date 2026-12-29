@@ -8,6 +8,7 @@ import { createCatalog } from '../match.js'
 import { openRooms } from '../rooms.js'
 import { makeServer } from '../server.js'
 import { programmeFor } from '../reel.js'
+import { checkCut } from './check-reel-cut.mjs'
 import { checkFestival } from './check-festival.mjs'
 import { coverStory } from '../public/reel-discovery.js'
 import { openingPair } from '../public/reel-model.js'
@@ -72,7 +73,7 @@ async function expectChoice(issue, keys) {
   }
   return row
 }
-try {
+async function testEditions() {
   if (pair) await checkFestival({ page, open, click, capture, browser, out, engine, site }, root, pair)
   await open(home.path)
   const all = home.rows[home.start].titles
@@ -185,6 +186,15 @@ try {
   await page.locator(pair ? '.premiere' : '#reveal').first().waitFor()
   assert.deepEqual([...new Set(faults)], [])
   console.log(engine, snapshot.week, issues.size, 'editions passed. Input, replay, history, sources, 7 widths, missing/slow/saved/503/recovery checked.')
+}
+
+try {
+  if (coverStory(root)) {
+    await checkCut({ page, open, click, capture, browser, out, engine, site }, root)
+    assert.deepEqual([...new Set(faults)], [])
+    console.log(engine, 'trailer, sources, stroke, private preview, invitation, guest and stamp passed.')
+  }
+  if (!process.argv.includes('--cut-only')) await testEditions()
 } catch (error) {
   console.error(page.url(), [...new Set(faults)], (await page.locator('body').innerText().catch(() => '')).slice(0, 290))
   await page.screenshot({ path: join(out, 'failed.png') }).catch(() => {})

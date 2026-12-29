@@ -131,10 +131,10 @@
  .single-print .art{width:30%}
 }
 @media(prefers-reduced-motion:no-preference){
- .repeated:after{content:"";position:absolute;inset:45% -15% auto;height:12%;background:var(--red);transform:rotate(-23deg) scaleX(0);transform-origin:center}
+ .repeated .trace{position:absolute;inset:0;transform:scaleX(0);transform-origin:left;fill:none;stroke:var(--red);stroke-linecap:round;stroke-width:17}
  .exception{transition:transform .24s var(--ease)}
- .developing .repeated svg{animation:fade-title .24s forwards var(--delay)}
- .developing .repeated:after{animation:stroke-title .21s var(--ease) forwards var(--delay)}
+ .developing .repeated svg:first-child{animation:fade-title .24s forwards var(--delay)}
+ .developing .repeated .trace{animation:stroke-title .21s var(--ease) forwards var(--delay)}
  .developing .exception{animation:one-left .35s .25s var(--ease) both}
  .contact-row:nth-child(3){--delay:0ms}
  .contact-row:nth-child(4){--delay:75ms}
@@ -143,7 +143,7 @@
  .two-prints>div{animation:arrive .3s var(--ease) both}
  .two-prints>div:nth-child(2){animation-delay:75ms}
  @keyframes fade-title{to{opacity:.33;filter:grayscale(1)}}
- @keyframes stroke-title{to{transform:rotate(-23deg) scaleX(1)}}
+ @keyframes stroke-title{to{transform:scaleX(1)}}
  @keyframes one-left{to{transform:rotate(-7deg) scale(1.21)}}
 }
 .feature-story .edition .brand:before{content:none}

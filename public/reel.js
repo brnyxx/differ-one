@@ -18,9 +18,13 @@ if (location.pathname === '/' && lobby.includes(location.hash)) {
   const issue = JSON.parse(data.textContent)
   // Switching between a shared single film and a festival can be a fragment-only navigation.
   window.addEventListener('hashchange', (event) => {
-    if ([event.oldURL, event.newURL].some((url) => /^#(fri|reel)=/.test(new URL(url).hash))) location.reload()
+    if ([event.oldURL, event.newURL].some((url) => /^#(fri|reel|cut)=/.test(new URL(url).hash))) location.reload()
   })
-  if (location.hash.startsWith('#fri=') ||
+  if (location.hash.startsWith('#cut=')) {
+    import('./reel-trailer.js').then(({ receive }) => receive(issue)).catch(() => {
+      document.getElementById('stage').innerHTML = '<p class="delayed">예고편을 불러오지 못했어요. <a href="">다시 시도</a> · <a href="/">직접 만들기</a></p>'
+    })
+  } else if (location.hash.startsWith('#fri=') ||
     (document.querySelector('[data-festival]') && !location.hash.startsWith('#reel='))) {
     playFestival(issue, getBook(), storage)
   } else mount(issue)

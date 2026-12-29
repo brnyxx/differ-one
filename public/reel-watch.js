@@ -14,14 +14,14 @@ const rental = {
   '명량': ['MV_EN01_EN000000011', 1540, '80011706', 'M000368664', 'mWzM9D5'],
 }
 const arrow = '<span aria-hidden="true">↗</span>'
-export function viewing(slug) {
+export function viewing(slug, now = Date.now()) {
   const film = programme[slug]
   if (!film) return
   if (slug === '하녀') {
     return {
       href: 'https://kmdb.or.kr/vod/main?view=list&keyword=' + encodeURIComponent(film.title) + '#vod-catalog',
       label: '한국영상자료원에서 본편 보기',
-      caption: '한국영상자료원 · 무료', note: '목록에서 〈하녀〉(김기영, 1960)를 선택한 뒤 재생을 누르세요.',
+      caption: '한국영상자료원 · 무료', note: '〈하녀〉(김기영, 1960) 옆 재생 버튼을 누르세요. 위쪽 추천작이 〈하녀〉라면 ‘VOD 보기’를 눌러도 돼요.',
     }
   }
   if (film.watch.includes('youtube.com')) {
@@ -32,10 +32,12 @@ export function viewing(slug) {
   }
   if (Object.hasOwn(rental, slug)) {
     const [id, amount] = rental[slug]
+    const recent = now < Date.parse('2027-01-29T00:00:00+09:00')
     return {
       href: 'https://deep.wavve.com/content/' + id, label: '웨이브에서 대여 정보 보기',
-      caption: '웨이브 · 대여 ' + amount.toLocaleString('ko-KR') + '원',
-      note: '2026. 12. 29. 저스트워치에서 확인한 HD 대여 표시가예요. 실제 가격과 제공 여부는 달라질 수 있어요.',
+      caption: recent ? '웨이브 · 대여 ' + amount.toLocaleString('ko-KR') + '원' : '웨이브 · 대여 확인',
+      note: recent ? '2026. 12. 29. 저스트워치에서 확인한 HD 대여료예요. 실제 가격과 제공 여부는 달라질 수 있어요.' :
+        '제공 여부와 현재 대여료를 웨이브에서 확인하세요.',
     }
   }
   return { href: film.watch, label: film.watchLabel, caption: film.watch.includes('netflix.com')

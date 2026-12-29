@@ -51,6 +51,7 @@ export function reelPage(topic, path, archive = '') {
         ${category ? `<a href="${source('c', category)}" ${ext}>영화 분류 ↗</a>` : ''}
       </div><div class="links">
         ${issue ? `<a href="/q/${h(issue.slug)}?week=${week}">질문별 기록</a>${category ? `<a href="/c/${h(category)}?week=${week}">분류별 기록</a>` : ''}` : ''}
+        ${path === '/' && week > '2026-12-27' ? '<a href="/?week=2026-12-27">12월 특집 · 〈기생충〉이 빠진 단 한 번</a>' : ''}
         <a href="/arcade">오락실</a>
       </div>`,
   }
@@ -62,6 +63,7 @@ export function reelFrame(head, page, version) {
     <link rel="stylesheet" href="/reel.css?v=${version}">
     <link rel="stylesheet" href="/reel-festival.css?v=${version}">
     <link rel="stylesheet" href="/reel-feature.css?v=${version}">
+    <link rel="stylesheet" href="/reel-trailer.css?v=${version}">
     <script type="module" src="/reel.js?v=${version}"></script>
     </head><body>
     <a href="#main" class="skip">본문으로</a>

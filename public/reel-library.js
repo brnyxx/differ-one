@@ -1,5 +1,6 @@
 import { escapeHtml as h } from './text.js'
 import { dateAt, ticketCode, readTicket } from './reel-model.js'
+import { sampleLine } from './reel-pencil.js'
 import { programme } from './reel-programme.js'
 
 const paths = ['/', '/reel/korean', '/reel/family', '/reel/world']
@@ -7,13 +8,14 @@ export const pinKey = (issue) => 'the-one.festival.1' + issue.path
 
 export function readPin(issue) {
   try {
-    const { week, start, seeds, first, done } = JSON.parse(localStorage.getItem(pinKey(issue))) || {}
+    const { week, start, seeds, first, done, line } = JSON.parse(localStorage.getItem(pinKey(issue))) || {}
     if (!Array.isArray(seeds) || !seeds.length || !Array.isArray(done) ||
       !/^20\d\d-\d\d-\d\d$/.test(week) || !/^20\d\d-\d\d-\d\d$/.test(start) ||
       seeds.length > 100 || done.length > 100 || new Set(seeds).size !== seeds.length ||
       new Date(start).getUTCDay() !== 5 || dateAt(start, 0) !== start ||
       ![...seeds, ...done, ...(first != null ? [first] : [])].every((key) => typeof key === 'string' && Object.hasOwn(programme, key))) return
     const saved = { week, seeds, first, start, done }
+    if (sampleLine(line)) saved.line = line
     if (issue.week !== week) return saved
     if (readTicket(issue, '#' + ticketCode(issue, seeds, start, first).split('#')[1])) return saved
   } catch { /* A visiting user can still make a programme without storage. */ }

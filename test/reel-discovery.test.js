@@ -5,6 +5,9 @@ import { advance, coverStory, exception, fridayPlan, oncePerWeek, staircase } fr
 import { festivalEntry, runningView, makeTicket } from '../public/reel-festival.js'
 import { printedTicket, readTicket, screenings } from '../public/reel-model.js'
 import { programme } from '../public/reel-programme.js'
+import { makeCut, cutCode, readCut, penPath } from '../public/reel-cut-model.js'
+import { inviteMatrix } from '../public/invite.js'
+import { defaultLine } from '../public/reel-pencil.js'
 import { source } from '../public/text.js'
 
 const dates = ['2026-12-06', '2026-12-13', '2026-12-20', '2026-12-27']
@@ -129,4 +132,46 @@ test('a printed QR opens exactly the films named on the paper, without stamps or
   assert.equal(printedTicket(issue, shared, start, guest), undefined)
   for (const code of ['-1', 'zz', '1.1', '2.', '2.3.4.5', '0&open=시', '1&titles=시', 'a/b', ''])
     assert.equal(readTicket(issue, '#fri=' + start + '&k=' + code), undefined)
+})
+
+test('the pencil invitation replays one verified selection and never serialises the personal programme', () => {
+  const issue = issueFor()
+  const gap = coverStory(issue)
+  const line = 'aB_xY1-3'
+  const codes = new Set()
+  for (const row of gap.run.steps) {
+    const clip = makeCut(issue, { ...row, done: [guest], seeds: [frequent] }, start, line)
+    const address = cutCode(issue, clip)
+    const { hash, search } = new URL(address, origin)
+    assert.equal(search, '?week=' + issue.week)
+    assert.match(hash, /^#cut=[a-z0-9]{6}[ems]aB_xY1-3$/)
+    assert.ok(inviteMatrix(origin + address))
+    assert.ok(!codes.has(address))
+    codes.add(address)
+    assert.deepEqual(readCut(issue, hash), clip)
+    assert.equal(clip.slug, row.slug)
+    assert.equal(clip.kind, row.id === -2 ? 'e' : 's')
+    assert.equal(clip.row.ai, row.ai)
+    assert.equal(clip.row.week, row.week)
+    assert.equal(clip.line, line)
+    assert.ok(!['hit', 'left', 'done', 'seeds'].some(field => field in clip.row))
+  }
+  assert.notEqual(penPath(defaultLine), penPath(line))
+  assert.equal(penPath(line).split('L').length, 16)
+})
+
+test('unavailable titles, unsupported dates, non-existent answers and spliced special editions are rejected', () => {
+  const issue = issueFor()
+  const { opening, steps } = coverStory(issue).run
+  const hash = (step) => new URL(cutCode(issue, makeCut(issue, step, start)), origin).hash
+  const first = hash(opening)
+  for (const code of [first + 'A', first.slice(0,-1), first.slice(0,-1) + '!', '#cut=000' + first.slice(8),
+    first.slice(0,8) + 'z' + first.slice(9), first.slice(0,9) + 'zz' + first.slice(11),
+    hash(steps[1]).replace(/s(.{8})$/, 'e$1')]) assert.equal(readCut(issue, code), undefined)
+  for (const date of ['2027-01-02', '2027-02-30', '2019-01-04', '2100-01-01', '2027-01-01foo']) {
+    assert.equal(makeCut(issue, opening, date), undefined)
+  }
+  issue.films[opening.slug].eligible = false
+  assert.equal(readCut(issue, first), undefined)
+  assert.equal(makeCut(issue, opening, start), undefined)
 })
