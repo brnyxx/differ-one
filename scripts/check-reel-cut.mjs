@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { readCut, makeCut, cutCode } from '../public/reel-cut-model.js'
 import { defaultLine } from '../public/reel-pencil.js'
-import { firstFriday, dateAt } from '../public/reel-model.js'
-import { coverStory } from '../public/reel-discovery.js'
+import { firstFriday, dateAt, openingTrio } from '../public/reel-model.js'
+import { alternativeOpening, coverStory, fridayPlan, newOpening } from '../public/reel-discovery.js'
+import { programme } from '../public/reel-programme.js'
 
 export async function checkCut({ page, open, click, capture, browser, out, engine, site }, issue) {
   const gap = coverStory(issue)
@@ -48,6 +49,7 @@ export async function checkCut({ page, open, click, capture, browser, out, engin
   await click('[data-play]')
   await page.waitForFunction(() => document.querySelector('progress').value > 2.55)
   await click('[data-play]')
+  await assertHeading(page)
   await capture('cut-drawn')
   await click('[data-sound]')
   await page.waitForFunction(() => document.querySelector('[data-sound]').textContent === '소리 끄기')
@@ -131,5 +133,90 @@ export async function checkCut({ page, open, click, capture, browser, out, engin
     await page.locator('.cut-dialog').waitFor({ state: 'detached' })
   }
   await page.setViewportSize({ width: 390, height: 844 })
+  await open('/', true)
+  await checkRepeat({ page, open, click, capture, browser, engine, site, stroke }, issue)
+}
+
+async function assertHeading(page) {
+  assert.ok(await page.locator('.cut-dialog .cut-date').evaluate(date => {
+    const box = date.getBoundingClientRect()
+    return box.top >= 0 && date.contains(document.elementFromPoint(box.left + 5, box.top + 3))
+  }), 'the invitation date stays in view while playing')
+}
+
+async function checkRepeat({ page, open, click, capture, browser, engine, site, stroke }, issue) {
+  const options = openingTrio(issue).keys.flatMap(key => {
+    const run = fridayPlan(issue, [key], newOpening(issue, [key]))
+    const candidate = alternativeOpening(issue, [key], run.steps[0]?.slug)
+    return candidate ? [{ key, candidate, old: run.steps[0].slug, companion: run.opening?.type === 'companion' }] : []
+  })
+  for (const option of options.filter(item => item.companion)) {
+    await click('[data-pick="' + option.key + '"]')
+    await click('[data-do=decide]')
+    await click('.why-ticket [data-do=unique]')
+    assert.equal(await page.locator('#headline').innerText(), '〈' + programme[option.candidate.slug].title + '〉')
+    await click('[data-do=original]')
+    assert.equal(await page.locator('#headline').innerText(), '〈' + programme[option.old].title + '〉')
+    await open('/', true)
+  }
+  const choice = options.sort((a, b) => b.candidate.titles.length - a.candidate.titles.length)[0]
+  if (!choice) return
+  const { key, candidate: row, old } = choice
+  const title = slug => '〈' + programme[slug].title + '〉'
+  await click('[data-pick="' + key + '"]')
+  await click('[data-do=decide]')
+  await stroke(page, 'button[data-do=unique]')
+  assert.equal(await page.locator('#headline').innerText(), title(row.slug))
+  assert.equal(await page.locator('.only-here .personal').count(), 1)
+  assert.equal(await page.locator('.only-here .repeated-title').count(), row.titles.length - 2)
+  assert.equal(await page.locator('.repeat-list tbody tr:not(.sole-film)').count(), row.titles.length - 1)
+  assert.equal(await page.locator('.sole-film td').first().textContent(), '0개')
+  assert.equal(await page.locator('.top-answer .from-answer time').getAttribute('datetime'), row.week)
+  assert.equal(await page.locator('.top-answer .brand').textContent(), row.ai)
+  assert.equal(await page.locator('#saved span').innerText(), '1')
+  for (const width of [320, 390, 1366]) {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 844 })
+    await capture('unique-' + width)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click('.repeat-list summary')
+  await capture('unique-sources', false, '.only-here')
+  await click('.cut-launch')
+  await page.locator('[data-play]:enabled').waitFor()
+  const manual = makeCut(issue, row, firstFriday())
+  let url = site + cutCode(issue, manual)
+  if (engine === 'chromium') {
+    await click('[data-send]')
+    url = await page.evaluate(() => navigator.clipboard.readText())
+    const clip = readCut(issue, new URL(url).hash)
+    assert.equal(clip.kind, 'u')
+    assert.equal(clip.slug, row.slug)
+    assert.notEqual(clip.line, defaultLine)
+  }
+  await click('[data-play]')
+  await page.waitForFunction(() => document.querySelector('progress').value > 3.8)
+  await click('[data-play]')
+  await assertHeading(page)
+  await capture('unique-preview')
+  await click('[data-dismiss]')
+  await page.locator('.cut-dialog').waitFor({ state: 'detached' })
+  const guest = await browser.newPage({ locale: 'ko-KR', viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' })
+  try {
+    await guest.goto(url)
+    await guest.locator('[data-play]:enabled').waitFor()
+    assert.ok((await guest.locator('#cut-title').innerText()).includes(title(row.slug)))
+    assert.equal(await guest.evaluate(() => localStorage.length), 0)
+    assert.equal(await guest.locator('.invited-why').count(), 1)
+    assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  } finally { await guest.close() }
+  await click('[data-do=original]')
+  assert.equal(await page.locator('#headline').innerText(), title(old))
+  await click('[data-do=unique]')
+  await click('[data-do=pin]')
+  await open('/')
+  await click('[data-do=resume]')
+  assert.equal(await page.locator('#headline').innerText(), title(row.slug))
+  assert.equal(await page.locator('#saved span').innerText(), '1')
+  console.log(engine, key, '->', row.slug, row.titles.length, 'titles, preview, guest and saved ticket passed')
   await open('/', true)
 }

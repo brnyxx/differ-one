@@ -2,7 +2,7 @@ import { escapeHtml as h, ext, source, endsInConsonant } from './text.js'
 import { aiMark, aiServices } from './ai.js'
 import { contactPlate } from './reel-art.js'
 import { art, brand, credit, film, ledger, nFilms, time, arrow, recordedAnswer } from './reel-view.js'
-import { advance, exception, newOpening, oncePerWeek, openingEvidence, staircase } from './reel-discovery.js'
+import { advance, alternativeOpening, exception, newOpening, oncePerWeek, openingEvidence, staircase } from './reel-discovery.js'
 import { programme } from './reel-programme.js'
 import { dateAt } from './reel-model.js'
 import { evidence } from './reel-engine.js'
@@ -13,7 +13,7 @@ import { viewing } from './reel-watch.js'
 const name = (key) => h(programme[key].title)
 const suffix = (key, endings) => endings[endsInConsonant({ name: programme[key].title }) ? 0 : 1]
 const titles = (issue, keys) => keys.map((key) => '〈' + film(issue, key) + '〉').join(' ')
-const answer = (issue, row) => `<a class="from-answer" href="${source('q', issue.slug)}" ${ext}>${brand(row.ai)} ${time(row.week)} ↗</a>`
+const answer = (issue, row) => `<a class="from-answer" href="${source('q', issue.slug)}" ${ext} aria-label="${h(row.ai)} ${h(row.week)} 측정 · GenRank 최신 질문 열기">${brand(row.ai)} ${time(row.week)} ↗</a>`
 const interview = '<a href="https://www.khan.co.kr/article/201905221927001" ' + ext + '>칸 기자회견 ↗</a>'
 const intro = '봉준호 감독은 〈기생충〉의 계단 장면을 구상하며 김기영 감독의 〈하녀〉를 다시 봤다고 해요.'
 
@@ -37,7 +37,7 @@ export function featureEntry(issue, gap) {
   return `<section class="sheet exhibition special" id="special">
     <div class="brief">
       <p class="edition">${Number(issue.week.slice(5, 7))}월 특집 · ${h(issue.week)} 기준 4주</p>
-      <h2>〈${name(slug)}〉${suffix(slug, '이가')}<br>빠진 딱 한 번<span class="ink">.</span></h2>
+      <h2>〈${name(slug)}〉${suffix(slug, '이가')} <br>빠진 딱 한 번<span class="ink">.</span></h2>
       <p class="dek">AI 여섯 곳에 매주 같은 질문을 했어요. 작은 그림 하나가 답변 하나예요. 물음표가 있는 칸에는 〈${name(slug)}〉${suffix(slug, '이가')} 없었어요.</p>
       ${recordedAnswer(issue, row)}
     </div>
@@ -70,6 +70,9 @@ export function featureEntry(issue, gap) {
 }
 
 export function openingText(issue, row) {
+  if (row.type === 'unique') {
+    return `이 답변의 ${nFilms(row.titles.length)} 중 ${nFilms(row.titles.length - 1)}은 다른 답변에도 있어요. 〈${name(row.slug)}〉${suffix(row.slug, '은는')} ${issue.rows.length}개 답변을 통틀어 여기에만 나와요.`
+  }
   if (row.type === 'companion') {
     const counts = row.left.map(key => '〈' + name(key) + '〉 ' + issue.films[key].count + '번')
     return `이 답변에 남은 ${nFilms(row.left.length)}을 AI가 4주 동안 몇 번씩 추천했는지 세어 봤어요. ${counts.join(', ')}. 가장 적게 추천한 〈${name(row.slug)}〉${suffix(row.slug, '을를')} 골랐어요.`
@@ -105,12 +108,15 @@ export function firstFeature(issue, state, run, row = run.steps[0]) {
   const idea = !state.saved && !state.shared && !state.reply
   const gap = row.type === 'absent' && exception(issue, state.seeds[0])
   const choice = row.type === 'companion' && row.hit.map(key => '〈' + name(key) + '〉').join(' ')
+  const headline = `<h1 id="headline" tabindex="-1">〈${name(row.slug)}〉</h1>`
+  const origin = `<div class="answer-origin">${answer(issue, row)}<span>${row.type === 'unique' ? '이 답변에만 나왔어요' : '이 답변에서 골랐어요'}</span></div>`
   const writing = row.slug === '시' && row.hit?.includes('올드보이')
   const description = writing ? '〈올드보이〉의 오대수는 기억을 더듬어 ‘악행의 자서전’을 씁니다. 〈시〉의 미자는 낱말을 잊어 가면서도 생애 첫 시를 씁니다.' : movie.intro
   return `<div class="date-line"><p class="edition">${time(friday)} 금요일 저녁 8시${idea ? '에 어때요?' : state.done.length ? ' · 다음 영화' : ''}</p>
     ${!state.reply && !state.done.length ? '<button data-do="date">날짜 바꾸기</button>' : ''}</div>
-    <h1 id="headline" tabindex="-1">〈${name(row.slug)}〉</h1>
-    ${row.hit?.length && row.titles.length <= 6 && (row.type === 'companion' || row.left.length === 1) ? `<div class="top-answer">${sequence(issue, row, state.line)}</div>` : ''}
+    ${row.type === 'unique' ? `<div class="only-heading">${headline}<span>4주간 한 번만 추천된 영화</span></div>` : headline}
+    ${row.type === 'unique' ? `<div class="top-answer">${origin}${repeatPrint(issue, row, state.line)}</div>` :
+      row.hit?.length && row.titles.length <= 6 && (row.type === 'companion' || row.left.length === 1) ? `<div class="top-answer">${origin}${sequence(issue, row, state.line)}</div>` : ''}
     ${staircase(issue, gap) ? `<p class="connection">봉준호 감독이 〈기생충〉의 계단을 구상할 때 다시 본 영화예요. ${interview}</p>` : ''}
     ${choice ? `<p class="connection">이 답변에서 ${choice}${suffix(row.hit.at(-1), '을를')} 빼면 ${nFilms(row.left.length)}이 남아요. 그중 AI가 가장 드물게 추천한 영화가 〈${name(row.slug)}〉예요.</p>` : ''}
     ${row.starter ? `<p class="connection">“${h(issue.text)}”<br>어디서 볼 수 있는지 확인한 영화 중 AI가 가장 자주 추천한 작품이에요. ${credit(issue)}</p>` : ''}
@@ -128,12 +134,52 @@ export function sequence(issue, row, line) {
   }).join('')}</div>`
 }
 
+function repeatPrint(issue, row, line) {
+  const stroke = penPath(line || defaultLine)
+  const others = row.titles.length - row.hit.length - 1
+  return `<div class="repeat-print">
+    <div class="answer-strip">${row.titles.map(key => {
+      if (key === row.slug) return `<b>${film(issue, key)}</b>`
+      const seen = row.hit.includes(key)
+      return `<s class="${seen ? 'personal' : 'repeated-title'}">
+        <span class="sr">${seen ? '본 영화' : '다른 답변에도 나온 영화'} </span>${film(issue, key)}<svg class="pen-print" viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true"><path d="${stroke}"/></svg></s>`
+    }).join('')}</div>
+    <div class="line-key"><span>본 영화 ${nFilms(row.hit.length)}</span>${others ? `<span>다른 답변에도 나온 ${nFilms(others)}</span>` : ''}</div>
+  </div>`
+}
+
+function repeatProof(issue, row, line) {
+  const rest = issue.rows.length - 1
+  const archive = recordedAnswer(issue, row)
+  const proof = row.titles.map(key => {
+    const rows = issue.rows.filter(item => item.id !== row.recordId && item.titles.includes(key))
+    const witness = rows.at(-1)
+    const example = witness && (recordedAnswer(issue, witness, witness.ai + ' ' + witness.week.slice(5).replace('-', '.')) || answer(issue, witness))
+    return `<tr${witness ? '' : ' class="sole-film"'}><th scope="row">${film(issue, key)}</th>
+      <td>${rows.length}개</td><td>${example || '여기에만'}</td></tr>`
+  }).join('')
+  return `<section class="playbill why-ticket only-here" aria-label="추천 근거">
+    <div class="stub"><span>이 답변에만 나온 한 편</span>${answer(issue, row)}</div>
+    ${repeatPrint(issue, row, line)}
+    <p>${openingText(issue, row)}</p>
+    <div class="proof-links">${credit(issue)} ${archive}</div>
+    <details class="repeat-list"><summary>나머지 ${rest}개 답변과 대조하기</summary>
+      <p>${time(row.week)} ${h(row.ai)} 답변을 빼고, 같은 영화가 몇 개의 답변에 더 나왔는지 세어 봤어요.</p>
+      <table><thead><tr><th scope="col">영화</th><th scope="col">${rest}개 중</th><th scope="col">다른 답변 예시</th></tr></thead>
+        <tbody>${proof}</tbody>
+      </table>
+      ${archive ? `<a href="/demo/reel#recording" ${ext}>12월 답변 ${issue.rows.length}개 모두 보기 ↗</a>` : ''}
+    </details>
+  </section>`
+}
+
 export function starterText(issue, row) {
   return `GenRank가 매주 AI 여섯 곳에 같은 질문을 했어요. 4주 동안 모은 답변 ${issue.rows.length}개 중 ${issue.films[row.slug].count}개에 〈${name(row.slug)}〉${suffix(row.slug, '이가')} 있어요.`
 }
 
 export function featureProof(issue, state, run, row) {
   if (!row) return ''
+  if (row.type === 'unique') return repeatProof(issue, row, state.line)
   const introLabel = `〈${name(row.slug)}〉${suffix(row.slug, '을를')} 고른 이유`
   const index = run.steps.indexOf(row)
   const note = oncePerWeek(issue, row.slug)
@@ -160,6 +206,8 @@ export function featureProof(issue, state, run, row) {
     ${staircase(issue, gap) ? `<p class="editorial"><strong>두 집의 계단</strong> 〈기생충〉에서는 비를 맞으며 내려가는 계단을, 〈하녀〉에서는 거실 한가운데 놓인 계단을 눈여겨보세요.</p>` : ''}
     ${note ? fourWeeks(issue, note) : ''}
     <div class="proof-links">${note ? '' : credit(issue)} ${recordedAnswer(issue, row)}</div>
+    ${index === 0 && !state.reply && !run.first && !state.done.length ? earlierFilm(issue, state.seeds, run.steps) : ''}
+    ${row.type === 'companion' && !state.reply && !state.done.length ? uniqueShortcut(issue, state.seeds, row.slug) : ''}
   </section>`
 }
 
@@ -168,14 +216,32 @@ export function stepShortcut(issue, seeds, steps) {
   if (featured && seeds.length) {
     return `<button class="advance" data-do="rare">〈${name(featured)}〉부터 보기 ${arrow}</button>`
   }
+  return uniqueShortcut(issue, seeds, steps[0]?.slug)
+}
+
+function uniqueShortcut(issue, seeds, current) {
+  const other = alternativeOpening(issue, seeds, current)
+  if (other) return `<button class="advance" data-do="unique" data-pencil>
+    <span>4주간 딱 한 번 추천된 영화 보기<small>여러 답변에 나온 영화도 빼고 골라요</small></span> ${arrow}${penLayer}
+  </button>`
+  return ''
+}
+
+function earlierFilm(issue, seeds, steps) {
   const suggestion = advance(issue, seeds, steps)
   if (!suggestion) return ''
+  const index = steps.findIndex(row => row.slug === suggestion.slug) + 1
   return `<button class="advance" data-do="advance">
-    <span>더 드물게 나온 영화가 궁금하세요?<small>${suggestion.add.map((key) => `〈${name(key)}〉`).join(' ')}도 빼고 보기</small></span> ${arrow}
+    <span>${suggestion.add.map((key) => `〈${name(key)}〉`).join(' ')}도 봤다면?<small>${index}주 차 영화를 첫 주로 앞당겨 보기</small></span> ${arrow}
   </button>`
 }
 
 export function ticketFinding(issue, seeds, run) {
+  if (run.opening?.type === 'unique') {
+    const row = run.opening
+    return { label: `${issue.rows.length}개 답변 중 딱 한 번`,
+      note: `${row.week.slice(5).replace('-', '.')} ${row.ai} · ${row.titles.length}편 중 ${row.titles.length - 1}편은 다른 답변에도 등장` }
+  }
   if (run.opening?.type === 'absent') {
     const row = run.opening
     return { label: `〈${programme[seeds[0]].title}〉${suffix(seeds[0], '이가')} 빠진 단 한 번`,

@@ -170,17 +170,17 @@ export const programme = {
     ...justWatch('tajja', kmdb('K/07435'))
   },
   '괴물': {
-    title: '괴물', year: 2006, director: '봉준호', minutes: 120,
-    intro: '한강 둔치에서 매점을 하는 강두가 난생처음 보는 괴물에게 딸을 빼앗깁니다. 모두가 아이를 잃었다고 믿던 밤, 딸에게서 전화가 걸려 옵니다.',
+    title: '괴물', age: '12세 이상', year: 2006, director: '봉준호', minutes: 119,
+    intro: '한강 둔치에 나타난 괴물을 피해 달아나던 강두가 딸 현서의 손을 놓칩니다. 그날 밤, 죽은 줄만 알았던 현서에게서 전화가 걸려 옵니다.',
     ...justWatch('goemul', kmdb('K/07273'))
   },
   '돼지가-우물에-빠진-날': {
-    title: '돼지가 우물에 빠진 날', year: 1996, director: '홍상수', minutes: 117,
-    intro: '극장 매표원 민재는 소설가 효섭의 원고에서 오자를 찾아 주는 게 즐겁습니다. 효섭은 이미 결혼한 보경과 몰래 만납니다.',
+    title: '돼지가 우물에 빠진 날', age: '청소년 관람불가', year: 1996, director: '홍상수', minutes: 116,
+    intro: '극장 매표원 민재는 소설가 효섭의 원고를 교정하며 그와 결혼할 날을 꿈꿉니다. 정작 효섭은 남편이 있는 보경을 몰래 만납니다.',
     ...justWatch('the-day-a-pig-fell-into-the-well', kmdb('K/04824'))
   },
   '서울의-봄': {
-    title: '서울의 봄', year: 2023, director: '김성수', minutes: 142,
+    title: '서울의 봄', age: '12세 이상', year: 2023, director: '김성수', minutes: 142,
     intro: '1979년 12월 12일 밤, 전두광이 군사 반란을 일으킵니다. 수도경비사령관 이태신은 병력을 보내 달라며 각 부대에 전화를 돌립니다.',
     ...justWatch('seoul-spring', kmdb('K/35416'))
   },
@@ -190,12 +190,12 @@ export const programme = {
     ...justWatch('swiri', kmdb('K/04983'))
   },
   '신세계-2013년-영화': {
-    title: '신세계', year: 2013, director: '박훈정', minutes: 134,
+    title: '신세계', age: '청소년 관람불가', year: 2013, director: '박훈정', minutes: 134,
     intro: '경찰 신분을 숨긴 자성은 8년 동안 범죄 조직의 실세 정청과 형제처럼 지냈습니다. 회장이 갑자기 숨지자 경찰이 후계자 싸움에 끼어듭니다.',
     ...justWatch('new-world-2013', kmdb('K/13394'))
   },
   '태극기-휘날리며': {
-    title: '태극기 휘날리며', year: 2004, director: '강제규', minutes: 148,
+    title: '태극기 휘날리며', age: '15세 이상', year: 2004, director: '강제규', minutes: 148,
     intro: '동생을 대학에 보내려고 구두를 닦던 진태가 동생과 함께 전쟁터로 끌려갑니다. 훈장을 타면 동생은 집에 갈 수 있다는 말에 형은 맨 앞에 섭니다.',
     ...justWatch('taegeuggi-hwinalrimyeo', kmdb('K/06113'))
   },
@@ -409,8 +409,8 @@ export const programme = {
     ...justWatch('avatar', kmdb('F/24464'))
   },
   '블레이드-러너': {
-    title: '블레이드 러너', year: 1982, director: '리들리 스콧', minutes: 118,
-    intro: '비가 그치지 않는 로스앤젤레스에서 데커드는 인간과 똑같이 생긴 복제인간들을 쫓습니다. 둘을 구분할 단서는 질문을 받은 눈동자의 작은 흔들림입니다.',
+    title: '블레이드 러너', age: '15세 이상', year: 1982, director: '리들리 스콧', minutes: 117,
+    intro: '복제인간 넷을 쫓는 데커드가 그들을 만든 회사를 찾아갑니다. 그곳에서 만난 레이첼에게 질문을 던지며 눈동자의 변화를 살핍니다.',
     ...justWatch('beulreideu-reoneo', kmdb('F/02824'))
   },
   '샤이닝': {
@@ -419,7 +419,7 @@ export const programme = {
     ...justWatch('the-shining', kmdb('F/05771'))
   },
   '쉰들러-리스트': {
-    title: '쉰들러 리스트', year: 1993, director: '스티븐 스필버그', minutes: 195,
+    title: '쉰들러 리스트', age: '15세 이상', year: 1993, director: '스티븐 스필버그', minutes: 196,
     intro: '독일군이 점령한 폴란드에서 쉰들러는 돈을 벌려고 공장을 엽니다. 유대인 회계사와 함께 적어 나가는 직원 명단에 어느새 사람들의 목숨이 걸립니다.',
     ...justWatch('swindeulreo-riseuteu', kmdb('F/03329'))
   },
@@ -439,7 +439,7 @@ export const programme = {
     ...justWatch('casablanca', kmdb('F/01076'))
   },
   '데어-윌-비-블러드': {
-    title: '데어 윌 비 블러드', year: 2007, director: '폴 토머스 앤더슨', minutes: 158,
+    title: '데어 윌 비 블러드', age: '15세 이상', year: 2007, director: '폴 토머스 앤더슨', minutes: 158,
     intro: '석유가 난다는 소문을 듣고 다니엘은 어린 아들과 함께 작은 마을을 찾아갑니다. 땅을 사들이려는 그 앞에 젊은 설교자가 나타납니다.',
     ...viewing('https://www.kmdb.or.kr/db/videos/1145898', '상암 영상도서관 소장 정보', kmdb('F/21606'))
   }

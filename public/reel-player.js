@@ -1,5 +1,5 @@
 import { escapeHtml as h, source, ext } from './text.js'
-import { advance, coverStory, fridayPlan, newOpening, openingEvidence } from './reel-discovery.js'
+import { advance, alternativeOpening, coverStory, fridayPlan, newOpening, openingEvidence } from './reel-discovery.js'
 import { openingPair, available, firstChoice, firstFriday, dateAt, readTicket, ticketCode } from './reel-model.js'
 import { festivalEntry, runningView, screeningDetails, makeTicket } from './reel-festival.js'
 import { calendarText, posterBlob } from './reel-export.js'
@@ -60,8 +60,10 @@ export function playFestival(issue, book, storage) {
   }
   function updateBadge() {
     saved.hidden = false
-    saved.setAttribute('aria-label', book.seen.size ? '내 기록, 본 영화 ' + book.seen.size + '편' : '내 기록')
-    saved.querySelector('span').textContent = String(book.seen.size)
+    saved.setAttribute('aria-label', book.seen.size ? '본 영화 ' + book.seen.size + '편' : '본 영화와 저장한 상영표')
+    const count = saved.querySelector('span')
+    count.textContent = String(book.seen.size)
+    count.hidden = !book.seen.size
   }
   function writeBook() {
     updateBadge()
@@ -96,7 +98,7 @@ export function playFestival(issue, book, storage) {
     const saved = !options.reply && !!sameTicket(pin, { week: issue.week, start, seeds, first: run.first })
     line = options.line || (saved && pin.line) || line
     state = { seeds: [...seeds], start, line, reply: options.reply, preview: !saved && !!options.preview, shared: !saved && !!options.shared,
-      advanced: options.advanced, omit: false, saved, done: saved ? run.steps.map((row) => row.slug).filter((key) => pin.done.includes(key)) : [] }
+      advanced: options.advanced, original: options.original, omit: false, saved, done: saved ? run.steps.map((row) => row.slug).filter((key) => pin.done.includes(key)) : [] }
     if (drawer.open) drawer.close()
     render(true)
   }
@@ -124,7 +126,7 @@ export function playFestival(issue, book, storage) {
     submit.querySelector('span').textContent = actionLabel(quick.size)
     submit.querySelector('small').hidden = !!quick.size
     submit.classList.toggle('ready', !!quick.size)
-    stage.querySelector('[data-selection]').textContent = quick.size ? quick.size + '편 제외 · 다시 누르면 취소' : '눌러서 선택 · 다시 눌러 취소'
+    stage.querySelector('[data-selection]').textContent = quick.size ? '본 영화 ' + quick.size + '편 선택 · 눌러서 취소' : '눌러서 선택 · 다시 눌러 취소'
     stage.querySelector('[data-fact]').innerHTML = pickFact(issue, quick)
   }
   function returning(expanded = false) {
@@ -185,12 +187,12 @@ export function playFestival(issue, book, storage) {
     const submit = drawer.querySelector('[data-do="build"]')
     const summary = drawer.querySelector('.chosen-films')
     const titles = [...draft].slice(-2).map(key => '〈' + programme[key].title + '〉').join(' ')
-    summary.textContent = draft.size ? draft.size + '편 제외 · ' + titles + (draft.size > 2 ? ' 외 ' + (draft.size - 2) + '편' : '') : ''
+    summary.textContent = draft.size ? '본 영화 ' + draft.size + '편 선택 · ' + titles + (draft.size > 2 ? ' 외 ' + (draft.size - 2) + '편' : '') : ''
     submit.disabled = !draft.size && !firstChoice(issue)
     submit.textContent = draft.size ? actionLabel(draft.size) : '첫 영화 추천받기'
   }
   function showRecord() {
-    showDialog(`${heading(book.seen.size ? '본 영화 ' + book.seen.size + '편' : '내 기록')}
+    showDialog(`${heading(book.seen.size ? '본 영화 ' + book.seen.size + '편' : '본 영화와 저장한 상영표')}
       <p>${book.seen.size ? '직접 고르거나 ‘봤어요’를 누른 영화예요.' : '아직 본 영화로 기록한 작품이 없어요.'} 상영표를 저장해도 관람 기록은 바뀌지 않아요.</p>
       ${pin?.seeds.some(key => !book.seen.has(key)) ? `<p>상영표에서 뺀 영화 중 ${pin.seeds.filter(key => !book.seen.has(key)).map(key => '〈' + h(programme[key].title) + '〉').join(' ')}도 봤다면 아래에서 ‘본 영화 고르기’를 눌러 추가하세요.</p>` : ''}
       ${pin ? '<button class="primary" data-do="resume">저장한 상영표 열기</button>' : ''}
@@ -423,6 +425,15 @@ export function playFestival(issue, book, storage) {
       begin(state.seeds, { start: state.start })
     } else if (act === 'rare') {
       begin(state.seeds, { first: newOpening(issue, state.seeds), start: state.start })
+    } else if (act === 'unique') {
+      const pick = alternativeOpening(issue, state.seeds, run.steps[0].slug)
+      if (pick) {
+        const original = { preview: state.preview, shared: state.shared, line: state.line, first: run.first }
+        begin(state.seeds, { first: pick.slug, start: state.start, line: stroke || state.line, preview: true, original })
+      }
+    } else if (act === 'original') {
+      const original = state.original || { preview: true, first: newOpening(issue, state.seeds) }
+      begin(state.seeds, { ...original, start: state.start })
     } else if (act === 'advance') {
       const suggestion = advance(issue, state.seeds, run.steps)
       if (suggestion) {

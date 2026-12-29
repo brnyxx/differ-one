@@ -14,7 +14,7 @@ function programmeRows(ticket) {
     const film = programme[step.slug]
     const offer = viewing(step.slug)
     const watch = step.watch || offer.href
-    const library = watch.startsWith('https://www.kmdb.or.kr/db/videos/') || film.watchLabel.includes('상암')
+    const library = watch.startsWith('https://www.kmdb.or.kr/db/videos/')
     const label = library ? '상암 영상도서관 소장 정보' : watch === offer.href ? offer.label : film.watchLabel
     const note = watch === offer.href ? offer.note : ''
     return { ...step, watch, film, label, note, library, number: index + 1 }

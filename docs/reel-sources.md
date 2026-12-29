@@ -42,6 +42,25 @@
 | 시민 케인 (1941) | [Apple TV 12세 이상](https://tv.apple.com/kr/movie/시민-케인/umc.cmc.42bh02qjj9pwomt79n7ci0g6e) | [저스트워치](https://www.justwatch.com/kr/영화/citizen-kane) |
 | 대부 (1972) | [넷플릭스 청소년 관람불가](https://www.netflix.com/kr/title/60011152) | [저스트워치](https://www.justwatch.com/kr/영화/the-godfather) |
 
+## 집에서 볼 한 편을 위해 추가로 확인한 작품
+
+2026년 12월 29일 국내 작품 페이지의 제목, 감독 또는 출연진, 관람 등급을 대조했다. 아래 링크는 이용 조건을 확인할 수 있는 작품 페이지다. 결제나 계정별 재생 여부는 확인하지 않았다.
+
+| 영화 | 국내 작품 페이지 | 등급과 판본 |
+| --- | --- | --- |
+| 괴물 (2006) | [티빙](https://www.tving.com/contents/M000292336) | [한국영상자료원 12세 이상](https://koreafilm.or.kr/cinematheque/movies/8672) · 봉준호 감독의 119분판 |
+| 돼지가 우물에 빠진 날 (1996) | [티빙](https://www.tving.com/contents/M000284438) | 청소년 관람불가 · 116분 |
+| 서울의 봄 (2023) | [넷플릭스](https://www.netflix.com/kr/title/81778668) | 12세 이상 |
+| 신세계 (2013) | [넷플릭스](https://www.netflix.com/kr/title/70270998) | 청소년 관람불가 |
+| 블레이드 러너 (1982) | [Apple TV](https://tv.apple.com/kr/movie/블레이드-러너/umc.cmc.31vu3b779lzce3c40rprt9qxx) | 15세 이상 · 리들리 스콧 감독의 117분판. Apple TV의 공개 연도는 1993년이다. |
+| 쉰들러 리스트 (1993) | [Apple TV](https://tv.apple.com/kr/movie/쉰들러-리스트/umc.cmc.53hzoo3z0ufjb6wsxgspp2jlf) | 15세 이상 · 196분. Apple TV의 공개 연도는 1994년이다. |
+| 데어 윌 비 블러드 (2007) | [Apple TV](https://tv.apple.com/kr/movie/데어-윌-비-블러드/umc.cmc.45s5e33zqu277lcdym5taili) | 15세 이상 · 158분. [키노라이츠](https://kinolights.com/season/32858)에도 Apple TV가 표시된다. |
+
+관람처 검색이나 현장 열람만 가능한 작품은 집에서 볼 한 편에 넣지 않는다.
+
+- 〈태극기 휘날리며〉는 [한국영상자료원](https://www.koreafilm.or.kr/library/search/video/112244)에서 148분판의 15세 이상 등급을 확인했다. [왓챠](https://watcha.com/ko/contents/mQO8leO)는 현재 서비스하지 않는다고 안내한다. [웨이브](https://deep.wavve.com/content/MV_C901_SG0000179287)는 특별판으로 표시해 148분판의 관람처로 연결하지 않았다.
+- [〈시민덕희〉](https://www.netflix.com/kr/title/81779692)와 [〈괜찮아 괜찮아 괜찮아!〉](https://www.netflix.com/kr/title/82131627)는 확인 시 넷플릭스에 지역 제한 안내가 떠서 보류했다.
+
 ## 12월 개막작을 고른 근거
 
 [역대 최고의 한국 영화](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko) 2026년 12월 20일 주의 ChatGPT 답변은 김기영 감독의 1960년작을 명시했다. 12월 6일, 13일, 20일, 27일의 API 응답에서 ‘기생충’이 적힌 원문과 집계된 제목이 일치하는지 대조했다. 23개에 나왔고 이 한 번만 빠졌다. 답변 집계에는 [〈하녀〉와 〈살인의 추억〉](https://differ.brian-dev.cloud/?week=2026-12-27#fri=2027-01-01&titles=기생충)이 있다.
@@ -81,8 +100,8 @@
 | [가능한 사랑](https://www.genrank.com/ko-kr/e/가능한-사랑) | 2026 | 이창동 | 164분 | [넷플릭스](https://www.netflix.com/kr/title/82106490) | [영화진흥위원회](https://www.koreanfilm.or.kr/eng/films/index/filmsView.jsp?movieCd=20254904) |
 | [바보들의 행진](https://www.genrank.com/ko-kr/e/바보들의-행진) | 1975 | 하길종 | 105분 | [한국영상자료원 유튜브](https://www.youtube.com/watch?v=4PvzT5WnNrA) | [영화진흥위원회](https://www.koreanfilm.or.kr/eng/films/index/filmsView.jsp?movieCd=20100265) |
 | [타짜](https://www.genrank.com/ko-kr/e/타짜) | 2006 | 최동훈 | 139분 | [저스트워치](https://www.justwatch.com/kr/영화/tajja) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/K/07435) |
-| [괴물](https://www.genrank.com/ko-kr/e/괴물) | 2006 | 봉준호 | 120분 | [저스트워치](https://www.justwatch.com/kr/영화/goemul) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/K/07273) |
-| [돼지가 우물에 빠진 날](https://www.genrank.com/ko-kr/e/돼지가-우물에-빠진-날) | 1996 | 홍상수 | 117분 | [저스트워치](https://www.justwatch.com/kr/영화/the-day-a-pig-fell-into-the-well) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/K/04824) |
+| [괴물](https://www.genrank.com/ko-kr/e/괴물) | 2006 | 봉준호 | 119분 | [저스트워치](https://www.justwatch.com/kr/영화/goemul) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/K/07273) |
+| [돼지가 우물에 빠진 날](https://www.genrank.com/ko-kr/e/돼지가-우물에-빠진-날) | 1996 | 홍상수 | 116분 | [저스트워치](https://www.justwatch.com/kr/영화/the-day-a-pig-fell-into-the-well) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/K/04824) |
 | [서울의 봄](https://www.genrank.com/ko-kr/e/서울의-봄) | 2023 | 김성수 | 142분 | [저스트워치](https://www.justwatch.com/kr/영화/seoul-spring) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/K/35416) |
 | [쉬리](https://www.genrank.com/ko-kr/e/쉬리) | 1999 | 강제규 | 125분 | [저스트워치](https://www.justwatch.com/kr/영화/swiri) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/K/04983) |
 | [신세계](https://www.genrank.com/ko-kr/e/신세계-2013년-영화) | 2013 | 박훈정 | 134분 | [저스트워치](https://www.justwatch.com/kr/영화/new-world-2013) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/K/13394) |
@@ -152,9 +171,9 @@
 | [다크 나이트](https://www.genrank.com/ko-kr/e/다크-나이트) | 2008 | 크리스토퍼 놀란 | 152분 | [저스트워치](https://www.justwatch.com/kr/영화/the-dark-knight) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/21819) |
 | [반지의 제왕: 왕의 귀환](https://www.genrank.com/ko-kr/e/반지의-제왕-왕의-귀환) | 2003 | 피터 잭슨 | 201분 | [저스트워치](https://www.justwatch.com/kr/영화/the-lord-of-the-rings-the-return-of-the-king) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/09308) |
 | [아바타](https://www.genrank.com/ko-kr/e/아바타) | 2009 | 제임스 카메론 | 162분 | [저스트워치](https://www.justwatch.com/kr/영화/avatar) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/24464) |
-| [블레이드 러너](https://www.genrank.com/ko-kr/e/블레이드-러너) | 1982 | 리들리 스콧 | 118분 | [저스트워치](https://www.justwatch.com/kr/영화/beulreideu-reoneo) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/02824) |
+| [블레이드 러너](https://www.genrank.com/ko-kr/e/블레이드-러너) | 1982 | 리들리 스콧 | 117분 | [저스트워치](https://www.justwatch.com/kr/영화/beulreideu-reoneo) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/02824) |
 | [샤이닝](https://www.genrank.com/ko-kr/e/샤이닝) | 1980 | 스탠리 큐브릭 | 144분 | [저스트워치](https://www.justwatch.com/kr/영화/the-shining) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/05771) |
-| [쉰들러 리스트](https://www.genrank.com/ko-kr/e/쉰들러-리스트) | 1993 | 스티븐 스필버그 | 195분 | [저스트워치](https://www.justwatch.com/kr/영화/swindeulreo-riseuteu) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/03329) |
+| [쉰들러 리스트](https://www.genrank.com/ko-kr/e/쉰들러-리스트) | 1993 | 스티븐 스필버그 | 196분 | [저스트워치](https://www.justwatch.com/kr/영화/swindeulreo-riseuteu) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/03329) |
 | [싸이코](https://www.genrank.com/ko-kr/e/싸이코) | 1960 | 앨프리드 히치콕 | 109분 | [저스트워치](https://www.justwatch.com/kr/영화/ssaiko) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/01123) |
 | [엑소시스트](https://www.genrank.com/ko-kr/e/엑소시스트) | 1973 | 윌리엄 프리드킨 | 122분 | [저스트워치](https://www.justwatch.com/kr/영화/egsosiseuteu) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/01815) |
 | [카사블랑카](https://www.genrank.com/ko-kr/e/카사블랑카) | 1942 | 마이클 커티즈 | 102분 | [저스트워치](https://www.justwatch.com/kr/영화/casablanca) | [한국영상자료원 KMDb](https://www.kmdb.or.kr/db/kor/detail/movie/F/01076) |

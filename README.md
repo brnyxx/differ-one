@@ -2,6 +2,8 @@
 
 금요일 저녁, 집에서 보려고 영화를 검색했는데 또 본 영화만 나왔다면 **[본 영화의 포스터를 눌러 보세요.](https://differ.brian-dev.cloud/)** GenRank API에 기록된 AI 여섯 곳의 추천에서 한 편을 고릅니다. 어떤 답변에서 골랐는지, 어디서 볼 수 있는지 확인한 뒤 같은 영화로 친구를 초대할 수 있습니다.
 
+**〈살인의 추억〉만 보셨나요?** [첫 추천은 〈하녀〉입니다.](https://differ.brian-dev.cloud/?week=2026-12-27#fri=2027-01-01&titles=살인의-추억) 다른 영화가 궁금하면 ‘4주간 딱 한 번 추천된 영화 보기’를 눌러 보세요. [열두 편 중 한 편](https://differ.brian-dev.cloud/?week=2026-12-27#fri=2027-01-01&titles=살인의-추억&open=돼지가-우물에-빠진-날)이 남는 과정을 볼 수 있습니다.
+
 [한국 영화 명작](https://differ.brian-dev.cloud/) · [가족과 볼 한국 영화](https://differ.brian-dev.cloud/reel/family) · [한국 영화 다섯 편](https://differ.brian-dev.cloud/reel/korean) · [세계 영화 명작](https://differ.brian-dev.cloud/reel/world)
 
 [45초 소개 영상과 한국어 자막](https://differ.brian-dev.cloud/demo/reel) · [촬영 당시 24개 답변의 영화 목록](https://differ.brian-dev.cloud/demo/reel#recording) · [〈기생충〉이 빠진 답변](https://differ.brian-dev.cloud/demo/reel#record-12)
@@ -35,11 +37,19 @@ npm start
 
 | 첫 화면 | 〈기생충〉을 뺀 결과 | 〈살인의 추억〉과 〈올드보이〉도 뺀 결과 |
 |---|---|---|
-| ![관람한 영화를 고르는 첫 화면](docs/screens/festival-home.png) | ![딱 한 번 빠진 답변에서 하녀를 바로 볼 수 있다](docs/screens/festival-result.png) | ![시가 여섯째 주에서 첫 주로 바뀐다](docs/screens/festival-rare.png) |
+| ![관람한 영화를 고르는 첫 화면](docs/screens/festival-home.png) | ![기생충이 빠진 답변에서 하녀를 골라 무료 VOD를 찾는다](docs/screens/festival-result.png) | ![시가 여섯째 주에서 첫 주로 바뀐다](docs/screens/festival-rare.png) |
 
 한 가지가 더 있습니다. [〈시〉](https://www.genrank.com/ko-kr/e/시)는 네 번뿐인데, **매주 한 곳씩** 꼬박꼬박 이름을 올렸습니다. 첫 주에는 ChatGPT가, 나머지 세 주에는 구글 AI 개요가 꼽았습니다. 그 네 답변에 공통으로 나온 다른 영화는 〈기생충〉, 〈살인의 추억〉, 〈올드보이〉 세 편입니다. 세 편을 다 지우면 12월 6일 ChatGPT 답변에서 〈시〉만 남습니다.
 
 [PC 첫 화면](docs/screens/festival-desktop.png) · [세 편을 고른 화면](docs/screens/festival-checked.png) · [바로 찾은 한 편](docs/screens/festival-direct.png) · [추천 이유와 횟수](docs/screens/festival-why.png) · [가족 영화 첫 추천](docs/screens/festival-family.png) · [PC 상영표](docs/screens/festival-result-1366.png) · [날짜별 답변](docs/screens/festival-proof.png) · [무료 관람처](docs/screens/festival-provider.png) · [대여 및 구독처](docs/screens/festival-rent.png) · [저장 후 재방문](docs/screens/festival-return-stamped.png)
+
+## 열두 편 중 이 답변에만 나온 한 편
+
+[2026년 12월 13일 구글 AI 개요](https://differ.brian-dev.cloud/demo/reel#record-9)는 [역대 최고의 한국 영화](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko)로 열두 편을 꼽았습니다. 그중 〈살인의 추억〉을 지우면 열한 편이 남습니다. 나머지 23개 답변과 대조하면 〈기생충〉은 22개, 〈하녀〉는 17개, 〈바보들의 행진〉은 한 개에 더 나옵니다. **다른 답변에 한 번도 나오지 않은 영화는 [〈돼지가 우물에 빠진 날〉](https://www.genrank.com/ko-kr/e/돼지가-우물에-빠진-날) 한 편**입니다.
+
+- 빨간 줄은 내가 본 영화, 회색 줄은 다른 답변에도 나온 영화입니다. 회색 줄을 그은 작품은 관람 기록에 넣지 않습니다. [초대받은 사람의 화면](https://differ.brian-dev.cloud/?week=2026-12-27#cut=1z1909utkkbjbbS)에는 보낸 사람의 관람 기록을 표시하지 않습니다.
+- [선정 기준](public/reel-model.js)은 같은 질문에 대한 4주간의 답변 24개입니다. 한 답변에 든 영화가 3~12편이고, 내가 본 영화가 하나 이상 포함돼야 합니다. 이 답변에만 등장한 영화가 정확히 한 편이고 아직 보지 않았다면 [집에서 볼 수 있는지](public/reel-discovery.js) 확인해 제안합니다. 4주 집계와 직접 센 횟수가 다르거나 해당 답변의 작품을 모두 확인할 수 없으면 그 답변은 쓰지 않습니다.
+- 답변이 여럿이면 내가 본 영화가 많이 포함된 순으로 고릅니다. 그 수가 같으면 내가 본 영화가 앞쪽에 모인 답변, 전체 작품 수가 많은 답변, 최근 답변 순입니다. 이때 첫 영화만 새로 정합니다. 다음 주부터는 앞서 본 영화를 빼고 다시 한 편씩 고릅니다.
 
 ## 한 줄이 다음 금요일의 초대장이 됩니다
 
@@ -88,7 +98,7 @@ npm start
 - [이전 버전의 첫 목록 선정](reel.js)에서는 질문과 원하는 길이만 정합니다. 같은 질문에 같은 AI가 답한 두 주 중 한 편만 다른 경우를 우선합니다. 제목 순서는 따지지 않습니다.
 - [본 영화 지우기](public/reel-engine.js)는 24개 답변 각각에서 본 영화를 지웁니다. 한 편만 남은 답변 중 본 영화와 많이 겹치는 답변, 남은 영화가 드물게 나온 답변, 최근 답변 순으로 고릅니다. 그래도 같으면 화면의 서비스 순서를 따릅니다. 결과 아래 의자를 누르면 원래 목록을 볼 수 있습니다.
 - 주별 응답과 4주 집계가 어긋나면 해당 질문은 사용하지 않습니다. [작품과 관람처](docs/reel-sources.md)를 확인하지 못한 제목이 남아 있는 답변도 고르지 않습니다. 한 편으로 좁혀지지 않으면 실제로 남은 목록을 보여 줍니다. 영화 소개와 삽화는 직접 만들었습니다.
-- [본 영화 기록](public/reel.js)은 결과를 열 때 이 기기의 브라우저에 저장합니다. 다음 주에도 같은 기기에서 이어서 고를 수 있습니다. 오른쪽 위 ‘내 기록’에서 한 편씩 또는 전부 지울 수 있습니다. 결과 링크를 공유하면 표시한 제목이 링크의 `#reel=` 뒤에 들어갑니다. 받는 사람의 기록은 바뀌지 않습니다.
+- [본 영화 기록](public/reel.js)은 결과를 열 때 이 기기의 브라우저에 저장합니다. 다음 주에도 같은 기기에서 이어서 고를 수 있습니다. 오른쪽 위 ‘본 영화’에서 한 편씩 또는 전부 지울 수 있습니다. 결과 링크를 공유하면 표시한 제목이 링크의 `#reel=` 뒤에 들어갑니다. 받는 사람의 기록은 바뀌지 않습니다.
 
 | 본 영화 고르기 | 한 편이 남은 이유 | 의자 하나가 답변 하나 |
 |---|---|---|
@@ -222,7 +232,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 - `QA_PART=scoreCards,scoreArchive node scripts/verify-arcade.mjs`로 320·390·768·1366px에서 카드 바꾸기, 원문 링크, 점수 설명과 게임 시작, 카드별 기록까지 확인합니다. 촬영 주의 비교표와 현재 게임의 측정 주가 다를 때와 자료 보관 기간이 지났을 때도 확인합니다. `verify-findings.mjs`는 브라우저에 전달하는 게임 카드로 다시 집계하고 모든 비교 행의 원문 주소와 점수를 검증합니다.
 - `node scripts/cover-variants.mjs`는 원본 표지가 바뀔 때만 실행합니다. `cwebp`가 필요하며, 일반 실행과 배포에는 저장소의 WebP 파일을 씁니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--missing`으로 새 그림만 만들 수 있습니다. `ticket-covers.mjs`는 영화 편지용 공개 표지와 개인 정보가 없는 봉투를 따로 만듭니다. `--duo`로 홈과 미션 선택 화면용 1200×630 그림만 내보냅니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
-- 2026-12-27 자료의 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)에는 영화 편지 첫 화면과 영화 35쌍, 소개 영상을 포함해 공개 페이지가 3,004개 있습니다. 제목, 설명, 공유 이미지와 원문 링크를 검사합니다. 편지함과 개인 편지 주소는 제외합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
+- 2026-12-27 자료의 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)에는 영화 편지 첫 화면과 영화 35쌍, 소개 영상을 포함해 공개 페이지가 3,005개 있습니다. 제목, 설명, 공유 이미지와 원문 링크를 검사합니다. 편지함과 개인 편지 주소는 제외합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
 
 ## 운영과 공유 범위
 

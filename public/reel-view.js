@@ -20,11 +20,11 @@ const question = (issue) => `<div class="ask">${external(source('q', issue.slug)
 const name = (issue, slug) => h(issue.films[slug].name)
 export const film = (issue, slug) => `<a href="${source('e', slug)}" ${ext}>${name(issue, slug)}<span class="sr"> (GenRank 새 창)</span></a>`
 // The promotional film preserves its source edition even after the live question changes.
-export function recordedAnswer(issue, row) {
+export function recordedAnswer(issue, row, label = '당시 영화 목록 보기') {
   if (issue.week !== '2026-12-27' || issue.slug !== 'korean-films-all-time-ko') return ''
   const answer = issue.rows.find((item) => item.week === row.week && item.ai === row.ai)
   if (!answer) return ''
-  return `<a class="recording-link" href="/demo/reel#record-${answer.id}" ${ext}>그날의 목록 보기 ↗</a>`
+  return `<a class="recording-link" href="/demo/reel#record-${answer.id}" ${ext} aria-label="${h(row.week)} ${h(row.ai)} 당시 영화 목록 · 남은 한 편 새 창">${h(label)} ↗</a>`
 }
 
 export const credit = (issue) => `${external(source('q', issue.slug), 'GenRank.com')} · ${h(issue.week)} 기준 4주`
@@ -138,6 +138,8 @@ export function ledger(issue, data) {
 }
 
 function openingNotes(issue, row) {
+  if (row.type === 'unique') return `<p>다른 답변에도 나온 제목을 지운 뒤 집에서 볼 수 있는 한 편이 남는 답변만 추렸어요. 그중 내가 고른 영화가 가장 많이 들어 있는 답변을 골랐어요. 수가 같으면 고른 영화가 앞쪽에 모인 답변, 목록이 긴 답변, 더 최근 답변 순으로 정해요.</p>
+    <p>다른 답변에도 나온 영화는 이번 한 번만 뺐어요. 본 영화로 기록하지 않아요. 다음 주부터는 내가 고른 영화와 앞선 금요일에 볼 영화만 빼고 한 편이 남는 답변을 찾아요.</p>`
   if (row.type === 'companion') return `<p>본 영화만 지워서는 한 편으로 좁혀지지 않았어요. 첫 화면의 세 작품에 한 편만 더 나온 답변을 찾았어요. 그 한 편인 〈${film(issue, row.slug)}〉부터 시작해요. 줄을 긋지 않은 영화는 나중에 다시 나올 수 있어요.</p>`
   const why = row.type === 'absent' ? '본 영화가 빠진 답변이 딱 하나라서 그 안에서 첫 영화를 골랐어요.' :
     '본 영화와 많이 겹치는 답변에서 첫 편을 골라요. 겹치는 수가 같다면 남은 제목이 더 적은 쪽을 택해요.'

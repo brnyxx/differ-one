@@ -57,8 +57,10 @@ function mount(issue) {
   let copiedUrl = ''
   const refreshCount = () => {
     saved.hidden = false
-    saved.setAttribute('aria-label', book.seen.size ? '내 기록, 본 영화 ' + book.seen.size + '편' : '내 기록')
-    saved.querySelector('span').textContent = String(book.seen.size)
+    saved.setAttribute('aria-label', book.seen.size ? '본 영화 ' + book.seen.size + '편' : '본 영화와 저장한 상영표')
+    const count = saved.querySelector('span')
+    count.textContent = String(book.seen.size)
+    count.hidden = !book.seen.size
   }
   const store = () => {
     refreshCount()

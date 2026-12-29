@@ -3,7 +3,7 @@ import { art, arrow, brand, time, credit, film, info, ledger, finding, recordedA
 import { boxOffice, questionNotes } from './reel-entry.js'
 import { evidence } from './reel-engine.js'
 import { dateAt, festival, openingPair, printedTicket, ticketCode } from './reel-model.js'
-import { coverStory, fridayPlan, oncePerWeek, openingEvidence } from './reel-discovery.js'
+import { coverStory, fridayPlan, newOpening, oncePerWeek, openingEvidence } from './reel-discovery.js'
 import { featureEntry, firstFeature, featureProof, starterText, fourWeeks, openingText, stepShortcut, ticketFinding } from './reel-feature.js'
 import { programme } from './reel-programme.js'
 import { penLayer, penPath } from './reel-cut-model.js'
@@ -109,7 +109,7 @@ function billRow(issue, row, i, state, lost) {
         <small>${lost ? '한 편으로 좁힐 수 없어요' : h(label)}</small></span>
       ${watched && !lost ? '<span class="ink-stamp">관람</span>' : lost ? '<span class="lost-sign">―</span>' : '<span class="open-month" aria-hidden="true">›</span>'}
     </button>
-    <a class="bill-record" href="${source('q', issue.slug)}" ${ext} aria-label="${filmName(row.slug)} · ${h(row.ai)} ${h(row.week)} 답변 출처">${brand(row.ai)}<time datetime="${row.week}">${at(row.week)}</time></a>
+    <a class="bill-record" href="${source('q', issue.slug)}" ${ext} aria-label="${filmName(row.slug)} · ${h(row.ai)} ${h(row.week)} 측정 · GenRank 최신 질문 열기">${brand(row.ai)}<time datetime="${row.week}">${at(row.week)}</time></a>
   </li>`
 }
 
@@ -185,7 +185,7 @@ function stopped(issue, state, run, pair) {
 function nextFilm(remaining) {
   const offer = viewing(remaining.slug)
   if (remaining.slug === '하녀') {
-    return `<a class="primary" href="${h(offer.href)}" ${ext}>한국영상자료원에서 무료로 보기 ↗</a>
+    return `<a class="primary" href="${h(offer.href)}" ${ext}>${h(offer.label)} ↗</a>
       <button data-film="${remaining.id}">관람 기록하기</button>`
   }
   const [service, price] = offer.caption.split(' · ')
@@ -225,6 +225,8 @@ function featuredBrief(issue, state, run, remaining, label) {
   const { seeds } = state
   const finished = `<p class="edition">내 금요 영화제</p><h1 ${title}>마지막 영화까지<br>다 보셨어요${mark}</h1>`
   const next = remaining && dateAt(state.start, run.steps.indexOf(remaining))
+  const original = !state.done.length && run.opening?.type === 'unique' &&
+    fridayPlan(issue, seeds, state.original ? state.original.first : newOpening(issue, seeds)).steps[0]
   const other = !state.done.length && run.opening?.type === 'companion' && fridayPlan(issue, seeds).steps[0]
   return `<div class="brief feature-story">
     <div class="top-line">${back}<button data-do="custom" class="edit-films">${editIcon} 본 영화 다시 고르기</button></div>
@@ -234,15 +236,16 @@ function featuredBrief(issue, state, run, remaining, label) {
       <output class="calendar-note"></output>` : ''}
     ${remaining ? firstFeature(issue, state, run, remaining) : finished}
     <div class="poster-actions">${remaining ? nextFilm(remaining) : '<button class="primary" data-do="custom">다음 상영표 만들기</button>'}</div>
-    ${remaining?.slug === '하녀' ? '<p class="service-hint">〈하녀〉(김기영, 1960) 옆의 재생 버튼을 누르세요.</p>' : ''}
+    ${remaining?.slug === '하녀' ? '<p class="service-hint">김기영 감독의 1960년작 〈하녀〉를 고르세요.</p>' : ''}
     ${other && other.slug !== remaining.slug ? `<button class="advance" data-do="familiar">다른 영화로 바꾸기 · 〈${filmName(other.slug)}〉 ${arrow}</button>` : ''}
     ${trailerButton(remaining, state.line)}
     ${!state.done.length && !run.first ? stepShortcut(issue, seeds, run.steps) : ''}
+    ${original ? `<button class="advance" data-do="original">처음 고른 〈${filmName(original.slug)}〉로 돌아가기 ${arrow}</button>` : ''}
     <div class="keep-bill">
       ${seeds.length > 1 ? `<details class="starting"><summary>제외한 영화 ${seeds.length}편 보기</summary>${names(seeds)}</details>` : `<span>${seeds.length ? names(seeds) + ' 제외' : label}</span>`}
       ${state.saved ? '<button data-do="manage">저장한 상영표 관리</button>' : '<button data-do="pin">이 기기에 상영표 저장</button>'}
     </div>
-    ${state.saved && next && !state.done.length ? `<p class="saved-note">이 기기의 ‘내 기록’에 저장했어요. 다시 오시면 ${time(next)}에 볼 〈${filmName(remaining.slug)}〉부터 이어져요.</p>` : ''}
+    ${state.saved && next && !state.done.length ? `<p class="saved-note">이 기기에 상영표를 저장했어요. 다시 오시면 ${time(next)}에 볼 〈${filmName(remaining.slug)}〉부터 이어져요.</p>` : ''}
   </div>`
 }
 
@@ -273,7 +276,7 @@ export function runningView(issue, state, run = fridayPlan(issue, state.seeds)) 
     </div>`}
     ${featured && remaining ? featureProof(issue, state, run, remaining) : ''}
     <div class="next-fridays">
-      ${!state.omit && steps.length > 1 ? '<h2>다음 금요일에도 한 편씩</h2><p>한 편을 보고 나면 무엇이 남을지, 같은 방법으로 미리 골라 봤어요.</p>' : ''}
+      ${!state.omit && steps.length > 1 ? `<h2>다음 금요일에도 한 편씩</h2><p>${run.opening?.type === 'unique' ? '여러 답변에 나온 영화는 첫 주에만 뺐어요. 다음 주부터는 본 영화만 지우고 한 편을 찾아요.' : '한 편을 보고 나면 무엇이 남을지, 같은 방법으로 미리 골라 봤어요.'}</p>` : ''}
       ${bill(issue, run, state)}
     </div>
     <div class="entry-tail bill-evidence">

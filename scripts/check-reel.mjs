@@ -116,11 +116,12 @@ async function checkBoxOffice() {
     }
     assert.equal(await page.locator('[data-pick][aria-pressed=true]').count(), keys.length)
     assert.equal(await page.evaluate(() => localStorage.length), 0)
+    assert.ok((await page.locator('[data-selection]').innerText()).includes('본 영화 ' + keys.length + '편 선택'))
     await capture(issue.cover + '-checked')
     await click('[data-do=custom]')
     assert.equal(await page.locator('[data-draft][aria-pressed=true]').count(), keys.length)
     const selection = await page.locator('.chosen-films').innerText()
-    assert.ok(selection.includes(keys.length + '편 제외'))
+    assert.ok(selection.includes('본 영화 ' + keys.length + '편 선택'))
     assert.ok(selection.includes(issue.films[keys.at(-1)].name))
     await click('[data-do=close]')
     await click('[data-do=decide]')

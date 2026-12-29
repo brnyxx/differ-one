@@ -84,6 +84,46 @@ export function firstChoice(issue) {
   return mostMentioned(issue)?.slug
 }
 
+// A title is exclusive to this answer only if it occurs in none of the
+// other 23 answers, including the ones that cannot be screened at home.
+// Validate the actual rows as well as the per-title totals before saying so.
+export function onlyHere(issue, row) {
+  if (!row || issue.rows.length !== 24 || row.titles.length < 3 || row.titles.length > 12 ||
+    !row.titles.every(key => available(issue, key))) return
+  const weeks = new Map()
+  const counts = new Map()
+  for (const item of issue.rows) {
+    const sources = weeks.get(item.week) || new Set()
+    if (!item.titles.length || new Set(item.titles).size !== item.titles.length || sources.has(item.ai)) return
+    weeks.set(item.week, sources.add(item.ai))
+    for (const key of item.titles) counts.set(key, (counts.get(key) || 0) + 1)
+  }
+  if (weeks.size !== 4 || [...weeks.values()].some(group => group.size !== 6) ||
+    !row.titles.every(key => counts.get(key) === issue.films[key].count)) return
+  const single = row.titles.filter(key => counts.get(key) === 1)
+  if (single.length === 1) return single[0]
+}
+
+// Grey lines are repeated mentions. They are never added to a viewer's
+// history or to the titles subtracted from subsequent Friday screenings.
+export function withoutRepeats(issue, seeds) {
+  if (!seeds.length) return []
+  const choices = []
+  for (const row of issue.rows) {
+    const hit = row.titles.filter(key => seeds.includes(key))
+    if (!hit.length) continue
+    const slug = onlyHere(issue, row)
+    if (!slug || seeds.includes(slug)) continue
+    choices.push({ ...row, id: -2, recordId: row.id, slug, type: 'unique', hit,
+      left: row.titles.filter(key => !hit.includes(key)) })
+  }
+  // On a tie, choose the list where the viewer reaches all the familiar
+  // titles first. Mention order is not a preference score.
+  const through = row => row.titles.indexOf(row.hit.at(-1))
+  return choices.sort((a, b) => b.hit.length - a.hit.length || through(a) - through(b) ||
+    b.titles.length - a.titles.length || b.week.localeCompare(a.week) || a.recordId - b.recordId)
+}
+
 // 'assumed' is discarded after each simulation. No preview is a watch event.
 // Each Friday must consume at least one new film. Removing an answer must not
 // change the original counts, dates or order used to break ties.
@@ -102,13 +142,18 @@ export function screenings(issue, seeds, omit = null) {
 
 export function festival(issue, seeds, first) {
   const steps = seeds.length ? screenings(issue, seeds) : []
-  if (steps.length) return calculate(issue, seeds, steps)
+  const unique = first && withoutRepeats(issue, seeds).find(row => row.slug === first)
+  if (steps.length && !unique) return calculate(issue, seeds, steps)
   const opening = first && companion(issue, seeds)
   if (opening && first === opening.slug) {
     return { steps: [opening, ...screenings(issue, [...seeds, first])], first, opening }
   }
-  const alternatives = seeds.length ? starts(issue, seeds) : []
+  const alternatives = seeds.length && !steps.length ? starts(issue, seeds) : []
   const selection = first && (seeds.length ? alternatives.find(option => option.slug === first) : mostMentioned(issue))
+  // Keep the original evidence for previously issued manual tickets.
+  if (unique && !selection) {
+    return { steps: [unique, ...screenings(issue, [...seeds, first])], first, opening: unique }
+  }
   if (!selection || selection.slug !== first) return { steps, alternatives }
 
   // A manual opener belongs on the calendar, never in the watched titles.
@@ -185,7 +230,7 @@ export function ticketCode(issue, keys, start, first) {
 // The normal share URL remains human-readable.
 export function printedTicket(issue, seeds, start, first) {
   const starter = !seeds.length
-  if (starter ? !first || first !== firstChoice(issue) : seeds.length > 3 || (first && companion(issue, seeds)?.slug !== first)) return
+  if (starter ? !first || first !== firstChoice(issue) : seeds.length > 3) return
   const keys = Object.keys(issue.films).sort()
   const codes = (starter ? [first] : seeds).map((key) => keys.indexOf(key).toString(36))
   if (!codes.every((code) => /^[a-z0-9]{1,2}$/.test(code))) return
@@ -195,7 +240,16 @@ export function printedTicket(issue, seeds, start, first) {
   const weeks = (Date.parse(start) - Date.UTC(2000, 0, 7)) / (7 * day)
   const date = issue.path !== '/' && Number.isInteger(weeks) && weeks >= 0 && weeks < 36 ** 3
     ? 'w' + weeks.toString(36).padStart(3, '0') : start
-  return issue.path + '?week=' + issue.week + '#fri=' + date + (starter ? '&o=' : '&k=') + codes.join('.') + opening
+  const link = issue.path + '?week=' + issue.week + '#fri=' + date
+  if (!starter && first && first !== companion(issue, seeds)?.slug) {
+    if (festival(issue, seeds, first).opening?.type !== 'unique') return
+    // Two characters per title leave space for three seeds and the first
+    // film even on /reel/family. Older tickets keep their original syntax.
+    const ids = [keys.indexOf(first).toString(36), ...codes]
+    if (ids[0].length > 2) return
+    return link + '&u=' + ids.map(id => id.padStart(2, '0')).join('')
+  }
+  return link + (starter ? '&o=' : '&k=') + codes.join('.') + opening
 }
 
 function printedTitles(issue, params) {
@@ -208,12 +262,22 @@ function printedTitles(issue, params) {
 export function readTicket(issue, hash) {
   if (typeof hash !== 'string' || !hash.startsWith('#fri=') || hash.length > 5200) return
   const params = new URLSearchParams(hash.slice(1))
-  if (['fri', 'titles', 'open', 'k', 'o', 'f'].some(key => params.getAll(key).length > 1)) return
+  if (['fri', 'titles', 'open', 'k', 'o', 'f', 'u'].some(key => params.getAll(key).length > 1)) return
   const raw = params.get('fri')
-  const start = (params.has('k') || params.has('o')) && /^w[0-9a-z]{3}$/.test(raw)
+  const start = (params.has('k') || params.has('o') || params.has('u')) && /^w[0-9a-z]{3}$/.test(raw)
     ? dateAt('2000-01-07', Number.parseInt(raw.slice(1), 36)) : raw
   if (!start || !/^20\d\d-\d\d-\d\d$/.test(start) ||
     new Date(start).getUTCDay() !== 5 || dateAt(start, 0) !== start) return
+
+  if (params.has('u')) {
+    const ids = params.get('u')
+    if (!/^(?:[0-9a-z]{2}){2,4}$/.test(ids) || [...params.keys()].some(k => k !== 'fri' && k !== 'u')) return
+    const keys = Object.keys(issue.films).sort()
+    const [first, ...seeds] = ids.match(/../g).map(id => keys[parseInt(id, 36)])
+    if (!available(issue, first) || !seeds.every(key => available(issue, key)) ||
+      new Set(seeds).size !== seeds.length || festival(issue, seeds, first).opening?.type !== 'unique') return
+    return { seeds, start, first }
+  }
 
   // A short printed opening and an explicit empty titles list mean the same
   // thing. Neither can be combined with a list of previously watched films.

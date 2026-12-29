@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { calendarText, posterBlob } from '../public/reel-export.js'
 import { artSlugs } from '../public/reel-art.js'
 import { programme } from '../public/reel-programme.js'
+import { viewing } from '../public/reel-watch.js'
 
 const films = ['하녀', '기생충', '명량', '올드보이', '헤어질-결심', '시', '오발탄']
 function ticket(slugs = films) {
@@ -53,6 +54,15 @@ test('an on-site copy gives an all-day availability check, distinct from KMDb on
   assert.doesNotMatch(library, /저녁 8시|LOCATION:집|DTSTART:/)
   assert.match(online, /DTSTART:20280107T110000Z/)
   assert.doesNotMatch(online, /소장 정보 확인/)
+})
+
+test('a streaming link takes precedence over a secondary library copy', () => {
+  const input = ticket(['데어-윌-비-블러드'])
+  input.steps[0].watch = viewing('데어-윌-비-블러드').href
+  const ics = unfold(calendarText(input))
+  assert.ok(ics.includes('URL:' + new URL(input.steps[0].watch).href))
+  assert.match(ics, /DTSTART:20270101T110000Z/)
+  assert.doesNotMatch(ics, /소장 정보 확인|VALUE=DATE/)
 })
 
 test('calendar skips watched films without moving later dates or changing their IDs', () => {

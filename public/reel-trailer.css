@@ -15,8 +15,8 @@
 .cut-launch small{font-size:14px;color:#575d53}
 .cut-launch>svg{margin-left:auto;width:20px;flex-shrink:0}
 .festival-dialog .after-stamp{font-size:14px;margin:-12px 0 18px;color:#53584e;text-align:center}
-.cut-dialog{padding:0 25px 25px;width:min(735px,94vw);max-height:94svh}
-.cut-dialog .dialog-head{position:sticky;top:0;background:var(--paper);z-index:3;padding-block:5px}
+.cut-dialog{padding:0 25px 25px;width:min(735px,94vw);max-height:94svh;scroll-padding-top:108px}
+.cut-dialog .dialog-head{position:sticky;top:0;background:var(--paper);z-index:3;padding-block:14px}
 .cut-dialog .dialog-head button{min-width:44px;text-align:right}
 .cut-layout{display:grid;grid-template:"invite trailer" auto "extra trailer" 1fr / minmax(0,1fr) clamp(190px,36svh,42%);column-gap:28px;padding-top:22px}
 .cut-player{grid-area:trailer;min-width:0;align-self:center}
@@ -28,10 +28,13 @@
 .transport button,.cut-dialog .transport button{min-width:44px;min-height:46px;font-size:14px;white-space:nowrap;font-weight:660;color:var(--paper);text-align:center}
 .transport progress{display:block;flex:1;width:20px;accent-color:#ffce61;height:8px}
 .cut-info{grid-area:invite;min-width:0}
-.cut-info h2{font-size:clamp(26px,3vw,40px);line-height:1.16;margin:10px 0;text-wrap:balance}
+.cut-dialog h2{font-size:clamp(26px,3vw,36px);line-height:1.22;margin-top:4px}
+.cut-dialog h2 span{display:inline-block}
+.cut-when{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;font-weight:710}
+.cut-when span{font-size:14px;color:var(--muted)}
 .cut-info p{font-size:16px;margin:15px 0;line-height:1.55;color:#454b41}
-.cut-info .cut-date{display:block;color:var(--red);font-weight:760}
-.clip-actions{margin:22px 0 12px;gap:7px;flex-wrap:wrap}
+.cut-date{display:block;color:var(--red);font-weight:760}
+.clip-actions{margin:0 0 12px;gap:7px;flex-wrap:wrap}
 .cut-dialog .clip-actions button{flex:1 0 auto;width:auto;text-align:center;padding:9px;min-height:50px;margin:0;font-size:15px;font-weight:730;white-space:nowrap}
 .cut-dialog .clip-actions .primary{flex-grow:2;font-size:16px}
 .clip-actions button:not(.primary){border:1px solid var(--ink);border-radius:2px}
@@ -92,11 +95,14 @@
  .cut-film strong{font-size:14px}
  .cut-film p{font-size:15px;line-height:1.42;margin-top:3px}
  .guest-cut .accept-cut,.pass-on{font-size:16px;min-height:49px}
- .cut-info .cut-date{font-size:15px}
- .cut-info h2{font-size:23px;margin:4px 0}
+ .cut-date{font-size:15px}
+ .cut-when{gap:0 7px}
+ .cut-when span{font-size:13px}
+ .cut-dialog .dialog-head{padding-block:10px}
+ .cut-dialog h2{font-size:clamp(19px,5.6vw,23px)}
  .cut-info p.cut-guide,.cut-dialog .cut-info p.privacy,.cut-source p{font-size:13px}
  .cut-dialog .cut-info p.privacy{margin:7px 0 0}
- .clip-actions{margin:11px 0 7px;gap:6px}
+ .clip-actions{margin:0 0 7px;gap:6px}
  .cut-dialog .clip-actions button{min-height:46px;padding:9px 8px;font-size:14px}
  .cut-dialog .clip-actions .primary{font-size:15px}
  .cut-source{margin-top:4px}

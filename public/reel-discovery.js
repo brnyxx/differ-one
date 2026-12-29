@@ -1,5 +1,6 @@
 import { cut } from './reel-engine.js'
-import { available, companion, firstChoice, festival, oncePerWeek, screenings } from './reel-model.js'
+import { available, companion, firstChoice, festival, oncePerWeek, screenings, withoutRepeats } from './reel-model.js'
+import { homeScreen } from './reel-watch.js'
 export { oncePerWeek } from './reel-model.js'
 
 // A film's absence is observable before applying any programming rules.
@@ -68,6 +69,13 @@ export function newOpening(issue, seeds) {
   if (!seeds.length) return firstChoice(issue)
   if (seeds.length === 1 && exception(issue, seeds[0])) return
   return companion(issue, seeds)?.slug
+}
+
+// Only offer an alternative people can follow through to an actual film
+// page. This check does not affect the replay of an existing ticket.
+export function alternativeOpening(issue, seeds, current) {
+  return withoutRepeats(issue, seeds).find(row => row.slug !== current && homeScreen(row.slug) &&
+    festival(issue, seeds, row.slug).opening?.type === 'unique')
 }
 
 // Offer the shortcut only if removing the common titles really moves the

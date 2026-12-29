@@ -2,13 +2,14 @@ import { inviteMatrix } from './invite.js'
 import { aiIcon, aiServices } from './ai.js'
 import { printFor } from './reel-art.js'
 import { programme } from './reel-programme.js'
-import { sampleLine } from './reel-pencil.js'
+import { defaultLine, sampleLine } from './reel-pencil.js'
 import { oncePerWeek, staircase } from './reel-discovery.js'
 
 const ink = '#192620'
 const paper = '#fff9e7'
 const red = '#d43b24'
 const gold = '#ffcd5e'
+const graphite = sampleLine(defaultLine)
 const phase = (t, start, duration) => Math.min(1, Math.max(0, (t - start) / duration))
 const ease = (t) => 1 - (1 - t) ** 3
 const short = date => date.slice(5).replace('-', '.')
@@ -55,12 +56,14 @@ export async function projector(canvas, issue, clip, url) {
     c.font = weight + ' ' + size + 'px One, sans-serif'
     c.textAlign = align
     if ('letterSpacing' in c) c.letterSpacing = -size * .04 + 'px'
-    const scale = Math.min(1, width / Math.max(c.measureText(s).width, 1))
+    const measured = Math.max(c.measureText(s).width, 1)
+    const scale = Math.min(1, width / measured)
     c.save()
     c.translate(x, y)
     c.scale(scale, scale)
     c.fillText(s, 0, 0)
     c.restore()
+    return measured * scale
   }
   function art(key, x, y, w, h) {
     if (prints[key]) c.drawImage(prints[key], x, y, w, h)
@@ -74,14 +77,14 @@ export async function projector(canvas, issue, clip, url) {
     if (img) c.drawImage(img, x, y, side, side)
     else text(ai, x, y + side, side, ink, side)
   }
-  function trail(x, y, w, h, alpha, color = red, thickness = 12) {
+  function trail(x, y, w, h, alpha, color = red, thickness = 12, points = profile) {
     if (!alpha) return
     c.save()
     c.beginPath()
     c.rect(x - thickness, y - thickness, (w + 2 * thickness) * alpha, h + thickness * 2)
     c.clip()
     c.beginPath()
-    profile.forEach((p, i) => c.lineTo(x + w * i / 15, y + (.1 + .8 * p) * h))
+    points.forEach((p, i) => c.lineTo(x + w * i / 15, y + (.1 + .8 * p) * h))
     c.lineCap = c.lineJoin = 'round'
     c.strokeStyle = color
     c.lineWidth = thickness
@@ -158,6 +161,86 @@ export async function projector(canvas, issue, clip, url) {
     text(isSingle ? '한 줄씩 지우니' : '이 답변에서 고른', 54, 1016, 63)
     text(isSingle ? '한 편이 남았어요.' : '금요일의 영화', 54, 1096, 64, red)
   }
+  function unique(t) {
+    const n = row.titles.length
+    const index = row.titles.indexOf(slug)
+    const step = Math.min(164, 624 / n)
+    const centre = i => 645 + (i - (n - 1) / 2) * step
+    const size = Math.min(68, step * .69)
+    const beat = 2.38 / (n - 1)
+    const stamp = ease(phase(t, 3.48, .29))
+    const open = ease(phase(t, 4.62, .68))
+    if (open < 1) {
+      stock(t, false)
+      icon(row.ai, 54, 142, 47)
+      text(row.ai, 113, 182, 40, red, 301)
+      text(row.week + ' 측정', 666, 180, 33, ink, 240, 690, 'right')
+      text(issue.text, 54, 247, 47, ink, 612)
+      text('답변에 나온 ' + n + '편', 54, 309, 33, ink, 300, 680)
+      text('다른 답변 ' + (issue.rows.length - 1) + '개 중', 666, 309, 33, ink, 300, 680, 'right')
+      rect(54, 326, 612, 3, ink)
+      row.titles.forEach((key, i) => {
+        const y = centre(i)
+        const enter = ease(phase(t, .69 * i / (n - 1) - .16, .16))
+        const cut = i === index ? 0 : phase(t, 1.04 + (i > index ? i - 1 : i) * beat, Math.min(.58, beat))
+        const marked = i === index && stamp > 0
+        if (i < n - 1) rect(54, y + step / 2, 612, 1.5, '#d8d5c3')
+        if (!enter) return
+        c.save()
+        c.textBaseline = 'middle'
+        c.globalAlpha = enter * (1 - .42 * cut)
+        const { name, count } = issue.films[key]
+        const width = text(name, 74 + (1 - enter) * 32, y, size, marked ? red : ink, 461)
+        // The graphite marks are evidence of repeats. Only the surviving
+        // film gets the sender's own line, under its title on the print.
+        c.globalAlpha = 1
+        trail(67, y - size * .3, width + 16, size * .6, cut, '#676e69', Math.max(5, size * .115), graphite)
+        c.globalAlpha = marked ? stamp : cut
+        text((count - 1) + '개', 645, y, Math.min(45, size * .91), marked ? red : '#565e59', 92, 770, 'right')
+        c.restore()
+      })
+      rect(54, 961, 612, 3, ink)
+      text(stamp ? n + '편 중' : '다른 답변에도 나온', 54, 1041, 57)
+      text(stamp ? '한 편만 남았어요.' : (n - 1) + '편을 지우면?', 52, 1120, 72, red, 613, 890)
+    }
+
+    // Open the red box at the title's actual position, revealing the
+    // illustration through it at its original aspect ratio.
+    const centreY = centre(index) * (1 - open) + 568.5 * open
+    const height = Math.min(108, step - 1) * (1 - open) + 459 * open
+    if (open) {
+      c.save()
+      c.globalAlpha = open
+      stock(t, true)
+      c.beginPath()
+      c.rect(54, centreY - height / 2, 612, height)
+      c.clip()
+      c.globalAlpha = 1
+      art(slug, 54, centreY - 229.5, 612, 459)
+      c.restore()
+      c.save()
+      c.globalAlpha = phase(t, 4.89, .34)
+      text('AI 답변 ' + issue.rows.length + '개 중', 54, 202, 49, gold)
+      text('이 답변에만 나왔어요.', 52, 288, 72, paper, 615, 880)
+      const width = text(movie.title, 360, 963, 126, paper, 612, 890, 'center')
+      trail(360 - width / 2, 986, width, 29, phase(t, 5.19, .55), red, 11)
+      text(movie.year + '  ·  ' + movie.director + ' 감독', 360, 1096, 42, gold, 604, 710, 'center')
+      c.restore()
+    }
+    if (stamp) {
+      c.save()
+      c.globalAlpha = stamp
+      c.translate(360, centreY)
+      const zoom = 1 + .14 * (1 - stamp)
+      c.scale(zoom, zoom)
+      c.beginPath()
+      c.rect(-306, -height / 2, 612, height)
+      c.lineWidth = 6 + 7 * (1 - stamp)
+      c.strokeStyle = red
+      c.stroke()
+      c.restore()
+    }
+  }
   function pair(t) {
     const [one, two] = row.titles
     text(short(row.week) + '  ' + row.ai, 55, 211, 42, gold)
@@ -186,11 +269,11 @@ export async function projector(canvas, issue, clip, url) {
     const delta = Math.round((1 - ease(phase(t, 6.74, .48))) * 144)
     c.save()
     c.translate(0, delta)
-    text('이번엔 같이 볼래요?', 51, 228, 61, red)
+    text(kind === 'u' ? '금요일에 같이 볼래요?' : '이번엔 같이 볼래요?', 51, 228, 61, red)
     art(slug, 54, 278, 612, 459)
     text(movie.title, 50, 860, 113, ink, 610, 880)
     text(movie.year + '  ·  ' + movie.director + ' 감독', 56, 927, 37, ink, 390, 660)
-    text(short(date) + ' 금요일', 54, 1020, 57, red, 398, 855)
+    text((kind === 'u' ? date : short(date)) + ' 금요일', 54, 1020, 57, red, 398, 855)
     text('저녁 8시', 56, 1090, 48, ink)
     if (qr) {
       const size = 5
@@ -219,7 +302,10 @@ export async function projector(canvas, issue, clip, url) {
   const two = t => { stock(t, true); gap ? pair(t) : feature(t) }
   const three = t => { stock(t, false); invitation(t) }
   return (t) => {
-    if (t < 3.72) {
+    if (kind === 'u' && t < 7.20) {
+      unique(t)
+      change(t, 6.72, three)
+    } else if (t < 3.72) {
       stock(t, false)
       if (gap) grid(t)
       else list(t)

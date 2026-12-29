@@ -51,9 +51,20 @@ test('the clue changes with the actual selection without disclosing the remainin
   assert.doesNotMatch(pickFact(issue, new Set(['올드보이'])), /23개|세 편/)
   assert.match(pickFact(issue, new Set(base.slice(0, 2))), /두 편만/)
   const all = pickFact(issue, new Set(base))
-  assert.match(all, /함께 추천한 답변이 있어요/)
+  assert.match(all, /세 편이 모두 나온 답변은 23개예요/)
   assert.doesNotMatch(all, /라디오 스타/)
-  assert.doesNotMatch(pickFact(issue, new Set([...base, fourth])), /함께 추천한 답변이/)
+  assert.doesNotMatch(pickFact(issue, new Set([...base, fourth])), /세 편이 모두 나온 답변은/)
+})
+
+test('a weekly companion keeps the one-off alternative in its evidence, separate from the quick switch', () => {
+  const issue = sample(rows => { rows[1].titles.push('명량', '서울의-봄') })
+  const seeds = ['올드보이']
+  const plan = fridayPlan(issue, seeds, newOpening(issue, seeds))
+  assert.equal(plan.opening.type, 'companion')
+  const result = html(issue, seeds, plan)
+  assert.equal(result.match(/data-do="unique"/g).length, 1)
+  assert.ok(result.indexOf('data-do="unique"') > result.indexOf('why-ticket'))
+  assert.ok(result.includes('data-do="familiar"'))
 })
 
 test('a partial selection crosses out only the watched title and can go back to the familiar film', () => {

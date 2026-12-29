@@ -6,15 +6,16 @@ import { bindPencil, defaultLine } from './reel-pencil.js'
 import { recordPreview, recordingType } from './reel-recording.js'
 import { sequence } from './reel-feature.js'
 import { programme } from './reel-programme.js'
-import { viewing } from './reel-watch.js'
+import { homeScreen, viewing } from './reel-watch.js'
 import { art, info, brand, film, time, credit, nFilms, recordedAnswer } from './reel-view.js'
 
 function reference(issue, { row, kind, slug, gap }) {
   const list = row.titles.map(key => {
     const anchor = film(issue, key)
-    return key === slug ? '<strong>' + anchor + '</strong>' : kind === 's' ? '<s>' + anchor + '</s>' : anchor
+    return key === slug ? '<strong>' + anchor + '</strong>' : kind === 's' || kind === 'u' ? '<s>' + anchor + '</s>' : anchor
   }).join(' · ')
-  const note = gap ? '〈' + film(issue, gap.slug) + '〉 없이 나온 유일한 답변의 두 편이에요.' :
+  const note = kind === 'u' ? '다른 답변에도 나온 영화에만 줄을 그었어요. 친구의 관람 기록은 담지 않았어요.' :
+    gap ? '〈' + film(issue, gap.slug) + '〉 없이 나온 유일한 답변의 두 편이에요.' :
     kind === 's' ? '다른 제목에 선을 그으면 이 한 편이 남아요.' : '이 답변에서 고른 한 편이에요.'
   return `<details class="cut-source"><summary>${brand(row.ai)} ${time(row.week)} 측정 · 답변에 나온 영화</summary>
     <p>${h(issue.text)}<br>${list}</p><p>${note}</p>
@@ -30,6 +31,11 @@ const controls = `<div class="projection"><div class="film-loading">10초 예고
 </div>`
 
 const showtime = date => Number(date.slice(5, 7)) + '월 ' + Number(date.slice(-2)) + '일 금요일 저녁 8시'
+function screening({ date, slug }) {
+  const venue = viewing(slug).caption.split(' · ')[0]
+  return `<div class="cut-when"><time class="cut-date" datetime="${h(date)}">${showtime(date)}</time>
+    <span>${homeScreen(slug) ? '집에서 · ' : ''}${h(venue)}</span></div>`
+}
 const copyNote = '<div class="copy-feedback" role="status" aria-atomic="true"></div>'
 
 function guestOffer(issue, clip) {
@@ -39,9 +45,10 @@ function guestOffer(issue, clip) {
   const movie = programme[slug]
   const offer = viewing(slug)
   const intro = movie.intro.match(/^.*?[.?!](?=\s|$)/)?.[0] || movie.intro
-  const access = offer.caption.split(' · ')[1]
-  return `<h1 id="cut-title">〈${h(movie.title)}〉 <span>같이 볼래요<span class="ink">?</span></span></h1>
-    ${(companion || kind === 's') && row.titles.length <= 6 ? `<div class="invited-answer">${sequence(issue, { ...row, slug, hit: kind === 's' ? row.titles.filter(key => key !== slug) : [] }, line)}
+  const access = slug !== '하녀' && offer.caption.split(' · ')[1]
+  return `<h1 id="cut-title"><span>〈${h(movie.title)}〉</span> <span>같이 볼래요<span class="ink">?</span></span></h1>
+    ${kind === 'u' ? `<p class="invited-why">${time(row.week)} ${brand(row.ai)} 답변에서 다른 답변과 겹치는 ${nFilms(row.titles.length - 1)}을 지우니 이 영화만 남았어요.<br>${credit(issue)} · 답변 ${issue.rows.length}개</p>` :
+      (companion || kind === 's') && row.titles.length <= 6 ? `<div class="invited-answer">${sequence(issue, { ...row, slug, hit: kind === 's' ? row.titles.filter(key => key !== slug) : [] }, line)}
       <small>${kind === 's' ? '추천 목록에서 ' + nFilms(row.titles.length - 1) + '을 지우고 남은 한 편이에요.' : '함께 추천된 네 편 중 가장 드물게 나온 영화예요.'}<br>
         <a href="${source('q', issue.slug)}" ${ext}>${brand(row.ai)} ${time(row.week)} 답변 · GenRank.com ↗</a></small></div>` :
       gap ? `<p class="invited-why">${issue.rows.length}개 중 〈${film(issue, gap.slug)}〉${endsInConsonant(issue.films[gap.slug]) ? '이' : '가'} 빠진 유일한 답변에서 골랐어요.<br>${credit(issue)}</p>` : ''}
@@ -51,7 +58,7 @@ function guestOffer(issue, clip) {
     <a href="${h(offer.href)}" class="primary cut-venue" ${ext}>${h(offer.label)}
       <span>${access ? h(access) + ' ' : ''}↗<span class="sr"> (새 창)</span></span>
     </a>
-    <p class="cut-guide">${h(slug === '하녀' ? '〈하녀〉(1960) 옆 재생 버튼을 누르세요.' : offer.note)}</p>
+    <p class="cut-guide">${h(slug === '하녀' ? '김기영 감독의 1960년작 〈하녀〉를 고르세요.' : offer.note)}</p>
     <button class="primary accept-cut" data-reply>같이 볼게요 · 답장 복사</button>
     ${copyNote}
     <button class="pass-on" data-pencil aria-describedby="pen-help">이미 봤어요 · 다른 영화 제안하기 ${penLayer}</button>
@@ -59,9 +66,7 @@ function guestOffer(issue, clip) {
 }
 
 function panel(issue, clip, guest, reply = false) {
-  const { slug, date } = clip
-  const title = h(programme[slug].title)
-  const invitation = guest ? guestOffer(issue, clip) : `<h2 id="cut-title">〈${title}〉 ${reply ? '어때요?' : '같이 볼래요?'}</h2>
+  const invitation = guest ? screening(clip) + guestOffer(issue, clip) : `
     <div class="clip-actions">
       <button class="primary" data-send>${reply ? '답장' : '초대'} 링크 복사</button>
       ${navigator.share ? '<button data-share>공유 메뉴</button>' : ''}
@@ -71,7 +76,6 @@ function panel(issue, clip, guest, reply = false) {
     <p class="privacy">영화와 날짜, AI 답변${clip.line !== defaultLine ? '과 직접 그은 선' : ''}을 공유해요. 관람 기록은 이 기기에만 남아요.</p>`
   return `<div class="cut-layout">
     <div class="cut-info">
-      <time class="cut-date" datetime="${h(date)}">${showtime(date)}</time>
       ${invitation}
     </div>
     <div class="cut-player">
@@ -328,7 +332,12 @@ export function preview(issue, clip, reply = false) {
   const modal = document.createElement('dialog')
   modal.className = 'cut-dialog'
   modal.setAttribute('aria-labelledby', 'cut-title')
-  modal.innerHTML = `<div class="dialog-head"><strong>10초 예고편으로 ${reply ? '답장' : '초대'}하기</strong><button data-dismiss>닫기</button></div>${panel(issue, clip, false, reply)}`
+  modal.innerHTML = `<div class="dialog-head">
+    <div>${screening(clip)}
+      <h2 id="cut-title">〈${h(programme[clip.slug].title)}〉 <span>${reply ? '어때요?' : '같이 볼래요?'}</span></h2>
+    </div>
+    <button data-dismiss>닫기</button>
+  </div>${panel(issue, clip, false, reply)}`
   document.body.append(modal)
   modal.showModal()
   play(modal, issue, clip, false, reply)

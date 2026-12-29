@@ -1,4 +1,4 @@
-import { available } from './reel-model.js'
+import { available, onlyHere } from './reel-model.js'
 import { coverStory } from './reel-discovery.js'
 import { sampleLine, defaultLine } from './reel-pencil.js'
 
@@ -12,7 +12,7 @@ export function makeCut(issue, step, date, line = defaultLine) {
   const row = step.manual ? issue.rows.find((r) => r.ai === step.ai && r.week === step.week) :
     issue.rows.find((r) => r.id === (step.recordId ?? step.id))
   if (!row || !row.titles.includes(step.slug)) return
-  const kind = step.type === 'absent' && coverStory(issue)?.run.opening.slug === step.slug ? 'e' :
+  const kind = step.type === 'unique' ? 'u' : step.type === 'absent' && coverStory(issue)?.run.opening.slug === step.slug ? 'e' :
     !step.manual && step.left.length === 1 && step.hit.length ? 's' : 'm'
   return checked(issue, row, step.slug, date, line, kind)
 }
@@ -23,6 +23,7 @@ function checked(issue, row, slug, date, line, kind) {
   if (stamp.getUTCDay() !== 5 || stamp.getTime() < epoch || stamp.toISOString().slice(0, 10) !== date) return
   const gap = kind === 'e' && coverStory(issue)
   if (kind === 'e' && (!gap || gap.row.id !== row.id || gap.run.opening.slug !== slug)) return
+  if (kind === 'u' && onlyHere(issue, row) !== slug) return
   if (kind === 's' && (row.titles.length < 2 || !row.titles.every((key) => available(issue, key)))) return
   return { row, slug, date, line, kind, gap }
 }
@@ -35,7 +36,7 @@ export function cutCode(issue, clip) {
 }
 
 export function readCut(issue, hash) {
-  const match = hash.match(/^#cut=([0-9a-z]{3})([0-9a-z])([0-9a-z]{2})([ems])([a-zA-Z0-9_-]{8})$/)
+  const match = hash.match(/^#cut=([0-9a-z]{3})([0-9a-z])([0-9a-z]{2})([emsu])([a-zA-Z0-9_-]{8})$/)
   if (!match) return
   const [, days, id, index, kind, line] = match
   const row = issue.rows.find((r) => r.id === parseInt(id, 36))

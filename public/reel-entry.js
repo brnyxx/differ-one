@@ -31,10 +31,10 @@ export function pickFact(issue, selected, front = openingTrio(issue)) {
   }
   const [first] = selected
   if (n === 1 && issue.films[first].count === issue.rows.length - 1) {
-    return `이 한 편만 빼고 찾을게요.<br>AI 답변 ${issue.rows.length}개 중 <strong>${issue.rows.length - 1}개</strong>가 이 영화를 추천했어요.`
+    return `본 영화가 더 있으면 함께 골라 주세요.<br>AI 답변 ${issue.rows.length}개 중 <strong>${issue.rows.length - 1}개</strong>에 이 영화가 나왔어요.`
   }
   if (n === keys.length && joint > 1 && exact === 1 && keys.every(key => selected.has(key))) {
-    return `세 편을 함께 추천한 답변이 있어요.<br>세 제목을 지우면 <strong>딱 한 편</strong>이 남아요.`
+    return `세 편이 모두 나온 답변은 ${joint}개예요.<br>그중 하나는 <strong>딱 한 편</strong>을 더 꼽았어요.`
   }
   return `고른 ${nFilms(n)}만 빼고 찾을게요.<br>더 본 영화가 없다면 바로 추천받으세요.`
 }

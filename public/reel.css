@@ -301,7 +301,8 @@ header .mast .wordmark{width:108px}
 .skip:focus{position:absolute;padding:15px;background:var(--ink);color:white;z-index:2}
 .mast{text-decoration:none}
 #saved{font-size:14px;font-weight:700;min-height:44px;margin-block:-10px;display:inline-flex;gap:8px;align-items:center}
-#saved span{color:var(--red);font:750 14px/1.3 var(--mono)}
+#saved span{color:var(--red);font-weight:780;white-space:nowrap;font-variant-numeric:tabular-nums}
+#saved span:after{content:"편"}
 main,#stage{flex:1;display:flex;flex-direction:column}
 .entry{padding-block:clamp(38px,6vh,92px)}
 .colophon{max-width:25em;margin-top:clamp(32px,5vh,56px);line-height:1.62;text-wrap:pretty}
