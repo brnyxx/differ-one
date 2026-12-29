@@ -26,6 +26,22 @@
 
 [한국영상자료원 안내](https://www.koreafilm.or.kr/intro/inquiry/faq) · [〈하녀〉 1960년판 VOD 찾기](https://kmdb.or.kr/vod/main?view=list&keyword=하녀#vod-catalog) · [〈오발탄〉 본편](https://www.youtube.com/watch?v=LfxIfK8ThFc)
 
+## 첫 화면에서 고를 수 있는 영화
+
+2026년 12월 27일 기준으로 한국 명작, 가족과 볼 한국 영화, 세계 영화에서 처음 보이는 세 작품을 선택하는 경우는 각각 여덟 가지다. 한 편도 보지 않은 경우를 포함한다. 아래 아홉 편은 이 24가지 선택에서 처음 제안한 작품이다. 제목과 연도, 작품 페이지의 관람 등급을 대조했다. 같은 영화도 제공처나 판본에 따라 등급이 다를 수 있다. 작품 페이지를 확인했으며 이용권 결제와 재생은 확인 범위에 포함하지 않았다.
+
+| 영화 | 표시한 등급과 기준 | 함께 확인한 작품 페이지 |
+| --- | --- | --- |
+| 시 (2010) | [넷플릭스 15세 이상](https://www.netflix.com/kr/title/70139517) | [티빙](https://www.tving.com/contents/M000373033) |
+| 기생충 (2019) | [넷플릭스 15세 이상](https://www.netflix.com/kr/title/81221938) | [티빙](https://www.tving.com/contents/M000368649) |
+| 하녀 (1960) | [한국영상자료원 15세 이상](https://koreafilm.or.kr/cinematheque/movies/9900) | [KMDb](https://kmdb.or.kr/vod/main?view=list&keyword=하녀#vod-catalog) |
+| 살인의 추억 (2003) | [넷플릭스 15세 이상](https://www.netflix.com/kr/title/70035995) | [티빙](https://www.tving.com/contents/M000232835) |
+| 국제시장 (2014) | [넷플릭스 12세 이상](https://www.netflix.com/kr/title/80025383) | [티빙](https://www.tving.com/contents/M000368655) |
+| 웰컴 투 동막골 (2005) | [넷플릭스 12세 이상](https://www.netflix.com/kr/title/70205148) | [티빙](https://www.tving.com/contents/M000276934) |
+| 과속스캔들 (2008) | [Apple TV 12세 이상](https://tv.apple.com/kr/movie/과속스캔들/umc.cmc.2qdcto4476ppprpv2n0ic4z9j) | [티빙](https://www.tving.com/contents/M000333433) |
+| 시민 케인 (1941) | [Apple TV 12세 이상](https://tv.apple.com/kr/movie/시민-케인/umc.cmc.42bh02qjj9pwomt79n7ci0g6e) | [저스트워치](https://www.justwatch.com/kr/영화/citizen-kane) |
+| 대부 (1972) | [넷플릭스 청소년 관람불가](https://www.netflix.com/kr/title/60011152) | [저스트워치](https://www.justwatch.com/kr/영화/the-godfather) |
+
 ## 12월 개막작을 고른 근거
 
 [역대 최고의 한국 영화](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko) 2026년 12월 20일 주의 ChatGPT 답변은 김기영 감독의 1960년작을 명시했다. 12월 6일, 13일, 20일, 27일의 API 응답에서 ‘기생충’이 적힌 원문과 집계된 제목이 일치하는지 대조했다. 23개에 나왔고 이 한 번만 빠졌다. 답변 집계에는 [〈하녀〉와 〈살인의 추억〉](https://differ.brian-dev.cloud/?week=2026-12-27#fri=2027-01-01&titles=기생충)이 있다.
@@ -33,6 +49,8 @@
 ‘계단’은 편집자가 덧붙인 관람 포인트다. 봉준호 감독이 [칸 회견](https://www.khan.co.kr/article/201905221927001)에서 〈기생충〉의 계단 연출을 설명하며 〈하녀〉와 〈충녀〉를 다시 봤다고 말했다. [쿨투라의 후속 인터뷰](https://www.cultura.co.kr/news/articleView.html?idxno=491)에서도 두 영화의 계단을 언급했다. AI가 이 관계를 알고 함께 추천했다고 해석하지 않는다.
 
 [한국영상자료원](https://kmdb.or.kr/vod/main)의 VOD 목록에 김기영 감독의 1960년판이 있다. 관람 조건은 [이용 안내](https://kmdb.or.kr/customer/guide)를 따른다. 검색 결과를 확인했으며 지역별 재생이나 비회원 시청을 보장하지 않는다.
+
+〈올드보이〉를 보고 〈시〉를 추천받을 때는 두 주인공이 글을 쓰는 장면을 소개한다. [한국영상자료원의 〈올드보이〉 시놉시스](https://www.koreafilm.or.kr/movie/PM_002226)는 오대수가 기억을 더듬어 쓴 기록을 설명한다. [〈시〉의 미자가 잊어 가는 단어와 시 수업](https://www.rogerebert.com/reviews/poetry-2011)도 대조했다. 이 소개는 두 영화의 내용에 관한 설명이다. 추천 빈도나 순서를 계산할 때는 쓰지 않는다.
 
 ## 제목과 판본을 구분한 기준
 
