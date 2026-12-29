@@ -55,7 +55,7 @@ function guestOffer(issue, clip) {
     <button class="primary accept-cut" data-reply>같이 볼게요 · 답장 복사</button>
     ${copyNote}
     <button class="pass-on" data-pencil aria-describedby="pen-help">이미 봤어요 · 다른 영화 제안하기 ${penLayer}</button>
-    <p id="pen-help" class="cut-guide">버튼을 누르거나 그 위에 가로로 선을 그어 보세요.</p>`
+    <p id="pen-help" class="cut-guide">답장은 복사한 뒤 대화창에 붙여 넣어 보내세요.</p>`
 }
 
 function panel(issue, clip, guest, reply = false) {
@@ -68,7 +68,7 @@ function panel(issue, clip, guest, reply = false) {
       <button data-save hidden>영상 저장</button>
     </div>
     ${copyNote}
-    <p class="privacy">영화와 날짜, 답변${clip.line !== defaultLine ? '과 직접 그은 선' : ''}만 공유해요. 관람 목록과 도장은 이 기기에 남아요.</p>`
+    <p class="privacy">영화와 날짜, AI 답변${clip.line !== defaultLine ? '과 직접 그은 선' : ''}을 공유해요. 관람 기록은 이 기기에만 남아요.</p>`
   return `<div class="cut-layout">
     <div class="cut-info">
       <time class="cut-date" datetime="${h(date)}">${showtime(date)}</time>
@@ -108,7 +108,10 @@ export function bindCopy(button, feedback, text, label) {
       await navigator.clipboard.writeText(text)
       button.textContent = label + ' 복사 완료'
       button.dataset.copied = 'true'
-      feedback.textContent = (label === '답장' ? '“' + text + '”\n' : '') + '복사했어요. 대화창에 붙여 넣어 보내세요.'
+      const preview = document.createElement('span')
+      preview.textContent = label === '답장' ? '“' + text + '”' : text
+      if (label !== '답장') preview.className = 'copied-url'
+      feedback.replaceChildren(preview, document.createElement('br'), '복사했어요. 대화창에 붙여 넣어 보내세요.')
     } catch {
       button.textContent = original
       delete button.dataset.copied

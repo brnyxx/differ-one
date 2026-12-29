@@ -19,35 +19,52 @@ function poster(slug) {
   </button>`
 }
 
+export function pickFact(issue, selected, front = openingTrio(issue)) {
+  const { keys, joint, exact, total } = front
+  const n = selected.size
+  if (!n) {
+    const clue = joint > 1 && exact === 1
+      ? '세 편을 지우면 <strong>한 편만 남는 답변</strong>도 있어요.'
+      : `목록을 열면 ${total}편 중에서 고를 수 있어요.`
+    const hint = issue.path === '/' ? '한 편만 골라도 돼요.' : '본 영화가 없으면 바로 추천받으세요.'
+    return hint + '<br>' + clue
+  }
+  const [first] = selected
+  if (n === 1 && issue.films[first].count === issue.rows.length - 1) {
+    return `이 한 편만 빼고 찾을게요.<br>AI 답변 ${issue.rows.length}개 중 <strong>${issue.rows.length - 1}개</strong>가 이 영화를 추천했어요.`
+  }
+  if (n === keys.length && joint > 1 && exact === 1 && keys.every(key => selected.has(key))) {
+    return `세 편을 함께 추천한 답변이 있어요.<br>세 제목을 지우면 <strong>딱 한 편</strong>이 남아요.`
+  }
+  return `고른 ${nFilms(n)}만 빼고 찾을게요.<br>더 본 영화가 없다면 바로 추천받으세요.`
+}
+
 export function boxOffice(issue) {
-  const { keys, total, joint, exact } = openingTrio(issue)
+  const front = openingTrio(issue)
   const choices = shelves.filter(([path]) => !issue.routes || issue.routes.includes(path))
-  const trace = joint > 1 && exact === 1
-    ? `이 세 편을 다 보셨나요?<br>세 편을 지우면 <strong>딱 한 편 남는 답변</strong>이 있어요.`
-    : `이 질문에 나온 영화 중 ${total}편을 살펴봐요.<br>${issue.path === '/reel/family' ? '아이와 함께라면 관람 등급도 확인하세요.' : '매주 같은 질문에 AI 여섯 곳이 답했어요.'}`
   const question = `<a href="${source('q', issue.slug)}" ${ext}>${h(issue.text)} ↗</a>`
   return `<div id="returning"></div>
   <section class="sheet opening box-office" id="new-programme">
     <div class="brief">
-      <p class="edition">금요일 저녁 8시 · 우리 집 영화제</p>
+      <p class="edition">집에서 여는 금요 영화제 · 저녁 8시</p>
       <h1 id="headline" tabindex="-1">본 영화는 빼고,<br>이번엔 뭘 볼까<span class="ink">?</span></h1>
       <p class="dek">AI 여섯 곳의 추천에서 한 편을 골라<br>어디서 볼 수 있는지도 알려 드려요.</p>
-      <div class="colophon">${question}<br>${credit(issue)} · AI 답변 ${issue.rows.length}개</div>
+      <div class="colophon">${question}<br>${credit(issue)} · <span class="answer-count">AI 답변 ${issue.rows.length}개</span></div>
     </div>
     <div class="playbill box-ticket">
       <div class="stub"><nav aria-label="영화 고르기">${choices.map(([path, label]) =>
         `<a href="${path}${h(issue.archive || '')}"${path === issue.path ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav></div>
-      <h2>본 영화를 모두 눌러 주세요</h2>
-      <div class="pick-strip" role="group" aria-label="이미 본 영화">${keys.map(poster).join('')}</div>
+      <h2>본 영화만 눌러 주세요</h2>
+      <div class="pick-strip" role="group" aria-label="이미 본 영화">${front.keys.map(poster).join('')}</div>
       <div class="pick-tools"><span data-selection aria-live="polite">눌러서 선택 · 다시 눌러 취소</span>
         <button data-do="custom">다른 영화도 고르기 ${arrow}</button>
       </div>
       <button class="primary" data-do="decide"><span>${actionLabel(0)}</span><small>한 편 추천받기</small>${arrow}</button>
-      <div class="pick-fact"><span class="unknown-frame" aria-hidden="true">?</span><span>${trace}</span></div>
+      <div class="pick-fact"><span class="unknown-frame" aria-hidden="true">?</span><span data-fact>${pickFact(issue, new Set(), front)}</span></div>
       <noscript><p>영화를 고르려면 자바스크립트를 켜 주세요. 아래에서 실제 답변을 볼 수 있어요.</p></noscript>
     </div>
   </section>
-  <div class="mobile-credit">${question}<br>${credit(issue)} · AI 답변 ${issue.rows.length}개</div>`
+  <div class="mobile-credit">${question}<br>${credit(issue)} · <span class="answer-count">AI 답변 ${issue.rows.length}개</span></div>`
 }
 
 // These links remain available to readers without JavaScript. The first

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { openingTrio, printedTicket, readTicket, ticketCode } from '../public/reel-model.js'
 import { newOpening, fridayPlan } from '../public/reel-discovery.js'
-import { boxOffice } from '../public/reel-entry.js'
+import { boxOffice, pickFact } from '../public/reel-entry.js'
 import { runningView } from '../public/reel-festival.js'
 import { makeCut, cutCode, readCut } from '../public/reel-cut-model.js'
 import { programme } from '../public/reel-programme.js'
@@ -44,6 +44,18 @@ test('the three prints and the withheld fourth title are selected from measured 
   assert.deepEqual(issue, before)
 })
 
+test('the clue changes with the actual selection without disclosing the remaining film', () => {
+  const issue = sample(rows => { rows[1].titles = ['올드보이','살인의-추억'] })
+  assert.match(pickFact(issue, new Set()), /한 편만 골라도/)
+  assert.match(pickFact(issue, new Set(['기생충'])), /답변 24개 중 <strong>23개/)
+  assert.doesNotMatch(pickFact(issue, new Set(['올드보이'])), /23개|세 편/)
+  assert.match(pickFact(issue, new Set(base.slice(0, 2))), /두 편만/)
+  const all = pickFact(issue, new Set(base))
+  assert.match(all, /함께 추천한 답변이 있어요/)
+  assert.doesNotMatch(all, /라디오 스타/)
+  assert.doesNotMatch(pickFact(issue, new Set([...base, fourth])), /함께 추천한 답변이/)
+})
+
 test('a partial selection crosses out only the watched title and can go back to the familiar film', () => {
   const issue = sample()
   const seeds = ['올드보이']
@@ -58,6 +70,9 @@ test('a partial selection crosses out only the watched title and can go back to 
   assert.ok(!plan.steps.some(row => row.slug === seeds[0]))
   const result = html(issue, seeds, plan)
   assert.ok(result.includes('data-do="familiar"'))
+  assert.ok(result.includes('이 답변에서 〈올드보이〉를 빼면 세 편이 남아요.'))
+  assert.ok(result.includes('〈기생충〉 24번, 〈살인의 추억〉 24번, 〈라디오 스타〉 4번'))
+  assert.ok(!result.includes('올드보이〉와 함께 나온 영화'))
   assert.ok(!result.includes('직접 고른 개막작'))
   const oldLink = ticketCode(issue, seeds, start)
   const legacy = readTicket(issue, new URL(oldLink, domain).hash)

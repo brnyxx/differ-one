@@ -6,12 +6,13 @@
 .contact-print{display:grid;gap:5px}
 .contact-print .plate{position:absolute;pointer-events:none}
 .contact-row{display:grid;grid-template-columns:44px repeat(6,minmax(0,1fr));gap:6px;align-items:center}
-.contact-row>span{display:flex;justify-content:center;align-items:center;aspect-ratio:4/3;position:relative;overflow:hidden}
+.contact-row>span,.contact-row .exception{display:flex;justify-content:center;align-items:center;aspect-ratio:4/3;position:relative;overflow:hidden}
 .contact-row svg{width:100%;height:100%;display:block}
 .contact-row time{font:650 13px var(--mono);letter-spacing:-.015em;color:#5b6258}
 .contact-row.heads span{aspect-ratio:auto;height:25px}
 .contact-row.heads img{object-fit:contain}
-.contact-row .exception{color:var(--paper);background:var(--red);font-size:clamp(20px,2.4vw,32px);font-weight:910;line-height:1;transform:rotate(-4deg);box-shadow:1px 1px var(--paper),2px 2px #a72e21}
+.contact-row .exception:before{content:"";position:absolute;inset:-9px}
+.contact-row .exception{overflow:visible;min-width:0;touch-action:manipulation;color:var(--paper);background:var(--red);font-size:clamp(20px,2.4vw,32px);font-weight:910;line-height:1;transform:rotate(-4deg);box-shadow:1px 1px var(--paper),2px 2px #a72e21}
 .reveal .primary{margin:25px 0 0;min-height:58px;justify-content:space-between}
 .contact .choose-personal{border-top:0;min-height:62px;color:#555b52;font-size:16px;font-weight:640}
 .contact .choose-personal svg:last-child{display:none}

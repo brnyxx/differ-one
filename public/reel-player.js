@@ -4,7 +4,7 @@ import { openingPair, available, firstChoice, firstFriday, dateAt, readTicket, t
 import { festivalEntry, runningView, screeningDetails, makeTicket } from './reel-festival.js'
 import { calendarText, posterBlob } from './reel-export.js'
 import { programme } from './reel-programme.js'
-import { actionLabel } from './reel-entry.js'
+import { actionLabel, pickFact } from './reel-entry.js'
 import { inspect, art, arrow, time } from './reel-view.js'
 import { defaultLine, sampleLine, bindPencil } from './reel-pencil.js'
 import { makeCut, cutCode, penPath } from './reel-cut-model.js'
@@ -124,7 +124,8 @@ export function playFestival(issue, book, storage) {
     submit.querySelector('span').textContent = actionLabel(quick.size)
     submit.querySelector('small').hidden = !!quick.size
     submit.classList.toggle('ready', !!quick.size)
-    stage.querySelector('[data-selection]').textContent = quick.size ? quick.size + '편 선택 · 다시 누르면 취소' : '눌러서 선택 · 다시 눌러 취소'
+    stage.querySelector('[data-selection]').textContent = quick.size ? quick.size + '편 제외 · 다시 누르면 취소' : '눌러서 선택 · 다시 눌러 취소'
+    stage.querySelector('[data-fact]').innerHTML = pickFact(issue, quick)
   }
   function returning(expanded = false) {
     const slot = stage.querySelector('#returning')
@@ -174,6 +175,7 @@ export function playFestival(issue, book, storage) {
       </div>
       <p class="selection-source"><a href="${source('q', issue.slug)}" ${ext}>GenRank.com ↗</a> · ${issue.week} 기준 4주</p>
       <div class="choose-footer">
+        <output class="chosen-films"></output>
         <button data-do="clear">선택 해제</button>
         <button class="primary" data-do="build"></button>
       </div>`, 'choose')
@@ -181,6 +183,9 @@ export function playFestival(issue, book, storage) {
   }
   function draftLabel() {
     const submit = drawer.querySelector('[data-do="build"]')
+    const summary = drawer.querySelector('.chosen-films')
+    const titles = [...draft].slice(-2).map(key => '〈' + programme[key].title + '〉').join(' ')
+    summary.textContent = draft.size ? draft.size + '편 제외 · ' + titles + (draft.size > 2 ? ' 외 ' + (draft.size - 2) + '편' : '') : ''
     submit.disabled = !draft.size && !firstChoice(issue)
     submit.textContent = draft.size ? actionLabel(draft.size) : '첫 영화 추천받기'
   }
@@ -292,14 +297,20 @@ export function playFestival(issue, book, storage) {
     if (!run?.steps.length || state.omit) return
     const ticket = makeTicket(issue, state, run, location.origin)
     const pending = ticket.steps.filter(row => !row.seen)
-    const filename = which === 'calendar' && pending.length ? '금요-영화제-' + pending[0].date + '-부터-' + pending.length + '편' :
+    if (which === 'calendar' && !pending.length) return notice('모든 영화를 봤어요. 달력에 담을 일정이 없어요.')
+    const filename = which === 'calendar' ? '금요-영화제-' + pending[0].date + '-부터-' + pending.length + '편' :
       '남은-한-편-' + ticket.steps[0].date
     button.disabled = true
     try {
       if (which === 'calendar') {
         download(new Blob([calendarText(ticket)], { type: 'text/calendar;charset=utf-8' }), filename + '.ics')
         if (drawer.open) drawer.close()
-        notice('내려받은 파일을 달력 앱에서 열어 일정을 추가하세요.')
+        const { date, slug } = pending[0]
+        const when = Number(date.slice(5, 7)) + '월 ' + Number(date.slice(-2)) + '일'
+        const note = pending.length > 1 ? `${when} 〈${programme[slug].title}〉부터 ${pending.length}편을 담았어요.` : `${when} 〈${programme[slug].title}〉 일정을 담았어요.`
+        const receipt = stage.querySelector('.calendar-note')
+        if (receipt) receipt.textContent = note + ' 받은 파일을 달력 앱에서 여세요.'
+        else notice(note + ' 파일을 달력 앱에서 여세요.')
       } else {
         download(await posterBlob(ticket), filename + '.png')
         notice('금요 영화제 티켓을 이미지로 만들었어요.')
@@ -396,6 +407,12 @@ export function playFestival(issue, book, storage) {
           begin([demo], { preview: true })
         }, 630)
       } else begin([demo], { preview: true })
+    } else if (act === 'exception') {
+      const story = stage.querySelector('#festival-story').closest('details')
+      story.open = true
+      const summary = story.querySelector('summary')
+      summary.focus({ preventScroll: true })
+      summary.scrollIntoView({ block: 'start', behavior: 'instant' })
     } else if (act === 'fresh') {
       const booth = stage.querySelector('.box-office')
       booth.hidden = !booth.hidden

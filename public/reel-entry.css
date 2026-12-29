@@ -1,5 +1,6 @@
 /* The three prints on the ticket are the input, including when there is no history. */
 .box-office .dek{max-width:none}
+.answer-count{white-space:nowrap}
 .box-ticket .stub nav{display:flex;gap:clamp(18px,2.5vw,34px);align-items:center}
 .box-ticket nav a{min-height:48px;display:inline-flex;align-items:center;text-decoration:none;font-weight:650;color:#575c53;position:relative}
 .box-ticket [aria-current=page]{color:var(--red);font-weight:810}
@@ -66,7 +67,8 @@
 .feature-story .advance{justify-content:space-between;text-align:left;line-height:1.5}
 .advance small{display:block;color:var(--ink);font-size:14px}
 .saved-note,.keep-bill>span{font-size:14px;color:var(--muted)}
-.keep-bill>span{padding-block:14px}
+.keep-bill>span{padding-block:14px;overflow-wrap:anywhere}
+.keep-bill>button{flex-shrink:0}
 .saved-note{margin-bottom:12px}
 .counter-offer{padding-block:44px}
 .counter-offer .received{margin-bottom:20px;font-size:17px}
@@ -149,6 +151,7 @@
  .pick-strip{gap:6px}
  .pick-strip b{font-size:14px}
  .pick-strip .check{width:19px}
+ .mobile-credit,.mobile-credit a{font-size:12px;letter-spacing:-.026em}
  .pick-tools,.pick-tools button{font-size:12px}
  .pick-tools button svg,.resume-bill button svg{display:none}
  .box-ticket .primary{font-size:15px;padding-inline:11px}
@@ -196,6 +199,11 @@
 #returning .new-choice[aria-expanded=true]:before{content:"−"}
 #returning:has(.resume-bill){border-bottom:0;padding-bottom:8px}
 .box-office:has([aria-current]) .stub nav{gap:clamp(12px,4vw,24px);width:100%;flex-wrap:wrap}
+.advance[data-do="familiar"]{color:var(--ink);font-weight:620}
+.choose-footer{flex-wrap:wrap}
+.chosen-films{flex:0 0 100%;font-size:14px;font-weight:660;color:var(--ink);line-height:1.45;margin-bottom:9px}
+.chosen-films:empty,.calendar-note:empty{display:none}
+.calendar-note{display:block;color:#285143;font-size:14px;font-weight:610;line-height:1.55;margin:-6px 0 16px}
 .attended,.attended span{display:flex;gap:4px;align-items:center}
 .attended{justify-content:space-between;padding-block:4px;margin-bottom:17px;border-block:1px solid var(--ink);font-size:15px;font-weight:660}
 .attended span{color:#285143}
@@ -227,6 +235,7 @@
  .pick-strip b{min-height:1.3em}
 }
 @media(max-width:370px){
+ .mobile-credit,.mobile-credit a{font-size:12px;letter-spacing:-.026em}
  .pick-tools,.pick-tools button{font-size:12px}
  .date-line button{flex-shrink:0}
  .pick-strip{gap:8px}

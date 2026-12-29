@@ -37,7 +37,8 @@
 .clip-actions button:not(.primary){border:1px solid var(--ink);border-radius:2px}
 .cut-layout button:disabled{opacity:.65}
 .primary[data-copied=true]{background:#145643;color:white}
-.copy-feedback{font-size:14px;line-height:1.6;font-weight:640;color:#205641;white-space:pre-line}
+.copy-feedback{overflow-wrap:anywhere;word-break:normal;font-size:14px;line-height:1.6;font-weight:640;color:#205641;white-space:pre-line}
+.copy-feedback .copied-url{display:inline-block;max-width:100%;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--muted);font-weight:520;user-select:all}
 .copy-feedback:not(:empty){margin:10px 0}
 .copy-feedback textarea{display:block;width:100%;background:var(--paper);font:500 16px/1.4 One,sans-serif;color:var(--ink);border:1px solid var(--ink);padding:8px;margin-top:8px;word-break:break-all}
 .cut-info p.privacy,.cut-source,.cut-source p,.cut-feedback{font-size:14px;color:#5a6157;line-height:1.5;margin-block:10px}
@@ -58,7 +59,7 @@
 .guest-cut h1>span{display:inline-block}
 .cut-film{display:flex;align-items:center;gap:16px}
 .cut-film .art{width:26%}
-.cut-film strong{font-size:15px}
+.cut-film strong{display:block;font-size:15px;text-wrap:balance;word-break:keep-all}
 .cut-film p{margin:3px 0 0}
 .guest-cut .cut-venue{min-height:44px;padding:7px 0;margin-top:14px;border-block:1px solid var(--edge);border-radius:0;background:transparent;color:var(--ink);font-size:16px}
 .cut-venue>span{font-size:14px;white-space:nowrap;color:var(--red)}

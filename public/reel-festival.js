@@ -42,7 +42,7 @@ function originStory(issue, pair) {
       <p>〈${film(issue, a.slug)}〉 한 편에서 출발하면 ${a.count}편, 〈${film(issue, b.slug)}〉에서 시작하면 ${b.count}편이 이어져요.
         목록마다 본 제목을 지우고 남은 영화가 딱 하나인 답변을 찾아요. 다음 주에는 그 영화까지 봤다고 가정하고 같은 방식으로 찾아요.</p>
       ${hinge ? `<p>${proofLink(issue, hinge)} 답변 하나를 빼고 처음부터 계산하면 ${b.count}편 중 ${hinge.rest.length}편이 남아요.</p>` : ''}
-      <ol class="origin-runs">${steps.map((step, i) => `<li>${i + 1}주 차 · 〈${film(issue, step.slug)}〉 ${proofLink(issue, step)} ${watchLinksSimple(step.slug)}</li>`).join('')}</ol>
+      <ol class="origin-runs">${steps.map((step, i) => `<li><span>${i + 1}주 차 · 〈${film(issue, step.slug)}〉</span> ${proofLink(issue, step)} ${watchLinksSimple(step.slug)}</li>`).join('')}</ol>
       ${ledger(issue, data)}
     </div>
   </details>`
@@ -201,7 +201,7 @@ function trailerButton(row, line = defaultLine, reply = false) {
       <svg class="pen-print" viewBox="0 0 240 56" preserveAspectRatio="none"><path d="${penPath(line)}"/></svg>
       <svg class="roll-play" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#20241f"/><path d="M9 6.5v11L18 12z" fill="white"/></svg>
     </span>
-    <span>${reply ? '답장에 담긴 10초 예고편 보기' : '친구에게 보낼 초대장 만들기'}<small>${reply ? '영화와 날짜, 추천을 그대로 담았어요' : '10초 예고편을 보고 링크를 복사하세요'}</small></span>${arrow}
+    <span>${reply ? '답장에 담긴 10초 예고편 보기' : '친구에게 보낼 초대장 만들기'}<small>${reply ? '영화와 날짜, 추천을 그대로 담았어요' : '10초 예고편이 담긴 링크를 복사할 수 있어요'}</small></span>${arrow}
   </button>`
 }
 
@@ -227,10 +227,11 @@ function featuredBrief(issue, state, run, remaining, label) {
   const next = remaining && dateAt(state.start, run.steps.indexOf(remaining))
   const other = !state.done.length && run.opening?.type === 'companion' && fridayPlan(issue, seeds).steps[0]
   return `<div class="brief feature-story">
-    <div class="top-line">${back}<button data-do="custom" class="edit-films">${editIcon} 관람 기록 수정</button></div>
+    <div class="top-line">${back}<button data-do="custom" class="edit-films">${editIcon} 본 영화 다시 고르기</button></div>
     ${state.shared ? '<p class="received">친구가 보낸 상영표예요. 내 관람 기록은 그대로예요.</p>' : ''}
     ${state.done.length ? `<div class="attended"><span>${checkIcon} 〈${filmName(state.done.at(-1))}〉 관람</span>
-      ${remaining ? `<button data-do="calendar">남은 ${run.steps.length - state.done.length}편 달력 파일 받기</button>` : ''}</div>` : ''}
+      ${remaining ? `<button data-do="calendar">남은 ${run.steps.length - state.done.length}편 달력 파일 받기</button>` : ''}</div>
+      <output class="calendar-note"></output>` : ''}
     ${remaining ? firstFeature(issue, state, run, remaining) : finished}
     <div class="poster-actions">${remaining ? nextFilm(remaining) : '<button class="primary" data-do="custom">다음 상영표 만들기</button>'}</div>
     ${remaining?.slug === '하녀' ? '<p class="service-hint">〈하녀〉(김기영, 1960) 옆의 재생 버튼을 누르세요.</p>' : ''}
@@ -238,10 +239,10 @@ function featuredBrief(issue, state, run, remaining, label) {
     ${trailerButton(remaining, state.line)}
     ${!state.done.length && !run.first ? stepShortcut(issue, seeds, run.steps) : ''}
     <div class="keep-bill">
-      ${seeds.length ? `<details class="starting"><summary>뺀 영화 ${seeds.length}편</summary>${names(seeds)}</details>` : `<span>${label}</span>`}
+      ${seeds.length > 1 ? `<details class="starting"><summary>제외한 영화 ${seeds.length}편 보기</summary>${names(seeds)}</details>` : `<span>${seeds.length ? names(seeds) + ' 제외' : label}</span>`}
       ${state.saved ? '<button data-do="manage">저장한 상영표 관리</button>' : '<button data-do="pin">이 기기에 상영표 저장</button>'}
     </div>
-    ${state.saved && next && !state.done.length ? `<p class="saved-note">이 기기에 저장했어요. 다시 오시면 ${time(next)}에 볼 〈${filmName(remaining.slug)}〉부터 이어져요.</p>` : ''}
+    ${state.saved && next && !state.done.length ? `<p class="saved-note">이 기기의 ‘내 기록’에 저장했어요. 다시 오시면 ${time(next)}에 볼 〈${filmName(remaining.slug)}〉부터 이어져요.</p>` : ''}
   </div>`
 }
 

@@ -43,6 +43,7 @@ export async function checkCut({ page, open, click, capture, browser, out, engin
     assert.notEqual(cut.line, defaultLine)
     code = cutCode(issue, cut)
     assert.equal(address, site + code)
+    assert.ok((await page.locator('.copy-feedback').innerText()).includes(address))
   }
   await click('[data-play]')
   await page.waitForFunction(() => document.querySelector('progress').value > 2.55)

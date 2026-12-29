@@ -31,6 +31,13 @@ export async function checkFestival({ page, open, click, capture, browser, out, 
   if (feature) {
     assert.equal(await page.locator('.repeated').count(), issue.rows.length - 1)
     assert.equal(await page.locator('.exception').count(), 1)
+    await click('.exception')
+    const story = page.locator('#festival-story')
+    assert.ok(await story.isVisible())
+    for (const key of feature.row.titles) assert.ok((await story.locator('p').first().innerText()).includes(issue.films[key].name))
+    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'SUMMARY')
+    await capture('exception-open')
+    await click('.origin>summary')
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await seed(feature.slug)
     await page.locator('.feature-story').waitFor()
@@ -175,6 +182,8 @@ export async function checkFestival({ page, open, click, capture, browser, out, 
     if (run.steps.length > 1) {
       const cal = (await exportFile('calendar', 'festival.ics')).toString('utf8')
       assert.equal(cal.match(/BEGIN:VEVENT/g).length, run.steps.length - 1)
+      const note = await page.locator('.calendar-note').innerText()
+      assert.ok(note.includes(issue.films[run.steps[1].slug].name) && note.includes('달력 앱'))
       assert.ok(!cal.includes('DTSTART:' + date.replaceAll('-', '') + 'T110000Z'))
     }
     const png = await exportFile('poster', 'ticket.png')

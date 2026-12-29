@@ -108,12 +108,20 @@ async function checkBoxOffice() {
     assert.equal(await page.locator('#headline').innerText(), '〈' + issue.films[first].name + '〉')
     assert.equal(await page.evaluate(() => localStorage.length), 0)
     await open(issue.path)
-    for (const key of keys) await click('[data-pick="' + key + '"]')
+    const hint = await page.locator('[data-fact]').innerText()
+    assert.match(hint, /한 편만 골라도|본 영화가 없으면/)
+    for (const key of keys) {
+      await click('[data-pick="' + key + '"]')
+      assert.notEqual(await page.locator('[data-fact]').innerText(), hint)
+    }
     assert.equal(await page.locator('[data-pick][aria-pressed=true]').count(), keys.length)
     assert.equal(await page.evaluate(() => localStorage.length), 0)
     await capture(issue.cover + '-checked')
     await click('[data-do=custom]')
     assert.equal(await page.locator('[data-draft][aria-pressed=true]').count(), keys.length)
+    const selection = await page.locator('.chosen-films').innerText()
+    assert.ok(selection.includes(keys.length + '편 제외'))
+    assert.ok(selection.includes(issue.films[keys.at(-1)].name))
     await click('[data-do=close]')
     await click('[data-do=decide]')
     const result = fridayPlan(issue, keys, newOpening(issue, keys)).steps[0]
