@@ -6,14 +6,15 @@ const epoch = Date.UTC(2020, 0, 1)
 const day = 86400000
 
 // A new invitation contains one public answer, a film, a Friday and one line.
-// Only explicitly passed proposals can follow it. Never derive the list from
-// a saved programme, the sender's personal picks or their history.
+// Only exclusions printed on the invitation can follow it. Never derive
+// the list from an entire programme or the sender's watch history.
 export function makeCut(issue, step, date, line = defaultLine, passed = []) {
   if (!step) return
   const row = step.manual ? issue.rows.find((r) => r.ai === step.ai && r.week === step.week) :
     issue.rows.find((r) => r.id === (step.recordId ?? step.id))
   if (!row || !row.titles.includes(step.slug)) return
-  const kind = step.type === 'unique' ? 'u' : step.type === 'absent' && coverStory(issue)?.run.opening.slug === step.slug ? 'e' :
+  const gap = step.type === 'absent' && coverStory(issue)
+  const kind = step.type === 'unique' ? 'u' : gap && gap.slug === step.missing && gap.run.opening.slug === step.slug ? 'e' :
     !step.manual && step.left.length === 1 && step.hit.length ? 's' : 'm'
   return checked(issue, row, step.slug, date, line, kind, passed)
 }
@@ -58,6 +59,17 @@ export function excluded(clip) {
   if (clip.passed.length) return clip.passed
   if (clip.gap) return [clip.gap.slug]
   return clip.kind === 's' ? clip.row.titles.filter(key => key !== clip.slug) : []
+}
+
+// A companion recommendation can come from a list with several films
+// left. Unlike a one-film remainder its source alone cannot tell a guest
+// what was crossed out. Carry the titles tapped for this invitation only.
+export function invitationCut(issue, step, date, line, passed, chosen = []) {
+  const clip = makeCut(issue, step, date, line, passed)
+  if (!clip || clip.passed.length || clip.kind === 'u' || !chosen.length) return clip
+  const printed = excluded(clip)
+  if (chosen.every(key => printed.includes(key))) return clip
+  return makeCut(issue, step, date, line, [...new Set([...chosen, ...printed])])
 }
 
 export function replyCode(issue, clip, line, friday = firstFriday()) {

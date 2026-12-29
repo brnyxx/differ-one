@@ -7,7 +7,7 @@ import { programme } from './reel-programme.js'
 import { actionLabel, pickFact } from './reel-entry.js'
 import { inspect, art, arrow, time } from './reel-view.js'
 import { defaultLine, bindPencil } from './reel-pencil.js'
-import { makeCut, cutCode, penPath, excluded, readReply } from './reel-cut-model.js'
+import { makeCut, invitationCut, cutCode, penPath, excluded, readReply } from './reel-cut-model.js'
 import { cut } from './reel-engine.js'
 import { readPin, pinKey, forgetEverywhere, savedProgrammes } from './reel-library.js'
 
@@ -26,7 +26,7 @@ export function playFestival(issue, book, storage) {
   const link = readTicket(issue, location.hash)
   let pin = readPin(issue)
   let line = defaultLine
-  let state, run, draft, timer, activeRow, sharedLink, advancing
+  let state, run, draft, draftPicks, timer, activeRow, sharedLink, advancing
   const eligible = Object.keys(issue.films).filter((key) => available(issue, key))
   const visible = (slug) => available(issue, slug)
   const seen = () => [...book.seen].filter(visible)
@@ -66,6 +66,7 @@ export function playFestival(issue, book, storage) {
   function commitPin() {
     const item = { seeds: state.seeds, first: run.first, start: state.start, week: issue.week, line: state.line, done: [...state.done] }
     if (state.passed.length) item.passed = [...state.passed]
+    if (state.chosen.length) item.chosen = [...state.chosen]
     try {
       localStorage.setItem(pinKey(issue), JSON.stringify(item))
       pin = item
@@ -89,6 +90,7 @@ export function playFestival(issue, book, storage) {
     const saved = !options.reply && !options.previous && !!sameTicket(pin, { week: issue.week, start, seeds, first: run.first })
     line = options.line || (saved && pin.line) || line
     state = { seeds: [...seeds], start, line, reply: options.reply, preview: !saved && !!options.preview, shared: !saved && !!options.shared,
+      chosen: options.chosen || [],
       passed: options.passed?.length ? options.passed : (saved && pin.passed) || [], previous: options.previous, via: options.via, moved: options.moved,
       advanced: options.advanced, original: options.original, omit: false, saved, done: saved ? run.steps.map((row) => row.slug).filter((key) => pin.done.includes(key)) : [] }
     if (drawer.open) drawer.close()
@@ -100,7 +102,7 @@ export function playFestival(issue, book, storage) {
     const row = run.steps.find(step => !state.done.includes(step.slug))
     if (!row || state.omit) return
     const start = dateAt(state.start, run.steps.indexOf(row))
-    const clip = makeCut(issue, row, start, state.line, state.done.length ? [] : state.passed)
+    const clip = proposal(row, start)
     if (!clip) return
     const passed = [...excluded(clip), row.slug]
     const seeds = [...new Set([...state.seeds, ...state.done, row.slug])]
@@ -194,6 +196,7 @@ export function playFestival(issue, book, storage) {
     // A passed proposal is not a viewing record. Do not preselect it when
     // the viewer edits their own list, even on a resumed programme.
     draft = new Set(state ? seen() : quick)
+    draftPicks = new Set(state ? state.chosen.filter(key => draft.has(key)) : strokes.keys())
     const preview = state?.advanced && !state.advanced.shared && !state.passed.length
     if (preview) for (const key of state.seeds) draft.add(key)
     const guidance = preview ? '미리 보기에서 고른 영화도 표시했어요. 보지 않은 영화는 눌러서 빼 주세요.' :
@@ -283,9 +286,13 @@ export function playFestival(issue, book, storage) {
       feedback.textContent = '이 주소를 복사해 보내세요. ' + link
     }
   }
+  function proposal(row, date) {
+    return row === run.steps[0] && !state.done.length
+      ? invitationCut(issue, row, date, state.line, state.passed, state.chosen)
+      : makeCut(issue, row, date, state.line)
+  }
   async function trailer(row) {
-    const clip = makeCut(issue, row, dateAt(state.start, run.steps.indexOf(row)), state.line,
-      row === run.steps[0] && !state.done.length ? state.passed : [])
+    const clip = proposal(row, dateAt(state.start, run.steps.indexOf(row)))
     if (!clip) return notice('이번 작품은 예고편을 만들 수 없어요. 상영표를 공유해 보세요.')
     const current = state
     try {
@@ -425,7 +432,7 @@ export function playFestival(issue, book, storage) {
         strokes.delete(pick)
       } else {
         quick.add(pick)
-        if (stroke) strokes.set(pick, stroke)
+        strokes.set(pick, stroke || defaultLine)
       }
       line = [...strokes.values()].at(-1) || defaultLine
       paintQuick()
@@ -471,14 +478,14 @@ export function playFestival(issue, book, storage) {
     } else if (act === 'undo-pass') {
       undoPass(Number(b.dataset.hops || 1))
     } else if (act === 'familiar') {
-      begin(state.seeds, { start: state.start })
+      begin(state.seeds, { start: state.start, chosen: state.chosen })
     } else if (act === 'rare') {
-      begin(state.seeds, { first: newOpening(issue, state.seeds), start: state.start })
+      begin(state.seeds, { first: newOpening(issue, state.seeds), start: state.start, chosen: state.chosen })
     } else if (act === 'unique') {
       const pick = alternativeOpening(issue, state.seeds, run.steps[0].slug)
       if (pick) {
         const original = { preview: state.preview, shared: state.shared, line: state.line, first: run.first,
-          passed: state.passed, previous: state.previous }
+          passed: state.passed, previous: state.previous, chosen: state.chosen }
         begin(state.seeds, { first: pick.slug, start: state.start, line: stroke || state.line, preview: true, original, passed: state.passed, previous: state.previous })
       }
     } else if (act === 'original') {
@@ -488,12 +495,12 @@ export function playFestival(issue, book, storage) {
       const suggestion = advance(issue, state.seeds, run.steps)
       if (suggestion) {
         const index = run.steps.findIndex((row) => row.slug === suggestion.slug) + 1
-        const advanced = { add: suggestion.add, index, seeds: state.seeds, preview: state.preview, shared: state.shared }
+        const advanced = { add: suggestion.add, index, seeds: state.seeds, preview: state.preview, shared: state.shared, chosen: state.chosen }
         begin([...state.seeds, ...suggestion.add], { start: state.start, preview: true, advanced })
       }
     } else if (act === 'restore' && state.advanced) {
       begin(state.advanced.seeds, { ...state.advanced, start: state.start })
-    } else if (extra) begin(state.seeds, { preview: state.preview, first: extra, start: state.start })
+    } else if (extra) begin(state.seeds, { preview: state.preview, first: extra, start: state.start, chosen: state.chosen })
     else if (b.dataset.record != null) {
       const next = run.steps.find(row => !state.done.includes(row.slug))
       if (next?.id !== Number(b.dataset.record)) return
@@ -509,8 +516,13 @@ export function playFestival(issue, book, storage) {
       if (state.saved) commitPin()
       render()
     } else if (toggle && visible(toggle)) {
-      if (draft.has(toggle)) draft.delete(toggle)
-      else draft.add(toggle)
+      if (draft.has(toggle)) {
+        draft.delete(toggle)
+        draftPicks.delete(toggle)
+      } else {
+        draft.add(toggle)
+        draftPicks.add(toggle)
+      }
       b.setAttribute('aria-pressed', draft.has(toggle))
       draftLabel()
     } else if (forget && canSave(forget)) {
@@ -537,9 +549,11 @@ export function playFestival(issue, book, storage) {
       }
       for (const key of draft) book.seen.add(key)
       writeBook()
-      begin([...draft], { first: newOpening(issue, [...draft]) })
+      const chosen = act === 'decide' ? [...strokes.keys()] : [...draftPicks]
+      begin([...draft], { first: newOpening(issue, [...draft]), chosen })
     } else if (act === 'clear') {
       draft.clear()
+      draftPicks.clear()
       for (const choice of drawer.querySelectorAll('[data-draft]')) choice.setAttribute('aria-pressed', false)
       draftLabel()
     } else if (act === 'omit') {

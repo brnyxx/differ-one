@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { readFile } from 'node:fs/promises'
-import { readCut, makeCut, cutCode } from '../public/reel-cut-model.js'
+import { readCut, makeCut, invitationCut, excluded, cutCode, replyCode, readReply } from '../public/reel-cut-model.js'
 import { defaultLine } from '../public/reel-pencil.js'
-import { firstFriday, dateAt, openingTrio } from '../public/reel-model.js'
+import { firstFriday, dateAt, openingTrio, readTicket } from '../public/reel-model.js'
 import { alternativeOpening, coverStory, fridayPlan, newOpening } from '../public/reel-discovery.js'
 import { programme } from '../public/reel-programme.js'
 
 export async function checkCut({ page, open, click, capture, browser, out, engine, site }, issue) {
+  const companion = checkAllReplies(issue, site)
   const gap = coverStory(issue)
   if (!gap) return
   const { steps } = gap.run
@@ -155,7 +156,60 @@ export async function checkCut({ page, open, click, capture, browser, out, engin
     await checkFriday({ page, click, capture, stroke, site, engine }, issue, gap)
     await open('/', true)
   }
+  if (companion) {
+    await click('[data-pick="' + companion + '"]')
+    await click('[data-do=decide]')
+    await click('.cut-launch')
+    await page.locator('[data-play]:enabled').waitFor()
+    assert.ok((await page.locator('.privacy').innerText()).includes(programme[companion].title))
+    if (engine === 'chromium') {
+      await click('[data-send]')
+      const url = new URL(await page.evaluate(() => navigator.clipboard.readText()))
+      const clip = readCut(issue, url.hash)
+      assert.deepEqual(excluded(clip), [companion])
+      await open(url.pathname + url.search + url.hash, true)
+      await click('.pass-on')
+      await page.locator('[data-counter]:enabled').waitFor()
+      assert.ok(!(await page.locator('#headline').innerText()).includes('〈' + programme[companion].title + '〉'))
+    }
+    await open('/', true)
+  }
   await checkRepeat({ page, open, click, capture, browser, engine, site, stroke }, issue)
+}
+
+// Walk the real edition, including its last possible counter-offer. Once the
+// starter set or any later proposal is refused, it must stay off the table.
+export function checkAllReplies(issue, site) {
+  const front = openingTrio(issue).keys
+  const hash = path => new URL(path, site).hash
+  const date = firstFriday()
+  let companion
+  for (let mask = 1; mask < 2 ** front.length; mask++) {
+    const chosen = front.filter((key, i) => mask & (1 << i))
+    const used = new Set(chosen)
+    const step = fridayPlan(issue, chosen, newOpening(issue, chosen)).steps[0]
+    if (!step) continue
+    let sent = invitationCut(issue, step, date, defaultLine, [], chosen)
+    assert.ok(sent)
+    while (sent) {
+      const clip = readCut(issue, hash(cutCode(issue, sent)))
+      assert.ok(clip.row.titles.includes(clip.slug))
+      assert.deepEqual(new Set(excluded(clip)), used)
+      assert.ok(!used.has(clip.slug))
+      used.add(clip.slug)
+      const answer = hash(replyCode(issue, clip, defaultLine, date))
+      const ticket = readTicket(issue, answer)
+      assert.deepEqual(new Set(ticket.seeds), used)
+      assert.equal(ticket.start, date)
+      assert.equal(readReply(issue, answer, ticket).moved, false)
+      const next = fridayPlan(issue, ticket.seeds).steps[0]
+      if (!next) break
+      if (step.type === 'companion' && chosen.length === 1) companion = chosen[0]
+      sent = makeCut(issue, next, date, defaultLine, ticket.seeds)
+      assert.ok(sent)
+    }
+  }
+  return companion
 }
 
 async function checkFriday({ page, click, capture, stroke, site, engine }, issue, gap) {

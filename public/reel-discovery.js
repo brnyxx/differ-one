@@ -26,7 +26,7 @@ function opener(issue, seeds) {
     if (gap && row.id !== gap.row.id) continue
     for (const slug of row.left) {
       if (!available(issue, slug)) continue
-      options.push({ ...row, slug, type: gap ? 'absent' : row.hit.length ? 'together' : 'other' })
+      options.push({ ...row, slug, type: gap ? 'absent' : row.hit.length ? 'together' : 'other', missing: gap?.slug })
     }
   }
   return options.sort((a, b) => b.hit.length - a.hit.length || a.left.length - b.left.length ||

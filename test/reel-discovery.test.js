@@ -5,7 +5,7 @@ import { advance, alwaysWith, coverStory, exception, fridayPlan, oncePerWeek, so
 import { festivalEntry, runningView, makeTicket } from '../public/reel-festival.js'
 import { printedTicket, readTicket, screenings, ticketCode } from '../public/reel-model.js'
 import { programme } from '../public/reel-programme.js'
-import { makeCut, cutCode, readCut, penPath, readReply, replyCode, excluded } from '../public/reel-cut-model.js'
+import { makeCut, invitationCut, cutCode, readCut, penPath, readReply, replyCode, excluded } from '../public/reel-cut-model.js'
 import { inviteMatrix } from '../public/invite.js'
 import { defaultLine } from '../public/reel-pencil.js'
 import { source } from '../public/text.js'
@@ -212,6 +212,35 @@ test('replies stay on one Friday, never bring back crossed films, and finish wit
   }
   assert.deepEqual(used.slice(0, 3), [frequent, '하녀', '명량'])
   assert.equal(used.length, Object.keys(issue.films).length)
+})
+
+test('a multi-film answer carries only this invitation’s explicit choices through every reply', () => {
+  const issue = issueFor(lists => { lists[0] = lists[0].filter(key => key !== '올드보이') })
+  const step = fridayPlan(issue, ['올드보이']).steps[0]
+  const line = '0AB_f2d-'
+  assert.ok(step.left.length > 1)
+  const legacy = makeCut(issue, step, start, line)
+  assert.equal(legacy.kind, 'm')
+  assert.deepEqual(excluded(legacy), [])
+  const chosen = ['올드보이']
+  const sent = invitationCut(issue, { ...step, seeds: [...chosen, guest], done: [guest] }, start, line, [], chosen)
+  assert.deepEqual(excluded(sent), chosen)
+  const clip = readCut(issue, new URL(cutCode(issue, sent), origin).hash)
+  const url = new URL(replyCode(issue, clip, line, start), origin)
+  const ticket = readTicket(issue, url.hash)
+  assert.deepEqual(ticket.seeds, [...chosen, step.slug])
+  assert.equal(ticket.start, start)
+  assert.ok(!fridayPlan(issue, ticket.seeds).steps.some(item => chosen.includes(item.slug)))
+  assert.deepEqual(invitationCut(issue, step, start, line, [], []), legacy)
+  assert.equal(invitationCut(issue, step, start, line, [], [step.slug]), undefined)
+  const gap = coverStory(issue).run.steps[0]
+  assert.deepEqual(invitationCut(issue, gap, start, line, [], [frequent]), makeCut(issue, gap, start, line))
+  assert.deepEqual(excluded(invitationCut(issue, gap, start, line, [frequent], [guest])), [frequent])
+  // Two frequently repeated films can be missing from the very same answer.
+  const tie = issueFor()
+  const other = fridayPlan(tie, chosen).steps[0]
+  assert.equal(other.type, 'absent')
+  assert.deepEqual(excluded(invitationCut(tie, other, start, line, [], chosen)), chosen)
 })
 
 test('a counter-offer only carries printed titles and explicitly passed proposals, even for old links', () => {
