@@ -3,6 +3,16 @@ import { printFor } from './reel-art.js'
 import { programme } from './reel-programme.js'
 import { viewing } from './reel-watch.js'
 
+export function download(blob, filename) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = filename
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+}
+
 const stamp = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
 const compact = date => date.replaceAll('-', '')
 const monthDay = date => date.slice(5).replace('-', '.')
@@ -56,13 +66,20 @@ function times({ date, film, library }) {
   return ['DTSTART:' + stamp(start), 'DTEND:' + stamp(start + film.minutes * 60000), 'LOCATION:집']
 }
 
+// A guest can keep just the date in the invitation. No encoded invitation,
+// watched films or other Fridays are copied into a shared calendar.
+export function invitationCalendar({ slug, date, row }, question, source) {
+  return calendarText({ invitation: true, question, source,
+    steps: [{ slug, date, week: row.week, ai: row.ai }] })
+}
+
 export function calendarText(ticket) {
   const remaining = programmeRows(ticket).filter(step => !step.seen)
   if (!remaining.length) return ''
   const now = stamp(Date.now())
   const events = remaining.flatMap(step => {
     const { slug, film, library, watch } = step
-    const summary = '금요 영화제 ' + step.number + '주 차 · ' + title(slug) +
+    const summary = '금요 영화제' + (ticket.invitation ? '' : ' ' + step.number + '주 차') + ' · ' + title(slug) +
       (library ? ' 상암 영상도서관 소장 정보 확인' : '')
     const description = [
       film.director + ' 감독 · ' + film.year + '년 · ' + film.minutes + '분',
@@ -73,7 +90,7 @@ export function calendarText(ticket) {
       step.label + ' · ' + watch,
       ...(!library && step.note ? [step.note] : []),
       '',
-      (step.manual && ticket.seeds.length ? '직접 고른 개막작 · ' : '') + opening(ticket) + ' · ' + ticket.link,
+      ...(ticket.invitation ? [] : [(step.manual && ticket.seeds.length ? '직접 고른 개막작 · ' : '') + opening(ticket) + ' · ' + ticket.link]),
       'GenRank.com · ' + step.week + ' 측정 주 · ' + step.ai,
       ticket.question,
       ticket.source,

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { readCut, makeCut, cutCode } from '../public/reel-cut-model.js'
 import { defaultLine } from '../public/reel-pencil.js'
 import { firstFriday, dateAt, openingTrio } from '../public/reel-model.js'
@@ -44,7 +45,16 @@ export async function checkCut({ page, open, click, capture, browser, out, engin
     assert.notEqual(cut.line, defaultLine)
     code = cutCode(issue, cut)
     assert.equal(address, site + code)
+    assert.ok((await page.locator('.copy-feedback').innerText()).includes(programme[cut.slug].title))
+    assert.ok(!((await page.locator('.copy-feedback').innerText()).includes('week=')))
+    const [schedule] = await Promise.all([page.waitForEvent('download'), click('.copy-feedback .one-night')])
+    const event = (await readFile(await schedule.path(), 'utf8')).replaceAll('\r\n ', '')
+    assert.ok(event.includes('〈' + programme[cut.slug].title + '〉'))
+    assert.equal(event.match(/BEGIN:VEVENT/g).length, 1)
+    assert.doesNotMatch(event, /#cut=|#fri=/)
+    await click('.copy-feedback summary')
     assert.ok((await page.locator('.copy-feedback').innerText()).includes(address))
+    await click('.copy-feedback summary')
   }
   await click('[data-play]')
   await page.waitForFunction(() => document.querySelector('progress').value > 2.55)
@@ -113,8 +123,15 @@ export async function checkCut({ page, open, click, capture, browser, out, engin
     await guest.locator('#stage .delayed').waitFor()
   } finally { await guest.close() }
   if (steps.length > 1) {
-    await click('.poster-actions [data-film]')
-    await stroke(page, '[data-stamp]')
+    await click('[data-record]')
+    await page.locator('.attended [data-do=undo-stamp]').waitFor()
+    assert.equal(await page.locator('[data-record]').count(), 0, 'a new stamp should not prompt for a second stamp immediately')
+    assert.equal(await page.locator('dialog[open]').count(), 0)
+    assert.equal(await page.locator('#headline').innerText(), '〈' + programme[steps[1].slug].title + '〉')
+    await click('[data-do=undo-stamp]')
+    assert.equal(await page.locator('#headline').innerText(), '〈' + programme[steps[0].slug].title + '〉')
+    assert.equal(await page.locator('#saved span').innerText(), '0')
+    await stroke(page, '[data-record]')
     await page.locator('[data-play]:enabled').waitFor()
     assert.ok((await page.locator('#cut-title').innerText()).includes(issue.films[steps[1].slug].name))
     assert.equal(await page.locator('.cut-date').getAttribute('datetime'), dateAt(firstFriday(), 1))
@@ -134,7 +151,111 @@ export async function checkCut({ page, open, click, capture, browser, out, engin
   }
   await page.setViewportSize({ width: 390, height: 844 })
   await open('/', true)
+  if (openingTrio(issue).keys.includes(gap.slug)) {
+    await checkFriday({ page, click, capture, stroke, site, engine }, issue, gap)
+    await open('/', true)
+  }
   await checkRepeat({ page, open, click, capture, browser, engine, site, stroke }, issue)
+}
+
+async function checkFriday({ page, click, capture, stroke, site, engine }, issue, gap) {
+  const element = selector => page.locator(selector).first()
+  const date = dateAt(firstFriday(), 2)
+  const original = gap.run.steps[0]
+  const headline = key => '〈' + programme[key].title + '〉'
+  const next = (titles) => fridayPlan(issue, titles).steps[0]
+  const first = [gap.slug, original.slug]
+  const second = next(first)
+  if (!second) return
+  const more = [...first, second.slug]
+  const third = next(more)
+  await click('[data-pick="' + gap.slug + '"]')
+  await click('[data-do=decide]')
+  await click('[data-do=date]')
+  await click('[data-day="' + date + '"]')
+  const saved = () => page.evaluate(() => JSON.stringify(localStorage))
+  const before = await saved()
+  // A vertical gesture over the result is a scroll, never a change of movie.
+  const box = await element('#headline').boundingBox()
+  await page.mouse.move(box.x + 20, box.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 23, box.y + 85, { steps: 8 })
+  await page.mouse.up()
+  assert.equal(await element('#headline').innerText(), headline(original.slug))
+  await stroke(page, '.proposal')
+  assert.equal(await element('#headline').innerText(), headline(second.slug))
+  assert.equal(await element('.date-line time').getAttribute('datetime'), date)
+  assert.equal(await saved(), before)
+  await capture('same-friday')
+  await click('[data-do=custom]')
+  assert.deepEqual(await page.locator('[data-draft][aria-pressed=true]').evaluateAll(all => all.map(b => b.dataset.draft)), [gap.slug])
+  await click('[data-do=close]')
+  assert.equal(await saved(), before)
+  if (third) {
+    await click('[data-do=pass]')
+    assert.equal(await element('#headline').innerText(), headline(third.slug))
+    await capture('same-friday-third')
+    await click('[data-do=undo-pass][data-hops="2"]')
+    assert.equal(await element('#headline').innerText(), headline(original.slug))
+    assert.equal(await element('.date-line time').getAttribute('datetime'), date)
+    assert.equal(await saved(), before)
+    await click('[data-do=pass]')
+  }
+  await click('[data-do=undo-pass]')
+  assert.equal(await element('#headline').innerText(), headline(original.slug))
+  assert.equal(await element('.date-line time').getAttribute('datetime'), date)
+  await element('[data-do=pass]').press('Enter')
+  assert.equal(await element('#headline').innerText(), headline(second.slug))
+  assert.equal(await saved(), before)
+  if (!third) return
+  await click('.cut-launch')
+  await element('[data-play]:enabled').waitFor()
+  let code = site + cutCode(issue, makeCut(issue, second, date, defaultLine, first))
+  if (engine === 'chromium') {
+    await click('[data-send]')
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), code)
+    await click('[data-play]')
+    for (const time of [1.55, 2.98, 5.1, 8.4]) {
+      await page.waitForFunction(t => document.querySelector('progress').value >= t, time)
+      await capture('same-friday-' + time)
+    }
+  }
+  await click('[data-dismiss]')
+  await element('.cut-dialog').waitFor({ state: 'detached' })
+  for (let i = 0; i < 3; i++) {
+    const sent = readCut(issue, new URL(code).hash)
+    const excluded = [...sent.passed, sent.slug]
+    const current = next(excluded)
+    if (!current) break
+    await page.goto(code)
+    await element('[data-play]:enabled').waitFor()
+    assert.equal(await element('.cut-date').getAttribute('datetime'), date)
+    assert.ok((await element('#cut-title').innerText()).includes(headline(sent.slug)))
+    await click('.pass-on')
+    await element('[data-counter]:enabled').waitFor()
+    assert.equal(await element('#headline').innerText(), headline(current.slug))
+    assert.ok(!excluded.includes(current.slug))
+    assert.equal(await element('.date-line time').getAttribute('datetime'), date)
+    await page.setViewportSize({ width: [320, 390, 1366][i], height: 844 })
+    await capture('another-' + (i + 1))
+    if (i === 0) {
+      await click('.proposal-line>a')
+      await element('[data-play]:enabled').waitFor()
+      assert.equal(page.url(), code)
+      await click('.pass-on')
+      await element('[data-counter]:enabled').waitFor()
+    }
+    const expected = site + cutCode(issue, makeCut(issue, current, date, defaultLine, excluded))
+    if (engine === 'chromium') {
+      await click('[data-counter]')
+      await element('[data-counter][data-copied]').waitFor()
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), expected)
+    }
+    assert.equal(await saved(), before)
+    code = expected
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  console.log(engine, 'Passed films never reappear. Date, history, undo, copied links and replies checked.')
 }
 
 async function assertHeading(page) {

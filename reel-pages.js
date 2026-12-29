@@ -73,7 +73,7 @@ export function reelFrame(head, page, version) {
     <header><a class="mast" href="/">${logo}<span>남은 한 편</span></a>
       ${page.video ? '<a class="screen-return" href="/">상영표 만들기 →</a>' : page.ready ? `<nav class="mast-links" aria-label="영화제">
         <a href="/demo/reel" aria-label="45초 소개 영상"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path fill="currentColor" d="M1 0v14l12-7z"/></svg>소개 영상</a>
-        <button id="saved" hidden>본 영화 <span hidden>0</span></button></nav>` : ''}
+        <button id="saved" hidden>내 기록 <span hidden>0</span></button></nav>` : ''}
     </header>
     ${page.delayed ? `<aside class="delayed" role="status">
       <strong>${page.retryNotice ? 'GenRank API에서 새 추천 기록을 불러오는 중 오류가 났어요.' : 'GenRank API에서 새 추천 기록을 확인하고 있어요.'}</strong>

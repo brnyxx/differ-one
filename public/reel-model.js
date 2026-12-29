@@ -1,3 +1,4 @@
+import { aiServices } from './ai.js'
 import { cut, evidence } from './reel-engine.js'
 import { programme } from './reel-programme.js'
 
@@ -64,6 +65,22 @@ export function companion(issue, seeds) {
     hit: record.titles.filter(key => seeds.includes(key)), left: record.titles.filter(key => !seeds.includes(key)) }
 }
 
+// Four weeks of complete, distinct answers are required for a claim about
+// absence or repetition. A missing answer never counts as a negative.
+export function measuredCounts(issue) {
+  if (issue.rows.length !== 24 || new Set(issue.rows.map(row => row.id)).size !== 24) return
+  const weeks = new Map()
+  const counts = new Map()
+  for (const item of issue.rows) {
+    const sources = weeks.get(item.week) || new Set()
+    if (!item.titles.length || new Set(item.titles).size !== item.titles.length ||
+      !aiServices.includes(item.ai) || sources.has(item.ai)) return
+    weeks.set(item.week, sources.add(item.ai))
+    for (const key of item.titles) counts.set(key, (counts.get(key) || 0) + 1)
+  }
+  if (weeks.size === 4 && [...weeks.values()].every(group => group.size === aiServices.length)) return counts
+}
+
 // One mention per answer. For ties keep the newest appearance, then answer
 // order and finally title order within that answer. Keep that row as evidence.
 function mostMentioned(issue) {
@@ -88,18 +105,10 @@ export function firstChoice(issue) {
 // other 23 answers, including the ones that cannot be screened at home.
 // Validate the actual rows as well as the per-title totals before saying so.
 export function onlyHere(issue, row) {
-  if (!row || issue.rows.length !== 24 || row.titles.length < 3 || row.titles.length > 12 ||
+  if (!row || row.titles.length < 3 || row.titles.length > 12 ||
     !row.titles.every(key => available(issue, key))) return
-  const weeks = new Map()
-  const counts = new Map()
-  for (const item of issue.rows) {
-    const sources = weeks.get(item.week) || new Set()
-    if (!item.titles.length || new Set(item.titles).size !== item.titles.length || sources.has(item.ai)) return
-    weeks.set(item.week, sources.add(item.ai))
-    for (const key of item.titles) counts.set(key, (counts.get(key) || 0) + 1)
-  }
-  if (weeks.size !== 4 || [...weeks.values()].some(group => group.size !== 6) ||
-    !row.titles.every(key => counts.get(key) === issue.films[key].count)) return
+  const counts = measuredCounts(issue)
+  if (!counts || !row.titles.every(key => counts.get(key) === issue.films[key].count)) return
   const single = row.titles.filter(key => counts.get(key) === 1)
   if (single.length === 1) return single[0]
 }

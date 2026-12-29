@@ -2,24 +2,14 @@ import { escapeHtml as h, source, ext } from './text.js'
 import { advance, alternativeOpening, coverStory, fridayPlan, newOpening, openingEvidence } from './reel-discovery.js'
 import { openingPair, available, firstChoice, firstFriday, dateAt, readTicket, ticketCode } from './reel-model.js'
 import { festivalEntry, runningView, screeningDetails, makeTicket } from './reel-festival.js'
-import { calendarText, posterBlob } from './reel-export.js'
+import { calendarText, download, posterBlob } from './reel-export.js'
 import { programme } from './reel-programme.js'
 import { actionLabel, pickFact } from './reel-entry.js'
 import { inspect, art, arrow, time } from './reel-view.js'
-import { defaultLine, sampleLine, bindPencil } from './reel-pencil.js'
-import { makeCut, cutCode, penPath } from './reel-cut-model.js'
+import { defaultLine, bindPencil } from './reel-pencil.js'
+import { makeCut, cutCode, penPath, excluded, readReply } from './reel-cut-model.js'
 import { cut } from './reel-engine.js'
 import { readPin, pinKey, forgetEverywhere, savedProgrammes } from './reel-library.js'
-
-function download(blob, filename) {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = filename
-  document.body.append(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-}
 
 const sameTicket = (a, b) => a && b && a.first === b.first && a.start === b.start && a.week === b.week &&
   a.seeds.length === b.seeds.length && a.seeds.every((key) => b.seeds.includes(key))
@@ -60,7 +50,7 @@ export function playFestival(issue, book, storage) {
   }
   function updateBadge() {
     saved.hidden = false
-    saved.setAttribute('aria-label', book.seen.size ? '본 영화 ' + book.seen.size + '편' : '본 영화와 저장한 상영표')
+    saved.setAttribute('aria-label', book.seen.size ? '내 기록, 본 영화 ' + book.seen.size + '편' : '내 기록, 본 영화와 저장한 상영표')
     const count = saved.querySelector('span')
     count.textContent = String(book.seen.size)
     count.hidden = !book.seen.size
@@ -75,6 +65,7 @@ export function playFestival(issue, book, storage) {
   }
   function commitPin() {
     const item = { seeds: state.seeds, first: run.first, start: state.start, week: issue.week, line: state.line, done: [...state.done] }
+    if (state.passed.length) item.passed = [...state.passed]
     try {
       localStorage.setItem(pinKey(issue), JSON.stringify(item))
       pin = item
@@ -95,11 +86,44 @@ export function playFestival(issue, book, storage) {
     if ((!seeds.length && (!options.first || options.first !== firstChoice(issue))) || !seeds.every(visible)) return
     const start = options.start || firstFriday()
     run = fridayPlan(issue, seeds, options.first)
-    const saved = !options.reply && !!sameTicket(pin, { week: issue.week, start, seeds, first: run.first })
+    const saved = !options.reply && !options.previous && !!sameTicket(pin, { week: issue.week, start, seeds, first: run.first })
     line = options.line || (saved && pin.line) || line
     state = { seeds: [...seeds], start, line, reply: options.reply, preview: !saved && !!options.preview, shared: !saved && !!options.shared,
+      passed: options.passed?.length ? options.passed : (saved && pin.passed) || [], previous: options.previous, via: options.via, moved: options.moved,
       advanced: options.advanced, original: options.original, omit: false, saved, done: saved ? run.steps.map((row) => row.slug).filter((key) => pin.done.includes(key)) : [] }
     if (drawer.open) drawer.close()
+    render(true)
+  }
+  // Crossing out a result replaces the proposal for that same Friday. Only
+  // the attendance stamp may advance the programme and write a watch record.
+  function passFilm(stroke) {
+    const row = run.steps.find(step => !state.done.includes(step.slug))
+    if (!row || state.omit) return
+    const start = dateAt(state.start, run.steps.indexOf(row))
+    const clip = makeCut(issue, row, start, state.line, state.done.length ? [] : state.passed)
+    if (!clip) return
+    const passed = [...excluded(clip), row.slug]
+    const seeds = [...new Set([...state.seeds, ...state.done, row.slug])]
+    begin(seeds, { start, passed, line: stroke || defaultLine, preview: true, reply: state.reply,
+      via: state.via, moved: state.moved, shared: state.shared, previous: { state, run } })
+    live.className = 'sr'
+    live.textContent = '〈' + programme[row.slug].title + '〉도 뺐어요. 날짜는 그대로예요.'
+  }
+  function undoPass(hops = 1) {
+    if (!Number.isInteger(hops) || hops < 1) return
+    let previous = state.previous
+    while (previous && hops > 1 && !previous.state.done.length) {
+      previous = previous.state.previous
+      hops--
+    }
+    if (!previous || hops !== 1) return
+    const start = state.start
+    state = previous.state
+    state.restored = true
+    run = previous.run
+    if (state.saved && !sameTicket(pin, { ...state, first: run.first, week: issue.week })) state.saved = false
+    if (!state.done.length && !state.saved) state.start = start
+    line = state.line
     render(true)
   }
   function resume() {
@@ -167,9 +191,15 @@ export function playFestival(issue, book, storage) {
     focusTop()
   }
   function choose() {
-    draft = state ? new Set([...seen(), ...(state.shared ? [] : state.seeds)]) : new Set(quick)
+    // A passed proposal is not a viewing record. Do not preselect it when
+    // the viewer edits their own list, even on a resumed programme.
+    draft = new Set(state ? seen() : quick)
+    const preview = state?.advanced && !state.advanced.shared && !state.passed.length
+    if (preview) for (const key of state.seeds) draft.add(key)
+    const guidance = preview ? '미리 보기에서 고른 영화도 표시했어요. 보지 않은 영화는 눌러서 빼 주세요.' :
+      state?.passed?.length ? '추천에서 넘긴 영화는 본 영화로 표시하지 않았어요.' : '이미 본 영화를 모두 골라 주세요.'
     showDialog(`${heading('본 영화 고르기')}
-      <p>${state?.preview ? '미리 보기에서 뺀 영화도 표시했어요. 보지 않은 작품은 다시 눌러 빼 주세요.' : '이미 본 영화를 모두 골라 주세요.'} ‘금요일에 볼 영화 찾기’를 누르면 이 기기에 관람 기록이 남아요.</p>
+      <p>${guidance} ‘금요일에 볼 영화 찾기’를 누르면 이 기기에 관람 기록이 남아요.</p>
       <div class="selection">
         ${eligible.map((key) => `<button data-draft="${h(key)}" aria-pressed="${draft.has(key)}">
           ${art(key)}<span>${h(programme[key].title)}<small>${h(programme[key].year)} · ${h(programme[key].director)}</small></span>
@@ -193,7 +223,7 @@ export function playFestival(issue, book, storage) {
   }
   function showRecord() {
     showDialog(`${heading(book.seen.size ? '본 영화 ' + book.seen.size + '편' : '본 영화와 저장한 상영표')}
-      <p>${book.seen.size ? '직접 고르거나 ‘봤어요’를 누른 영화예요.' : '아직 본 영화로 기록한 작품이 없어요.'} 상영표를 저장해도 관람 기록은 바뀌지 않아요.</p>
+      <p>${book.seen.size ? '본 영화로 고르거나 관람 도장을 찍은 영화예요.' : '아직 본 영화로 기록한 작품이 없어요.'} 상영표를 저장해도 관람 기록은 바뀌지 않아요.</p>
       ${pin?.seeds.some(key => !book.seen.has(key)) ? `<p>상영표에서 뺀 영화 중 ${pin.seeds.filter(key => !book.seen.has(key)).map(key => '〈' + h(programme[key].title) + '〉').join(' ')}도 봤다면 아래에서 ‘본 영화 고르기’를 눌러 추가하세요.</p>` : ''}
       ${pin ? '<button class="primary" data-do="resume">저장한 상영표 열기</button>' : ''}
       ${savedProgrammes(issue.path)}
@@ -230,23 +260,23 @@ export function playFestival(issue, book, storage) {
       ${Array.from({ length: 6 }, (_, i) => dateAt(start, i)).map((d) =>
         `<button class="friday-pick" data-day="${d}">${d} 금요일 ${arrow}</button>`).join('')}`)
   }
-  function showFilm(id) {
+  function showFilm(id, record = false) {
     const active = state.omit ? run.hinge.rest : run.steps
     const index = active.findIndex((row) => row.id === id)
     if (index === -1) return
     activeRow = active[index]
-    showDialog(screeningDetails(issue, state, active, index), 'programme-detail')
+    showDialog(screeningDetails(issue, state, active, index, record), 'programme-detail')
   }
   async function wireReply() {
     const button = stage.querySelector('[data-counter]')
     if (!button) return
-    const clip = makeCut(issue, run.steps[0], state.start, state.line)
+    const clip = makeCut(issue, run.steps[0], state.start, state.line, state.passed)
     const feedback = stage.querySelector('.copy-feedback')
     if (!clip) return
     const link = location.origin + cutCode(issue, clip)
     try {
       const { bindCopy } = await import('./reel-trailer.js')
-      bindCopy(button, feedback, link, '답장 링크')
+      bindCopy(button, feedback, link, '답장 링크', { issue, clip })
       button.disabled = false
     } catch {
       button.hidden = true
@@ -254,7 +284,8 @@ export function playFestival(issue, book, storage) {
     }
   }
   async function trailer(row) {
-    const clip = makeCut(issue, row, dateAt(state.start, run.steps.indexOf(row)), state.line)
+    const clip = makeCut(issue, row, dateAt(state.start, run.steps.indexOf(row)), state.line,
+      row === run.steps[0] && !state.done.length ? state.passed : [])
     if (!clip) return notice('이번 작품은 예고편을 만들 수 없어요. 상영표를 공유해 보세요.')
     const current = state
     try {
@@ -264,15 +295,29 @@ export function playFestival(issue, book, storage) {
       notice('예고편을 열지 못했어요. 연결을 확인하고 다시 시도해 주세요.')
     }
   }
+  function undoStamp() {
+    const item = state.undoStamp
+    if (!item || state.done.at(-1) !== item.key) return
+    state.undoStamp = undefined
+    state.done.pop()
+    state.line = line = item.line
+    if (!item.already) book.seen.delete(item.key)
+    writeBook()
+    if (state.saved) commitPin()
+    render(true)
+    notice('〈' + programme[item.key].title + '〉 관람 도장을 취소했어요.')
+  }
   function stamp(id, stroke) {
     if (id !== activeRow?.id || state.omit) return
     const key = activeRow.slug
     const wasSeen = state.done.includes(key)
     if (wasSeen) {
+      state.undoStamp = undefined
       state.done = state.done.filter((slug) => slug !== key)
       book.seen.delete(key)
       try { forgetEverywhere(key) } catch { notice('저장 공간을 확인해 주세요.') }
     } else {
+      state.undoStamp = { key, line: state.line, already: book.seen.has(key) }
       state.reply = false
       if (stroke) state.line = line = stroke
       state.done.push(key)
@@ -281,11 +326,11 @@ export function playFestival(issue, book, storage) {
     writeBook()
     drawer.close()
     if (pin && !state.saved) {
-      render()
+      render(true)
       notice('본 영화 목록을 바꿨어요. 이 도장을 보관하려면 상영표도 저장해 주세요.')
       return
     }
-    if (!commitPin()) return render()
+    if (!commitPin()) return render(true)
     render(true)
     if (wasSeen) notice('관람 도장을 지웠어요.')
     else {
@@ -421,6 +466,10 @@ export function playFestival(issue, book, storage) {
       b.setAttribute('aria-expanded', !booth.hidden)
       b.textContent = booth.hidden ? '다른 영화로 새 상영표 만들기' : '새 영화 고르기 접기'
       if (!booth.hidden) booth.querySelector('[data-pick]')?.focus()
+    } else if (act === 'pass') {
+      passFilm(stroke)
+    } else if (act === 'undo-pass') {
+      undoPass(Number(b.dataset.hops || 1))
     } else if (act === 'familiar') {
       begin(state.seeds, { start: state.start })
     } else if (act === 'rare') {
@@ -428,8 +477,9 @@ export function playFestival(issue, book, storage) {
     } else if (act === 'unique') {
       const pick = alternativeOpening(issue, state.seeds, run.steps[0].slug)
       if (pick) {
-        const original = { preview: state.preview, shared: state.shared, line: state.line, first: run.first }
-        begin(state.seeds, { first: pick.slug, start: state.start, line: stroke || state.line, preview: true, original })
+        const original = { preview: state.preview, shared: state.shared, line: state.line, first: run.first,
+          passed: state.passed, previous: state.previous }
+        begin(state.seeds, { first: pick.slug, start: state.start, line: stroke || state.line, preview: true, original, passed: state.passed, previous: state.previous })
       }
     } else if (act === 'original') {
       const original = state.original || { preview: true, first: newOpening(issue, state.seeds) }
@@ -444,6 +494,12 @@ export function playFestival(issue, book, storage) {
     } else if (act === 'restore' && state.advanced) {
       begin(state.advanced.seeds, { ...state.advanced, start: state.start })
     } else if (extra) begin(state.seeds, { preview: state.preview, first: extra, start: state.start })
+    else if (b.dataset.record != null) {
+      const next = run.steps.find(row => !state.done.includes(row.slug))
+      if (next?.id !== Number(b.dataset.record)) return
+      activeRow = next
+      stamp(next.id, stroke)
+    } else if (act === 'undo-stamp') undoStamp()
     else if (film != null) showFilm(Number(film))
     else if (teaser != null) trailer(run.steps.find((row) => row.id === Number(teaser)))
     else if (mark != null) stamp(Number(mark), stroke)
@@ -504,7 +560,7 @@ export function playFestival(issue, book, storage) {
     else if (act === 'next') {
       resume()
       const next = run?.steps.find(row => !state.done.includes(row.slug))
-      if (next) showFilm(next.id)
+      if (next) showFilm(next.id, true)
     }
     else if (act === 'replace') save()
     else if (act === 'share') share()
@@ -522,9 +578,9 @@ export function playFestival(issue, book, storage) {
   stage.addEventListener('click', action)
   updateBadge()
   if (link && new URLSearchParams(location.search).get('week') === issue.week) {
-    const stroke = new URLSearchParams(location.hash.slice(1)).get('pen')
-    const drawn = sampleLine(stroke) && link.seeds.length === 1
-    begin(link.seeds, { reply: !!drawn, shared: !drawn, preview: !!drawn, line: drawn ? stroke : defaultLine, start: link.start, first: link.first })
+    const reply = readReply(issue, location.hash, link)
+    begin(link.seeds, { ...reply, reply: !!reply, shared: !reply, preview: !!reply, line: reply?.line || defaultLine,
+      passed: reply ? link.seeds : [], start: link.start, first: link.first })
     requestAnimationFrame(focusTop)
   } else if (location.hash.startsWith('#fri=')) {
     returning()

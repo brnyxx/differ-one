@@ -13,6 +13,7 @@ header,footer,.paper-label,.primary,.back,.brand,.choice,.mast,.label{display:fl
 header,footer,.paper-label,.primary{justify-content:space-between}
 header{border-bottom:2px solid var(--ink);padding:28px 0 18px}
 .mast{gap:12px;letter-spacing:-.055em;font-weight:860;font-size:20px}
+.mast>span{letter-spacing:-.015em;word-spacing:.12em;white-space:nowrap}
 .wordmark{width:126px;display:block;color:var(--red)}
 .sheet{flex:1;display:grid;grid-template-columns:1fr 1.14fr;gap:clamp(44px,7vw,116px);padding:clamp(44px,7vh,110px) 0;align-items:center}
 .sheet:has(details[open]){align-items:start}

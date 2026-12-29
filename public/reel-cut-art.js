@@ -29,6 +29,23 @@ function plate(key) {
   return image('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg))
 }
 
+function openingLines(c, intro) {
+  const sentence = intro.match(/^.*?[.?!](?=\s|$)/)?.[0] || intro
+  const lines = []
+  c.save()
+  c.font = '680 43px One, sans-serif'
+  let line = ''
+  for (const word of sentence.split(' ')) {
+    const next = line ? line + ' ' + word : word
+    if (line && c.measureText(next).width > 612) {
+      lines.push(line)
+      line = word
+    } else line = next
+  }
+  c.restore()
+  return [...lines, line]
+}
+
 // The viewer and the downloadable movie use the same clock. Source dates,
 // illustrated frames, line, selection and QR are derived from a single clip.
 export async function projector(canvas, issue, clip, url) {
@@ -36,7 +53,8 @@ export async function projector(canvas, issue, clip, url) {
   const c = canvas.getContext('2d', { alpha: false })
   const profile = sampleLine(line)
   const movie = programme[slug]
-  const keys = gap ? [gap.slug, ...row.titles] : [slug]
+  const recent = clip.passed?.slice(-3) || []
+  const keys = recent.length ? [...recent, slug] : gap ? [gap.slug, ...row.titles] : [slug]
   const prints = {}
   const brands = {}
   const qr = inviteMatrix(url)
@@ -45,8 +63,9 @@ export async function projector(canvas, issue, clip, url) {
   await Promise.all([
     document.fonts.ready,
     ...keys.map(async key => { prints[key] = await plate(key) }),
-    ...(gap ? aiServices : [row.ai]).map(async ai => { brands[ai] = await image(aiIcon(ai)) }),
+    ...(gap && !recent.length ? aiServices : [row.ai]).map(async ai => { brands[ai] = await image(aiIcon(ai)) }),
   ])
+  const intro = recent.length ? openingLines(c, movie.intro) : []
   const rect = (x, y, w, h, color) => {
     c.fillStyle = color
     c.fillRect(x, y, w, h)
@@ -91,7 +110,7 @@ export async function projector(canvas, issue, clip, url) {
     c.stroke()
     c.restore()
   }
-  function stock(t, dark) {
+  function stock(t, dark, showTime = false) {
     const color = dark ? paper : ink
     rect(0, 0, 720, 1280, dark ? ink : paper)
     const offset = Math.floor((t * 72) % 72)
@@ -102,8 +121,63 @@ export async function projector(canvas, issue, clip, url) {
     text('집에서 여는 금요 영화제', 666, 88, 31, color, 346, 715, 'right')
     rect(54, 114, 612, 4, color)
     rect(54, 1156, 612, 3, color)
-    text('GenRank API', 54, 1214, 32, color, 230, 775)
-    text(issue.week + ' 기준 4주', 666, 1213, 30, color, 315, 640, 'right')
+    text(showTime ? '금요일 약속' : 'GenRank API', 54, 1214, 32, color, 230, 775)
+    text(showTime ? short(date) + ' 금요일 저녁 8시' : issue.week + ' 기준 4주', 666, 1213, 30, color, 315, 640, 'right')
+  }
+  // The exclusions are shown separately from the measured AI answer.
+  function exchange(t) {
+    const n = recent.length
+    const earlier = clip.passed.length - n
+    const solo = n === 1
+    const duration = solo ? .85 : .51
+    const w = solo ? 432 : n === 2 && recent.every(key => letters(issue, key).length < 9) ? 224 : 164
+    text('금요일 초대장', 54, 189, 40, ink, 336, 740)
+    if (earlier) text('앞선 ' + earlier + '편 생략', 666, 188, 34, ink, 248, 640, 'right')
+    text((['', '한 편', '두 편', '세 편'][clip.passed.length] || clip.passed.length + '편') + '은 빼고', 47, 310, 100, red, 622, 890)
+    recent.forEach((key, i) => {
+      const cut = phase(t, .42 + i * .61, duration)
+      const y = solo ? 762 : 592 + (i - (n - 1) / 2) * (n === 2 ? 232 : 168)
+      c.save()
+      c.globalAlpha = 1 - .5 * cut
+      c.translate(solo ? 360 : 54 + w / 2, solo ? 516 : y)
+      c.rotate((i % 2 ? 1 : -1) * .065 * ease(cut))
+      art(key, -w / 2, -w * .375, w, w * .75)
+      c.restore()
+      c.save()
+      c.textBaseline = 'middle'
+      c.globalAlpha = 1 - .22 * cut
+      const name = letters(issue, key)
+      const x = solo ? 360 : 82 + w
+      const limit = solo ? 584 : 655 - x
+      const size = Math.min(solo ? 92 : 68, limit * 1.15 / name.length)
+      const width = text(name, x, y, size, ink, limit, 840, solo ? 'center' : 'left')
+      c.restore()
+      trail(x - (solo ? width / 2 : 0) - 7, y - size * .34, width + 14, size * .68, cut, red, Math.max(8, size * .14))
+    })
+    const next = ease(phase(t, .57 + (n - 1) * .61 + duration, .48))
+    // The invitation must also make sense as a still when motion is reduced.
+    text('이번에 같이 볼 영화', 54, 934, 52)
+    rect(54, 968, 612, 147, gold)
+    rect(54, 1115, 612 * next, 8, red)
+    c.save()
+    c.textBaseline = 'middle'
+    text(movie.title, 360, 1041, 92 + 6 * next, ink, 584, 880, 'center')
+    c.restore()
+  }
+  function replyFeature(t) {
+    rect(54, 140, 54, 54, paper)
+    icon(row.ai, 60, 146, 42)
+    text(row.ai + ' 답변', 122, 181, 39, gold, 287)
+    text(row.week + ' 측정', 666, 180, 33, paper, 239, 680, 'right')
+    text(issue.text, 54, 249, 44, paper, 612, 690)
+    text(movie.title, 52, 362, 104, gold, 614, 890)
+    art(slug, 54, 392, 612, 459)
+    text('영화 소개', 54, 917, 36, gold, 180)
+    text(movie.year + '  ·  ' + movie.director + ' 감독', 666, 917, 35, paper, 415, 680, 'right')
+    const spacing = Math.min(58, 185 / intro.length)
+    intro.forEach((part, i) => text(part, 54, 1047 + (i - (intro.length - 1) / 2) * spacing,
+      Math.min(43, spacing * .77), paper, 612, 680))
+    rect(54, 932, 137 * ease(phase(t, 3.77, .46)), 5, gold)
   }
   function grid(t) {
     const name = letters(issue, gap.slug)
@@ -282,6 +356,10 @@ export async function projector(canvas, issue, clip, url) {
         if (on) rect(481 + x * size, 924 + y * size, size, size, '#101913')
       }))
       text('관람처 열기', 563, 1140, 28, ink, 215, 690, 'center')
+    } else if (recent.length) {
+      rect(447, 951, 4, 132, red)
+      text('초대 링크에서', 666, 995, 36, ink, 194, 690, 'right')
+      text('관람처 확인', 666, 1061, 41, red, 194, 800, 'right')
     }
     c.restore()
   }
@@ -299,15 +377,21 @@ export async function projector(canvas, issue, clip, url) {
     c.restore()
     trail(0, y, 720, 218, 1, red, 53)
   }
-  const two = t => { stock(t, true); gap ? pair(t) : feature(t) }
+  const two = t => {
+    stock(t, true)
+    if (recent.length) replyFeature(t)
+    else if (gap) pair(t)
+    else feature(t)
+  }
   const three = t => { stock(t, false); invitation(t) }
   return (t) => {
-    if (kind === 'u' && t < 7.20) {
+    if (!recent.length && kind === 'u' && t < 7.20) {
       unique(t)
       change(t, 6.72, three)
     } else if (t < 3.72) {
-      stock(t, false)
-      if (gap) grid(t)
+      stock(t, false, recent.length > 0)
+      if (recent.length) exchange(t)
+      else if (gap) grid(t)
       else list(t)
       change(t, 3.24, two)
     } else if (t < 7.20) {

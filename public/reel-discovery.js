@@ -1,5 +1,6 @@
+import { aiServices } from './ai.js'
 import { cut } from './reel-engine.js'
-import { available, companion, firstChoice, festival, oncePerWeek, screenings, withoutRepeats } from './reel-model.js'
+import { available, companion, firstChoice, festival, measuredCounts, oncePerWeek, screenings, withoutRepeats } from './reel-model.js'
 import { homeScreen } from './reel-watch.js'
 export { oncePerWeek } from './reel-model.js'
 
@@ -95,4 +96,50 @@ export function openingEvidence(issue, seeds, opening) {
   const pick = cuts[opening.recordId]
   const together = cuts.filter((row) => seeds.every((key) => row.titles.includes(key)))
   return { cuts, single, pick, together, opening }
+}
+
+// Count full responses, including titles for which we don't have a venue.
+// Restrict the comparison to one complete edition of the same question.
+function jointAnswers(issue, row, slug) {
+  if (!row || !available(issue, slug) || !row.titles.includes(slug) || row.titles.length < 2) return
+  const printed = issue.rows.find(item => item.id === (row.recordId ?? row.id))
+  if (!printed || printed.titles.length !== row.titles.length ||
+    !printed.titles.every((key, i) => key === row.titles[i] && available(issue, key))) return
+  const counts = measuredCounts(issue)
+  if (!counts || !printed.titles.every(key => counts.get(key) === issue.films[key].count)) return
+  const others = printed.titles.filter(key => key !== slug)
+  const together = issue.rows.filter(item => others.every(key => item.titles.includes(key)))
+  const only = together.filter(item => item.titles.length === printed.titles.length)
+  return { slug, others, together, only }
+}
+
+export function alwaysWith(issue, row, slug) {
+  const group = jointAnswers(issue, row, slug)
+  if (!group || group.others.length > 2 || issue.films[slug].count === issue.rows.length ||
+    !group.together.every(item => item.titles.includes(slug)) ||
+    new Set(group.together.map(item => item.ai)).size !== aiServices.length ||
+    new Set(group.together.map(item => item.week)).size !== 4) return
+  return group
+}
+
+// A more frequent companion can never stand alone if every appearance
+// brings other titles with it. Check all answers containing the same picks.
+// This explains a result after the fact and never alters the selection.
+export function soleAlternative(issue, row, excluded) {
+  if (!row || row.manual || row.left?.length !== 1 || row.left[0] !== row.slug ||
+    excluded.length < 2 || excluded.length !== row.titles.length - 1) return
+  const group = jointAnswers(issue, row, row.slug)
+  if (!group || !group.others.every(key => excluded.includes(key)) || group.only.length !== 1) return
+  const companions = new Map()
+  for (const item of group.together) {
+    for (const title of item.titles) {
+      if (excluded.includes(title)) continue
+      companions.set(title, (companions.get(title) || 0) + 1)
+    }
+  }
+  const count = companions.get(row.slug)
+  const popular = [...companions].filter(([key, n]) => n > count && available(issue, key))
+    .sort((a, b) => b[1] - a[1])[0]
+  if (!popular) return
+  return { ...group, count, other: popular[0], otherCount: popular[1] }
 }

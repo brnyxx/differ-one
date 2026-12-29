@@ -24,14 +24,14 @@ export function pickFact(issue, selected, front = openingTrio(issue)) {
   const n = selected.size
   if (!n) {
     const clue = joint > 1 && exact === 1
-      ? '세 편을 지우면 <strong>한 편만 남는 답변</strong>도 있어요.'
+      ? '친구에게 보내면 <strong>친구도 본 영화를 뺄 수 있어요.</strong>'
       : `목록을 열면 ${total}편 중에서 고를 수 있어요.`
-    const hint = issue.path === '/' ? '한 편만 골라도 돼요.' : '본 영화가 없으면 바로 추천받으세요.'
+    const hint = issue.path === '/' ? '한 편만 골라도 돼요.' : '본 영화가 없으면 ‘셋 다 안 봤어요’를 누르세요.'
     return hint + '<br>' + clue
   }
   const [first] = selected
   if (n === 1 && issue.films[first].count === issue.rows.length - 1) {
-    return `본 영화가 더 있으면 함께 골라 주세요.<br>AI 답변 ${issue.rows.length}개 중 <strong>${issue.rows.length - 1}개</strong>에 이 영화가 나왔어요.`
+    return `AI 답변 ${issue.rows.length}개 중 <strong>${issue.rows.length - 1}개</strong>에 이 영화가 나왔어요.<br>나머지 한 번엔 뭘 추천했을까요?`
   }
   if (n === keys.length && joint > 1 && exact === 1 && keys.every(key => selected.has(key))) {
     return `세 편이 모두 나온 답변은 ${joint}개예요.<br>그중 하나는 <strong>딱 한 편</strong>을 더 꼽았어요.`
@@ -48,7 +48,7 @@ export function boxOffice(issue) {
     <div class="brief">
       <p class="edition">집에서 여는 금요 영화제 · 저녁 8시</p>
       <h1 id="headline" tabindex="-1">본 영화는 빼고,<br>이번엔 뭘 볼까<span class="ink">?</span></h1>
-      <p class="dek">AI 여섯 곳의 추천에서 한 편을 골라<br>어디서 볼 수 있는지도 알려 드려요.</p>
+      <p class="dek">AI 여섯 곳의 답변에서 한 편을 골라<br>어디서 볼 수 있는지도 알려 드려요.</p>
       <div class="colophon">${question}<br>${credit(issue)} · <span class="answer-count">AI 답변 ${issue.rows.length}개</span></div>
     </div>
     <div class="playbill box-ticket">

@@ -15,6 +15,7 @@
 .cut-launch small{font-size:14px;color:#575d53}
 .cut-launch>svg{margin-left:auto;width:20px;flex-shrink:0}
 .festival-dialog .after-stamp{font-size:14px;margin:-12px 0 18px;color:#53584e;text-align:center}
+.cut-dialog::backdrop{background:#17241fea;backdrop-filter:blur(4px)}
 .cut-dialog{padding:0 25px 25px;width:min(735px,94vw);max-height:94svh;scroll-padding-top:108px}
 .cut-dialog .dialog-head{position:sticky;top:0;background:var(--paper);z-index:3;padding-block:14px}
 .cut-dialog .dialog-head button{min-width:44px;text-align:right}

@@ -152,7 +152,7 @@ export async function checkFestival({ page, open, click, capture, browser, out, 
   await capture('welcome')
   await see('resume')
   await expectRun(run.steps)
-  await click('.poster-actions [data-film]')
+  await click('.feature-story [data-film]')
   await capture('provider')
   const record = await page.locator('.more-source').getAttribute('href')
   const movie = run.steps[0].slug

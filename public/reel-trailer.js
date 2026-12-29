@@ -1,10 +1,11 @@
-import { escapeHtml as h, ext, source, endsInConsonant } from './text.js'
-import { firstFriday, ticketCode, openingTrio } from './reel-model.js'
-import { cutCode, readCut, penLayer } from './reel-cut-model.js'
+import { escapeHtml as h, ext, source } from './text.js'
+import { firstFriday, openingTrio } from './reel-model.js'
+import { cutCode, readCut, penLayer, replyCode, excluded } from './reel-cut-model.js'
+import { download, invitationCalendar } from './reel-export.js'
 import { projector } from './reel-cut-art.js'
 import { bindPencil, defaultLine } from './reel-pencil.js'
 import { recordPreview, recordingType } from './reel-recording.js'
-import { sequence } from './reel-feature.js'
+import { absentSentence, proposalLine, remainingSentence, sequence } from './reel-feature.js'
 import { programme } from './reel-programme.js'
 import { homeScreen, viewing } from './reel-watch.js'
 import { art, info, brand, film, time, credit, nFilms, recordedAnswer } from './reel-view.js'
@@ -33,13 +34,14 @@ const controls = `<div class="projection"><div class="film-loading">10초 예고
 const showtime = date => Number(date.slice(5, 7)) + '월 ' + Number(date.slice(-2)) + '일 금요일 저녁 8시'
 function screening({ date, slug }) {
   const venue = viewing(slug).caption.split(' · ')[0]
-  return `<div class="cut-when"><time class="cut-date" datetime="${h(date)}">${showtime(date)}</time>
+  return `<div class="cut-when"><time class="cut-date" datetime="${h(date)}">${h(date.slice(0, 4))}년 ${showtime(date)}</time>
     <span>${homeScreen(slug) ? '집에서 · ' : ''}${h(venue)}</span></div>`
 }
 const copyNote = '<div class="copy-feedback" role="status" aria-atomic="true"></div>'
 
 function guestOffer(issue, clip) {
-  const { slug, row, kind, line, gap } = clip
+  const { slug, row, kind, line, gap, passed } = clip
+  const expired = clip.date < firstFriday()
   const trio = row.titles.length === 4 && openingTrio(issue)
   const companion = trio?.row?.id === row.id && trio.fourth === slug && trio.exact === 1
   const movie = programme[slug]
@@ -47,11 +49,18 @@ function guestOffer(issue, clip) {
   const intro = movie.intro.match(/^.*?[.?!](?=\s|$)/)?.[0] || movie.intro
   const access = slug !== '하녀' && offer.caption.split(' · ')[1]
   return `<h1 id="cut-title"><span>〈${h(movie.title)}〉</span> <span>같이 볼래요<span class="ink">?</span></span></h1>
-    ${kind === 'u' ? `<p class="invited-why">${time(row.week)} ${brand(row.ai)} 답변에서 다른 답변과 겹치는 ${nFilms(row.titles.length - 1)}을 지우니 이 영화만 남았어요.<br>${credit(issue)} · 답변 ${issue.rows.length}개</p>` :
+    ${passed.length ? `<div class="invited-answer">
+      ${proposalLine(issue, passed, slug, line, { guest: true })}
+      <small>${kind === 's' && remainingSentence(row, slug, passed) || '답장할 때도 줄을 그은 영화는 빼고 골라요.'}<br>
+        <a href="${source('q', issue.slug)}" ${ext}>${brand(row.ai)} ${time(row.week)} 답변 · GenRank.com ↗</a></small>
+      </div>` :
+      kind === 'u' ? `<p class="invited-why">${time(row.week)} ${brand(row.ai)} 답변에서 다른 답변과 겹치는 ${nFilms(row.titles.length - 1)}을 지우니 이 영화만 남았어요.<br>${credit(issue)} · 답변 ${issue.rows.length}개</p>` :
       (companion || kind === 's') && row.titles.length <= 6 ? `<div class="invited-answer">${sequence(issue, { ...row, slug, hit: kind === 's' ? row.titles.filter(key => key !== slug) : [] }, line)}
       <small>${kind === 's' ? '추천 목록에서 ' + nFilms(row.titles.length - 1) + '을 지우고 남은 한 편이에요.' : '함께 추천된 네 편 중 가장 드물게 나온 영화예요.'}<br>
         <a href="${source('q', issue.slug)}" ${ext}>${brand(row.ai)} ${time(row.week)} 답변 · GenRank.com ↗</a></small></div>` :
-      gap ? `<p class="invited-why">${issue.rows.length}개 중 〈${film(issue, gap.slug)}〉${endsInConsonant(issue.films[gap.slug]) ? '이' : '가'} 빠진 유일한 답변에서 골랐어요.<br>${credit(issue)}</p>` : ''}
+      gap ? `<div class="invited-answer">${proposalLine(issue, [gap.slug], slug, line, { guest: true })}
+        <small>${absentSentence(issue, gap, slug)}<br>
+        <a href="${source('q', issue.slug)}" ${ext}>${brand(row.ai)} ${time(row.week)} 답변 · GenRank.com ↗</a></small></div>` : ''}
     <div class="cut-film">${art(slug)}
       <div><strong>${info(movie)}</strong><p>${h(intro)}</p></div>
     </div>
@@ -59,10 +68,21 @@ function guestOffer(issue, clip) {
       <span>${access ? h(access) + ' ' : ''}↗<span class="sr"> (새 창)</span></span>
     </a>
     <p class="cut-guide">${h(slug === '하녀' ? '김기영 감독의 1960년작 〈하녀〉를 고르세요.' : offer.note)}</p>
-    <button class="primary accept-cut" data-reply>같이 볼게요 · 답장 복사</button>
+    ${expired ? `<p class="cut-guide">약속 시간이 지났어요. ${showtime(firstFriday())}로 다시 제안해 보세요.</p>` : ''}
+    <button class="primary accept-cut" data-reply>${expired ? '다음 금요일 제안 복사' : '같이 볼게요 · 답장 복사'}</button>
     ${copyNote}
-    <button class="pass-on" data-pencil aria-describedby="pen-help">이미 봤어요 · 다른 영화 제안하기 ${penLayer}</button>
-    <p id="pen-help" class="cut-guide">답장은 복사한 뒤 대화창에 붙여 넣어 보내세요.</p>`
+    <button class="pass-on" data-pencil aria-describedby="pen-help">이미 봤어요 · ${expired ? '다른 영화 찾기' : '그날 볼 다른 영화 찾기'} ${penLayer}</button>
+    <p id="pen-help" class="cut-guide">복사한 답장은 친구와의 대화창에 붙여 넣어 보내세요.</p>`
+}
+
+function sharingNote(clip) {
+  const crossed = excluded(clip)
+  if (!crossed.length) return '영화와 날짜, 추천한 AI의 답변' + (clip.line !== defaultLine ? '과 직접 그은 선' : '') +
+    '을 공유해요. 내 관람 기록은 이 기기에만 남아요.'
+  const titles = crossed.slice(-2).map(key => '〈' + h(programme[key].title) + '〉').join(' ')
+  const count = crossed.length === 1 ? '이 영화를' : '이 ' + nFilms(crossed.length) + '을'
+  return '초대장에는 ' + titles + (crossed.length > 2 ? ' 등 ' + crossed.length + '편' : '') +
+    '에 줄이 그어져요. 친구가 답장할 때도 ' + count + ' 빼고 골라요. 관람 기록은 보내지 않아요.'
 }
 
 function panel(issue, clip, guest, reply = false) {
@@ -73,7 +93,7 @@ function panel(issue, clip, guest, reply = false) {
       <button data-save hidden>영상 저장</button>
     </div>
     ${copyNote}
-    <p class="privacy">영화와 날짜, AI 답변${clip.line !== defaultLine ? '과 직접 그은 선' : ''}을 공유해요. 관람 기록은 이 기기에만 남아요.</p>`
+    <p class="privacy">${sharingNote(clip)}</p>`
   return `<div class="cut-layout">
     <div class="cut-info">
       ${invitation}
@@ -103,7 +123,18 @@ function manualCopy(feedback, text, label, reason = '자동으로 복사하지 �
   field.scrollIntoView({ block: 'nearest' })
 }
 
-export function bindCopy(button, feedback, text, label) {
+function dateButton(issue, clip) {
+  const button = document.createElement('button')
+  button.className = 'one-night'
+  button.textContent = '〈' + programme[clip.slug].title + '〉 일정 파일 받기'
+  button.onclick = () => {
+    const event = invitationCalendar(clip, issue.text, source('q', issue.slug))
+    download(new Blob([event], { type: 'text/calendar;charset=utf-8' }), 'the-one-' + clip.date + '.ics')
+  }
+  return button
+}
+
+export function bindCopy(button, feedback, text, label, { issue, clip, message }) {
   const original = button.textContent
   button.onclick = async () => {
     if (button.getAttribute('aria-busy') === 'true') return
@@ -112,10 +143,19 @@ export function bindCopy(button, feedback, text, label) {
       await navigator.clipboard.writeText(text)
       button.textContent = label + ' 복사 완료'
       button.dataset.copied = 'true'
-      const preview = document.createElement('span')
-      preview.textContent = label === '답장' ? '“' + text + '”' : text
-      if (label !== '답장') preview.className = 'copied-url'
+      const preview = message ? '“' + text + '”' : showtime(clip.date) + ' · 〈' + programme[clip.slug].title + '〉'
       feedback.replaceChildren(preview, document.createElement('br'), '복사했어요. 대화창에 붙여 넣어 보내세요.')
+      feedback.append(dateButton(issue, clip))
+      if (!message) {
+        const details = document.createElement('details')
+        const caption = document.createElement('summary')
+        caption.textContent = '복사한 주소 보기'
+        const url = document.createElement('span')
+        url.textContent = text
+        url.className = 'copied-url'
+        details.append(caption, url, '주소 속 날짜는 AI 답변의 측정 기준일이에요.')
+        feedback.append(details)
+      }
     } catch {
       button.textContent = original
       delete button.dataset.copied
@@ -269,7 +309,7 @@ function play(root, issue, clip, guest, reply = false) {
     root.addEventListener('close', close, { once: true })
     save.onclick = exportFile
     const label = reply ? '답장 링크' : '초대 링크'
-    bindCopy(send, feedback, url, label)
+    bindCopy(send, feedback, url, label, { issue, clip })
     if (share) share.onclick = async () => {
       const text = showtime(clip.date) + '에 〈' + programme[clip.slug].title + '〉 ' + (reply ? '어때요?' : '같이 볼래요?')
       try {
@@ -283,12 +323,15 @@ function play(root, issue, clip, guest, reply = false) {
       }
     }
   } else {
-    const answer = '좋아요! ' + showtime(clip.date) + '에 〈' + programme[clip.slug].title + '〉 같이 봐요.'
-    bindCopy($('[data-reply]'), feedback, answer, '답장')
+    const friday = firstFriday()
+    const expired = clip.date < friday
+    const date = expired ? friday : clip.date
+    const answer = (expired ? '' : '좋아요! ') + showtime(date) + '에 〈' + programme[clip.slug].title + '〉 ' +
+      (expired ? '같이 볼까요?' : '같이 봐요.')
+    bindCopy($('[data-reply]'), feedback, answer, '답장', { issue, clip: { ...clip, date }, message: true })
     const next = (button, code) => {
-      const friday = firstFriday()
       window.scrollTo({ top: 0, behavior: 'instant' })
-      location.assign(ticketCode(issue, [clip.slug], clip.date < friday ? friday : clip.date) + '&pen=' + code)
+      location.assign(replyCode(issue, clip, code))
     }
     bindPencil(root, next)
     $('[data-pencil]').onclick = () => next(null, defaultLine)

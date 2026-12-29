@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { calendarText, posterBlob } from '../public/reel-export.js'
+import { calendarText, invitationCalendar, posterBlob } from '../public/reel-export.js'
 import { artSlugs } from '../public/reel-art.js'
 import { programme } from '../public/reel-programme.js'
 import { viewing } from '../public/reel-watch.js'
@@ -149,4 +149,19 @@ test('short and long posters stamp only watched films and do not invent a missin
     assert.ok(!words.some(s => s.includes('답변 하나를 빼면')))
     assert.ok(canvas.height >= 1350)
   }
+})
+
+test('an invitation adds the agreed screening alone and keeps all earlier choices out of the calendar', () => {
+  const { source, question, steps } = ticket(['명량'])
+  const clip = { row: { ai: '네이버 AI 브리핑', week: steps[0].week }, date: steps[0].date, slug: '명량',
+    passed: ['기생충', '하녀', '살인의-추억'], line: 'phA9bB11' }
+  const file = invitationCalendar(clip, question, source).replaceAll('\r\n ', '')
+  assert.equal(file.match(/BEGIN:VEVENT/g).length, 1)
+  assert.match(file, /DTSTART:20270101T110000Z\r\n/)
+  assert.match(file, /DTEND:20270101T130800Z\r\n/)
+  assert.match(file, /SUMMARY:금요 영화제 · 〈명량〉\r\n/)
+  assert.ok(file.includes('2026-12-20 측정 주 · 네이버 AI 브리핑'))
+  assert.ok(file.includes(source))
+  assert.ok(file.includes(viewing('명량').href))
+  assert.doesNotMatch(file, /주 차|기생충|하녀|살인의 추억|#cut=|#fri=|phA9bB11/)
 })

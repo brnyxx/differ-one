@@ -138,3 +138,18 @@ test('a first film appears in the calendar and poster without any implied viewin
   assert.ok(words.includes('상영표 열기 →'))
   assert.ok(!words.some(text => /빼고 만든|관람 완료|undefined/.test(text)))
 })
+
+test('a saved proposal keeps its ordered exclusions, but cannot add films outside its own ticket', t => {
+  const issue = issueFor()
+  const seeds = ['완득이', '극한직업', '리틀-포레스트']
+  const saved = { seeds, first: undefined, week, start, done: [] }
+  let passed = ['극한직업', '완득이']
+  substitute(t, 'localStorage', {
+    getItem: () => JSON.stringify({ ...saved, passed }),
+  })
+  assert.deepEqual(readPin(issue), { ...saved, passed })
+  for (const invalid of [['완득이', '완득이'], [first], [null], [], '완득이']) {
+    passed = invalid
+    assert.deepEqual(readPin(issue), saved)
+  }
+})
