@@ -1,0 +1,263 @@
+import { escapeHtml as h, source, ext } from './text.js'
+import { art, arrow, brand, time, credit, film, info, ledger, finding } from './reel-view.js'
+import { evidence } from './reel-engine.js'
+import { dateAt, festival, openingPair, ticketCode } from './reel-model.js'
+import { programme } from './reel-programme.js'
+import { viewing, watchLinks } from './reel-watch.js'
+
+const filmName = (slug) => h(programme[slug].title)
+const at = (date) => date.slice(5).replace('-', '.')
+const names = (list) => list.map((key) => `〈${filmName(key)}〉`).join(' ')
+const mark = '<span class="ink">.</span>'
+const title = 'id="headline" tabindex="-1"'
+const microSource = (issue) => `<a href="${source('q', issue.slug)}" ${ext}>GenRank.com ↗</a> · ${h(issue.week)} 기준 4주`
+const question = (issue) => `<a href="${source('q', issue.slug)}" ${ext}>${h(issue.text)} ↗</a>`
+const checkIcon = '<svg viewBox="0 0 20 20" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="m3 10 5 5L18 5"/></svg>'
+const rollIcon = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 4v16M18 4v16M2 9h4m-4 6h4m12-6h4m-4 6h4M6 12h12"/></svg>'
+const editIcon = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3 5h12M3 12h8M3 19h7M13 17l4 3 5-8"/></svg>'
+const proofLink = (issue, row) => `<a class="from-answer" href="${source('q', issue.slug)}" ${ext}>${brand(row.ai)} ${time(row.week)} ↗</a>`
+const seedsLabel = (keys) => keys.length === 1 ? names(keys) : `${names(keys.slice(0, 1))} 외 ${keys.length - 1}편`
+const countLabel = (n) => n ? n + '주' : '0주'
+const personButton = '<button data-do="custom" class="choose-personal">' + editIcon + ' 내가 본 영화로 만들기' + arrow + '</button>'
+
+function cover(key, year, prompt) {
+  return `<button data-demo="${h(key)}" aria-label="${filmName(key)} 한 편으로 시작" class="premiere">
+    ${art(key)}<span class="premiere-info"><span><strong>${filmName(key)}</strong>
+      <small>${h(year)} · ${h(prompt)}</small></span>${arrow}</span></button>`
+}
+
+function originStory(issue, pair) {
+  const { a, b } = pair
+  const seed = [b.slug]
+  const data = evidence(issue, new Set(seed))
+  const { steps, hinge } = festival(issue, seed)
+  return `<details class="origin festival-origin"><summary>어떤 영화로 시작하느냐에 따라 왜 ${pair.gap}주 차이가 날까요?</summary>
+    <div class="details" id="festival-story">
+      <p>${question(issue)} 같은 질문에 대한 AI 여섯 곳의 답변을 모았어요. ${microSource(issue)}</p>
+      <p>〈${film(issue, a.slug)}〉 한 편에서 출발하면 ${a.count}편, 〈${film(issue, b.slug)}〉에서 시작하면 ${b.count}편이 이어져요.
+        목록마다 본 제목을 지우고 남은 영화가 딱 하나인 답변을 찾아요. 다음 주에는 그 영화까지 봤다고 가정하고 같은 방식으로 찾아요.</p>
+      ${hinge ? `<p>${proofLink(issue, hinge)} 답변 하나를 빼고 처음부터 계산하면 ${b.count}편 중 ${hinge.rest.length}편이 남아요.</p>` : ''}
+      <ol class="origin-runs">${steps.map((step, i) => `<li>${i + 1}주 차 · 〈${film(issue, step.slug)}〉 ${proofLink(issue, step)} ${watchLinksSimple(step.slug)}</li>`).join('')}</ol>
+      ${ledger(issue, data)}
+    </div>
+  </details>`
+}
+
+function watchLinksSimple(slug) {
+  const offer = viewing(slug)
+  return `<a href="${h(offer.href)}" ${ext}>${h(offer.caption)} ↗</a>`
+}
+
+export function festivalEntry(issue, pair = openingPair(issue)) {
+  const { a, b, gap } = pair
+  return `<div class="sheet opening">
+    <div class="brief">
+      <p class="edition">집에서 여는 금요 영화제 · 매주 금요일 저녁 8시</p>
+      <h1 ${title}>본 영화로 만드는<br>나만의 상영표${mark}</h1>
+      <p class="dek">본 영화를 골라 주세요. AI 추천 목록에서<br>금요일마다 볼 영화를 한 편씩 찾아드려요.</p>
+      <div id="returning"></div>
+      <div class="colophon">${question(issue)}<br>${microSource(issue)} · 답변 ${issue.rows.length}개</div>
+    </div>
+    <div class="playbill">
+      <div class="stub"><span>${rollIcon} 한 편으로 미리 보기</span><strong>FRI <i></i> 20:00</strong></div>
+      <h2>${h(a.director)} 감독의 두 영화,<br>상영표는 <em>${gap}주</em>나 차이 나요.</h2>
+      <p>딱 한 편만 봤다면요? 영화를 눌러 보세요.</p>
+      <div class="festival-pair">${cover(b.slug, programme[b.slug].year, b.director)}${cover(a.slug, programme[a.slug].year, a.director)}</div>
+      ${personButton}
+      <noscript><p>목록을 직접 고르려면 자바스크립트를 켜 주세요. 아래에서 실제 결과와 날짜별 답변을 읽을 수 있어요.</p></noscript>
+    </div>
+  </div>
+  <div class="entry-tail">
+    <div class="mobile-credit">${question(issue)}<br>${microSource(issue)} · 답변 ${issue.rows.length}개</div>
+    ${originStory(issue, pair)}
+  </div>`
+}
+
+function filmLine(issue, row) {
+  return row.titles.map((key) => `〈${film(issue, key)}〉`).join(' ')
+}
+
+function crucial(issue, run, removed) {
+  const { hinge, steps } = run
+  if (run.first && steps.length === 1) return ''
+  if (!hinge) return `<p class="robust">답변 ${issue.rows.length}개를 하나씩 빼고 다시 짜 봐도 상영 편수는 같아요.</p>`
+  const amount = steps.length - hinge.rest.length
+  const question = hinge.rest.length
+    ? `이 답변이 빠지면 ${amount}주가 사라져요.`
+    : `이 답변이 빠지면 ${steps.length === 1 ? '이 영화가' : '전부'} 사라져요.`
+  return `<div class="crucial${removed ? ' subtracted' : ''}">
+    <div class="source-hinge">${proofLink(issue, hinge)}<span>${hinge.titles.length}편</span></div>
+    <div class="source-films">${filmLine(issue, hinge)}</div>
+    <strong>${removed ? `${steps.length}주에서 ${hinge.rest.length}주로 줄었어요.` : question}</strong>
+    <button data-do="omit" aria-pressed="${removed}">${removed ? '답변 다시 넣기' : '이 답변 빼 보기'} ${arrow}</button>
+    <details><summary>이 답변을 고른 이유</summary>
+      <p>${issue.rows.length}개 답변을 하나씩 빼고 같은 출발점에서 상영표를 매번 다시 짰어요. 빠진 주 수가 가장 많은 답변${hinge.tied === 1 ? '은 이 답변 하나예요.' : ' ' + hinge.tied + '개 중 날짜와 서비스 순서로 첫 번째를 보여 드려요.'}
+      ${run.first ? '직접 고른 첫 영화는 빼지 않아요. ' : ''}나머지 조건과 원래의 4주간 언급 횟수는 그대로 두었어요. ${microSource(issue)}</p>
+    </details>
+  </div>`
+}
+
+function billRow(issue, row, i, state, lost) {
+  const watched = state.done.includes(row.slug)
+  const date = dateAt(state.start, i)
+  const label = viewing(row.slug).caption
+  const tag = lost ? '빠진 영화' : watched ? '관람' : '상세'
+  return `<li class="showing${lost ? ' lost' : watched ? ' stamped' : ''}">
+    <button type="button" data-film="${row.id}"${lost ? ' disabled' : ''} aria-label="${i+1}주 차 ${filmName(row.slug)} ${tag}">
+      <span class="friday"><b>${at(date)}</b><span>${row.manual ? '직접 선택' : (i + 1) + '주 차'}</span></span>
+      ${art(row.slug)}
+      <span class="feature-title"><strong>${filmName(row.slug)}</strong>
+        <small>${lost ? '한 편으로 좁힐 수 없어요' : h(label)}</small></span>
+      ${watched && !lost ? '<span class="ink-stamp">관람</span>' : lost ? '<span class="lost-sign">―</span>' : '<span class="open-month" aria-hidden="true">›</span>'}
+    </button>
+    <a class="bill-record" href="${source('q', issue.slug)}" ${ext} aria-label="${filmName(row.slug)} · ${h(row.ai)} ${h(row.week)} 답변 출처">${brand(row.ai)}<time datetime="${row.week}">${at(row.week)}</time></a>
+  </li>`
+}
+
+function bill(issue, run, state) {
+  const { steps, hinge } = run
+  const active = state.omit && hinge ? hinge.rest : steps
+  const lost = steps.filter((row) => !active.some((other) => other.slug === row.slug))
+  const completed = active.filter((row) => state.done.includes(row.slug)).length
+  return `<section class="playbill schedule${state.omit ? ' truncated' : ''}" aria-label="금요일별 상영표">
+    <div class="stub"><span>${rollIcon} ${state.omit ? '답변 하나를 뺀 상영표' : '금요 상영표'}</span>
+      <strong>${state.omit ? '다시 계산' : completed ? completed + ' / ' + active.length + ' 관람' : 'FRI <i></i> 20:00'}</strong></div>
+    <div class="bill-title"><span>${h(state.start.slice(0, 4))}년 ${time(state.start)} 시작</span>
+      ${state.omit ? `<span>${countLabel(steps.length)} → ${countLabel(active.length)}</span>` : '<button data-do="date">날짜 바꾸기</button>'}</div>
+    <ol class="programme">${active.map((row, i) => billRow(issue, row, i, state, false)).join('')}
+      ${lost.map((row) => billRow(issue, row, steps.indexOf(row), state, true)).join('')}</ol>
+    ${state.omit ? `<div class="dropped">${lost.length}편이 더는 한 편씩 이어지지 않아요.</div>` :
+      `<div class="export-links">
+        <button data-do="poster">티켓 이미지</button>
+        ${completed < steps.length ? '<button data-do="calendar">달력에 담기</button>' : ''}
+        <button data-do="share">링크 공유</button>
+      </div>`}
+    <div class="bill-source">${microSource(issue)}<br>오른쪽은 AI와 측정일이에요. 누르면 질문이 열려요.${steps.some((row) => viewing(row.slug).href.includes('deep.wavve.com')) ? '<br>대여료는 2026. 12. 29. 확인한 표시가예요.' : ''}</div>
+  </section>`
+}
+
+const testSeed = (state, pair) => {
+  if (!pair || state.seeds.length !== 1) return ''
+  const slug = state.seeds[0]
+  const other = slug === pair.a.slug ? pair.b.slug : slug === pair.b.slug ? pair.a.slug : null
+  return other ? `<button data-demo="${h(other)}" class="compare-seed">〈${filmName(other)}〉에서 시작하면? ${arrow}</button>` : ''
+}
+const back = '<button class="back" data-do="back"><span aria-hidden="true">←</span> 다시 고르기</button>'
+
+function stopped(issue, state, run, pair) {
+  const { seeds } = state
+  const selected = new Set(seeds)
+  const matches = issue.rows.filter((row) => row.titles.some((key) => selected.has(key)))
+  const left = matches.map((row) => row.titles.filter((key) => !selected.has(key)).length)
+  const smallest = Math.min(...left)
+  const why = smallest > 1
+    ? `어느 답변에서 지워도 다른 영화가 최소 ${smallest}편 남아요.`
+    : '본 영화를 지운 뒤 소개할 작품이 딱 한 편만 남는 답변은 없었어요.'
+  return `<div class="sheet no-run">
+    <div class="brief">${back}
+      <p class="edition">${seedsLabel(seeds)} · ${state.preview ? '미리보기' : '내 상영표'}</p>
+      <h1 ${title}>한 편으로<br>좁혀지지 않아요${mark}</h1>
+      <p class="dek">답변 ${matches.length}개에서 ${seeds.length === 1 ? '〈' + film(issue, seeds[0]) + '〉 한 편을' : '고른 영화를'} 지웠어요. ${why}</p>
+      <p class="basis">${microSource(issue)}</p>
+      ${testSeed(state, pair)}
+    </div>
+    <div class="playbill">
+      <div class="stub"><span>${rollIcon} 금요 상영표</span><strong>0주</strong></div>
+      ${run.alternatives.length ? `<h2>첫 주는 직접 고를까요?</h2>
+        <p>같은 답변에 나온 영화예요. 하나를 고르면 그다음 주부터 다시 한 편씩 찾아요.</p>
+        ${run.alternatives.map(({ slug, row, rest }) => `<div class="try-a-film">
+          <button data-extra="${h(slug)}">${art(slug)}<span><strong>${filmName(slug)}</strong>${rest.length ? '이어서 ' + rest.length + '편 더 보기' : '이 한 편으로 시작하기'}</span>${arrow}</button>
+          <div>${watchLinksSimple(slug)} ${proofLink(issue, row)}</div>
+        </div>`).join('')}` :
+        '<h2>이 목록은 여기까지예요.</h2><p>다른 영화로 시작하거나 아래에서 다른 질문을 골라 보세요.</p>'}
+      ${personButton}
+    </div>
+  </div>
+  <div class="entry-tail">
+    <details class="origin"><summary>${matches.length}개 답변에서 어떤 영화가 남았나요?</summary>
+      <div class="details"><p>${question(issue)} · ${credit(issue)}</p><ol>
+        ${matches.map((row) => `<li>${proofLink(issue, row)}<div>${row.titles.map((key) => selected.has(key)
+          ? '<s>' + film(issue, key) + '</s>' : film(issue, key)).join(' · ')}</div></li>`).join('')}
+      </ol></div>
+    </details>
+  </div>`
+}
+
+export function runningView(issue, state, run = festival(issue, state.seeds)) {
+  const pair = openingPair(issue)
+  const { steps, hinge } = run
+  if (!steps.length) return stopped(issue, state, run, pair)
+  const remaining = steps.find((row) => !state.done.includes(row.slug))
+  const current = state.omit ? hinge.rest : steps
+  const n = current.length
+  const heading = state.omit && !n ? '상영표가 <br>비었어요' :
+    `<span class="ink">${n}주</span> 동안 <br>한 편씩 봐요`
+  const seed = seedsLabel(state.seeds)
+  const help = run.first ? `첫 금요일은 직접 고른 〈${filmName(run.first)}〉입니다.${steps.length > 1 ? ' 그다음부터는 답변에서 한 편씩 남은 순서예요.' : ' 이번 기록은 여기까지예요.'}` : steps.length === 1 ? '지금 기록에서는 이 한 편만 남아요.' :
+    `본 영화를 지우니 첫 주는 〈${filmName(steps[0].slug)}〉, 그 영화까지 지우니 둘째 주는 〈${filmName(steps[1].slug)}〉. 한 편씩 남는 답변을 찾았어요.`
+  const label = state.shared ? '공유받은 상영표' : state.preview ? '미리보기' : state.saved ? '내 상영표' : '본 영화로 만든 상영표'
+  return `<div class="sheet festival-result">
+    <div class="brief">${back}
+      <p class="edition">${seed} · ${label}</p>
+      <h1 ${title}>${heading}${mark}</h1>
+      <p class="festival-lead">${state.omit && !n ? '첫 영화를 고를 수 없어서 그다음 영화도 이어지지 않아요.' : state.omit ? '나머지 답변으로 처음부터 다시 짠 상영표예요. 저장한 일정은 바뀌지 않아요.' : help}</p>
+      ${state.seeds.length > 1 ? `<details class="starting"><summary>출발 영화 ${state.seeds.length}편</summary>${names(state.seeds)}</details>` : ''}
+      ${crucial(issue, run, state.omit)}
+      ${!state.omit ? `<div class="poster-actions">
+        ${remaining ? `<button data-film="${remaining.id}" class="primary">〈${filmName(remaining.slug)}〉 보기 ${arrow}</button>` :
+          '<strong>마지막 영화까지 다 보셨어요.</strong>'}
+        ${state.saved ? '<button data-do="manage">저장한 상영표 관리</button>' : '<button data-do="pin">이 상영표 저장</button>'}
+      </div>` : ''}
+      ${!run.first ? testSeed(state, pair) : ''}
+      <button data-do="custom" class="edit-films">${editIcon} 본 영화 고르기</button>
+    </div>
+    ${bill(issue, run, state)}
+  </div>
+  <div class="entry-tail bill-evidence"><p>${question(issue)} · ${credit(issue)}</p>
+    <p>같은 질문에 AI 여섯 곳이 네 번씩 답했어요. 본 영화로 출발해 매주 한 편씩 본다고 가정한 순서예요. ‘봤어요’를 눌러야 관람 기록에 남아요.</p>
+    ${state.omit ? '<p>아래에는 답변을 빼기 전의 기록을 표시해요.</p>' : ''}
+    ${run.first && steps.length > 1 ? '<p>직접 고른 개막작까지 지운 뒤 두 번째 영화를 고른 과정이에요.</p>' : ''}
+    ${run.first && steps.length === 1 ? '' : ledger(issue, evidence(issue, new Set(run.first ? [...state.seeds, run.first] : state.seeds)))}
+  </div>`
+}
+
+export function screeningDetails(issue, state, rows, index) {
+  const row = rows[index]
+  const done = state.done.includes(row.slug)
+  const m = programme[row.slug]
+  const friday = dateAt(state.start, index)
+  const watched = new Set([...state.seeds, ...rows.slice(0, index).map((step) => step.slug)])
+  const data = evidence(issue, watched)
+  const offer = viewing(row.slug)
+  return `<div class="dialog-head"><strong>${time(friday)} 금요일 · ${index + 1}주 차</strong>
+    <button data-do="close">닫기</button></div>
+    <div class="now-playing">${art(row.slug)}
+      <h2 id="drawer-title">〈${filmName(row.slug)}〉</h2>
+      <div class="film-credit">${info(m)}</div>
+      <p>${h(m.intro)}</p>
+    </div>
+    <strong class="offer-info">${h(offer.caption)}</strong>${watchLinks(row.slug)}
+    ${state.omit ? '<p>답변을 뺀 결과를 보고 있어요. 원래 상영표에서 관람을 기록할 수 있어요.</p>' :
+      `<button class="attend" data-stamp="${row.id}">${checkIcon} ${done ? '관람 기록 취소' : '봤어요 · 관람 도장 찍기'}</button>`}
+    <section class="next-source">
+      <h3>이 영화가 ${index + 1}주 차인 이유</h3>
+      ${proofLink(issue, row)}
+      <p class="answer-cut">${row.titles.map((key) => key === row.slug ?
+        `<b>${film(issue, key)}</b>` : watched.has(key) ? `<s>${film(issue, key)}</s>` : film(issue, key)).join(' · ')}</p>
+      <p>${row.manual ? '한 편으로 좁혀지지 않아, 이 답변에 함께 나온 영화 중에서 직접 고른 개막작이에요.' : (index ? '앞에서 본 것으로 가정한 영화까지' : '처음 고른 영화를') + ' 지우면 이 답변에는 〈' + filmName(row.slug) + '〉 한 편만 남아요.'}</p>
+      ${!state.omit && data.pick?.id === row.id ? finding(issue, data) : credit(issue)}
+      <a class="more-source" href="/e/movie/${encodeURIComponent(row.slug)}?week=${issue.week}">〈${filmName(row.slug)}〉의 다른 추천 기록 보기</a>
+    </section>`
+}
+
+export function makeTicket(issue, state, run, origin) {
+  const { seeds, start, done } = state
+  return {
+    seeds, question: issue.text, answers: issue.rows.length, source: source('q', issue.slug), week: issue.week,
+    link: origin + ticketCode(issue, seeds, start, run.first),
+    steps: run.steps.map(({ slug, week, ai, manual }, i) => ({
+      slug, manual, date: dateAt(start, i), seen: done.includes(slug), week, ai, watch: viewing(slug).href,
+    })),
+    hinge: run.hinge ? { week: run.hinge.week, ai: run.hinge.ai, left: run.hinge.rest.length } : null,
+  }
+}

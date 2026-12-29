@@ -8,6 +8,8 @@ import { createCatalog } from '../match.js'
 import { openRooms } from '../rooms.js'
 import { makeServer } from '../server.js'
 import { programmeFor } from '../reel.js'
+import { checkFestival } from './check-festival.mjs'
+import { openingPair } from '../public/reel-model.js'
 import { cut } from '../public/reel-engine.js'
 
 const engine = process.argv.includes('--webkit') ? 'webkit' : 'chromium'
@@ -16,7 +18,9 @@ const snapshot = await readIndex()
 assert(snapshot, 'Run npm run sync first')
 const catalog = createCatalog(snapshot)
 const issues = programmeFor(catalog.movie)
-const home = issues.get('/')
+const root = issues.get('/')
+const pair = root && openingPair(root)
+const home = pair ? issues.get('/reel/korean') || issues.get('/reel/family') : root
 assert(home, 'No verified opening answer for the current measurement')
 const missing = createCatalog({ ...snapshot, answerWeeks: [] })
 const store = { snapshot, catalog: () => catalog, programme: (week) => week === snapshot.week ? catalog : undefined }
@@ -49,7 +53,7 @@ async function capture(name, fullPage = false, locator) {
   assert.ok(overflow <= 1, name + ' overflow ' + overflow)
   // WebKit's screenshot helper injects a style element under the page CSP.
   // Exercise the real layout in both engines and record images in Chromium.
-  const issues = await page.evaluate(() => [...document.querySelectorAll('main h1, .choice, .primary, .seat-row, .more-issues, .paper, .ask, dialog[open]')]
+  const issues = await page.evaluate(() => [...document.querySelectorAll('main h1, .playbill, .premiere, .showing, .record-summary, .feature-title, .choice, .primary, .seat-row, .more-issues, .paper, .ask, dialog[open]')]
     .filter((element) => element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 2)
     .map((element) => [element.className || element.tagName, element.scrollWidth - element.clientWidth]))
   assert.deepEqual(issues, [], name + ' element overflow ' + JSON.stringify(issues))
@@ -68,14 +72,15 @@ async function expectChoice(issue, keys) {
   return row
 }
 try {
-  await open()
+  if (pair) await checkFestival({ page, open, click, capture, browser, out, engine, site }, root, pair)
+  await open(home.path)
   const all = home.rows[home.start].titles
-  await capture('home')
-  await capture('home-full', true)
+  await capture('list')
+  await capture('list-full', true)
   await click('#reveal')
   const first = await expectChoice(home, all)
-  await capture('result')
-  await capture('result-full', true)
+  await capture('answer')
+  await capture('answer-full', true)
   if (await page.locator('.alternate').count()) {
     await click('.alternate summary')
     await capture('switch', true)
@@ -94,7 +99,7 @@ try {
     await click('[data-act=share]')
     await click('[data-act=copy]')
     const url = await page.evaluate(() => navigator.clipboard.readText())
-    assert.ok(url.startsWith(site + '/?week=' + snapshot.week + '#reel='))
+    assert.ok(url.startsWith(site + home.path + '?week=' + snapshot.week + '#reel='))
     const guest = await browser.newPage({ viewport: { width: 375, height: 740 } })
     await guest.goto(url)
     await guest.locator('.shared').waitFor({ timeout: 3000 })
@@ -126,6 +131,7 @@ try {
   await capture('partial-result')
 
   for (const issue of issues.values()) {
+    if (issue === root && pair) continue
     const path = issue.path
     await open(path, true)
     await capture(issue.cover, true)
@@ -135,10 +141,10 @@ try {
   }
   for (const width of [320, 360, 730, 760, 1024, 1366]) {
     await page.setViewportSize({ width, height: width >= 730 ? 850 : 760 })
-    await open('/', true)
-    await capture('home-' + width)
+    await open(home.path, true)
+    await capture('list-' + width)
     await click('#reveal')
-    await capture('result-' + width)
+    await capture('answer-' + width)
     await click('.ledger>summary')
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
   }
@@ -154,8 +160,13 @@ try {
   await open('/?week=' + snapshot.week)
   assert.match(await page.locator('.delayed').innerText(), /오류[\s\S]*저장된 자료/)
   await capture('saved')
-  await click('#reveal')
-  await expectChoice(home, all)
+  if (pair) {
+    await click('.premiere')
+    assert.equal(await page.locator('.showing').count(), pair.b.count)
+  } else {
+    await click('#reveal')
+    await expectChoice(home, all)
+  }
   store.delayed = false
   store.catalog = () => missing
   await open('/?qa=missing')
@@ -170,7 +181,7 @@ try {
   store.snapshot = snapshot
   store.retryAt = null
   await click('a[href=""]')
-  await page.locator('#reveal').waitFor()
+  await page.locator(pair ? '.premiere' : '#reveal').first().waitFor()
   assert.deepEqual([...new Set(faults)], [])
   console.log(engine, snapshot.week, issues.size, 'editions passed. Input, replay, history, sources, 7 widths, missing/slow/saved/503/recovery checked.')
 } catch (error) {

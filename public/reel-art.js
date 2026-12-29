@@ -1,3 +1,7 @@
+import { koreanPrints } from './reel-korea-art.js'
+import { familyPrints } from './reel-family-art.js'
+import { worldPrints } from './reel-world-art.js'
+
 // Original 160 × 120 screen prints. Keep the subject inside the centre crop.
 // Inline copies can share a page without fragment references or external assets.
 const dots = (x, y, width, rows, colour, size = 1) => {
@@ -14,6 +18,9 @@ const flower = (x, y, size) => {
 const sheet = (colour, artwork) => `<rect width="160" height="120" fill="${colour}"/>${artwork.trim()}`
 
 const plates = {
+  ...koreanPrints(sheet, dots),
+  ...familyPrints(sheet, dots),
+  ...worldPrints(sheet, dots),
   '기생충': sheet('#9ac5af', `
     <circle cx="117" cy="28" r="21" fill="#f9e8b9"/>
     ${dots(2, 2, 156, 5, '#417668')}

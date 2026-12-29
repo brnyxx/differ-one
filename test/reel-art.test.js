@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { programme } from '../public/reel-programme.js'
 import { artSlugs, printFor } from '../public/reel-art.js'
 
 const films = [
@@ -10,6 +11,7 @@ const films = [
 ]
 
 test('each film in the first two issues and the matched results has a distinct print', () => {
+  assert.deepEqual(new Set(artSlugs), new Set(Object.keys(programme)))
   for (const slug of films) assert.ok(artSlugs.includes(slug), slug)
   assert.equal(new Set(artSlugs.map(printFor)).size, artSlugs.length)
 })

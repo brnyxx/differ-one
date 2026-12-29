@@ -1,8 +1,10 @@
 import { escapeHtml as h, ext, source } from './public/text.js'
 import { reels, programmeFor } from './reel.js'
+import { openingPair } from './public/reel-model.js'
+import { festivalEntry } from './public/reel-festival.js'
 import { entryView, nFilms } from './public/reel-view.js'
 
-const logo = `<svg class="wordmark" viewBox="0 0 153 29" fill="currentColor" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="THE ONE">
+export const logo = `<svg class="wordmark" viewBox="0 0 153 29" fill="currentColor" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="THE ONE">
 <path d="M0 1h22v6h-7v21H7V7H0zM24 1h8v10h6V1h8v27h-8V17h-6v11h-8zM49 1h19v6H57v4h10v6H57v5h11v6H49zM79 10Q79 0 90.8 0T103 10v9q0 10-12 10T79 19Zm8 0v9q0 4 4 4t4-4v-9q0-4-4-4t-4 4ZM106 1h8l7 14V1h7.4v27h-8L113 14v14h-7zM132 1h20v6h-12v4h11v6h-11v5h12v6h-20z" fill-rule="evenodd"/></svg>`
 function waiting(edition, week) {
   return `<section class="empty" role="status">
@@ -19,18 +21,21 @@ export function reelPage(topic, path, archive = '') {
   const edition = issue || reels.find((entry) => entry.path === path)
   if (!edition) return
   const sample = issue?.rows[issue.start]
+  const pair = issue && openingPair(issue)
   const name = edition.name
   const week = topic.week
   const others = Array.from(issues.values()).filter((entry) => entry.path !== path)
-  const desc = sample
+  const desc = pair
+    ? `본 영화로 금요 영화제를 열어 보세요. ${pair.a.director} 감독의 두 영화 중 한 편만 바꿔도 상영표가 ${pair.gap}주 달라져요. GenRank가 기록한 AI 답변 ${issue.rows.length}개에서 한 편씩 찾아요.`
+    : sample
     ? `${sample.titles.map((key) => '〈' + issue.films[key].name + '〉').join(', ')}. 다 본 영화라면, 같은 질문에 AI가 답한 ${issue.rows.length}개 목록에서 딱 한 편만 더 나온 날을 찾아보세요. GenRank 기록과 관람처를 함께 보여 드려요.`
     : `${name} 추천을 받았는데 이미 다 보셨나요? GenRank에 기록된 4주간의 AI 답변에서 본 영화를 지우고 남은 한 편을 찾아보세요.`
   const category = issue?.category || topic.questions.find((q) => q.slug === edition.slug)?.category
   const state = issue ? `<script type="application/json" id="reel-data">${JSON.stringify(issue).replaceAll('<', '\\u003c')}</script>` : ''
   return {
     path, reel: true, art: 'movie', coverFile: edition.cover, ready: !!issue, week, desc,
-    title: '남은 한 편 · ' + name + (sample && path !== '/reel/korean' ? ' ' + nFilms(sample.titles.length) + ', 다 보셨어요?' : ''),
-    body: `<div id="stage">${issue ? entryView(issue) : waiting(edition, week)}</div>
+    title: pair ? '남은 한 편 · 본 영화로 만드는 금요 영화제' : '남은 한 편 · ' + name + (sample && path !== '/reel/korean' ? ' ' + nFilms(sample.titles.length) + ', 다 보셨어요?' : ''),
+    body: `<div id="stage"${pair ? ' data-festival' : ''}>${pair ? festivalEntry(issue, pair) : issue ? entryView(issue) : waiting(edition, week)}</div>
       ${others.length ? `<nav class="more-issues" aria-label="다른 추천 목록">
         <h2>다른 목록에서 찾기</h2>
         ${others.map((entry) => `<a href="${entry.path}${archive}">${h(entry.name)} <span aria-hidden="true">↗</span></a>`).join('')}
@@ -51,6 +56,7 @@ export function reelFrame(head, page, version) {
   const week = page.liveWeek || page.week
   return `${head}
     <link rel="stylesheet" href="/reel.css?v=${version}">
+    <link rel="stylesheet" href="/reel-festival.css?v=${version}">
     <script type="module" src="/reel.js?v=${version}"></script>
     </head><body>
     <a href="#main" class="skip">본문으로</a>

@@ -1,3 +1,6 @@
+import { savedProgrammes, forgetEverywhere } from './reel-library.js'
+import { playFestival } from './reel-player.js'
+import { firstFriday, ticketCode } from './reel-model.js'
 import { escapeHtml as h, source, ext } from './text.js'
 import { programme } from './reel-programme.js'
 import { cut } from './reel-engine.js'
@@ -12,7 +15,15 @@ if (location.pathname === '/' && lobby.includes(location.hash)) {
 } else if (location.pathname === '/' && location.hash === '#light-up') {
   location.replace('/duo/start#light-up')
 } else if (data) {
-  mount(JSON.parse(data.textContent))
+  const issue = JSON.parse(data.textContent)
+  // Switching between a shared single film and a festival can be a fragment-only navigation.
+  window.addEventListener('hashchange', (event) => {
+    if ([event.oldURL, event.newURL].some((url) => /^#(fri|reel)=/.test(new URL(url).hash))) location.reload()
+  })
+  if (location.hash.startsWith('#fri=') ||
+    (document.querySelector('[data-festival]') && !location.hash.startsWith('#reel='))) {
+    playFestival(issue, getBook(), storage)
+  } else mount(issue)
 }
 
 function getBook() {
@@ -75,7 +86,11 @@ function mount(issue) {
 
   function welcome() {
     const message = stage.querySelector('#returning')
-    if (!message || !current.size) return
+    if (!message) return
+    if (!current.size) {
+      message.innerHTML = savedProgrammes()
+      return
+    }
     const pick = cut(issue, current).single[0]
     const last = previous && known(previous.film) && previous.week < issue.week ? previous : null
     if (last && pick) {
@@ -87,11 +102,16 @@ function mount(issue) {
       message.innerHTML = `이 기기에서 본 영화 ${current.size}편을 기억하고 있어요.
         ${pick ? '<button data-act="resume">이어서 고르기</button>' : '<button data-act="drawer">기록 수정</button>'}`
     }
+    message.insertAdjacentHTML('beforeend', savedProgrammes())
   }
 
   function enter() {
     undo = []
     shared = reading = false
+    if (stage.hasAttribute('data-festival')) {
+      location.replace(issue.path)
+      return
+    }
     stage.innerHTML = entryView(issue, current)
     welcome()
     announce()
@@ -110,10 +130,11 @@ function mount(issue) {
       <p>${writable
         ? '결과를 볼 때 본 영화만 이 기기에 저장해요. 다음 주에 오면 새 답변에서도 이 영화들을 지워 드려요.'
         : '저장 공간을 쓸 수 없어 지금 연 탭에서만 기억해요.'}</p>
-      ${book.seen.size ? `<ul>${[...book.seen].reverse().map((key) =>
+      ${savedProgrammes()}
+      ${book.seen.size || savedProgrammes() ? `<ul>${[...book.seen].reverse().map((key) =>
         `<li><a href="${source('e', key)}" ${ext}>${h(programme[key].title)}</a>
         <button data-forget="${h(key)}" aria-label="${h(programme[key].title)} 기록 삭제">삭제</button></li>`).join('')}</ul>
-        <button class="clear-book" data-act="reset">기록 모두 지우기</button>` :
+        <button class="clear-book" data-act="reset">모든 관람 기록과 상영표 지우기</button>` :
         '<button class="primary" data-act="close">영화 고르기</button>'}`
     if (!drawer.open) drawer.showModal()
   }
@@ -202,6 +223,7 @@ function mount(issue) {
     } else if (act === 'resume') result()
     else if (act === 'drawer') showBook()
     else if (act === 'back') back()
+    else if (act === 'festival') location.assign(ticketCode(issue, [...current], firstFriday()))
     else if (act === 'share') share()
     else if (act === 'seen') step(cut(issue, current).single[0]?.left[0])
     else if (seen) step(seen)
@@ -222,6 +244,7 @@ function mount(issue) {
     if (act === 'confirm' || forget) {
       if (forget) book.seen.delete(forget)
       else book.seen.clear()
+      try { forgetEverywhere(forget) } catch { writable = false }
       book.last = {}
       store()
       if (!shared) {
@@ -249,9 +272,8 @@ function mount(issue) {
     status.setAttribute('role', 'status')
     status.textContent = '이 링크의 결과를 찾지 못했어요. 아래 목록에서 다시 골라 보세요.'
     stage.before(status)
+    if (stage.hasAttribute('data-festival')) return location.replace(issue.path)
   }
-  if (current.size) {
-    prompt()
-    welcome()
-  }
+  if (current.size) prompt()
+  welcome()
 }

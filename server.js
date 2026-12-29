@@ -43,10 +43,21 @@ const types = {
 const assets = new Set([
   'text.js',
   'reel.css',
+  'reel-records.css',
+  'reel-festival.css',
+  'reel-festival.js',
+  'reel-player.js',
+  'reel-model.js',
+  'reel-library.js',
+  'reel-export.js',
+  'reel-watch.js',
   'reel.js',
   'reel-engine.js',
   'reel-programme.js',
   'reel-art.js',
+  'reel-korea-art.js',
+  'reel-family-art.js',
+  'reel-world-art.js',
   'reel-view.js',
   'share/reel.png',
   'share/reel-family.png',
@@ -181,6 +192,21 @@ export async function openStore(dir, rooms, first) {
   // Old rooms keep their original measurement, including after a server restart.
   const past = new Map()
   const published = new Map()
+  // A 24-answer programme can fill 24 Fridays, after a deferred opening.
+  // Keep the measurements on disk for 32 weeks without extending invite or
+  // game lifetimes. Only load an older edition on a film-page request.
+  const cinemaWeeks = new Set()
+  let previousCinema
+  async function cinema(week) {
+    if (!cinemaWeeks.has(week)) return
+    if (previousCinema?.movie.week !== week) {
+      const raw = await readFile(join(dir, archiveName(week)), 'utf8')
+      const { movie } = createCatalog(JSON.parse(raw))
+      if (movie.week !== week) return
+      previousCinema = { movie }
+    }
+    return previousCinema
+  }
   let current
   const programme = (week) => published.get(week) || past.get(week)
   const activeWeeks = () => new Set([
@@ -220,7 +246,12 @@ export async function openStore(dir, rooms, first) {
         // A reply made from an archived puzzle may outlive the public window.
         if (active.has(week) && published.has(week)) past.set(week, published.get(week))
         published.delete(week)
-        if (!active.has(week)) await unlink(join(dir, f))
+        if (age > 28 * 86400000 && age <= 32 * 7 * 86400000) cinemaWeeks.add(week)
+        else {
+          cinemaWeeks.delete(week)
+          if (previousCinema?.movie.week === week) previousCinema = undefined
+          if (!active.has(week)) await unlink(join(dir, f))
+        }
       }
       if (!active.has(week)) past.delete(week)
     }
@@ -240,6 +271,7 @@ export async function openStore(dir, rooms, first) {
     },
     catalog: (week = current?.week) => past.get(week),
     programme,
+    cinema,
     replace,
     cleanup,
   }
@@ -777,7 +809,16 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
       const dated = (path === '/' || /^\/(plan|e|q|topic|c|film|reel)\//.test(path) || /^\/duo\/[^/]+\/[^/]+$/.test(path)) && s.has('week')
       const reportWeek = path.startsWith('/type/') && s.has('r') && s.get('w')
       const requested = reportWeek || (dated && s.get('week'))
-      const saved = requested && store.programme?.(requested)
+      const moviePage = (path === '/' && !['zone', 'quick', 'saved', 'day'].some((key) => s.has(key))) ||
+        /^\/(reel\/[^/]+|e\/movie\/[^/]+|topic\/movie|q\/[^/]+|c\/[^/]+)$/.test(path)
+      let saved = requested && store.programme?.(requested)
+      if (requested && !saved && moviePage) {
+        const archive = await store.cinema?.(requested)
+        if (archive && (!/^\/(q|c)\//.test(path) || archive.movie.questions.some((q) =>
+          path === '/q/' + encodeURIComponent(q.slug) || path === '/c/' + encodeURIComponent(q.category)))) {
+          saved = { ...catalog, movie: archive.movie }
+        }
+      }
       const activeWeek = saved ? requested : store.snapshot.week
       // A film or a shared score explanation can point at last week's public
       // measurements. Keep the actual game, pass and pack on the live week.

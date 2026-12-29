@@ -39,10 +39,10 @@ try {
       figure.on:after{display:none}
     </style>
     <main><header><b>THE ONE</b>남은 한 편</header>
-    <h1>본 영화를 지우면<br>한 편이 남아요<span>.</span></h1>
+    <h1>${cover === 'reel' ? '본 영화로 여는<br>금요 영화제' : '본 영화를 지우면<br>한 편이 남아요'}<span>.</span></h1>
     <p>${name}<span>GenRank API</span></p></main>
     <article>${[[d, a, b, c, d], [c, d, a, b, c]].map((strip) =>
-      `<section>${strip.map((key) => `<figure class="${key === d ? 'on' : ''}">${printFor(key)}</figure>`).join('')}</section>`).join('')}</article></html>`)
+      `<section>${strip.map((key) => `<figure class="${(cover === 'reel' ? key !== b : key === d) ? 'on' : ''}">${printFor(key)}</figure>`).join('')}</section>`).join('')}</article></html>`)
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: 'public/share/' + cover + '.png' })
     console.log(cover)

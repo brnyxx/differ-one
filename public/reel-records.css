@@ -1,0 +1,122 @@
+/* The same masthead and paper stock as the film picker. */
+.records header .back{margin-block:-8px;text-decoration:none}
+.record-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);align-items:start;gap:clamp(34px,7vw,100px);padding:clamp(30px,5vw,66px) 0}
+.record-layout h1{font-size:clamp(38px,4.35vw,64px);line-height:1.14;letter-spacing:-.066em}
+.record-layout h2,.fq-observation h2{font-size:clamp(21px,2.15vw,30px);line-height:1.32;letter-spacing:-.05em;margin:0;font-weight:790}
+.record-summary{min-width:0}
+.record-summary .overline,.record-path a{color:var(--red);font-weight:760;text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
+.record-path,.record-summary>.overline{margin:-6px 0 10px}
+.record-path{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px}
+.record-path a+a:before{content:"/";color:#96998e;margin-right:12px;font-weight:500}
+.record-film{display:flex;align-items:center;gap:clamp(18px,2vw,30px)}
+.record-film>div{min-width:0}
+.record-film .art{width:36%;align-self:flex-start}
+.record-film p{font-size:15px;margin-top:10px;color:var(--muted)}
+.record-intro{margin-top:22px;font-size:clamp(17px,1.5vw,20px);line-height:1.65;letter-spacing:-.035em;text-wrap:pretty}
+.record-watch,.record-source,.record-group,.record-categories>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px}
+.record-watch{justify-content:flex-start;gap:0 22px;margin:12px 0 8px}
+.record-watch a{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-weight:710}
+.record-watch a:first-child{color:var(--red)}
+.record-source,.record-group,.record-categories a+a{color:var(--muted);font-size:13px;letter-spacing:-.01em}
+.record-source a,.record-group a,.record-categories a,.records footer a{display:inline-flex;align-items:center;gap:3px;min-height:34px;text-decoration:none}
+.record-source time,.record-weeks time{font-variant-numeric:tabular-nums}
+.record-summary>.record-source{margin-top:12px}
+.record-group{justify-content:flex-start;gap:0 16px}
+.record-group a:not([target]){font-weight:690;color:var(--ink)}
+.record-categories,.record-replay{margin-top:28px;border-top:1.5px solid var(--ink)}
+.record-categories{margin-bottom:24px}
+.record-categories>div{border-bottom:1px dashed var(--edge)}
+.record-categories a{min-height:48px}
+.record-categories a:first-child{font-weight:710}
+.record-replay{padding-top:23px}
+.record-replay h2{font-size:22px}
+.record-replay p{margin:10px 0 0;line-height:1.6}
+.record-replay .record-prompt{margin:17px 0 -4px;font-weight:730}
+.record-replay strong a{color:var(--red)}
+.record-seen s{display:inline-block;text-decoration-color:var(--red);text-decoration-thickness:.13em}
+.record-seen a{text-decoration:none}
+.record-replay .brand{vertical-align:middle}
+.record-replay .primary{margin-top:20px}
+.record-replay .record-source{margin-top:6px}
+.record-replay noscript{font-size:14px}
+.record-list{min-width:0;padding:clamp(18px,2.6vw,32px);background:var(--paper);border:1px solid #d1cfc0;box-shadow:0 3px 0 -1px var(--paper),0 3px 0 #d1cfc0}
+.record-list>h2{font-size:clamp(21px,1.95vw,26px)}
+.record-hint,.record-weeks p{color:var(--muted);font-size:14px;line-height:1.55}
+.record-list>.record-hint{margin-top:8px}
+.record-list article{border-top:1px dashed var(--edge);padding:17px 0 10px}
+.record-list>article:first-of-type{border-top:2px solid var(--ink);margin-top:19px}
+.record-list>article:last-child{padding-bottom:0}
+.record-row{display:flex;align-items:center;gap:clamp(12px,1.5vw,19px);min-height:52px;text-decoration:none}
+.record-row .art{width:clamp(70px,6vw,90px)}
+.record-row>span:not(.art){flex:1;min-width:0}
+.record-row b{display:block;line-height:1.35;font-size:clamp(18px,1.55vw,21px);font-weight:740;letter-spacing:-.042em}
+.record-row small{display:block;margin-top:4px;color:var(--muted)}
+.record-row strong{font-weight:770;color:var(--red)}
+.record-row>svg{width:20px;flex-shrink:0}
+.record-row+.record-source{margin-top:5px}
+.record-weeks{margin:6px 0 0}
+.record-weeks summary{font-size:14px;padding:12px 0;min-height:44px}
+.record-weeks ol{list-style:none;padding:0}
+.record-weeks li{display:flex;align-items:center;gap:12px;min-height:34px;font-size:14px;border-top:1px solid #e8e6da}
+.record-weeks li>span{display:flex;gap:6px;align-items:center}
+.record-weeks img{display:block;object-fit:contain}
+.record-weeks li b{margin-left:auto;font-weight:680}
+.record-weeks p,.record-list article .record-hint{font-size:13px;margin:8px 0 6px}
+.record-rest summary{font-weight:740;padding-bottom:6px}
+.record-rest[open] summary{padding-bottom:16px}
+.record-more,.record-extra{border-top:1px solid var(--edge);padding:9px 0 18px;font-size:14px}
+.record-more{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 24px}
+.record-extra{flex-basis:100%}
+.record-more .record-extra{border:0;padding:0}
+.record-extra p{display:flex;gap:0 16px;align-items:center;flex-wrap:wrap}
+.record-extra a,.record-more .btn{display:inline-flex;align-items:center;min-height:44px}
+.record-extra a+a{margin-left:20px}
+.record-extra summary{width:fit-content;max-width:100%;padding:12px 0;min-height:44px;font-size:14px}
+.record-extra summary:after{margin-left:16px}
+.record-extra p span{color:var(--muted)}
+.fq-observation{scroll-margin-top:12px;border-top:2px solid var(--ink);padding:24px 0;margin:0 auto;width:min(100%,740px)}
+.fq-observation p{margin:10px 0 14px;line-height:1.65}
+.fq-observation .fq-find-title,.fq-observation .fq-find-link{font-size:14px;color:var(--muted)}
+.fq-observation table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:14px}
+.fq-observation caption{font-size:13px;color:var(--muted);text-align:left;margin-bottom:8px}
+.fq-observation :is(th,td){padding:8px 2px;text-align:center;border-block:1px solid var(--edge)}
+.fq-observation th:first-child{width:42%;text-align:left}
+.fq-observation img{vertical-align:-2px;margin-right:3px}
+.fq-observation b{color:var(--red)}
+@media(min-width:781px) and (min-height:820px){
+  .record-summary{position:sticky;top:24px}
+}
+@media(max-width:780px){
+  .record-layout{grid-template-columns:minmax(0,1fr);gap:24px;padding:22px 0 32px}
+  .record-layout h1{font-size:clamp(34px,8.5vw,52px)}
+  .record-intro{margin-top:15px}
+  .record-summary>.overline,.record-path{margin-bottom:8px}
+  .record-list{padding:clamp(14px,4.4vw,27px)}
+  .record-replay{margin-top:16px;padding-top:15px}
+  .record-replay h2{font-size:20px}
+  .record-film .art{max-width:164px}
+  .record-film p{font-size:14px}
+  .record-watch{margin:7px 0}
+  .record-summary>.record-source{margin-top:4px}
+  .record-source,.record-group{font-size:12px}
+  .record-source a,.record-group a{min-height:36px}
+  .record-weeks li{gap:8px;font-size:13px}
+  .record-weeks li>span{gap:4px}
+  .record-more{gap:0 16px}
+}
+@media(max-width:420px){
+  .records header .back{font-size:14px;gap:4px}
+  .record-film{gap:14px}
+  .record-row .art{width:62px}
+  .record-row>svg{width:16px}
+  .record-row small{font-size:13px}
+  .record-weeks img{width:15px;height:15px}
+  .fq-observation table{font-size:12px}
+  .fq-observation .ai-name{display:block}
+}
+@media(max-width:359px){
+  .record-weeks li>span{gap:2px}
+  .record-source{gap:0 4px}
+  .record-source a+a+span{width:100%}
+  .record-film .art{width:32%}
+}

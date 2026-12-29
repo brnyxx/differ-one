@@ -1,0 +1,240 @@
+/* Friday programmes use the same ink, paper, frame and illustrations as the single screenings. */
+.opening,.festival-result,.no-run{grid-template-columns:minmax(0,.95fr) minmax(0,1.08fr);gap:clamp(38px,5vw,88px)}
+.opening h1{font-size:clamp(46px,5.1vw,72px);letter-spacing:-.057em;word-spacing:.055em}
+.opening .dek{margin-top:28px;font-size:clamp(16px,1.5vw,21px);word-spacing:.035em}
+.opening .colophon{margin-top:44px;font-size:14px}
+.opening .colophon>a{font-size:16px}
+.playbill{background:var(--paper);border:1px solid #ceccbb;padding:0 clamp(20px,2.5vw,34px);position:relative;box-shadow:0 3px 0 -1px #fffdf6,0 4px 0 -1px #d6d3c5,0 14px 26px #42322206}
+.stub,.stub>span,.premiere-info,.choose-personal,.premiere-info>span,.showing button,.bill-title,.friday,.feature-title,.export-links,.from-answer,.try-a-film button,.source-hinge,.crucial>button,.poster-actions,.compare-seed,.edit-films,.choose-footer,.selection button,.attend,.provider>div,.friday-pick,.origin-runs li{display:flex;align-items:center;gap:9px}
+.stub,.premiere-info,.bill-title,.source-hinge,.friday-pick,.choose-footer,.origin-runs li{justify-content:space-between}
+.stub{min-height:65px;border-bottom:1px dashed var(--edge);position:relative;font-size:15px;font-weight:780}
+.stub strong{display:flex;align-items:center;gap:8px;font:650 13px var(--mono);letter-spacing:.03em;color:var(--red)}
+.stub i{display:block;width:3px;height:3px;border-radius:50%;background:currentColor}
+.stub:before,.stub:after{content:"";position:absolute;bottom:-8px;left:calc(-1 * clamp(20px,2.5vw,34px) - 1px);width:7px;height:14px;border:1px solid #ceccbb;border-left:none;border-radius:0 8px 8px 0;background:var(--ground)}
+.stub:after{left:auto;right:calc(-1 * clamp(20px,2.5vw,34px) - 1px);transform:rotate(180deg)}
+.playbill h2{margin:30px 0 9px;font-size:clamp(24px,2.15vw,31px);letter-spacing:-.052em;line-height:1.28;text-wrap:pretty;font-weight:815}
+.playbill h2 em{font-style:normal;color:var(--red)}
+.playbill>p{font-size:16px;color:#54594f}
+.festival-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-block:27px 10px}
+.premiere{display:block;width:100%}
+.premiere .art,.now-playing .art{width:100%}
+.premiere-info{padding:13px 0 17px}
+.premiere-info>span,.friday,.feature-title{flex-direction:column;align-items:flex-start;gap:1px}
+.premiere-info strong,.try-a-film strong{font-size:23px;letter-spacing:-.047em;font-weight:790}
+.premiere-info small,.feature-title small,.selection small{font-size:14px;color:#626559;letter-spacing:-.017em}
+.premiere-info svg,.compare-seed svg,.open-month{flex-shrink:0;width:19px}
+.premiere .print{transition:transform .27s var(--ease)}
+.choose-personal{width:100%;justify-content:center;min-height:70px;border-top:1.5px solid var(--ink);font-weight:710;font-size:17px;letter-spacing:-.035em}
+.choose-personal svg:last-child{margin-left:auto;width:20px}
+.festival-origin>summary{letter-spacing:-.025em}
+.festival-origin .details,.bill-evidence{margin-inline:auto}
+.festival-origin .origin-runs{margin:24px 0}
+.origin-runs li{flex-wrap:wrap}
+#returning>span,.pinned b,.pinned a{display:block}
+.pinned{margin-block:7px}
+.pinned a{padding:6px 0}
+.festival-message{position:fixed;bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:90%;width:max-content;color:#fff;background:#22261f;padding:13px 22px;text-align:center;font-size:15px;font-weight:620;z-index:3;box-shadow:0 6px 20px #1a221913}
+.festival-result,.no-run{padding-block:34px 48px;align-items:start}
+.festival-result .back,.no-run .back{margin-bottom:18px}
+.festival-result .edition,.no-run .edition{margin-bottom:10px;font-size:16px}
+.festival-result h1,.no-run h1{font-size:clamp(44px,4.7vw,68px);letter-spacing:-.056em;word-spacing:.07em}
+.festival-lead,.no-run .dek{margin-top:17px;font-size:clamp(17px,1.37vw,20px);line-height:1.55;max-width:21em;text-wrap:pretty}
+.starting{font-size:14px;margin:12px 0}
+.crucial,.robust{border-block:1px solid var(--ink);margin:23px 0 0;padding:13px 0 0}
+.robust{padding-bottom:14px}
+.from-answer,.next-source .from-answer{font-size:14px;display:inline-flex;text-decoration:none;gap:7px;font-weight:650}
+.source-hinge{font-size:13px;color:var(--muted)}
+.source-films{font-size:16px;font-weight:660;margin-block:5px 12px;line-height:1.56}
+.source-films a,.answer-cut a,.no-run .dek a,.origin-runs a,.mobile-credit>a{text-decoration:none}
+.crucial>strong{font-size:17px;font-weight:760}
+.crucial>button{display:inline-flex;min-height:44px;color:var(--red);font-weight:760;margin-left:14px;gap:5px}
+.crucial>button svg{width:18px}
+.crucial details{margin-top:4px}
+.crucial summary{font-size:14px;padding:12px 0;color:var(--muted)}
+.crucial details p{font-size:14px;line-height:1.7;margin:0 0 15px}
+.subtracted .source-films{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--red)}
+.subtracted>button{color:white;background:var(--red);padding:0 14px;border-radius:2px}
+.poster-actions{margin:20px 0;gap:16px;flex-wrap:wrap}
+.poster-actions .primary{width:auto;flex:1;gap:10px;font-size:17px;min-height:54px}
+.poster-actions button:not(.primary){font-size:16px;font-weight:710;min-height:50px}
+.compare-seed,.edit-films{min-height:44px;font-size:15px;font-weight:670;color:#4a5047;letter-spacing:-.02em}
+.compare-seed{color:var(--red)}
+.no-run .playbill{margin-top:20px}
+.no-run .compare-seed{margin-top:24px;border-top:1px solid var(--edge);width:100%;font-size:18px;min-height:62px}
+.try-a-film{padding-block:14px 9px;border-top:1px dashed var(--edge);margin-top:15px}
+.try-a-film+.try-a-film{margin-top:0}
+.try-a-film button{width:100%;font-size:15px;gap:16px}
+.try-a-film button svg:last-child{margin-left:auto}
+.try-a-film .art{width:80px}
+.try-a-film strong{display:block}
+.try-a-film>div{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:3px}
+.try-a-film>div>a:first-child{display:inline-block;margin-top:8px;color:var(--red);font-size:14px;font-weight:670;padding-block:6px}
+.bill-title{font-size:14px;color:#595e55;min-height:44px;border-bottom:1px solid var(--ink)}
+.bill-title button{font-weight:660;color:var(--ink);min-height:40px}
+.programme{list-style:none;padding:0}
+.showing{display:flex;gap:6px;align-items:center;border-bottom:1px dashed var(--edge)}
+.showing:last-child{border-bottom:1px solid var(--ink)}
+.bill-record{display:grid;justify-items:center;align-content:center;min-width:44px;min-height:48px;text-decoration:none;line-height:1.45;color:var(--muted);font:600 12px/1.6 var(--mono)}
+.bill-record .brand{font-size:0;gap:0}
+.bill-record .brand img{width:16px;height:16px}
+.bill-record:hover{color:var(--red)}
+.showing button{flex:1;min-width:0;gap:17px;position:relative;padding:10px 0;width:100%}
+.friday{flex-shrink:0;font-variant-numeric:tabular-nums}
+.friday b{font-size:17px;letter-spacing:-.015em}
+.friday span{font-size:13px;color:var(--muted)}
+.feature-title strong{font-size:clamp(19px,1.55vw,23px);font-weight:790;letter-spacing:-.045em}
+.showing .art{width:76px}
+.open-month,.ink-stamp,.lost-sign{margin-left:auto}
+.open-month{color:var(--muted);font-size:25px;line-height:1}
+.export-links{min-height:58px;justify-content:space-between;gap:0}
+.export-links button{font-size:15px;font-weight:690;min-height:48px;line-height:1.4}
+.export-links button:first-child{color:var(--red)}
+.export-links button:disabled{color:var(--muted)}
+.bill-source,.dropped{font-size:13px;color:var(--muted);padding-bottom:15px}
+.dropped{padding-top:15px}
+.bill-source a,.bill-evidence a{color:inherit}
+.ink-stamp{display:block;border:2px double var(--red);color:var(--red);font-size:14px;font-weight:830;padding:1px 5px;transform:rotate(-8deg);flex-shrink:0}
+.showing.stamped .print{filter:saturate(.4)}
+.lost button{cursor:default;opacity:1}
+.lost .art{filter:grayscale(1);opacity:.33}
+.lost .feature-title strong,.lost .friday b{color:#787b71;text-decoration:line-through var(--red) 2px}
+.lost .feature-title small{font-size:13px}
+.bill-evidence{margin:10px 0 22px;padding-top:18px;color:#50564e;font-size:15px}
+.bill-evidence>p{margin:0 0 8px;line-height:1.6}
+.bill-evidence .ledger{max-width:620px;color:var(--ink);margin-top:15px}
+.ledger .inspect,.ledger .all{color:#40463d}
+.festival-dialog{width:min(94vw,470px);max-height:90svh;scrollbar-width:thin}
+.festival-dialog .dialog-head{position:sticky;top:-22px;z-index:2;background:var(--paper);padding-top:6px;margin-top:-10px}
+.festival-dialog .dialog-head h2{font-size:21px}
+.selection{border-top:1px solid var(--edge)}
+.selection button{gap:15px;width:100%;padding:10px 0;border-bottom:1px dashed var(--edge);font-weight:740;font-size:18px;line-height:1.45}
+.selection small{display:block;font-weight:500}
+.selection .art{width:57px}
+.selection button b{margin-left:auto;border:1px solid var(--edge);border-radius:50%;color:transparent;width:25px;flex-shrink:0;text-align:center;line-height:23px}
+.selection button[aria-pressed=true] b{background:var(--red);border-color:var(--red);color:white}
+.selection button[aria-pressed=true] .art{filter:grayscale(1)}
+.selection-source{font-size:13px}
+.choose-footer{position:sticky;bottom:-22px;z-index:1;background:var(--paper);padding:13px 0 19px;margin-bottom:-18px;border-top:1px solid var(--ink)}
+.choose-footer .primary{min-height:48px;font-size:16px;flex:1;margin:0 0 0 10px}
+.primary:disabled{background:#64685e;cursor:default}
+.friday-pick{width:100%;border-bottom:1px dashed var(--edge);padding:7px 0;min-height:56px}
+.now-playing .art{aspect-ratio:2.2;margin:16px 0}
+.now-playing h2{font-size:31px}
+.now-playing p{font-size:17px;color:var(--ink);font-weight:560}
+.provider .primary{font-size:16px;margin-top:8px;min-height:50px;justify-content:space-between}
+.provider p,.next-source p{font-size:14px;margin:9px 0}
+.offer-info{font-size:15px;color:var(--red)}
+.provider>div{justify-content:space-between;font-size:14px;min-height:38px}
+.provider .subscriptions{padding-top:5px;border-top:1px dashed var(--edge)}
+.provider .subscriptions a{display:inline-flex;align-items:center;gap:4px;min-height:42px;font-weight:700}
+.provider .subscriptions+p{margin-top:0}
+.festival-dialog .attend{justify-content:center;color:var(--ink);width:100%;min-height:52px;border:1px solid var(--edge);font-weight:720;margin:12px 0 23px}
+.next-source{border-top:1px dashed var(--edge);padding:16px 0}
+.next-source h3{font-size:18px;margin:0 0 13px}
+.next-source .why{font-size:17px;margin-top:18px}
+.answer-cut s{text-decoration:line-through var(--red) 2px}
+.answer-cut b{color:var(--red)}
+.more-source{font-size:14px;font-weight:630}
+@media(hover:hover){
+ .premiere:hover strong,.choose-personal:hover,.showing button:hover .feature-title strong,.selection button:hover,.friday-pick:hover,.export-links button:hover{color:var(--red)}
+ .premiere:hover .print{transform:scale(1.035)}
+ .edit-films:hover,.compare-seed:hover,.crucial>button:hover,.poster-actions button:not(.primary):hover{text-decoration:underline}
+}
+@media(min-width:731px) and (max-width:1020px){
+ .opening,.festival-result,.no-run{gap:28px;grid-template-columns:minmax(0,.92fr) minmax(0,1.12fr)}
+ .opening h1{font-size:4.8vw}
+ .premiere-info strong{font-size:19px}
+ .premiere-info small,.feature-title small{font-size:12px}
+ .showing .art{width:57px}
+ .showing button{gap:11px}
+ .feature-title strong{font-size:18px}
+ .poster-actions{gap:2px;align-items:stretch;flex-direction:column}
+ .crucial>button{margin-left:0;display:flex}
+}
+@media(max-width:730px){
+ .opening,.no-run,.festival-result{padding:23px 0 28px;gap:22px;align-items:stretch}
+ .opening .edition{margin-bottom:9px}
+ .opening h1{font-size:clamp(36px,10.45vw,55px);line-height:1.12}
+ .opening .dek{font-size:16px;margin-top:14px}
+ .playbill{padding:0 18px}
+ .stub{font-size:14px;min-height:46px}
+ .stub:before{left:-19px}
+ .stub:after{right:-19px}
+ .stub strong{font-size:12px}
+ .playbill h2{margin-top:19px;font-size:23px}
+ .playbill>p{font-size:14px}
+ .festival-pair{gap:11px;margin-block:18px 0}
+ .premiere-info{padding:10px 0 15px;gap:4px}
+ .premiere-info svg{width:15px}
+ .premiere-info strong{font-size:19px}
+ .premiere-info small{font-size:12px}
+ .choose-personal{min-height:56px;font-size:15px}
+ .no-run,.festival-result{padding-top:2px;justify-content:start;gap:18px}
+ .festival-result .back,.no-run .back{margin-bottom:4px}
+ .festival-result .edition,.no-run .edition{font-size:14px;margin-bottom:6px}
+ .festival-result h1,.no-run h1{font-size:clamp(36px,9.6vw,49px)}
+ .festival-result h1 br{display:none}
+ .festival-result h1{font-size:clamp(31px,9vw,48px)}
+ .festival-lead,.no-run .dek{font-size:16px;margin:10px 0 0;max-width:none}
+ .crucial{margin-top:16px;padding-top:10px}
+ .source-films{font-size:15px;margin-bottom:4px}
+ .crucial>strong,.crucial>button{font-size:15px}
+ .crucial>button{margin-left:8px}
+ .crucial summary{font-size:13px}
+ .poster-actions{margin:13px 0 2px;gap:11px}
+ .poster-actions .primary{font-size:15px;width:auto;padding:10px 13px;min-height:48px;gap:6px;margin:0}
+ .poster-actions .primary svg{width:17px}
+ .poster-actions button:not(.primary){font-size:14px}
+ .compare-seed,.edit-films{font-size:14px}
+ .festival-result .compare-seed,.festival-result .edit-films{display:inline-flex;min-height:40px}
+ .festival-result .compare-seed{margin-right:10px}
+ .festival-result .compare-seed svg{display:none}
+ .no-run .playbill{margin-top:0}
+ .no-run .compare-seed{margin-top:16px;font-size:16px;min-height:48px}
+ .try-a-film button{font-size:14px;gap:10px}
+ .try-a-film strong{font-size:18px}
+ .try-a-film .art{width:61px}
+ .showing button{gap:11px;padding:9px 0}
+ .showing .art{width:60px}
+ .friday b{font-size:15px}
+ .friday span,.feature-title small{font-size:12px}
+ .feature-title strong{font-size:18px}
+ .ink-stamp{font-size:13px}
+ .export-links button{font-size:14px}
+ .festival-dialog{padding:16px 18px}
+ .festival-dialog .dialog-head{top:-16px;margin-top:-7px}
+ .choose-footer{bottom:-16px}
+ .bill-evidence{font-size:14px}
+}
+@media(max-width:370px){
+ .playbill{padding:0 13px}
+ .stub:before{left:-14px}
+ .stub:after{right:-14px}
+ .opening h1{font-size:33px}
+ .opening .dek{font-size:15px}
+ .premiere-info svg{display:none}
+ .premiere-info strong{font-size:18px}
+ .playbill h2{font-size:21px}
+ .showing button{gap:7px}
+ .showing{gap:0}
+ .showing .open-month{display:none}
+ .showing .ink-stamp{font-size:11px;min-width:28px;padding:3px 2px}
+ .showing .art{width:54px}
+ .feature-title small{font-size:11px}
+ .feature-title strong{font-size:17px}
+ .crucial>button{margin-left:0;display:flex}
+ .friday b{font-size:14px}
+ .choose-footer .primary{padding-inline:9px;font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .showing{animation:arrive .24s var(--ease) both}
+ .showing:nth-child(2){animation-delay:35ms}
+ .showing:nth-child(3){animation-delay:65ms}
+ .showing:nth-child(4){animation-delay:95ms}
+ .showing:nth-child(5){animation-delay:125ms}
+ .showing:nth-child(6){animation-delay:155ms}
+ .showing:nth-child(n+7){animation-delay:185ms}
+ .showing.lost{animation:erase .45s var(--ease) both}
+ @keyframes arrive{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+ @keyframes erase{from{filter:none;opacity:1}to{filter:grayscale(.8);opacity:.75}}
+}

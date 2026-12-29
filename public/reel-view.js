@@ -7,23 +7,23 @@ import { evidence, switchCut } from './reel-engine.js'
 export const arrow = '<svg height="20" width="25" viewBox="0 0 25 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M2 10h20m-8-8 8 8-8 8"/></svg>'
 const tick = '<svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l4.6 4.5L18 6"/></svg>'
 const line = '<svg viewBox="0 0 160 23" preserveAspectRatio="none" aria-hidden="true" class="strike"><path fill="currentColor" d="M4 15Q73 7 149 3q9-1 8 3t-8 2Q63 12 18 20Q0 23 4 15Z"/></svg>'
-const art = (slug) => `<span class="art" aria-hidden="true">${printFor(slug)}</span>`
+export const art = (slug) => `<span class="art" aria-hidden="true">${printFor(slug)}</span>`
 const away = '<span class="away" aria-hidden="true">↗</span><span class="sr"> (새 창)</span>'
 const external = (url, text, cls = '') => `<a href="${h(url)}" ${ext} class="${cls}">${text}${away}</a>`
-const brand = (ai) => `<span class="brand">${aiMark(ai, 16)}${h(ai)}</span>`
+export const brand = (ai) => `<span class="brand">${aiMark(ai, 16)}${h(ai)}</span>`
 const units = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열']
 export const nFilms = (n) => n < units.length && n > 0 ? units[n] + ' 편' : n + '편'
 const short = (week) => Number(week.slice(5, 7)) + '월 ' + Number(week.slice(-2)) + '일'
-const time = (week) => `<time datetime="${h(week)}">${short(week)}</time>`
+export const time = (week) => `<time datetime="${h(week)}">${short(week)}</time>`
 const by = (row) => `<span>${brand(row.ai)} ${time(row.week)}</span>`
 const question = (issue) => `<div class="ask">${external(source('q', issue.slug), h(issue.text))}</div>`
 const name = (issue, slug) => h(issue.films[slug].name)
-const film = (issue, slug) => `<a href="${source('e', slug)}" ${ext}>${name(issue, slug)}<span class="sr"> (GenRank 새 창)</span></a>`
-const credit = (issue) => `${external(source('q', issue.slug), 'GenRank.com')} · ${h(issue.week)} 기준 4주`
+export const film = (issue, slug) => `<a href="${source('e', slug)}" ${ext}>${name(issue, slug)}<span class="sr"> (GenRank 새 창)</span></a>`
+export const credit = (issue) => `${external(source('q', issue.slug), 'GenRank.com')} · ${h(issue.week)} 기준 4주`
 const rowCredit = (issue, row) => external(source('q', issue.slug), by(row))
 const titles = (issue, list) => list.map((key) => `<span class="cut">${name(issue, key)}</span>`).join('')
 const watch = (m, cls = '') => external(m.watch, h(m.watchLabel), cls)
-const info = (m) => [m.director + ' 감독', m.year, m.minutes && m.minutes + '분'].filter(Boolean).map(h).join(' · ')
+export const info = (m) => [m.director + ' 감독', m.year, m.minutes && m.minutes + '분'].filter(Boolean).map(h).join(' · ')
 const sourceLink = (m) => external(m.source, '작품 정보')
 const listLink = (issue, slug) => `<a href="/e/movie/${encodeURIComponent(slug)}?week=${h(issue.week)}">〈${name(issue, slug)}〉 언급 기록</a>`
 const heading = 'id="headline" tabindex="-1"'
@@ -93,7 +93,7 @@ export function entryView(issue, checked = new Set()) {
 
 // A seat is one answer, even when no films in it matched. Keep the basis of
 // the count visible when the user opens a different answer in the inspector.
-function ledger(issue, data) {
+export function ledger(issue, data) {
   const { cuts, pick, together, oneMore, single } = data
   const isTogether = new Set(together.map((row) => row.id))
   const weeks = [...new Set(cuts.map((row) => row.week))]
@@ -135,7 +135,7 @@ export function inspect(issue, row, winner) {
     row.id === winner ? `<mark>${film(issue, key)}</mark>` : film(issue, key)).join(' · ') || '집계된 영화가 없어요.'}</div>`
 }
 
-function finding(issue, { pick, together, oneMore, common }) {
+export function finding(issue, { pick, together, oneMore, common }) {
   const slug = pick.left[0]
   const n = issue.films[slug].count
   const comparison = common && issue.films[common].count > n
@@ -224,6 +224,7 @@ export function resultView(issue, seen, { undo = false, shared = false } = {}) {
       </div>
       <div class="record">
         ${finding(issue, data)}
+        <button class="compare-seed" data-act="festival">금요일마다 한 편씩 보기 ${arrow}</button>
         ${alternateView(issue, seen, shared)}
         ${ledger(issue, data)}
         <div class="row-links">${listLink(issue, key)}
