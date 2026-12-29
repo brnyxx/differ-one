@@ -25,7 +25,7 @@ npm start
 
 ## 〈기생충〉이 빠진 단 한 번
 
-[12월 특집 열기](https://differ.brian-dev.cloud/?week=2026-12-27#special) · [첫 상영표](https://differ.brian-dev.cloud/?week=2026-12-27#fri=2027-01-01&titles=기생충) · [세 편을 다 봤다면](https://differ.brian-dev.cloud/?week=2026-12-27#fri=2027-01-01&titles=기생충,살인의-추억,올드보이)
+[12월 특집 열기](https://differ.brian-dev.cloud/?week=2026-12-27#special) · [물음표로 확인하는 그날의 추천](docs/screens/festival-exception.png) · [첫 상영표](https://differ.brian-dev.cloud/?week=2026-12-27#fri=2027-01-01&titles=기생충) · [세 편을 다 봤다면](https://differ.brian-dev.cloud/?week=2026-12-27#fri=2027-01-01&titles=기생충,살인의-추억,올드보이)
 
 [역대 최고의 한국 영화는?](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko)라는 질문에 AI 여섯 곳이 2026년 12월 6일부터 27일까지 매주 한 번씩 답했습니다. 24개 중 23개에 [〈기생충〉](https://www.genrank.com/ko-kr/e/기생충)이 나옵니다. 유일하게 빠진 12월 20일 ChatGPT 답변에 나온 영화는 [〈하녀〉](https://www.genrank.com/ko-kr/e/하녀)와 [〈살인의 추억〉](https://www.genrank.com/ko-kr/e/살인의-추억)입니다.
 
@@ -39,11 +39,11 @@ npm start
 
 한 가지가 더 있습니다. [〈시〉](https://www.genrank.com/ko-kr/e/시)는 네 번뿐인데, **매주 한 곳씩** 꼬박꼬박 이름을 올렸습니다. 첫 주에는 ChatGPT가, 나머지 세 주에는 구글 AI 개요가 꼽았습니다. 그 네 답변에 공통으로 나온 다른 영화는 〈기생충〉, 〈살인의 추억〉, 〈올드보이〉 세 편입니다. 세 편을 다 지우면 12월 6일 ChatGPT 답변에서 〈시〉만 남습니다.
 
-[PC 첫 화면](docs/screens/festival-desktop.png) · [본 영화 세 편을 고른 화면](docs/screens/festival-checked.png) · [가족 영화 첫 추천](docs/screens/festival-family.png) · [PC 상영표](docs/screens/festival-result-1366.png) · [날짜별 답변](docs/screens/festival-proof.png) · [무료 관람처](docs/screens/festival-provider.png) · [대여 및 구독처](docs/screens/festival-rent.png) · [저장 후 재방문](docs/screens/festival-return-stamped.png)
+[PC 첫 화면](docs/screens/festival-desktop.png) · [세 편을 고른 화면](docs/screens/festival-checked.png) · [바로 찾은 한 편](docs/screens/festival-direct.png) · [추천 이유와 횟수](docs/screens/festival-why.png) · [가족 영화 첫 추천](docs/screens/festival-family.png) · [PC 상영표](docs/screens/festival-result-1366.png) · [날짜별 답변](docs/screens/festival-proof.png) · [무료 관람처](docs/screens/festival-provider.png) · [대여 및 구독처](docs/screens/festival-rent.png) · [저장 후 재방문](docs/screens/festival-return-stamped.png)
 
 ## 한 줄이 다음 금요일의 초대장이 됩니다
 
-[12월 특집](https://differ.brian-dev.cloud/?week=2026-12-27#special)에서 〈기생충〉을 가로로 지우거나 버튼을 누릅니다. 그 영화가 나온 23칸에만 같은 선이 그어집니다. ‘친구에게 보낼 초대장 만들기’를 누르면 [두 편을 고른 과정과 관람처](https://differ.brian-dev.cloud/?week=2026-12-27#cut=1z1c00et2tjSTl2)를 친구에게 보낼 수 있습니다. 받은 사람이 이미 본 영화라면 다시 줄을 그어 다른 영화로 답장합니다. 약속 날짜가 지났을 때만 다가오는 금요일로 바뀝니다.
+[12월 특집](https://differ.brian-dev.cloud/?week=2026-12-27#special)에서 빨간 물음표를 누르면 그날의 영화 두 편과 날짜를 확인할 수 있습니다. ‘〈기생충〉 지워 보기’를 누르거나 그 위에 가로선을 그어 보세요. 그 영화가 나온 23칸에만 같은 선이 그어집니다. ‘친구에게 보낼 초대장 만들기’를 누르면 [두 편을 고른 과정과 관람처](https://differ.brian-dev.cloud/?week=2026-12-27#cut=1z1c00et2tjSTl2)를 친구에게 보낼 수 있습니다. 받은 사람이 이미 본 영화라면 다시 줄을 그어 다른 영화로 답장합니다. 약속 날짜가 지났을 때만 다가오는 금요일로 바뀝니다.
 
 | 한 작품에 그은 선 | 그 작품이 빠진 답변 | 다음 금요일 한 편 |
 |---|---|---|
@@ -51,7 +51,7 @@ npm start
 
 - [선의 높이 16개](public/reel-pencil.js)를 8글자로 줄입니다. 초대 링크의 `#` 뒤에는 상영일, 공개 답변과 작품의 번호, 장면 종류, 선 모양이 들어갑니다. [예고편](public/reel-cut-art.js)에는 지운 영화 이름이 보입니다. 본 영화 목록 전체, 도장, 원래 좌표와 시각은 전송하지 않습니다. 상영표를 직접 저장하면 그 기기에서 선도 다시 쓸 수 있습니다.
 - 첫 재생은 무음입니다. ‘소리 켜기’로 음악과 효과음을 듣습니다. 화면 움직임 줄이기 설정을 켠 기기에서는 재생 버튼을 누르세요. [녹화](public/reel-recording.js)를 지원하면 10초 동안 탭을 열어 두고 720×1280 영상을 MP4 또는 WebM으로 저장할 수 있습니다. 카메라나 마이크를 쓰지 않습니다. 기기에 따라 지원 코덱이 다르므로 다른 사람에게는 링크로 보내는 편이 좋습니다.
-- [친구가 받은 초대](docs/screens/festival-guest.png) · [같은 날 다른 영화를 제안한 답장](docs/screens/festival-reply.png) · [브라우저 확인 코드](scripts/check-reel-cut.mjs). Playwright가 있는 환경에서 `PW=/path/to/playwright-core node scripts/check-reel.mjs --cut-only --record`를 실행하면 해당 특집의 참여, 영상 저장, 초대와 후속 동작을 확인합니다.
+- [친구가 받은 초대](docs/screens/festival-guest.png) · [320px에서 본 초대](docs/screens/festival-guest320.png) · [다른 영화 제안](docs/screens/festival-reply.png) · [복사한 답장을 열면](docs/screens/festival-counter.png) · [브라우저 확인 코드](scripts/check-reel-cut.mjs). Playwright가 있는 환경에서 `PW=/path/to/playwright-core node scripts/check-reel.mjs --cut-only --record`를 실행하면 해당 특집의 참여, 영상 저장, 초대와 후속 동작을 확인합니다.
 
 ## 내 상영표 만들기
 
