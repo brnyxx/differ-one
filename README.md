@@ -1,12 +1,12 @@
-# THE ONE · 영화 편지와 영화 퀴즈
+# THE ONE · 남은 한 편
 
-[영화 편지 쓰기](https://differ.brian-dev.cloud/ticket) · [30초 영상과 대본](https://differ.brian-dev.cloud/demo/ticket) · [편지함](https://differ.brian-dev.cloud/ticket/mail) · [오늘의 영화 퀴즈](https://differ.brian-dev.cloud/)
+금요일 밤, 한국 영화 추천을 받았는데 세 편을 다 봤다면? **[본 영화에 줄을 그어 보세요.](https://differ.brian-dev.cloud/)** 같은 질문에 AI가 답한 목록 24개에서 딱 한 편이 남는 날을 찾습니다. 영화 소개를 읽고 어디서 볼 수 있는지 바로 확인할 수 있습니다.
 
-“요즘 잠을 설쳐.” 그 말이 마음에 남은 날, 친구에게 어떤 영화를 권할까요? **친구가 좋아할 질문을 고르면 두 편 중 AI 답변에 더 자주 나온 영화가 편지에 실립니다.** 한 줄을 써서 링크를 보내세요. 친구는 제목을 보기 전에 자기 쪽을 고를 수 있습니다. 답장이 오면 두 문장을 한 장으로 저장합니다.
+[한국 영화 명작](https://differ.brian-dev.cloud/) · [가족과 볼 한국 영화](https://differ.brian-dev.cloud/reel/family) · [한국 영화 다섯 편](https://differ.brian-dev.cloud/reel/korean) · [세계 영화 명작](https://differ.brian-dev.cloud/reel/world)
 
 ## 로컬 실행
 
-Node.js 22.13 이상에서 서버에 `GENRANK_API_KEY`를 설정합니다. [키 발급](https://www.genrank.com/data/api) 후 저장소 루트에서 실행하고 [localhost:8932](http://localhost:8932)를 엽니다. 실행용 npm 의존성은 없습니다.
+Node.js 22.13 이상에서 서버 환경 변수 `GENRANK_API_KEY`를 설정합니다. [API 키를 발급](https://www.genrank.com/data/api)받은 뒤 저장소 루트에서 아래 명령을 순서대로 실행하고 [localhost:8932](http://localhost:8932)를 엽니다. 별도의 npm 패키지를 설치할 필요가 없습니다.
 
 ```sh
 npm run sync
@@ -15,11 +15,38 @@ npm start
 
 ## GenRank API
 
-[서버 호출 코드](sync.js) · [영화 답변 저장](answer-weeks.js)
+- `GET https://www.genrank.com/api/v2/runs?language=ko`에서 완료된 전국 측정 주를 확인합니다.
+- `GET https://www.genrank.com/api/v2/questions/results?slugs=…&language=ko`에서 질문별 집계와 최근 답변을 받습니다.
+- `GET https://www.genrank.com/api/v2/questions/{slug}/results?week=YYYY-MM-DD&language=ko`로 빠진 주의 답변을 채웁니다.
 
-- `GET https://www.genrank.com/api/v2/runs?language=ko`
-- `GET https://www.genrank.com/api/v2/questions/results?slugs=…&language=ko`
-- `GET https://www.genrank.com/api/v2/questions/{slug}/results?week=YYYY-MM-DD&language=ko`
+[동기화 코드](sync.js)와 [주별 답변 저장 코드](answer-weeks.js)는 서버에서 실행합니다. API 키는 환경 변수나 서버의 키 파일에서만 읽습니다. `DATA_DIR`(기본 `data/`)의 `index.json`과 `answer-weeks.json`을 재사용하며, 새 측정 주가 오면 갱신합니다. 기록이 늦거나 갱신에 실패하면 저장된 주와 안내를 함께 표시합니다.
+
+## 18번 나온 〈하녀〉 대신 4번 나온 〈시〉가 남은 이유
+
+[역대 최고의 한국 영화는?](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko)라는 질문에 보낸 2026년 12월 6일부터 27일까지 네 주의 답변입니다. 여섯 AI가 네 번씩 답했습니다. 횟수는 한 작품이 나온 답변 수입니다.
+
+| ChatGPT 측정 주 | [기생충](https://www.genrank.com/ko-kr/e/기생충) | [살인의 추억](https://www.genrank.com/ko-kr/e/살인의-추억) | [올드보이](https://www.genrank.com/ko-kr/e/올드보이) | 함께 나온 영화 |
+|---|---|---|---|---|
+| 12월 27일 | ○ | ○ | ○ | 없음 |
+| 12월 13일 | ○ | ○ | — | [하녀](https://www.genrank.com/ko-kr/e/하녀) |
+| 12월 6일 | ○ | ○ | ○ | [시](https://www.genrank.com/ko-kr/e/시) |
+
+24개 중 18개 답변에 이 세 편이 모두 나옵니다. 이 세 편에 다른 영화가 **딱 한 편만** 더 나온 건 12월 6일 ChatGPT 답변 하나입니다. 〈기생충〉과 〈살인의 추억〉만 본 사람에게는 12월 13일의 〈하녀〉가 남습니다. [가족 영화](https://www.genrank.com/ko-kr/q/film-korean-best-general-6)에서는 Gemini가 12월 27일에 고른 다섯 편을 12월 20일 목록에서 지우면 24개 답변 중 단 한 번 나온 [라디오 스타](https://www.genrank.com/ko-kr/e/라디오-스타-영화)가 남습니다.
+
+- [첫 목록 선정](reel.js)에서는 질문과 원하는 길이만 정합니다. 같은 질문에 같은 AI가 답한 두 주 중 한 편만 다른 경우를 우선합니다. 제목 순서는 따지지 않습니다.
+- [본 영화 지우기](public/reel-engine.js)는 24개 답변 각각에서 본 영화를 지웁니다. 한 편만 남은 답변 중 본 영화와 많이 겹치는 답변, 남은 영화가 드물게 나온 답변, 최근 답변 순으로 고릅니다. 그래도 같으면 화면의 서비스 순서를 따릅니다. 결과 아래 의자를 누르면 원래 목록을 볼 수 있습니다.
+- 주별 응답과 4주 집계가 어긋나면 해당 질문은 사용하지 않습니다. [작품과 관람처](docs/reel-sources.md)를 확인하지 못한 제목이 남아 있는 답변도 고르지 않습니다. 한 편으로 좁혀지지 않으면 실제로 남은 목록을 보여 줍니다. 영화 소개와 삽화는 직접 만들었습니다.
+- [본 영화 기록](public/reel.js)은 결과를 열 때 이 기기의 브라우저에 저장합니다. 다음 주에도 같은 기기에서 이어서 고를 수 있습니다. 오른쪽 위 ‘본 영화’에서 한 편씩 또는 전부 지울 수 있습니다. 결과 링크를 공유하면 표시한 제목이 링크의 `#reel=` 뒤에 들어갑니다. 받는 사람의 기록은 바뀌지 않습니다.
+
+| 본 영화 고르기 | 한 편이 남은 이유 | 의자 하나가 답변 하나 |
+|---|---|---|
+| ![한국 영화 세 편과 영화별 삽화](docs/screens/reel-start.png) | ![12월 6일에 더 나온 영화 시](docs/screens/reel-result.png) | ![날짜와 AI별 24개 원본 목록 확인](docs/screens/reel-evidence.png) |
+
+## 이전 콘텐츠
+
+[영화 편지 쓰기](https://differ.brian-dev.cloud/ticket) · [30초 영상과 대본](https://differ.brian-dev.cloud/demo/ticket) · [편지함](https://differ.brian-dev.cloud/ticket/mail) · [오늘의 영화 퀴즈](https://differ.brian-dev.cloud/arcade)
+
+“요즘 잠을 설쳐.” 그 말이 마음에 남은 날, 친구에게 어떤 영화를 권할까요? **친구가 좋아할 질문을 고르면 두 편 중 AI 답변에 더 자주 나온 영화가 편지에 실립니다.** 한 줄을 써서 링크를 보내세요. 친구는 제목을 보기 전에 자기 쪽을 고를 수 있습니다. 답장이 오면 두 문장을 한 장으로 저장합니다.
 
 ## 질문이 바뀌면 영화도 바뀔까요?
 
@@ -42,7 +69,7 @@ npm start
 
 ## 세 영화 모두 열 번씩 추천됐다면?
 
-영화 얘기를 하던 단체 대화방에 [오늘의 문제](https://differ.brian-dev.cloud/)를 보내 보세요. 친구가 답하면 서로 고른 영화를 비교합니다. **방금 내가 틀린 답이 정답이 되는 문제**를 찾아 친구에게 되물을 수도 있습니다. 세 보기는 그대로 두고 실제 GenRank 답변에서 함께 나온 영화 한 편만 바꿉니다.
+영화 얘기를 하던 단체 대화방에 [오늘의 문제](https://differ.brian-dev.cloud/arcade)를 보내 보세요. 친구가 답하면 서로 고른 영화를 비교합니다. **방금 내가 틀린 답이 정답이 되는 문제**를 찾아 친구에게 되물을 수도 있습니다. 세 보기는 그대로 두고 실제 GenRank 답변에서 함께 나온 영화 한 편만 바꿉니다.
 
 [46초 소개 영상](https://differ.brian-dev.cloud/demo) · [이 문제 풀기](https://differ.brian-dev.cloud/film/기적?week=2026-12-27) · [문제 만들기](https://differ.brian-dev.cloud/film) · [24개 게임](https://differ.brian-dev.cloud/#games) · [사용 방법](https://differ.brian-dev.cloud/about)
 
@@ -67,7 +94,7 @@ npm start
 - 오늘의 문제는 한국 시각 자정에 바뀝니다. 이 브라우저에 마지막으로 푼 문제와 연속 참여일을 저장합니다.
 - 12개 질문의 288개 답변을 확인한 주에는 영화 411편으로 4,042개 문제를 만들었습니다. 세 보기의 전체 추천 수는 같고 함께 나온 수만 0회, 1회, 2회 이상으로 갈리는 문제는 294개입니다. 플랫폼, 시리즈 전체, 같은 작품으로 보이는 별칭과 제목이 불분명한 항목은 새 문제에서 제외합니다. 이미 보낸 초대의 출처는 그대로 보존합니다.
 - **친구와 답 비교하기**를 누르고 링크를 보내면, 상대가 답한 뒤 내가 고른 영화가 상대에게 보입니다. 출제자의 답은 득표수에서 뺍니다. 내 답 없이 보내려면 [다른 영화로 문제 내기](https://differ.brian-dev.cloud/film)에서 제목이나 초성을 검색하세요.
-- 초대받은 사람이 답을 고르고 **친구에게 새 문제로 답장하기**를 누르면 두 문제의 근거를 먼저 비교합니다. ‘이 문제로 답장 보내기’를 눌러야 [출제한 브라우저의 홈](docs/screens/film-return.webp)에 새 문제가 도착합니다. 앱 밖으로 알림을 보내지 않습니다.
+- 초대받은 사람이 답을 고르고 **친구에게 새 문제로 답장하기**를 누르면 두 문제의 근거를 먼저 비교합니다. ‘이 문제로 답장 보내기’를 눌러야 [출제한 브라우저의 오락실](docs/screens/film-return.webp)에 새 문제가 도착합니다. 앱 밖으로 알림을 보내지 않습니다.
 - 같은 질문의 같은 24개 답변에서 아직 정답이 되지 않은 보기 하나만 새 정답이 될 때 이어집니다. 2026-12-27 기준 생성한 4,042개 중 3,190개는 세 편 모두를 차례로 정답으로 만들 수 있습니다. [원래 정답과 측정 기록](film-quiz.js)은 바뀌지 않습니다. 세 문제를 모두 주고받으면 별도의 이미지로 저장할 수 있습니다. 이미지에는 선택이나 참여 링크를 넣지 않고 QR로 질문 원문을 연결합니다.
 - 옆에 있는 친구에게는 ‘QR 초대장’을 열어 보여 주세요. 정답과 득표수는 가리고 문제와 보기만 표시합니다. ‘초대장 저장’으로 받은 이미지에는 친구용 주소와 참여 기한이 들어갑니다. QR을 받은 사람은 누구나 답할 수 있습니다.
 - [〈기적〉 공개 문제 이미지](public/share/film-quiz.png)는 영상 속 공개 문제로 연결됩니다. 친구들의 표를 집계하지 않습니다.
@@ -124,6 +151,9 @@ node scripts/verify-findings.mjs
 브라우저 검사는 미리 설치한 Playwright Core와 Chromium을 사용합니다. `PW`에 모듈 경로, `CHROME`에 브라우저 실행 파일 경로를 지정할 수 있습니다. 임시 메모리 DB를 사용해 운영 기록에 영향을 주지 않습니다. 각 명령은 별도로 실행합니다.
 
 ```sh
+node scripts/check-reel.mjs
+node scripts/check-reel.mjs --webkit
+node scripts/reel-covers.mjs
 node scripts/verify-arcade.mjs
 node scripts/verify-journey.mjs
 node scripts/share-cards.mjs --lettering
@@ -138,11 +168,11 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 - `QA_PART=scoreCards,scoreArchive node scripts/verify-arcade.mjs`로 320·390·768·1366px에서 카드 바꾸기, 원문 링크, 점수 설명과 게임 시작, 카드별 기록까지 확인합니다. 촬영 주의 비교표와 현재 게임의 측정 주가 다를 때와 자료 보관 기간이 지났을 때도 확인합니다. `verify-findings.mjs`는 브라우저에 전달하는 게임 카드로 다시 집계하고 모든 비교 행의 원문 주소와 점수를 검증합니다.
 - `node scripts/cover-variants.mjs`는 원본 표지가 바뀔 때만 실행합니다. `cwebp`가 필요하며, 일반 실행과 배포에는 저장소의 WebP 파일을 씁니다.
 - `share-cards.mjs`는 `DATA_DIR/cards`에 공유 이미지와 글자 자료를 만듭니다. `--missing`으로 새 그림만 만들 수 있습니다. `ticket-covers.mjs`는 영화 편지용 공개 표지와 개인 정보가 없는 봉투를 따로 만듭니다. `--duo`로 홈과 미션 선택 화면용 1200×630 그림만 내보냅니다. `--fallbacks`를 추가하면 `public/share`의 기본 그림도 바뀝니다. 배포 시 생성한 `cards` 폴더와 글자 자료를 서버의 데이터 디렉터리에 반영합니다. 이후 새 후보는 첫 페이지 요청 때 제목이 등록되고 공유 이미지 요청 때 서버가 그림을 생성합니다.
-- 2026-12-27 자료의 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)에는 영화 편지 첫 화면과 영화 35쌍, 소개 영상을 포함해 공개 페이지가 3,000개 있습니다. 제목, 설명, 공유 이미지와 원문 링크를 검사합니다. 편지함과 개인 편지 주소는 제외합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
+- 2026-12-27 자료의 [사이트맵](https://differ.brian-dev.cloud/sitemap.xml)에는 영화 편지 첫 화면과 영화 35쌍, 소개 영상을 포함해 공개 페이지가 3,004개 있습니다. 제목, 설명, 공유 이미지와 원문 링크를 검사합니다. 편지함과 개인 편지 주소는 제외합니다. 다음 주 자료를 불러오는 모의 검사는 메모리에서 자료를 바꾸고 원본은 유지합니다.
 
 ## 운영과 공유 범위
 
-- `POST /api/duo`에서 서버가 두 게임과 질문, 측정 주를 다시 확인합니다. 예전 엽서로 다시 하려면 해당 주의 공개 기록에서 게임과 질문이 일치해야 합니다. 한 명만 초대를 수락할 수 있고 각자 자기 역할만 완료하거나 되돌립니다. 기존 브라우저로 홈을 열면 초대와 완료한 엽서를 다시 볼 수 있습니다. 초대장은 21일간 보관하고 만든 사람이 먼저 지울 수 있습니다.
+- `POST /api/duo`에서 서버가 두 게임과 질문, 측정 주를 다시 확인합니다. 예전 엽서로 다시 하려면 해당 주의 공개 기록에서 게임과 질문이 일치해야 합니다. 한 명만 초대를 수락할 수 있고 각자 자기 역할만 완료하거나 되돌립니다. 기존 브라우저로 오락실을 열면 초대와 완료한 엽서를 다시 볼 수 있습니다. 초대장은 21일간 보관하고 만든 사람이 먼저 지울 수 있습니다.
 - 초대 링크와 일정 파일에는 약속이 담깁니다. 메모는 링크를 가진 사람에게 보입니다. 엽서에는 코드, 참여 권한, 약속 시간과 메모가 없습니다. QR은 같은 주의 공개 게임과 질문에만 연결됩니다. 초대가 사라져도 공개 자료를 보관하는 동안에는 열립니다. 일반 공개 기록은 4주 전까지, 대표 영상의 QR에 필요한 측정 주는 별도로 보관합니다.
 - `/api/arcade/pack`은 측정 자료별로 한 번 만든 압축 팩입니다. 개인 기록은 별도 JSON 응답으로 받습니다. 로비에서는 각 게임의 구현과 팩을 미리 불러오지 않습니다.
 - 브라우저의 `theone:pass:1`에는 무작위로 만든 식별자와 게임 기록이 저장됩니다. 서버에는 식별자의 해시와 진행 기록을 보관합니다. 게임 책갈피는 이 브라우저에만 남습니다. 약속을 잡으려고 저장한 장소와 작품은 고른 질문과 함께 서버에 보관합니다. 브라우저의 사이트 데이터를 삭제하면 참여 권한을 복구할 수 없습니다.
@@ -156,6 +186,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 
 | 영역 | 주요 파일 |
 |---|---|
+| 남은 한 편 | `reel.js`, `reel-pages.js`, `public/reel*.js`, `public/reel.css` |
 | 영화 퀴즈 | `answer-weeks.js`, `film-quiz.js`, `film-quiz-store.js`, `film-pages.js`, `public/arcade/film.js` |
 | PC 게임과 역할 고르기 | `duo.js`, `duo-pages.js`, `duo-store.js`, `public/arcade/duo.js`, `public/arcade/town.js` |
 | 질문과 원자료, 통계 팩 | `topics.js`, `sync.js`, `match.js`, `arcade-pack.js`, `public/arcade/data.js` |
