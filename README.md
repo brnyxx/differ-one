@@ -1,6 +1,6 @@
 # THE ONE · 남은 한 편
 
-금요일 밤, 한국 영화 추천을 받았는데 세 편을 다 봤다면? **[본 영화에 줄을 그어 보세요.](https://differ.brian-dev.cloud/)** 같은 질문에 AI가 답한 목록 24개에서 딱 한 편이 남는 날을 찾습니다. 영화 소개를 읽고 어디서 볼 수 있는지 바로 확인할 수 있습니다.
+금요일 저녁, 집에서 영화 한 편 보려다 추천 목록에 아는 제목만 보일 때 **[본 영화로 나만의 금요 상영표를 만들어 보세요.](https://differ.brian-dev.cloud/)** GenRank API로 받은 답변 24개에서 매주 볼 영화를 한 편씩 찾습니다. 관람처를 확인하고 달력에 담은 뒤 본 영화에 도장을 찍을 수 있습니다.
 
 [한국 영화 명작](https://differ.brian-dev.cloud/) · [가족과 볼 한국 영화](https://differ.brian-dev.cloud/reel/family) · [한국 영화 다섯 편](https://differ.brian-dev.cloud/reel/korean) · [세계 영화 명작](https://differ.brian-dev.cloud/reel/world)
 
@@ -20,6 +20,44 @@ npm start
 - `GET https://www.genrank.com/api/v2/questions/{slug}/results?week=YYYY-MM-DD&language=ko`로 빠진 주의 답변을 채웁니다.
 
 [동기화 코드](sync.js)와 [주별 답변 저장 코드](answer-weeks.js)는 서버에서 실행합니다. API 키는 환경 변수나 서버의 키 파일에서만 읽습니다. `DATA_DIR`(기본 `data/`)의 `index.json`과 `answer-weeks.json`을 재사용하며, 새 측정 주가 오면 갱신합니다. 기록이 늦거나 갱신에 실패하면 저장된 주와 안내를 함께 표시합니다.
+
+## 〈살인의 추억〉 한 편에서 일곱 번의 금요일까지
+
+[GenRank의 질문 ‘역대 최고의 한국 영화는?’](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko)에 AI 여섯 곳이 2026년 12월 6일부터 27일까지 네 번씩 답했습니다. 그 24개 목록에서 본 영화를 지워 봅니다. 딱 한 편이 남은 답변이 있으면 이번 금요일 영화가 정해집니다. 다음 주는 그 영화까지 지우고 다시 찾습니다.
+
+- [〈기생충〉](https://www.genrank.com/ko-kr/e/기생충)은 23개 답변에 나옵니다. 어디에서 지워도 두 편 이상 남습니다. 첫 주를 직접 고를 수 있습니다.
+- [〈살인의 추억〉](https://www.genrank.com/ko-kr/e/살인의-추억)은 22개 답변에 나옵니다. 12월 20일 ChatGPT 답변에서 이 작품을 지우면 [〈하녀〉](https://www.genrank.com/ko-kr/e/하녀)만 남습니다. 이 한 줄에서 시작해 일곱 편이 이어집니다.
+- [12월 27일 기준으로 직접 비교하기](https://differ.brian-dev.cloud/?week=2026-12-27)에서 〈살인의 추억〉을 누르고 ‘이 답변 빼 보기’를 눌러 보세요. 나머지 23개로 다시 짜면 일곱 편이 모두 사라집니다. 24개 답변을 하나씩 빼고 확인했을 때 이 한 건만 그랬습니다.
+
+| 금요일 | 그 주에 볼 영화 | 한 편만 남은 답변 | 그 답변에서 뺀 제목 |
+|---|---|---|---|
+| 1주 | [하녀](https://www.genrank.com/ko-kr/e/하녀) | 12월 20일 ChatGPT | 살인의 추억 |
+| 2주 | [기생충](https://www.genrank.com/ko-kr/e/기생충) | 12월 13일 ChatGPT | 하녀, 살인의 추억 |
+| 3주 | [명량](https://www.genrank.com/ko-kr/e/명량) | 12월 20일 네이버 AI 브리핑 | 하녀, 기생충, 살인의 추억 |
+| 4주 | [올드보이](https://www.genrank.com/ko-kr/e/올드보이) | 12월 20일 Gemini | 기생충, 살인의 추억, 명량, 하녀 |
+| 5주 | [헤어질 결심](https://www.genrank.com/ko-kr/e/헤어질-결심) | 12월 27일 Gemini | 하녀, 살인의 추억, 기생충, 올드보이, 명량 |
+| 6주 | [시](https://www.genrank.com/ko-kr/e/시) | 12월 6일 ChatGPT | 기생충, 살인의 추억, 올드보이 |
+| 7주 | [오발탄](https://www.genrank.com/ko-kr/e/오발탄) | 12월 20일 구글 AI 개요 | 기생충, 하녀, 살인의 추억, 올드보이, 시, 헤어질 결심 |
+
+| 첫 화면 | 한 편을 고른 뒤 | 결정적인 답변을 뺀 뒤 |
+|---|---|---|
+| ![두 영화 중 한 편으로 미리 보기](docs/screens/festival-home.png) | ![일곱 금요일의 시작](docs/screens/festival-result.png) | ![첫 답변이 빠지면 상영표 전체가 바뀜](docs/screens/festival-subtracted.png) |
+
+[PC에서 상영표 보기](docs/screens/festival-result-1366.png) · [선택지가 여러 개 남는 경우](docs/screens/festival-other.png) · [무료 관람처](docs/screens/festival-provider.png) · [대여 및 구독처](docs/screens/festival-rent.png) · [다음 주에 이어 보기](docs/screens/festival-return-stamped.png)
+
+## 내 상영표 만들기
+
+1. ‘내가 본 영화로 만들기’에서 본 작품을 표시합니다. 첫 화면의 두 영화를 눌러 미리 보는 동안에는 관람 기록이 바뀌지 않습니다.
+2. 영화 제목을 눌러 감독, 상영 시간, 줄거리, [관람처](docs/reel-sources.md)를 확인합니다. 그 회차를 정한 답변에서 어떤 제목이 지워졌는지도 볼 수 있습니다. 이용권과 가격은 관람처에서 최종 확인하세요.
+3. 첫 금요일을 바꾸거나 상영표를 저장합니다. ‘봤어요’를 누르면 도장이 찍힙니다. ‘달력에 담기’로 받는 `.ics` 파일은 안 본 회차만 포함합니다. 집에서 보는 영화는 한국 시간 오후 8시, 방문 열람은 운영 시간 확인을 위한 종일 일정입니다.
+4. 상영표와 관람 기록은 이 브라우저에만 저장합니다. ‘본 영화’에서 지울 수 있습니다. 링크에는 측정 주와 날짜, 시작할 때 고른 영화가 들어갑니다. 제목은 주소의 `#` 뒤에 넣습니다. 관람 도장은 이미지에는 찍히고 링크에서는 빠집니다. 일반 상영표는 측정 주로부터 32주, 소개 영상에 사용한 측정 주는 따로 보관합니다.
+
+[상영표 계산](public/reel-model.js)은 답변을 합치지 않습니다. 본 영화가 하나 이상 포함되고 한 편만 남은 답변 중 겹치는 작품이 많은 순, 남은 영화가 드물게 나온 순, 최신순, 같은 주라면 화면의 AI 순서로 고릅니다. 답변 하나를 뺄 때도 동점에 쓰는 원래의 4주 집계는 유지합니다. 한 편으로 좁혀지지 않으면 함께 나온 영화 중에서 개막작을 직접 고를 수 있습니다. 이 경우 개막작을 고정하고 나머지 회차를 계산합니다.
+
+첫 화면은 감독이 같은 두 작품에서 시작해 편수 차이가 가장 큰 쌍을 찾습니다. 측정에 따라 영화와 편수가 달라질 수 있습니다. 같은 감독의 대조 사례가 없으면 [한 편 찾기](public/reel-view.js)부터 시작합니다. 주별 기록과 4주 합계가 어긋나거나 작품을 확인할 수 없으면 미확인 제목을 임의로 지워 한 편으로 만들지 않습니다.
+
+<details>
+<summary>영화 세 편을 이미 본 경우와 이전 콘텐츠</summary>
 
 ## 18번 나온 〈하녀〉 대신 4번 나온 〈시〉가 남은 이유
 
@@ -133,7 +171,9 @@ npm start
 
 [질문 목록](topics.js)에서 슬러그를 12개씩 요청합니다. 전국 집계가 끝난 가장 최근 주의 `cells_4w.cells`에서 `mentions`와 `trials`를 서비스별로 합산합니다. [원문 링크](https://differ.brian-dev.cloud/topics)와 화면의 기준일은 해당 집계의 마지막 측정 주를 가리킵니다. [기획 검토](docs/product-review.md) · [서비스 비교](docs/benchmark.md)
 
-### 실행 환경과 장애 대응
+</details>
+
+## 실행 환경과 장애 대응
 
 키를 파일로 보관할 때는 `data/genrank.key` 또는 `KEY_FILE`에 지정한 서버 전용 파일을 사용하고 권한을 `600`으로 제한합니다. `DATA_DIR`은 저장할 경로, `PORT`는 수신 포트, `SITE_ORIGIN`은 브라우저에서 여는 주소입니다. 기본값은 각각 `data`, `8932`, `http://localhost:8932`입니다.
 
@@ -162,7 +202,7 @@ node scripts/verify-findings.mjs --cards
 node scripts/verify-findings.mjs --cards --simulate-refresh
 ```
 
-- `verify-arcade.mjs`의 `QA_PART`는 `covers,ticket,mail,film,filmTabs,filmReplies,filmLetters,duo,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
+- `verify-arcade.mjs`의 `QA_PART`는 `covers,ticket,mail,film,filmEvidence,filmTabs,filmReplies,filmLetters,duo,scoreCards,scoreArchive,measurements,guides,library,discovery,onboarding,compare,legacy,puzzles,market,party,layouts`에서 하나 이상을 선택합니다. `QA_PATH`로 레이아웃을 검사할 경로를 더 좁힐 수 있습니다. `verify-journey.mjs`는 약속의 저장, 투표, 일정, 이동과 오류 복구를 확인합니다. `QA_PART=filmorder`로 영상에서 두 영화의 상영표로 이어지는 경로를 확인합니다. `QA_PART=movie`로 세 영상의 재생, 장면 이동, 자막, 화면 크기만 검사할 수 있습니다. `QA_SKIP_VIDEO=1`은 영상 검사를 건너뜁니다. 별도로 설치한 WebKit은 두 스크립트에서 `--webkit`으로 선택합니다. WebKit에서는 Playwright가 화면을 저장하며 스타일 태그를 삽입하므로 화면 크기와 동작, 오류를 검사하고 스크린샷은 Chromium으로 저장합니다.
 - `QA_PART=ticket,mail node scripts/verify-arcade.mjs`로 두 질문의 전환과 제목 숨김, 선택 없이 읽기, 취향이 같은 답장과 다른 답장, 저장·취소·삭제 및 제삼자 접근을 확인합니다.
 - `QA_PART=film,filmTabs,filmReplies,filmLetters node scripts/verify-arcade.mjs`로 단서 읽기, 초대와 응답, QR 확대와 이미지 저장, 세 문제 주고받기, 미리 보이는 정답이나 다른 참여자에게 전달되는 답장이 없는지, 두 탭의 중복 투표와 저장 공간 차단 안내를 확인합니다. WebKit에서는 끝에 `--webkit`을 붙입니다.
 - `QA_PART=scoreCards,scoreArchive node scripts/verify-arcade.mjs`로 320·390·768·1366px에서 카드 바꾸기, 원문 링크, 점수 설명과 게임 시작, 카드별 기록까지 확인합니다. 촬영 주의 비교표와 현재 게임의 측정 주가 다를 때와 자료 보관 기간이 지났을 때도 확인합니다. `verify-findings.mjs`는 브라우저에 전달하는 게임 카드로 다시 집계하고 모든 비교 행의 원문 주소와 점수를 검증합니다.
@@ -173,7 +213,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 ## 운영과 공유 범위
 
 - `POST /api/duo`에서 서버가 두 게임과 질문, 측정 주를 다시 확인합니다. 예전 엽서로 다시 하려면 해당 주의 공개 기록에서 게임과 질문이 일치해야 합니다. 한 명만 초대를 수락할 수 있고 각자 자기 역할만 완료하거나 되돌립니다. 기존 브라우저로 오락실을 열면 초대와 완료한 엽서를 다시 볼 수 있습니다. 초대장은 21일간 보관하고 만든 사람이 먼저 지울 수 있습니다.
-- 초대 링크와 일정 파일에는 약속이 담깁니다. 메모는 링크를 가진 사람에게 보입니다. 엽서에는 코드, 참여 권한, 약속 시간과 메모가 없습니다. QR은 같은 주의 공개 게임과 질문에만 연결됩니다. 초대가 사라져도 공개 자료를 보관하는 동안에는 열립니다. 일반 공개 기록은 4주 전까지, 대표 영상의 QR에 필요한 측정 주는 별도로 보관합니다.
+- 초대 링크와 일정 파일에는 약속이 담깁니다. 메모는 링크를 가진 사람에게 보입니다. 엽서에는 코드, 참여 권한, 약속 시간과 메모가 없습니다. QR은 같은 주의 공개 게임과 질문에만 연결됩니다. 초대가 사라져도 공개 자료를 보관하는 동안에는 열립니다. 오락실의 일반 공개 기록은 4주 전까지, 대표 영상의 QR에 필요한 측정 주는 별도로 보관합니다.
 - `/api/arcade/pack`은 측정 자료별로 한 번 만든 압축 팩입니다. 개인 기록은 별도 JSON 응답으로 받습니다. 로비에서는 각 게임의 구현과 팩을 미리 불러오지 않습니다.
 - 브라우저의 `theone:pass:1`에는 무작위로 만든 식별자와 게임 기록이 저장됩니다. 서버에는 식별자의 해시와 진행 기록을 보관합니다. 게임 책갈피는 이 브라우저에만 남습니다. 약속을 잡으려고 저장한 장소와 작품은 고른 질문과 함께 서버에 보관합니다. 브라우저의 사이트 데이터를 삭제하면 참여 권한을 복구할 수 없습니다.
 - 결과 공유 링크에는 12개의 선택이 포함됩니다. 저장한 이미지의 QR 코드는 캐릭터 소개로 연결됩니다. 새로고침을 대비해 답을 이 탭의 방문 기록에 남깁니다. 혼자 풀던 답은 같은 탭에서만 이어 풀 수 있도록 세션 저장소에 두고, 끝내거나 처음부터 다시 시작하면 삭제합니다. 친구 비교는 이 탭에서만 진행하며 상대의 답을 내 공유 주소에 붙이지 않습니다. 게임 초대 링크와 약속 초대 코드는 함께할 사람에게만 보냅니다. 결과 카드에는 방 코드, 개인별 투표와 참여 권한을 넣지 않습니다.
@@ -186,7 +226,7 @@ node scripts/verify-findings.mjs --cards --simulate-refresh
 
 | 영역 | 주요 파일 |
 |---|---|
-| 남은 한 편 | `reel.js`, `reel-pages.js`, `public/reel*.js`, `public/reel.css` |
+| 남은 한 편 | `reel.js`, `reel-pages.js`, `reel-records.js`, `public/reel*.js`, `public/reel*.css` |
 | 영화 퀴즈 | `answer-weeks.js`, `film-quiz.js`, `film-quiz-store.js`, `film-pages.js`, `public/arcade/film.js` |
 | PC 게임과 역할 고르기 | `duo.js`, `duo-pages.js`, `duo-store.js`, `public/arcade/duo.js`, `public/arcade/town.js` |
 | 질문과 원자료, 통계 팩 | `topics.js`, `sync.js`, `match.js`, `arcade-pack.js`, `public/arcade/data.js` |

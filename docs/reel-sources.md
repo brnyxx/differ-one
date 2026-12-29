@@ -9,6 +9,23 @@
 - 표의 연도는 한국 영화의 경우 국내 개봉 또는 공개 연도, 해외 영화는 작품의 첫 공개 연도를 기준으로 삼았다. KMDb의 제작 연도나 플랫폼의 등록 연도와 다를 수 있다. 제목을 누르면 해당 작품의 GenRank 기록으로 이동한다.
 - 질문은 GenRank에 기록된 문장 그대로다. 가족이 함께 볼 영화를 묻는 답변에도 관람 연령 제한이 있는 작품이 포함돼 있다. 작품 정보에서 등급을 확인할 수 있다.
 
+## 금요 상영표의 관람 링크
+
+[관람처 코드](../public/reel-watch.js)의 금액은 2026년 12월 29일에 저스트워치 한국에서 확인한 웨이브 HD 대여 표시가다. 작품 식별자는 웨이브 공개 페이지와 대조했다. 작품별 이용권, 지역 제한, 현재 결제 금액은 달라질 수 있다. 표의 구독 링크는 각 작품의 안내 페이지로 연결한다. 계정별 재생 권한은 확인하지 않았다.
+
+| 영화 | 월정액 | 단건 대여 | 단건 구매 | 가격 근거와 저스트워치 조회일 |
+| --- | --- | --- | --- | --- |
+| 시 (2010) | [넷플릭스](https://www.netflix.com/kr/title/70139517) | [웨이브 1,540원](https://deep.wavve.com/content/MV_C901_SG0000048496) | [7,150원](https://www.wavve.com/player/movie?movieid=MV_C901_SG0000048496) | [저스트워치 12월 27일](https://www.justwatch.com/kr/영화/poetry) |
+| 라디오 스타 (2006) | [넷플릭스](https://www.netflix.com/kr/title/80230351) | [웨이브 1,540원](https://deep.wavve.com/content/MV_EN01_EN000000041) | [6,050원](https://www.wavve.com/player/movie?movieid=MV_EN01_EN000000041) | [저스트워치 12월 26일](https://www.justwatch.com/kr/영화/radio-seuta) |
+| 헤어질 결심 (2022) | [넷플릭스](https://www.netflix.com/kr/title/81646755) | [웨이브 2,750원](https://deep.wavve.com/content/MV_EN01_EN000001014) | [7,150원](https://www.wavve.com/player/movie?movieid=MV_EN01_EN000001014) | [저스트워치 12월 27일](https://www.justwatch.com/kr/영화/decision-to-leave) |
+| 대부 2 (1974) | [넷플릭스](https://www.netflix.com/kr/title/60011663) | [웨이브 1,500원](https://deep.wavve.com/content/MV_CQ01_PT0000011308) | [5,500원](https://www.wavve.com/player/movie?movieid=MV_CQ01_PT0000011308) | [저스트워치 12월 28일](https://www.justwatch.com/kr/영화/the-godfather-part-ii) |
+| 기생충 (2019) | [넷플릭스](https://www.netflix.com/kr/title/81221938) | [웨이브 1,540원](https://deep.wavve.com/content/MV_EN01_EN000000008) | [6,050원](https://www.wavve.com/player/movie?movieid=MV_EN01_EN000000008) | [저스트워치 12월 28일](https://www.justwatch.com/kr/영화/gisaengcung) |
+| 살인의 추억 (2003) | [넷플릭스](https://www.netflix.com/kr/title/70035995) | [웨이브 1,540원](https://deep.wavve.com/content/MV_EN01_EN000000027) | [6,050원](https://www.wavve.com/player/movie?movieid=MV_EN01_EN000000027) | [저스트워치 12월 27일](https://www.justwatch.com/kr/영화/memories-of-murder) |
+| 올드보이 (2003) | [넷플릭스](https://www.netflix.com/kr/title/70024111) | [웨이브 1,540원](https://deep.wavve.com/content/MV_EN01_EN000000059) | [6,050원](https://www.wavve.com/player/movie?movieid=MV_EN01_EN000000059) | [저스트워치 12월 27일](https://www.justwatch.com/kr/영화/oldeuboi) |
+| 명량 (2014) | [넷플릭스](https://www.netflix.com/kr/title/80011706) | [웨이브 1,540원](https://deep.wavve.com/content/MV_EN01_EN000000011) | [6,050원](https://www.wavve.com/player/movie?movieid=MV_EN01_EN000000011) | [저스트워치 12월 25일](https://www.justwatch.com/kr/영화/the-admiral-roaring-currents) |
+
+[한국영상자료원 안내](https://www.koreafilm.or.kr/intro/inquiry/faq) · [〈하녀〉 1960년판 VOD 찾기](https://kmdb.or.kr/vod/main?view=list&keyword=하녀#vod-catalog) · [〈오발탄〉 본편](https://www.youtube.com/watch?v=LfxIfK8ThFc)
+
 ## 제목과 판본을 구분한 기준
 
 - 〈하녀〉는 1960년 김기영 감독의 [영화](https://www.kmdb.or.kr/db/kor/detail/movie/K/00609)다. [작품의 VOD 탭](https://www.kmdb.or.kr/db/kor/detail/movie/K/00609)에서 한국영상자료원이 제공하는 111분 본편을 열 수 있다. 2010년 리메이크판과 구분한다.
