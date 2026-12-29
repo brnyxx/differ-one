@@ -36,7 +36,7 @@ test('viewing links lead to a specific film and distinguish on-site access from 
     'www.netflix.com': /^\/kr\/title\/\d+$/,
     'www.tving.com': /^\/contents\/M\d+$/,
     'www.youtube.com': /^\/watch\?v=[\w-]{11}$/,
-    'www.kmdb.or.kr': /^\/db\/videos\/\d+$/,
+    'www.kmdb.or.kr': /^\/db\/(?:videos\/\d+|kor\/detail\/movie\/K\/00609)$/,
   }
   for (const [slug, film] of Object.entries(programme)) {
     const url = new URL(film.watch)
@@ -44,8 +44,15 @@ test('viewing links lead to a specific film and distinguish on-site access from 
     assert.ok(Object.hasOwn(routes, url.host), slug)
     assert.match(decodeURI(url.pathname) + url.search, routes[url.host], slug)
     assert.match(film.watchLabel, /[가-힣]/u, slug)
-    if (url.host === 'www.kmdb.or.kr') assert.match(film.watchLabel, /영상도서관/, slug)
+    if (url.host === 'www.kmdb.or.kr') {
+      if (url.pathname.includes('/videos/')) assert.match(film.watchLabel, /영상도서관/, slug)
+      else {
+        assert.equal(slug, '하녀')
+        assert.match(film.watchLabel, /본편/)
+      }
+    }
     assert.equal(new URL(film.source).protocol, 'https:', slug)
+    assert.notEqual(film.watch, film.source, slug)
   }
 })
 
