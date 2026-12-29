@@ -1,6 +1,7 @@
 import { escapeHtml as h, ext, source } from './public/text.js'
 import { reels, programmeFor } from './reel.js'
-import { coverStory } from './public/reel-discovery.js'
+import { coverStory, fridayPlan } from './public/reel-discovery.js'
+import { cutCode, makeCut } from './public/reel-cut-model.js'
 import { openingPair } from './public/reel-model.js'
 import { festivalEntry } from './public/reel-festival.js'
 import { entryView, nFilms, film, brand, arrow } from './public/reel-view.js'
@@ -87,8 +88,7 @@ export function reelFrame(head, page, version) {
 
 // A chapter or showtime can point at the exact list of names in the film.
 // Older GenRank pages can roll forward. Never substitute a different week.
-function filmedAnswers(topic, week) {
-  const issue = topic?.week === week && programmeFor(topic).get('/')
+function filmedAnswers(issue, week) {
   if (!issue) return '<p class="archive-unavailable">촬영한 주의 영화 목록을 불러오지 못했어요. 영상과 대본은 그대로 볼 수 있어요.</p>'
   return `<details id="recording"><summary>촬영 당시 답변 ${issue.rows.length}개에 나온 영화</summary>
     <p>${issue.from}부터 ${week}까지 GenRank API가 집계한 영화 제목이에요. 질문 링크에서는 최근 답변을 볼 수 있어요.</p>
@@ -100,9 +100,26 @@ function filmedAnswers(topic, week) {
   </details>`
 }
 
+// Replay the two selections from the shoot against its archived responses.
+// If the archive no longer matches, keep the film but omit the deep links.
+function filmedInvitation(issue) {
+  if (!issue || issue.week !== '2026-12-27') return
+  const passed = ['기생충', '하녀']
+  if (!passed.every(key => issue.films[key]?.eligible)) return
+  const host = fridayPlan(issue, passed).steps[0]
+  if (host?.slug !== '살인의-추억') return
+  const friend = fridayPlan(issue, [...passed, host.slug]).steps[0]
+  if (friend?.slug !== '명량') return
+  const clip = makeCut(issue, host, '2027-01-01', undefined, passed)
+  if (!clip || clip.kind !== 's' || friend.left.length !== 1 || friend.id < 0) return
+  return { url: cutCode(issue, clip), host: clip.row.id, friend: friend.id }
+}
+
 export function reelScreening(video, version, topic) {
   const { title, file, week, desc, duration, chapters, transcript, finding, questions, audio } = video
   const url = '/' + file
+  const issue = topic?.week === week && programmeFor(topic).get('/')
+  const invite = filmedInvitation(issue)
   const chapterButtons = chapters.map(({ start, title }, i) =>
     `<button type="button" data-action="play-chapter" data-start="${start}" aria-controls="demo-video"${i ? '' : ' aria-current="step"'}>
       <span>0:${String(Math.floor(start)).padStart(2, '0')}</span>${h(title)}<span class="sr">부터 재생</span></button>`).join('')
@@ -133,16 +150,16 @@ export function reelScreening(video, version, topic) {
       </div>
       <aside class="programme-chapters">
         <nav aria-label="장면 바로 가기"><h2>장면 바로 가기</h2>${chapterButtons}</nav>
-        <a class="primary" href="/?week=${week}">영상 속 상영표 만들기 ${arrow}</a>
+        <a class="primary" href="${invite ? h(invite.url) : '/?week=' + week}">${invite ? '영상 속 초대장 열기' : '영상 속 상영표 만들기'} ${arrow}</a>
       </aside>
       <section class="demo-finding">
         <h2>${h(finding[0])}</h2>
         <p>${h(finding[1])} <a href="/?week=${week}#special">12월 특집에서 직접 지워 보기</a></p>
         <p><a href="${source('q', questions[0].slug)}" ${ext}>GenRank에서 질문 보기 ↗</a> · ${week} 기준 4주</p>
-        <p>두 영화와 봉준호 감독의 인연은 <a href="https://www.khan.co.kr/article/201905221927001" ${ext}>칸 기자회견 보도 ↗</a>와 <a href="https://www.cultura.co.kr/news/articleView.html?idxno=491" ${ext}>감독 인터뷰 ↗</a>에서 확인했어요.</p>
+        ${invite ? `<p>〈하녀〉도 이미 보셨나요? <a href="#record-${invite.host}">12월 13일 ChatGPT 답변</a>에서 〈기생충〉과 〈하녀〉를 빼면 〈살인의 추억〉만 남아요. 친구가 이 영화도 봤다면 <a href="#record-${invite.friend}">12월 20일 네이버 AI 브리핑 답변</a>에서 세 편을 지워 보세요.</p>` : ''}
       </section>
       <div class="screening-notes">
-        ${filmedAnswers(topic, week)}
+        ${filmedAnswers(issue, week)}
         <details id="script"><summary>한국어 대본과 장면 설명</summary>${transcript}</details>
         <section id="downloads"><h2>영상과 자막 내려받기</h2>
           <div>${[['mp4', 'MP4'], ['webm','WebM'], ['ko.vtt','한국어 자막 VTT']].map(([type, label]) =>

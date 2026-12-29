@@ -696,8 +696,12 @@ test('the Friday festival film has a permanent address, captions, chapters and a
   assert.match(captions.headers.get('content-type'), /^text\/vtt/)
   const [header, ...cues] = (await captions.text()).trim().split('\n\n')
   assert.equal(header, 'WEBVTT')
-  assert.equal(cues.length, 18)
+  assert.equal(cues.length, 19)
   assert.match(cues[2], /GenRank API로/)
+  assert.match(cues[11], /나, 그거 봤어/)
+  assert.match(cues[13], /명량/)
+  assert.match(cues[16], /달력에/)
+  assert.doesNotMatch(html, /href="#record-(6|16)"|#cut=/)
   let prev = '00:00:00.000'
   for (const cue of cues) {
     const [range, line] = cue.split('\n')

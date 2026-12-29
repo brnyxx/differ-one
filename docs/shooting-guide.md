@@ -2,14 +2,15 @@
 
 ## 대표 영상 · 남은 한 편
 
-[45초 소개 영상](https://differ.brian-dev.cloud/demo/reel)과 [한국어 대본](https://differ.brian-dev.cloud/demo/reel#script)은 첫 화면에서 볼 영화를 고르는 순간부터 다음 금요일의 초대장을 여는 데까지 따라간다. 재생 버튼을 누르면 한국어 해설이 나온다. ‘자막 켜기’와 장면별 이동을 지원한다.
+[45초 소개 영상](https://differ.brian-dev.cloud/demo/reel)과 [한국어 대본](https://differ.brian-dev.cloud/demo/reel#script)은 친구 둘이 금요일에 볼 영화를 정하는 대화다. 영화는 두 번 바뀐다. 날짜는 2027년 1월 1일 금요일로 유지한다.
 
-- **0~12초** 금요일 밤, 이미 본 〈기생충〉이 또 나온다. [역대 최고의 한국 영화는?](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko)에 AI 여섯 곳이 4주 동안 답한 [24개 목록](https://differ.brian-dev.cloud/demo/reel#recording)을 GenRank API로 확인한다. 촬영 기준일은 2026년 12월 27일이다.
-- **12~24초** [12월 특집](https://differ.brian-dev.cloud/?week=2026-12-27#special)에서 직접 그은 선이 23칸에 그어진다. 한 칸만 남는다. [12월 20일 ChatGPT의 두 편](https://differ.brian-dev.cloud/demo/reel#record-12)과 [〈하녀〉의 계단을 다시 본 봉준호 감독의 이야기](reel-sources.md)를 보여 준다.
-- **24~33초** 첫 화면에서 세 포스터를 누른다. [12월 6일 ChatGPT가 꼽은 네 편](https://differ.brian-dev.cloud/demo/reel#record-0)에서 본 영화를 지우면 〈시〉가 남는다.
-- **33~45초** 〈시〉에 관람 도장을 찍고 다음 영화인 〈하녀〉의 초대장을 연다. 1월 8일부터 남은 네 금요일을 보여 준다. 마지막 QR은 [촬영 당시의 질문과 영화](https://differ.brian-dev.cloud/?week=2026-12-27)를 연다.
+- **0~12초** 〈기생충〉이 적힌 표가 쌓인다. GenRank API에 기록된 [역대 최고의 한국 영화 질문](https://differ.brian-dev.cloud/demo/reel#recording)에 AI 여섯 곳이 2026년 12월 6일부터 네 주 동안 답했다. 답변 24개 중 23개에 〈기생충〉이 나왔다.
+- **12~18초** 〈기생충〉에 선을 긋는다. [12월 20일 ChatGPT 답변](https://differ.brian-dev.cloud/demo/reel#record-12)에만 이 작품이 없다. 두 편 가운데 네 주 동안 덜 자주 추천된 〈하녀〉가 먼저 나온다.
+- **18~25초** 〈하녀〉도 봤다면 다른 영화로 바꾼다. [12월 13일 ChatGPT 답변](https://differ.brian-dev.cloud/demo/reel#record-6)에서 두 편을 지우면 〈살인의 추억〉이 남는다.
+- **25~33초** [친구의 초대장](https://differ.brian-dev.cloud/?week=2026-12-27#cut=1z1602stkkbjbbS~050m)에서 ‘이미 봤어요’를 누른다. [12월 20일 네이버 AI 브리핑 답변](https://differ.brian-dev.cloud/demo/reel#record-16)에서 세 편을 지우면 〈명량〉만 남는다.
+- **33~45초** 답장 링크를 연다. 일정 파일에는 〈명량〉 한 편만 저녁 8시부터 10시 8분까지 담긴다. 마지막 QR 코드는 [촬영한 주의 첫 화면](https://differ.brian-dev.cloud/?week=2026-12-27)을 연다.
 
-공개 사이트를 휴대폰 너비 390px로 촬영했다. 포스터와 확대 장면에는 직접 그린 삽화를 썼다. 한국어 해설은 ElevenLabs Yoori, 음악과 효과음은 OpenAI Sound로 제작했다. 1920×1080, 초당 30프레임으로 내보낸다. 사이트에서 만드는 세로형 10초 초대장은 이 소개 영상과 별개다.
+휴대폰 너비 390px로 공개 사이트를 열고 두 브라우저 세션 사이에서 실제 초대와 답장 링크를 복사해 촬영했다. 대화는 연출했다. 메시지 전송이나 개인 달력 등록은 하지 않았다. 확대 장면에는 사이트의 삽화와 해당 주에 받은 영화 목록을 썼다. 한국어 해설은 ElevenLabs Yoori, 음악과 효과음은 OpenAI Sound로 제작했다. 1920×1080, 초당 30프레임으로 내보내고 장면 7개와 [한국어 자막 19개](https://differ.brian-dev.cloud/demo-reel.ko.vtt)를 붙였다. 친구에게 보내는 10초짜리 세로형 초대장은 이 소개 영상과 따로 만든다.
 
 [재생 확인](../scripts/check-reel-video.mjs)은 Playwright가 있는 환경에서 `PW=/path/to/playwright-core node scripts/check-reel-video.mjs --live`로 실행한다. WebKit은 `--webkit`을 덧붙인다. 계정에 로그인하거나 메시지를 보내지 않는다.
 

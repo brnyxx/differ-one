@@ -66,6 +66,12 @@ try {
   }
   if (special) {
     assert.equal(await page.locator('.filmed-answers li').count(), 24)
+    assert.equal(await sel('.programme-chapters a.primary').getAttribute('href'), '/?week=2026-12-27#cut=1z1602stkkbjbbS~050m')
+    for (const [id, title] of [[6, '살인의 추억'], [16, '명량']]) {
+      await click('.demo-finding a[href="#record-' + id + '"]')
+      await sel('#recording[open]').waitFor()
+      assert.ok((await sel('#record-' + id).innerText()).includes(title))
+    }
     await get('/demo/reel#record-12')
     await page.locator('#record-12').waitFor()
     assert.match(await sel('#record-12').innerText(), /ChatGPT.*2026-12-20/s)
@@ -95,11 +101,11 @@ try {
   assert.equal(media[0], 1920)
   assert.equal(media[1], 1080)
   assert.ok(Math.abs(media[2] - 45) < .2)
-  assert.equal(media[3], 18)
+  assert.equal(media[3], 19)
   assert.equal(media[4], 'showing')
   await capture('captions')
-  await click('[data-action=play-chapter][data-start="24.73"]')
-  await page.waitForFunction(() => document.querySelector('video').currentTime > 25.1)
+  await click('[data-action=play-chapter][data-start="25.04"]')
+  await page.waitForFunction(() => document.querySelector('video').currentTime > 25.5)
   await page.evaluate(() => document.querySelector('video').pause())
   await click('.screen-options a[href="#script"]')
   await sel('#script[open]').waitFor()
@@ -108,6 +114,14 @@ try {
   await page.evaluate(() => document.querySelector('video').pause())
   await capture('end')
   await click('.programme-chapters a.primary')
+  if (special) {
+    await sel('#cut-title').waitFor()
+    assert.match(await sel('#cut-title').innerText(), /살인의 추억/)
+    await click('.pass-on')
+    await sel('[data-counter]:enabled').waitFor()
+    assert.match(await sel('#headline').innerText(), /명량/)
+    await get('/?week=2026-12-27')
+  }
   await page.waitForURL(site + '/?week=2026-12-27')
   for (const w of [320, 390, 1366]) {
     await page.setViewportSize({ width: w, height: w > 750 ? 920 : 844 })
