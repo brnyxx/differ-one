@@ -540,3 +540,9 @@ export function printFor(slug) {
   const artwork = Object.hasOwn(plates, key) ? plates[key] : extraFor(key)
   return `<svg class="print" viewBox="0 0 160 120" width="160" height="120" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${artwork}</svg>`
 }
+
+// Define the miniature once, even when it occurs in every measured answer.
+export function contactPlate(slug) {
+  return Object.hasOwn(plates, slug) ? `<svg width="0" height="0" aria-hidden="true" class="plate">
+    <symbol id="weekly-print" viewBox="0 0 160 120">${plates[slug]}</symbol></svg>` : ''
+}

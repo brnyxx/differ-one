@@ -9,6 +9,7 @@ import { openRooms } from '../rooms.js'
 import { makeServer } from '../server.js'
 import { programmeFor } from '../reel.js'
 import { checkFestival } from './check-festival.mjs'
+import { coverStory } from '../public/reel-discovery.js'
 import { openingPair } from '../public/reel-model.js'
 import { cut } from '../public/reel-engine.js'
 
@@ -162,7 +163,7 @@ try {
   await capture('saved')
   if (pair) {
     await click('.premiere')
-    assert.equal(await page.locator('.showing').count(), pair.b.count)
+    assert.equal(await page.locator('.showing').count(), coverStory(root)?.run.steps.length || pair.b.count)
   } else {
     await click('#reveal')
     await expectChoice(home, all)

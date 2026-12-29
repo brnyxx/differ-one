@@ -106,11 +106,29 @@ export function ticketCode(issue, keys, start, first) {
   return issue.path + '?week=' + issue.week + '#' + params
 }
 
+// QR codes are printed on the ticket itself. Encode only the titles printed
+// by name, using the complete, sorted keys in the archived measurement.
+// The normal share URL remains human-readable.
+export function printedTicket(issue, seeds, start, first) {
+  if (first || !seeds.length || seeds.length > 3) return
+  const keys = Object.keys(issue.films).sort()
+  const codes = seeds.map((key) => keys.indexOf(key).toString(36))
+  if (!codes.every((code) => /^[a-z0-9]{1,2}$/.test(code))) return
+  return issue.path + '?week=' + issue.week + '#fri=' + start + '&k=' + codes.join('.')
+}
+
+function printedTitles(issue, params) {
+  const codes = params.get('k')
+  if (!/^[a-z0-9]{1,2}(?:\.[a-z0-9]{1,2}){0,2}$/.test(codes) || params.has('titles') || params.has('open')) return
+  const keys = Object.keys(issue.films).sort()
+  return codes.split('.').map((code) => keys[Number.parseInt(code, 36)])
+}
+
 export function readTicket(issue, hash) {
   if (!hash.startsWith('#fri=') || hash.length > 5200) return
   const params = new URLSearchParams(hash.slice(1))
   const start = params.get('fri')
-  const seeds = params.get('titles')?.split(',')
+  const seeds = params.has('k') ? printedTitles(issue, params) : params.get('titles')?.split(',')
   if (!start || !/^20\d\d-\d\d-\d\d$/.test(start) ||
     new Date(start).getUTCDay() !== 5 || dateAt(start, 0) !== start ||
     !seeds?.length || seeds.length > Object.keys(issue.films).length ||

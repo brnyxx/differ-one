@@ -1,3 +1,4 @@
+import { inviteMatrix } from './invite.js'
 import { printFor } from './reel-art.js'
 import { programme } from './reel-programme.js'
 import { viewing } from './reel-watch.js'
@@ -150,6 +151,7 @@ export async function posterBlob(ticket) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = bottom + 250
+  const qr = ticket.scan && inviteMatrix(ticket.scan)
   const c = canvas.getContext('2d')
   if (!c) throw new Error('포스터를 그릴 수 없어요.')
 
@@ -219,7 +221,8 @@ export async function posterBlob(ticket) {
   block(margin, 92, span, 3, ink)
   text('금요 영화제', margin - 4, 184, 132, 920, ink, 700)
   text(n + '주', right, 184, 130, 910, red, 255, 'right')
-  text(opening(ticket.seeds) + (rows[0].manual ? ' · 첫 주는 직접 선택' : ''), margin, 272, 39, 690, ink, span)
+  const entry = qr ? ticket.seeds.map(title).join(' ') + ' 빼고 만든 상영표' : opening(ticket.seeds)
+  text(entry + (rows[0].manual ? ' · 첫 주는 직접 선택' : ''), margin, 272, 39, 690, ink, span)
 
   const filmWidth = short ? span : strip
   const filmHeight = short ? imageHeight + 42 : body
@@ -275,12 +278,28 @@ export async function posterBlob(ticket) {
   const note = hinge ? koreanDate(hinge.week) + ' ' + hinge.ai + ' 답변 하나를 빼면' :
     count ? '지금까지 본 영화' : n === 1 ? '상영 시간' : n + '편을 모두 보는 데 걸리는 시간'
   const result = hinge ? n + '편 → ' + hinge.left + '편' : count ? count + ' / ' + n + '편' : runningTime(rows)
-  text(note, margin, bottom + 101, 36, 730, ink, 590)
-  text(result, right, bottom + 100, 69, 890, red, 370, 'right')
-  block(margin, bottom + 161, span, 3, ink)
+  if (ticket.discovery) {
+    text(ticket.discovery.label, margin, bottom + 74, 33, 680, ink, qr ? span - 195 : span)
+    text(ticket.discovery.note, margin, bottom + 123, 43, 850, red, qr ? span - 195 : span)
+  } else if (qr) {
+    text(note, margin, bottom + 74, 33, 680, ink, span - 195)
+    text(result, margin, bottom + 123, 46, 850, red, span - 195)
+  } else {
+    text(note, margin, bottom + 101, 36, 730, ink, 590)
+    text(result, right, bottom + 100, 69, 890, red, 370, 'right')
+  }
+  block(margin, bottom + 161, qr ? span - 185 : span, 3, ink)
   const answers = ticket.answers ? ' · 답변 ' + ticket.answers + '개' : ''
   text('GenRank.com · ' + ticket.week.replaceAll('-', '.') + ' 기준 4주' + answers, margin, bottom + 201, 25, 600, muted, 585)
-  text(new URL(ticket.link).host, right, bottom + 201, 25, 730, ink, 380, 'right')
+  if (qr) {
+    text('상영표 열기 →', right - 194, bottom + 201, 24, 730, ink, 170, 'right')
+    const x = right - 164
+    const y = bottom + 51
+    block(x, y, 164, 164, '#fff')
+    qr.forEach((row, j) => row.forEach((dark, i) => {
+      if (dark) block(x + 16 + i * 4, y + 16 + j * 4, 4, 4, '#101310')
+    }))
+  } else text(new URL(ticket.link).host, right, bottom + 201, 25, 730, ink, 380, 'right')
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('포스터를 저장할 수 없어요.')), 'image/png')

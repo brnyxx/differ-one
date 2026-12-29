@@ -1,6 +1,6 @@
 import { aiBadge, h } from './common.js'
 import { icon } from '../art.js'
-import { ext, source } from '../text.js'
+import { endsInConsonant, ext, source } from '../text.js'
 
 const date = (week) => week.slice(5).replace('-', '.')
 const letter = (n) => 'ABC'[n]
@@ -8,10 +8,7 @@ export const filmLink = (movie) => `<a href="${source('e', movie.slug)}" ${ext}>
 export const filmSource = (face) => `<a href="${source('q', face.slug)}" ${ext}>GenRank 질문 원문 ${icon('right', 13)}</a>
   <time datetime="${face.week}">${face.week} 기준 4주</time>`
 export const quoted = (movie) => '〈' + movie.name + '〉'
-export function endsInConsonant(anchor) {
-  const c = anchor.name.at(-1)
-  return /[가-힣]/.test(c) ? (c.charCodeAt(0) - 44032) % 28 : /[013678lmnrLMNR]/.test(c)
-}
+export { endsInConsonant }
 
 export const joiner = (movie) => endsInConsonant(movie) ? '과' : '와'
 export function filmQuestion(anchor) {

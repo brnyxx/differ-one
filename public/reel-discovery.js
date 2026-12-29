@@ -1,0 +1,91 @@
+import { cut } from './reel-engine.js'
+import { available, festival, screenings } from './reel-model.js'
+
+// A film's absence is observable before applying any programming rules.
+// Do not treat an empty measurement, an unknown work or a duplicated title as proof.
+export function exception(issue, slug) {
+  if (!available(issue, slug) || issue.rows.length !== 24 ||
+    issue.films[slug].count !== issue.rows.length - 1) return
+  const missing = issue.rows.filter((row) => !row.titles.includes(slug))
+  if (missing.length !== 1 || !missing[0].titles.length ||
+    !missing[0].titles.every((key) => available(issue, key))) return
+  const row = missing[0]
+  return { slug, row, count: issue.rows.length - 1 }
+}
+
+// The selected answer must stand on its own. If several films remain, never
+// describe the opening selection as the only film in it.
+function opener(issue, seeds) {
+  const { cuts } = cut(issue, new Set(seeds))
+  const gap = seeds.length === 1 && exception(issue, seeds[0])
+  const options = []
+  for (const row of cuts) {
+    if (gap && row.id !== gap.row.id) continue
+    for (const slug of row.left) {
+      if (!available(issue, slug)) continue
+      options.push({ ...row, slug, type: gap ? 'absent' : row.hit.length ? 'together' : 'other' })
+    }
+  }
+  return options.sort((a, b) => b.hit.length - a.hit.length || a.left.length - b.left.length ||
+    issue.films[a.slug].count - issue.films[b.slug].count || b.week.localeCompare(a.week) ||
+    a.id - b.id)[0]
+}
+
+// A previously saved manual opener or an uninterrupted run keeps its order.
+// Only supply a first screening when no answer had a single remainder.
+export function fridayPlan(issue, seeds, first) {
+  if (first || !seeds.length || cut(issue, new Set(seeds)).single.length) return festival(issue, seeds, first)
+  const pick = opener(issue, seeds)
+  if (!pick) return { steps: [], alternatives: [] }
+  // The original answer may determine a later Friday as well. Keep its
+  // evidence id and give this first screening a distinct UI identifier.
+  const opening = { ...pick, recordId: pick.id, id: -2 }
+  return { steps: [opening, ...screenings(issue, [...seeds, opening.slug])], opening }
+}
+
+export function coverStory(issue) {
+  if (issue.path !== '/') return
+  for (const slug of Object.keys(issue.films)) {
+    const gap = exception(issue, slug)
+    if (!gap || gap.row.titles.length !== 2) continue
+    const run = fridayPlan(issue, [slug])
+    if (run.opening?.type === 'absent') return { ...gap, run }
+  }
+}
+
+// Commentary is bound to a verified edition, independently of selection.
+// Never infer a director's intention or a release year from a title count.
+export function staircase(issue, gap) {
+  return issue.slug === 'korean-films-all-time-ko' && gap?.slug === '기생충' &&
+    gap.row.ai === 'ChatGPT' && gap.row.week === '2026-12-20' &&
+    gap.row.titles.length === 2 && gap.row.titles.includes('하녀') && gap.row.titles.includes('살인의-추억')
+}
+
+// Distinguish "four mentions" from a film that appeared exactly once *each*
+// week. Intersect whole answers, never just the films we have illustrated.
+export function oncePerWeek(issue, slug) {
+  if (!available(issue, slug) || issue.films[slug].count !== 4 || issue.rows.length !== 24) return
+  const rows = issue.rows.filter((row) => row.titles.includes(slug))
+  if (rows.length !== 4 || new Set(rows.map((row) => row.week)).size !== 4) return
+  const common = rows[0].titles.filter((key) => key !== slug && rows.every((row) => row.titles.includes(key)))
+  return { slug, rows, common }
+}
+
+// Offer the shortcut only if removing the common titles really moves the
+// film to the first Friday. A viewer can always edit that set before saving.
+export function advance(issue, seeds, steps) {
+  for (const { slug } of steps.slice(1)) {
+    const note = oncePerWeek(issue, slug)
+    if (!note?.common.length || !note.common.every((key) => available(issue, key))) continue
+    const add = note.common.filter((key) => !seeds.includes(key))
+    if (!add.length || add.length > 2) continue
+    if (cut(issue, new Set([...seeds, ...add])).single[0]?.left[0] === slug) return { ...note, add }
+  }
+}
+
+export function openingEvidence(issue, seeds, opening) {
+  const { cuts, single } = cut(issue, new Set(seeds))
+  const pick = cuts[opening.recordId]
+  const together = cuts.filter((row) => seeds.every((key) => row.titles.includes(key)))
+  return { cuts, single, pick, together, opening }
+}

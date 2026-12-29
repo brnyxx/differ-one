@@ -1,5 +1,6 @@
 import { escapeHtml as h, source, ext } from './text.js'
-import { festival, openingPair, available, firstFriday, dateAt, readTicket, ticketCode } from './reel-model.js'
+import { advance, coverStory, fridayPlan, openingEvidence } from './reel-discovery.js'
+import { openingPair, available, firstFriday, dateAt, readTicket, ticketCode } from './reel-model.js'
 import { festivalEntry, runningView, screeningDetails, makeTicket } from './reel-festival.js'
 import { calendarText, posterBlob } from './reel-export.js'
 import { programme } from './reel-programme.js'
@@ -24,6 +25,7 @@ const canSave = (slug) => Object.hasOwn(programme, slug)
 
 export function playFestival(issue, book, storage) {
   const pair = openingPair(issue)
+  const feature = coverStory(issue)
   const stage = document.getElementById('stage')
   const base = stage.innerHTML
   const live = document.getElementById('live')
@@ -31,7 +33,7 @@ export function playFestival(issue, book, storage) {
   const saved = document.getElementById('saved')
   const link = readTicket(issue, location.hash)
   let pin = readPin(issue)
-  let state, run, draft, timer, activeRow, sharedLink
+  let state, run, draft, timer, activeRow, sharedLink, advancing
   const eligible = Object.keys(issue.films).filter((key) => available(issue, key))
   const visible = (slug) => available(issue, slug)
   const seen = () => [...book.seen].filter(visible)
@@ -39,7 +41,7 @@ export function playFestival(issue, book, storage) {
     live.textContent = text
     live.className = 'festival-message'
     clearTimeout(timer)
-    timer = setTimeout(() => { live.className = 'sr' }, 3400)
+    timer = setTimeout(() => { live.className = 'sr' }, 2200)
   }
   function focusTop() {
     stage.querySelector('#headline')?.focus({ preventScroll: true })
@@ -83,10 +85,10 @@ export function playFestival(issue, book, storage) {
   function begin(seeds, options = {}) {
     if (!seeds.length || !seeds.every(visible)) return
     const start = options.start || firstFriday()
-    run = festival(issue, seeds, options.first)
+    run = fridayPlan(issue, seeds, options.first)
     const saved = !!sameTicket(pin, { week: issue.week, start, seeds, first: run.first })
     state = { seeds: [...seeds], start, preview: !saved && !!options.preview, shared: !saved && !!options.shared,
-      omit: false, saved, done: saved ? run.steps.map((row) => row.slug).filter((key) => pin.done.includes(key)) : [] }
+      advanced: options.advanced, omit: false, saved, done: saved ? run.steps.map((row) => row.slug).filter((key) => pin.done.includes(key)) : [] }
     if (drawer.open) drawer.close()
     render(true)
   }
@@ -103,7 +105,7 @@ export function playFestival(issue, book, storage) {
     if (!slot) return
     const old = pin?.week !== issue.week
     if (pin) {
-      const plan = old ? [] : festival(issue, pin.seeds, pin.first).steps
+      const plan = old ? [] : fridayPlan(issue, pin.seeds, pin.first).steps
       const next = plan.findIndex((step) => !pin.done.includes(step.slug))
       const progress = old ? pin.week + ' 기준' : `${pin.done.length} / ${plan.length}편 관람`
       const nextFilm = next < 0 ? '' : `<span>${dateAt(pin.start, next).slice(5).replace('-', '.')} · 다음 영화 〈${h(programme[plan[next].slug].title)}〉</span>`
@@ -121,14 +123,14 @@ export function playFestival(issue, book, storage) {
       location.assign(issue.path)
       return
     }
-    stage.innerHTML = pair ? festivalEntry(issue, pair) : base
-    if (!pair) return location.assign(issue.path)
+    stage.innerHTML = pair || feature ? festivalEntry(issue, pair, feature) : base
+    if (!pair && !feature) return location.assign(issue.path)
     returning()
     focusTop()
   }
   function choose() {
     const actual = seen()
-    draft = new Set(actual.length || state?.preview || state?.shared ? actual : state?.seeds || [])
+    draft = new Set([...actual, ...(state?.seeds || [])])
     showDialog(`${heading('본 영화 고르기')}
       <p>${h(issue.text)}<br>이 질문에 나온 영화 중 본 작품에 표시해 주세요.</p>
       <div class="selection">
@@ -280,15 +282,36 @@ export function playFestival(issue, book, storage) {
   function action(event) {
     const b = event.target.closest('button')
     if (!b) return
+    if (advancing) return
     const { demo, seat, extra, draft: toggle, forget, day, film, stamp: mark, do: act } = b.dataset
     if (seat != null) {
       const root = b.closest('.ledger')
-      const starts = state?.seeds || [pair.b.slug]
-      const { cuts, pick } = cut(issue, new Set(run?.first ? [...starts, run.first] : starts))
+      const starts = state?.seeds || [feature?.slug || pair.b.slug]
+      const opening = run ? run.opening : feature?.run.opening
+      const { cuts, pick } = opening ? openingEvidence(issue, starts, opening) :
+        cut(issue, new Set(run?.first ? [...starts, run.first] : starts))
       for (const btn of root.querySelectorAll('[data-seat]')) btn.setAttribute('aria-pressed', btn === b)
-      root.querySelector('.inspect').innerHTML = inspect(issue, cuts[Number(seat)], pick.id)
-    } else if (demo) begin([demo], { preview: true })
-    else if (extra) begin(state.seeds, { preview: state.preview, first: extra, start: state.start })
+      root.querySelector('.inspect').innerHTML = inspect(issue, cuts[Number(seat)], pick.id, opening?.slug)
+    } else if (demo) {
+      if (b.matches('.reveal') && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        advancing = true
+        b.classList.add('developing')
+        b.setAttribute('aria-busy', 'true')
+        setTimeout(() => {
+          advancing = false
+          begin([demo], { preview: true })
+        }, 630)
+      } else begin([demo], { preview: true })
+    } else if (act === 'advance') {
+      const suggestion = advance(issue, state.seeds, run.steps)
+      if (suggestion) {
+        const index = run.steps.findIndex((row) => row.slug === suggestion.slug) + 1
+        const advanced = { add: suggestion.add, index, seeds: state.seeds, preview: state.preview, shared: state.shared }
+        begin([...state.seeds, ...suggestion.add], { start: state.start, preview: true, advanced })
+      }
+    } else if (act === 'restore' && state.advanced) {
+      begin(state.advanced.seeds, { ...state.advanced, start: state.start })
+    } else if (extra) begin(state.seeds, { preview: state.preview, first: extra, start: state.start })
     else if (film != null) showFilm(Number(film))
     else if (mark != null) stamp(Number(mark))
     else if (day) {
@@ -332,6 +355,8 @@ export function playFestival(issue, book, storage) {
       state.omit = !state.omit
       render()
       const button = stage.querySelector('[data-do="omit"]')
+      const parent = button.closest('.sensitivity')
+      if (parent) parent.open = true
       button.focus({ preventScroll: true })
       const header = stage.querySelector('.festival-result')
       if (header.getBoundingClientRect().top < -80) header.scrollIntoView()
@@ -358,7 +383,7 @@ export function playFestival(issue, book, storage) {
   if (link && new URLSearchParams(location.search).get('week') === issue.week) {
     begin(link.seeds, { shared: true, start: link.start, first: link.first })
   } else if (location.hash.startsWith('#fri=')) {
-    if (!pair) return location.replace(issue.path)
+    if (!pair && !feature) return location.replace(issue.path)
     const message = document.createElement('aside')
     message.className = 'delayed'
     message.setAttribute('role', 'status')

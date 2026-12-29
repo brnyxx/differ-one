@@ -1,5 +1,6 @@
 import { escapeHtml as h, ext, source } from './public/text.js'
 import { reels, programmeFor } from './reel.js'
+import { coverStory } from './public/reel-discovery.js'
 import { openingPair } from './public/reel-model.js'
 import { festivalEntry } from './public/reel-festival.js'
 import { entryView, nFilms } from './public/reel-view.js'
@@ -22,10 +23,13 @@ export function reelPage(topic, path, archive = '') {
   if (!edition) return
   const sample = issue?.rows[issue.start]
   const pair = issue && openingPair(issue)
+  const feature = issue && coverStory(issue)
   const name = edition.name
   const week = topic.week
   const others = Array.from(issues.values()).filter((entry) => entry.path !== path)
-  const desc = pair
+  const desc = feature
+    ? `본 영화는 빼고 금요일마다 볼 영화와 관람처를 찾아보세요. GenRank가 모은 AI 답변 ${issue.rows.length}개 중 ${feature.count}개에 나온 〈${issue.films[feature.slug].name}〉. 이 영화가 빠진 한 번의 기록으로 금요 상영표를 만들어요.`
+    : pair
     ? `본 영화로 금요 영화제를 열어 보세요. ${pair.a.director} 감독의 두 영화 중 한 편만 바꿔도 상영표가 ${pair.gap}주 달라져요. GenRank가 기록한 AI 답변 ${issue.rows.length}개에서 한 편씩 찾아요.`
     : sample
     ? `${sample.titles.map((key) => '〈' + issue.films[key].name + '〉').join(', ')}. 다 본 영화라면, 같은 질문에 AI가 답한 ${issue.rows.length}개 목록에서 딱 한 편만 더 나온 날을 찾아보세요. GenRank 기록과 관람처를 함께 보여 드려요.`
@@ -34,8 +38,8 @@ export function reelPage(topic, path, archive = '') {
   const state = issue ? `<script type="application/json" id="reel-data">${JSON.stringify(issue).replaceAll('<', '\\u003c')}</script>` : ''
   return {
     path, reel: true, art: 'movie', coverFile: edition.cover, ready: !!issue, week, desc,
-    title: pair ? '남은 한 편 · 본 영화로 만드는 금요 영화제' : '남은 한 편 · ' + name + (sample && path !== '/reel/korean' ? ' ' + nFilms(sample.titles.length) + ', 다 보셨어요?' : ''),
-    body: `<div id="stage"${pair ? ' data-festival' : ''}>${pair ? festivalEntry(issue, pair) : issue ? entryView(issue) : waiting(edition, week)}</div>
+    title: pair || feature ? '남은 한 편 · 본 영화로 만드는 금요 영화제' : '남은 한 편 · ' + name + (sample && path !== '/reel/korean' ? ' ' + nFilms(sample.titles.length) + ', 다 보셨어요?' : ''),
+    body: `<div id="stage"${pair || feature ? ' data-festival' : ''}>${pair || feature ? festivalEntry(issue, pair, feature) : issue ? entryView(issue) : waiting(edition, week)}</div>
       ${others.length ? `<nav class="more-issues" aria-label="다른 추천 목록">
         <h2>다른 목록에서 찾기</h2>
         ${others.map((entry) => `<a href="${entry.path}${archive}">${h(entry.name)} <span aria-hidden="true">↗</span></a>`).join('')}
@@ -57,6 +61,7 @@ export function reelFrame(head, page, version) {
   return `${head}
     <link rel="stylesheet" href="/reel.css?v=${version}">
     <link rel="stylesheet" href="/reel-festival.css?v=${version}">
+    <link rel="stylesheet" href="/reel-feature.css?v=${version}">
     <script type="module" src="/reel.js?v=${version}"></script>
     </head><body>
     <a href="#main" class="skip">본문으로</a>

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { festival, firstFriday, ticketCode } from '../public/reel-model.js'
+import { advance, coverStory, fridayPlan } from '../public/reel-discovery.js'
+import { festival, firstFriday, printedTicket, ticketCode } from '../public/reel-model.js'
 import { programme } from '../public/reel-programme.js'
 
 export async function checkFestival({ page, open, click, capture, browser, out, engine, site }, issue, pair) {
+  const feature = coverStory(issue)
   const { a, b } = pair
-  const run = festival(issue, [b.slug])
+  const run = fridayPlan(issue, [b.slug])
   const expectRun = async (list) => assert.deepEqual(
     await page.locator('.showing:not(.lost) .feature-title strong').allInnerTexts(),
     list.map(({ slug }) => programme[slug].title))
@@ -24,14 +26,69 @@ export async function checkFestival({ page, open, click, capture, browser, out, 
   await capture('home')
   await capture('home-full', true)
   await click('.origin>summary')
-  assert.equal(await page.locator('.origin-runs li').count(), b.count)
+  assert.equal(await page.locator('.origin-runs li').count(), feature ? feature.run.steps.length : b.count)
   await click('.origin>summary')
-  await seed(b.slug)
+  if (feature) {
+    assert.equal(await page.locator('.repeated').count(), issue.rows.length - 1)
+    assert.equal(await page.locator('.exception').count(), 1)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await seed(feature.slug)
+    await page.locator('.feature-story').waitFor()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expectRun(feature.run.steps)
+    await count(0)
+    await capture('discovery')
+    await capture('discovery-full', true)
+    await click('.ledger>summary')
+    await click('.seat:not(.chosen)')
+    await click('.seat.chosen')
+    assert.equal(await page.locator('.inspect mark').count(), 1)
+    await capture('exception-proof', false, '.ledger')
+    await click('.ledger>summary')
+    await click('.programme button')
+    assert.match(await page.locator('.answer-cut').innerText(), new RegExp(issue.films[feature.run.opening.slug].name))
+    await see('close')
+    if (feature.run.steps.length > 1) {
+      await click('.showing:nth-child(2) button')
+      assert.match(await page.locator('.dialog-head').innerText(), /2주 차/)
+      await see('close')
+    }
+    if (engine === 'chromium') {
+      const ticket = await exportFile('poster', 'discovery-ticket.png')
+      assert.equal(ticket.toString('ascii', 1, 4), 'PNG')
+      const cal = (await exportFile('calendar', 'discovery.ics')).toString('utf8')
+      assert.equal(cal.match(/BEGIN:VEVENT/g).length, feature.run.steps.length)
+      await see('pin')
+      await open('/reel/family')
+      await click('#returning .pinned a')
+      await page.locator('.festival-result').waitFor()
+      await expectRun(feature.run.steps)
+      await see('manage')
+      await see('unpin')
+    }
+    const next = advance(issue, [feature.slug], feature.run.steps)
+    if (next) {
+      await see('advance')
+      await count(0)
+      await expectRun(fridayPlan(issue, [feature.slug, ...next.add]).steps)
+      assert.equal(await page.locator('.four-weeks .from-answer').count(), 4)
+      await capture('rare')
+      await see('restore')
+      await expectRun(feature.run.steps)
+      await see('advance')
+      await see('custom')
+      assert.equal(await page.locator('[data-draft][aria-pressed=true]').count(), next.add.length + 1)
+      await see('close')
+    }
+    await open('/')
+    await open(ticketCode(issue, [b.slug], firstFriday()))
+  } else await seed(b.slug)
   await expectRun(run.steps)
   await count(0)
   await capture('result')
   await capture('result-full', true)
   if (run.hinge) {
+    if (await page.locator('.sensitivity').count()) await click('.sensitivity>summary')
     await see('omit')
     await expectRun(run.hinge.rest)
     await capture('subtracted', true)
@@ -43,8 +100,12 @@ export async function checkFestival({ page, open, click, capture, browser, out, 
   await click('.seat:not(.chosen)')
   await capture('proof', false, '.ledger')
   await click('.ledger>summary')
-  await seed(a.slug)
-  await expectRun(festival(issue, [a.slug]).steps)
+  if (feature) {
+    await open('/')
+    await open(ticketCode(issue, [a.slug], firstFriday()))
+  }
+  else await seed(a.slug)
+  await expectRun(fridayPlan(issue, [a.slug]).steps)
   await capture('other', true)
   if (await page.locator('[data-extra]').count()) {
     const choice = await page.locator('[data-extra]').first().getAttribute('data-extra')
@@ -66,6 +127,7 @@ export async function checkFestival({ page, open, click, capture, browser, out, 
     }
   }
   await see('back')
+  await page.locator('.premiere').first().waitFor()
   await see('custom')
   await click('[data-draft="' + b.slug + '"]')
   await capture('draft')
@@ -118,6 +180,12 @@ export async function checkFestival({ page, open, click, capture, browser, out, 
       await guest.locator('.festival-result').waitFor({ timeout: 3000 })
       assert.equal(await guest.locator('.showing.stamped').count(), 0)
       assert.equal(await guest.locator('#saved span').innerText(), '0')
+      await guest.goto(site + '/')
+      await guest.goto(site + printedTicket(issue, [b.slug], date))
+      await guest.locator('.festival-result').waitFor({ timeout: 3000 })
+      assert.equal(await guest.locator('.showing.stamped').count(), 0)
+      assert.equal(await guest.locator('#saved span').innerText(), '0')
+      assert.deepEqual(await guest.locator('.feature-title strong').allInnerTexts(), run.steps.map(({ slug }) => programme[slug].title))
       await guest.locator('[data-do=back]').click()
       await guest.locator('.premiere').first().waitFor({ timeout: 3000 })
     } finally { await guest.close() }
@@ -149,7 +217,7 @@ export async function checkFestival({ page, open, click, capture, browser, out, 
     await page.setViewportSize({ width, height: width >= 730 ? 850 : 760 })
     await open('/', true)
     await capture('home-' + width)
-    await seed(b.slug)
+    await seed(feature?.slug || b.slug)
     await capture('result-' + width)
     if (width === 320 || width === 1366) {
       await click('.programme button')

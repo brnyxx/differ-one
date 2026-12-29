@@ -94,7 +94,7 @@ export function entryView(issue, checked = new Set()) {
 // A seat is one answer, even when no films in it matched. Keep the basis of
 // the count visible when the user opens a different answer in the inspector.
 export function ledger(issue, data) {
-  const { cuts, pick, together, oneMore, single } = data
+  const { cuts, pick, together, oneMore, single, opening } = data
   const isTogether = new Set(together.map((row) => row.id))
   const weeks = [...new Set(cuts.map((row) => row.week))]
   const seats = weeks.map((week) => `<div class="seat-row"><span>${time(week)}</span>${
@@ -116,23 +116,30 @@ export function ledger(issue, data) {
         <div class="seat-row seat-ai"><span></span>${aiServices.map((ai) => `<span title="${h(ai)}">${aiMark(ai)}</span>`).join('')}</div>
         ${seats}
       </div>
-      <p class="legend"><b>남은 한 편</b><span>지운 ${nFilms(pick.hit.length)}이 모두 나온 답변 ${together.length}개</span></p>
-      <div class="inspect" aria-live="polite">${inspect(issue, pick, pick.id)}</div>
+      <p class="legend"><b>${opening ? '개막작을 고른 답변' : '남은 한 편'}</b><span>${opening ? '본 영화가 모두 나온 답변' : '지운 ' + nFilms(pick.hit.length) + '이 모두 나온 답변'} ${together.length}개</span></p>
+      <div class="inspect" aria-live="polite">${inspect(issue, pick, pick.id, opening?.slug)}</div>
       <p>${credit(issue)} · ${short(issue.from)}부터 ${short(issue.week)}까지 AI 여섯 곳이 같은 질문에 답했어요. 한 답변에 영화가 여러 편 나올 수 있어요.</p>
-      <p>지운 ${nFilms(pick.hit.length)}이 모두 나오고 제목이 하나만 더 있는 답변은 ${oneMore.length}개예요. 일부만 겹친 경우까지 합치면, 소개할 영화가 한 편 남는 답변이 ${single.length}개예요.</p>
+      ${opening ? openingNotes(issue, opening) : `<p>지운 ${nFilms(pick.hit.length)}이 모두 나오고 제목이 하나만 더 있는 답변은 ${oneMore.length}개예요. 일부만 겹친 경우까지 합치면, 소개할 영화가 한 편 남는 답변이 ${single.length}개예요.</p>
       <p>본 영화와 많이 겹치는 답변부터 골라요. 같으면 남은 영화가 더 드물게 나온 쪽, 그마저 같으면 더 최근 답변, 같은 주라면 위 표의 왼쪽부터 골라요.</p>
-      <p>GenRank가 집계한 제목을 하나도 빼지 않고 세요. 남은 영화의 작품 정보와 관람처를 확인한 답변만 골라요.</p>
+      <p>GenRank가 집계한 제목을 하나도 빼지 않고 세요. 남은 영화의 작품 정보와 관람처를 확인한 답변만 골라요.</p>`}
       <details class="all"><summary>날짜별 영화 목록 모두 보기</summary><ol>${
-        cuts.map((row) => `<li>${inspect(issue, row, pick.id)}</li>`).join('')
+        cuts.map((row) => `<li>${inspect(issue, row, pick.id, opening?.slug)}</li>`).join('')
       }</ol></details>
     </div>
   </details>`
 }
 
-export function inspect(issue, row, winner) {
+function openingNotes(issue, row) {
+  const why = row.type === 'absent' ? '본 영화가 빠진 답변이 딱 하나라서 그 안에서 첫 영화를 골랐어요.' :
+    '본 영화와 많이 겹치는 답변에서 첫 편을 골라요. 겹치는 수가 같다면 남은 제목이 더 적은 쪽을 택해요.'
+  return `<p>${why} 후보가 여럿이면 작품 정보와 관람처를 확인한 영화 가운데 네 주 동안 더 적게 나온 영화를 골라요. 그래도 같다면 최근 답변, 위 표의 왼쪽, 답변에 적힌 순서로 정해요.</p>
+    <p>첫 영화는 〈${film(issue, row.slug)}〉예요. 그다음부터는 앞에 나온 영화까지 지우고 딱 한 편이 남는 답변을 찾아요. 그런 답변이 여럿이면 겹치는 영화가 많고, 한 편이 더 드물게 나온 쪽을 골라요.</p>`
+}
+
+export function inspect(issue, row, winner, lead) {
   return `<b>${rowCredit(issue, row)}${row.id === winner ? ' · 고른 답변' : ''}</b>
     <div>${row.titles.map((key) => row.hit.includes(key) ? `<s>${film(issue, key)}</s>` :
-    row.id === winner ? `<mark>${film(issue, key)}</mark>` : film(issue, key)).join(' · ') || '집계된 영화가 없어요.'}</div>`
+    row.id === winner && (!lead || lead === key) ? `<mark>${film(issue, key)}</mark>` : film(issue, key)).join(' · ') || '집계된 영화가 없어요.'}</div>`
 }
 
 export function finding(issue, { pick, together, oneMore, common }) {
