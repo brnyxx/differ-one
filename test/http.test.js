@@ -682,6 +682,7 @@ test('the Friday festival film has a permanent address, captions, chapters and a
   assert.match(html, /<source src="\/demo-reel.webm\?v=\d+" type="video\/webm">/)
   assert.match(html, /<track kind="captions" label="한국어" srclang="ko" src="\/demo-reel.ko.vtt/)
   assert.match(html, /href="\/\?week=2026-12-27">영상 속 상영표 만들기/)
+  assert.ok(html.includes('href="/?week=2026-12-27#special">12월 특집에서 직접 지워 보기'))
   assert.match(html, /촬영한 주의 영화 목록을 불러오지 못했어요/)
   assert.doesNotMatch(html, /id="record-\d+"|<script type="module" src="\/client.js/)
   assert.equal((html.match(/data-action="play-chapter"/g) || []).length, 7)

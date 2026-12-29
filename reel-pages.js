@@ -52,7 +52,7 @@ export function reelPage(topic, path, archive = '') {
         ${category ? `<a href="${source('c', category)}" ${ext}>영화 분류 ↗</a>` : ''}
       </div><div class="links">
         ${issue ? `<a href="/q/${h(issue.slug)}?week=${week}">질문별 기록</a>${category ? `<a href="/c/${h(category)}?week=${week}">분류별 기록</a>` : ''}` : ''}
-        ${path === '/' && week > '2026-12-27' ? '<a href="/?week=2026-12-27">12월 특집 · 〈기생충〉이 빠진 단 한 번</a>' : ''}
+        ${path === '/' && week > '2026-12-27' ? '<a href="/?week=2026-12-27#special">12월 특집 · 〈기생충〉이 빠진 단 한 번</a>' : ''}
         <a href="/arcade">오락실</a>
       </div>`,
   }
@@ -137,7 +137,7 @@ export function reelScreening(video, version, topic) {
       </aside>
       <section class="demo-finding">
         <h2>${h(finding[0])}</h2>
-        <p>${h(finding[1])}</p>
+        <p>${h(finding[1])} <a href="/?week=${week}#special">12월 특집에서 직접 지워 보기</a></p>
         <p><a href="${source('q', questions[0].slug)}" ${ext}>GenRank에서 질문 보기 ↗</a> · ${week} 기준 4주</p>
         <p>두 영화와 봉준호 감독의 인연은 <a href="https://www.khan.co.kr/article/201905221927001" ${ext}>칸 기자회견 보도 ↗</a>와 <a href="https://www.cultura.co.kr/news/articleView.html?idxno=491" ${ext}>감독 인터뷰 ↗</a>에서 확인했어요.</p>
       </section>
