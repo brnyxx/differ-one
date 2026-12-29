@@ -36,7 +36,7 @@
 
 ## 제목과 판본을 구분한 기준
 
-- 〈하녀〉는 1960년 김기영 감독의 [영화](https://www.kmdb.or.kr/db/kor/detail/movie/K/00609)다. [작품의 VOD 탭](https://www.kmdb.or.kr/db/kor/detail/movie/K/00609)에서 한국영상자료원이 제공하는 111분 본편을 열 수 있다. 2010년 리메이크판과 구분한다.
+- 〈하녀〉는 1960년 김기영 감독의 [영화](https://www.kmdb.or.kr/db/kor/detail/movie/K/00609)다. [작품 상세](https://kmdb.or.kr/db/kor/detail/movie/K/00609)에 적힌 111분을 달력의 상영 시간으로 쓴다. [한국영상자료원 무료 VOD](https://kmdb.or.kr/vod/main?view=list&keyword=하녀#vod-catalog)의 표시 시간은 판본에 따라 다를 수 있다. 2026년 12월 29일 추천작과 검색 목록을 확인했으며 실제 재생은 확인하지 않았다. 2010년 리메이크판과 구분한다.
 - 〈잔느 딜망〉의 제작 연도는 [샹탈 아커만 재단](https://chantalakerman.foundation/works/jeanne-dielman-23-rue-du-commerce-1080-bruxelles/)을 따라 1975년으로 적었다. [KMDb 작품 정보](https://www.kmdb.or.kr/db/kor/detail/movie/F/11979)는 1976년으로 적고 있다.
 - 소장 DVD 기준으로 [〈아름다운 직업〉](https://www.kmdb.or.kr/db/videos/1151492)은 92분, [〈8과 1/2〉](https://www.kmdb.or.kr/db/videos/1127640)은 138분이다. KMDb 작품 정보에는 각각 〈좋은 직업〉과 〈8½〉로 실려 있다.
 - [〈괜찮아 괜찮아 괜찮아!〉](https://www.koreanfilm.or.kr/eng/news/newfilm.jsp?mode=VIEW&seq=623)의 국내 개봉 연도는 2025년이다. [넷플릭스](https://www.netflix.com/kr/title/82131627)에서는 2023년 제작 당시의 연도를 볼 수 있다.
