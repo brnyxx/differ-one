@@ -42,6 +42,16 @@ const types = {
 }
 const assets = new Set([
   'text.js',
+  'reel.css',
+  'reel.js',
+  'reel-engine.js',
+  'reel-programme.js',
+  'reel-art.js',
+  'reel-view.js',
+  'share/reel.png',
+  'share/reel-family.png',
+  'share/reel-korean.png',
+  'share/reel-world.png',
   'ai.js',
   ...aiServices.map((name) => aiIcon(name).slice(1)),
   'arcade.css',
@@ -317,9 +327,9 @@ function retryNotice(at) {
   const date = new Date(at)
   if (!at || !Number.isFinite(date.getTime())) return '서버가 자동으로 다시 시도해요.'
   const when = date.toLocaleString('ko-KR', {
-    timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit',
+    timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: '2-digit', hourCycle: 'h23', minute: '2-digit', second: '2-digit',
   })
-  return `서버가 한국 시간 ${when}에 자동으로 다시 시도해요.`
+  return `한국 시간 ${when}에 자동으로 다시 시도해요.`
 }
 
 export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 'cards')) {
@@ -394,9 +404,10 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         const retryAt = store.refreshStartedAt == null && store.retryAt
         res.setHeader('Retry-After', String(retryAt ? Math.max(1, Math.ceil((retryAt - Date.now()) / 1000)) : 60))
         const message = retryAt
-          ? `GenRank API에서 첫 추천 기록을 불러오지 못했어요. 저장된 자료가 없어 지금은 게임을 시작할 수 없어요. ${retryNotice(retryAt)}`
+          ? `GenRank API에서 첫 추천 기록을 불러오지 못했어요. 저장된 자료가 없어 지금은 추천 목록을 열 수 없어요. ${retryNotice(retryAt)}`
           : 'GenRank API에서 첫 추천 기록을 불러오고 있어요. 잠시 뒤 페이지를 다시 열어 주세요.'
         if (api) return json({ ok: false, error: message }, 503)
+        const opening = path === '/' || path.startsWith('/reel/')
         return send(
           503,
           frame(
@@ -406,7 +417,12 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
               private: true,
               title: 'AI 답변을 기다리고 있어요',
               desc: message,
-              body: `<div class="narrow error-box"><strong>THE ONE</strong><h1>AI 답변을 기다리고 있어요</h1>
+              reel: opening, footer: opening ? '<a href="https://www.genrank.com/ko-kr/q/korean-films-all-time-ko">GenRank에서 질문 보기 ↗</a>' : '',
+              body: opening ? `<div class="empty"><h1>AI 답변을 기다리고 있어요</h1>
+                <p class="delayed" role="${retryAt ? 'alert' : 'status'}">${message}</p>
+                <a class="primary" href="">페이지 다시 열기</a>
+                <a href="/demo-quiz.mp4">46초 소개 영상 보기</a></div>` :
+                `<div class="narrow error-box"><strong>THE ONE</strong><h1>AI 답변을 기다리고 있어요</h1>
                 <p class="delayed" role="${retryAt ? 'alert' : 'status'}">${message}</p>
                 <div class="actions"><a class="btn solid" href="">페이지 다시 열기</a>
                 <a class="btn line" href="/demo-quiz.mp4">46초 소개 영상 보기</a></div></div>`,
@@ -758,7 +774,7 @@ export function makeServer(store, rooms, site = origin, cardDir = join(dataDir, 
         }
         check(false, '요청을 찾을 수 없어요.', 404)
       }
-      const dated = (/^\/(plan|e|q|topic|c|film)\//.test(path) || /^\/duo\/[^/]+\/[^/]+$/.test(path)) && s.has('week')
+      const dated = (path === '/' || /^\/(plan|e|q|topic|c|film|reel)\//.test(path) || /^\/duo\/[^/]+\/[^/]+$/.test(path)) && s.has('week')
       const reportWeek = path.startsWith('/type/') && s.has('r') && s.get('w')
       const requested = reportWeek || (dated && s.get('week'))
       const saved = requested && store.programme?.(requested)

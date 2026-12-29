@@ -110,7 +110,7 @@ function initQuiz(root) {
   function show() {
     const q = rounds[answers.length]
     if (!q) {
-      root.innerHTML = '<p class="panel">이번 주 문제를 준비하고 있어요. <a href="/#games">다른 게임 고르기</a></p>'
+      root.innerHTML = '<p class="panel">이번 주 문제를 준비하고 있어요. <a href="/arcade#games">다른 게임 고르기</a></p>'
       return
     }
     try {
@@ -124,7 +124,7 @@ function initQuiz(root) {
           : q.round === 1 ? '더 끌리는 쪽을 12번 고르면 나를 닮은 고양이가 나와요.'
             : '정답은 없어요. 지금 더 끌리는 쪽을 고르세요.'
     root.innerHTML = `<div class="quiz-top between">
-        <a class="back-lobby" href="${invite ? '/crew/' + invite : '/#games'}">${icon('back', 16)} ${invite ? '비교방' : '오락실'}</a>
+        <a class="back-lobby" href="${invite ? '/crew/' + invite : '/arcade#games'}">${icon('back', 16)} ${invite ? '비교방' : '오락실'}</a>
         <strong>${other ? '친구와 비교 중' : '내 취향 테스트'}</strong>
         <button type="button" class="guide-trigger" data-guide="quiz" aria-haspopup="dialog">게임 방법</button>
       </div>
@@ -214,7 +214,7 @@ function initQuiz(root) {
     <a class="primary" href="/quiz${invite ? '?crew=' + invite : ''}">새 질문으로 시작하기</a></div>`
   else if (offerDraft) {
     const next = answers.length + 1
-    root.innerHTML = `<a class="back-lobby" href="/#games">${icon('back', 16)} 오락실</a>
+    root.innerHTML = `<a class="back-lobby" href="/arcade#games">${icon('back', 16)} 오락실</a>
       <div class="quiz-return stack">
         ${questionArt(next)}
         <h1>${next}번째 질문부터 이어서 풀까요?</h1>
@@ -652,7 +652,7 @@ async function initCrew(root) {
   catch (error) {
     body.innerHTML = `<div role="alert" class="panel stack"><h1>비교방을 열지 못했어요</h1><p>${h(error.message)}</p>
       <button type="button" class="secondary" data-refresh>다시 불러오기</button>
-      <a class="primary" href="/quiz">내 캐릭터 찾기</a><a href="/" class="secondary">오락실로</a></div>`
+      <a class="primary" href="/quiz">내 캐릭터 찾기</a><a href="/arcade" class="secondary">오락실로</a></div>`
     $('[data-refresh]', body).onclick = (event) => run(event.currentTarget, update)
   }
 }

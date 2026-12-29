@@ -19,7 +19,7 @@ export function ticketFooter(video = false) {
   return `<footer class="mt-footer">
   ${video ? '<a href="/about#letter-guide" class="mt-home">편지 쓰는 법</a>' :
     `<a href="/demo/ticket" class="mt-home">${icon('play', 15)} 30초 영상</a>`}
-  <a href="/">오락실 ${icon('right', 14)}</a>
+  <a href="/arcade">오락실 ${icon('right', 14)}</a>
   <a href="${source('c', 'content-film')}" ${ext}>출처: GenRank.com ${icon('open', 13)}</a>
 </footer>`
 }

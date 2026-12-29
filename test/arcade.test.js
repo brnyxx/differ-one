@@ -157,8 +157,32 @@ test('catalog and game SSR have distinct titles, covers and canonical paths, inc
     assert.equal(pageFor(catalog, new URL(path, site)).private, true)
 })
 
-test('the home question counts the same recommendations as the first quiz round', () => {
-  const html = pageFor(catalog, new URL('/', site)).body
+test('lobby filters, invitations and return links stay under /arcade', () => {
+  const get = (path) => pageFor(catalog, new URL(path, site))
+  const lobby = get('/arcade?zone=6#games')
+  const html = frame({ ...lobby, week }, site)
+  assert.equal(lobby.path, '/arcade')
+  assert.ok(html.includes('rel="canonical" href="' + site + '/arcade"'))
+  for (const menu of ['data-nav', 'data-tab']) {
+    assert.ok(html.includes(`href="/arcade" ${menu}="home" aria-current="page"`))
+    assert.ok(html.includes(`href="/arcade#games" ${menu}="games"`))
+    assert.ok(html.includes(`href="/arcade?zone=6#games" ${menu}="party"`))
+  }
+  assert.ok(html.includes('href="/arcade#find-game"'))
+  assert.ok(html.includes('href="/arcade?zone=6#friend-guide"'))
+  assert.ok(html.includes('href="/">남은 한 편</a>'))
+  assert.doesNotMatch(html, /href="\/[?#]/)
+  for (const path of ['/ticket', '/duo', '/duo/222222222', '/join', '/mine'])
+    assert.ok(get(path).body.includes('href="/arcade"'), path)
+  assert.match(get('/film').body, /href="\/arcade(?:#games)?"/)
+  for (const { slug, zone } of games) {
+    const game = get('/arcade/' + slug)
+    assert.ok(game.body.includes(`href="/arcade?zone=${zone + 1}#games"`), slug)
+  }
+})
+
+test('the arcade lobby question counts the same recommendations as the first quiz round', () => {
+  const html = pageFor(catalog, new URL('/arcade', site)).body
   const counts = [...html.matchAll(/<meter min="0" max="(\d+)" value="(\d+)" aria-label="[^"]+ 추천 횟수"/g)]
   assert.deepEqual(counts.map(([, d, n]) => [+n, +d]), rounds[0].options.map(({ n, d }) => [n, d]))
   for (const [i, option] of publicQuiz(catalog).rounds[0].options.entries()) {

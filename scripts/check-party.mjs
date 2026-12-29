@@ -48,7 +48,7 @@ export async function checkParty({ page, site, capture, newPage }) {
       await root(guest).locator('[name="invite"]').fill(code.toLowerCase())
       await target(guest, 'enter').click()
     } else if (game === 'pitch') {
-      await guest.goto(site + '/?zone=6#games')
+      await guest.goto(site + '/arcade?zone=6#games')
       await guest.locator('#invite-code').fill(invite.url)
       await guest.locator('#join-game button').click()
       await guest.waitForURL(page.url())

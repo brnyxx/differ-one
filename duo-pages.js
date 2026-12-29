@@ -274,7 +274,7 @@ export function duoIndex(t, params, previous) {
     ...base, path: '/duo', coverFile: 'duo-pick', title: '토요일에 둘이 할 PC 게임 고르기 · ' + week,
     desc: `둘이 할 PC 게임 ${pairs.length}쌍을 살펴봤어요. 질문이 바뀌면 AI 여섯 곳이 모두 다른 쪽을 더 추천한 조합은 ${unanimous}쌍이에요. 두 게임을 고르고 친구와 미션을 나눠 보세요.`,
     body: `<div class="arcade-wrap duo-page duo-index">
-      <a class="duo-back" href="/">${icon('back', 17)} 홈으로</a>${resume}
+      <a class="duo-back" href="/arcade">${icon('back', 17)} 오락실로</a>${resume}
       <section id="choose"><h1>${game ? '어떤 게임과 비교할까요?' : '둘이 하고 싶은 게임을 골라요'}</h1>
         ${game ? `<p>첫 번째 게임은 <b>${h(label(game))}</b>입니다. <a href="/duo">다시 고르기</a></p>` :
           '<p>각자 하고 싶은 게임을 하나씩 고르세요. 친구의 한마디로 이번 토요일에 할 미션을 정해요.</p>'}
@@ -308,7 +308,7 @@ export function duoInvite(code) {
     ...base, path: '/duo/' + code, private: true,
     title: '친구가 보낸 2인 미션', desc: '친구와 할 게임과 각자 맡을 일을 확인하고 시간을 달력에 담으세요.',
     body: `<div class="arcade-wrap duo-page duo-join">
-      <a href="/" class="duo-back">${icon('back', 17)} 홈으로</a>
+      <a href="/arcade" class="duo-back">${icon('back', 17)} 오락실로</a>
       <div data-duo-room="${code}" aria-busy="true"><h1>둘이 할 미션을 불러오고 있어요.</h1></div>
       <p class="duo-status" role="status" aria-live="polite"></p>
       <noscript>친구의 초대를 확인하려면 자바스크립트를 켜 주세요.</noscript>

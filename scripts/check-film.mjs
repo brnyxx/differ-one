@@ -59,7 +59,7 @@ export async function checkFilm({ page, site, capture, newPage, catalog, dir }) 
   assert.ok(next)
   for (const w of [320, 375, 390, 768, 1024, 1366]) {
     const p = w === 390 ? page : await newPage(w, w === 320 ? 640 : w === 768 ? 1024 : 844)
-    await p.goto(site)
+    await p.goto(site + '/arcade')
     await p.locator('.fq-art').evaluate((img) => img.decode())
     await capture(p, 'film-' + w)
     const choices = p.locator(pick)
@@ -148,7 +148,7 @@ export async function checkFilm({ page, site, capture, newPage, catalog, dir }) 
   await page.click('[data-refresh-film]')
   await page.waitForFunction(() => document.querySelector('[data-film-total]').textContent.includes('1명 중'))
   await capture(page, 'film-ballot')
-  await page.goto(site)
+  await page.goto(site + '/arcade')
   await page.locator('.fq-recent a').filter({ hasText: '응답 1개' }).first().waitFor()
   await capture(page, 'film-return')
   await page.locator('.fq-recent a').first().click()
@@ -181,21 +181,22 @@ export async function checkFilm({ page, site, capture, newPage, catalog, dir }) 
   await demo.locator('[data-make-film]').waitFor()
   await demo.close()
   const tablet = await newPage(701, 840)
-  for (const path of ['/', '/film', '/types', '/arcade/telepathy']) {
+  for (const path of ['/arcade', '/film', '/types', '/arcade/telepathy']) {
     await tablet.goto(site + path)
     for (const width of [701, 821, 981, 1121]) {
       await tablet.setViewportSize({ width, height: 840 })
-      const label = path.split('/').pop() || 'home'
+      const label = path === '/arcade' ? 'home' : path.split('/').pop()
       await capture(tablet, 'film-header-' + label + '-' + width)
       const bar = tablet.locator('.arcade-bar .arcade-wrap')
       assert.ok(await bar.evaluate((node) => node.scrollWidth <= node.clientWidth + 1 && node.clientHeight < 80), path + ' ' + width)
     }
   }
-  await tablet.goto(site)
+  await tablet.goto(site + '/arcade')
   const day = await tablet.evaluate(() => JSON.parse(document.querySelector('#film-data').textContent).day)
   await tablet.clock.setFixedTime(new Date(Date.parse(day + 'T00:00:00+09:00') + 86400000))
   await tablet.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await tablet.locator('[data-film-day]').waitFor()
+  assert.equal(new URL(await tablet.locator('[data-film-day]').getAttribute('href'), site).pathname, '/arcade')
   await tablet.click('.fq-story summary')
   await capture(tablet, 'film-evidence')
   await tablet.close()
@@ -205,7 +206,7 @@ export async function checkFilm({ page, site, capture, newPage, catalog, dir }) 
 // Two tabs can both open the invitation before the first choice has been saved.
 export async function checkFilmTabs({ page, site, newPage, capture }) {
   const pick = '[data-film-pick]'
-  await page.goto(site)
+  await page.goto(site + '/arcade')
   await page.locator(pick).first().click()
   await page.click('[data-invite-film]')
   await page.locator('[data-copy-film]').waitFor()
@@ -355,7 +356,7 @@ export async function checkFilmReplies({ page, newPage, capture, site, catalog }
   await friend.close()
   for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1366, 840]]) {
     const p = await newPage(width, height)
-    await p.goto(site)
+    await p.goto(site + '/arcade')
     if (!await p.locator('#film-studio').count()) { await p.close(); continue }
     const { face, original, turns } = await p.evaluate(() => JSON.parse(document.querySelector('#film-studio-data').textContent))
     await p.locator('#film-studio').evaluate((el) => el.scrollIntoView())
@@ -437,7 +438,7 @@ export async function checkFilmLetters({ page, newPage, site, capture, catalog, 
   const second = await send(friend, b)
   assert.deepEqual((await face(friend)).choices, root.choices)
   await capture(friend, 'letters-sent')
-  await page.goto(site)
+  await page.goto(site + '/arcade')
   await page.locator('.fq-recent a').filter({ hasText: '답장 1개 풀기' }).first().waitFor()
   assert.ok(await page.locator('.fq-recent .fq-unread').first().evaluate((a) => {
     const box = a.getBoundingClientRect()

@@ -34,7 +34,7 @@ export function topicCards(all, href = '/try/') {
 export function steps(number) {
   return `<div class="steps" aria-label="3단계 중 ${number}단계">${['주제', '인원', '내 의견'].map((x, i) => `<span ${i + 1 === number ? 'aria-current="step"' : ''} class="${i + 1 === number ? 'current' : i < number ? 'done' : ''}"><b>${i + 1 < number ? icon('check', 14) : i + 1}</b>${x}</span>`).join('')}</div>`
 }
-export function secondaryHeader(t, title, subtitle, back = '/') {
+export function secondaryHeader(t, title, subtitle, back = '/arcade') {
   return `<div class="inner-title"><a class="go-back" href="${back}" aria-label="이전으로">${icon('back', 24)}</a>
   <div>${t ? `<a class="overline" href="/topic/${t.key}${t.week ? '?week=' + encoded(t.week) : ''}">${h(t.name)} ${icon('right', 14)}</a>` : ''}
   <h1>${h(title)}</h1>${subtitle ? `<p>${h(subtitle)}</p>` : ''}</div>${t ? illustration(t.key) : ''}</div>`

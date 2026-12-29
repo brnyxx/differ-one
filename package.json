@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "THE ONE · GenRank API의 두 질문으로 친구에게 영화 편지를 쓰고 영화 퀴즈를 주고받는 곳",
+  "description": "THE ONE · GenRank API에 기록된 영화 추천 목록에서 본 영화를 지우고 남은 한 편을 찾는 곳",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "sync": "node sync.js",

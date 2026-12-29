@@ -1,3 +1,5 @@
+import { reelFrame, reelPage } from './reel-pages.js'
+import { programmeFor } from './reel.js'
 import { duoPath, duoStudy } from './duo.js'
 import { filmBook, filmPath } from './film-quiz.js'
 import { ticketDeck, ticketPath } from './ticket-pairs.js'
@@ -43,7 +45,7 @@ import {
 } from './public/ui.js'
 
 const homeDesc = '한 문제를 풀고 친구와 답을 비교해 보세요. 영화 세 편을 그대로 두고 서로 다른 정답을 찾는 퀴즈예요. GenRank API로 모은 AI 답변에서 직접 단서를 찾을 수 있어요.'
-export const assetVersion = '47'
+export const assetVersion = '48'
 function stateFor(id, value) {
   return `<script type="application/json" id="${id}">${JSON.stringify(value).replaceAll('<', '\\u003c')}</script>`
 }
@@ -83,7 +85,7 @@ export function frame(page, origin) {
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${h(title)}</title><meta name="description" content="${h(desc)}">
-<meta name="theme-color" content="${page.ticket || letterFilm ? '#f4eee2' : '#ffffff'}">
+<meta name="theme-color" content="${page.reel ? '#f5f2e9' : page.ticket || letterFilm ? '#f4eee2' : '#ffffff'}">
 ${page.private ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${path}">`}
 <meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="THE ONE">
 ${video ? `<meta property="og:type" content="video.other"><meta property="og:video" content="${h(origin)}/${video.file}.mp4?v=${assetVersion}"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="${video.width}"><meta property="og:video:height" content="${video.height}">` : '<meta property="og:type" content="website">'}<meta property="og:title" content="${h(title)}">
@@ -94,6 +96,7 @@ ${video ? `<meta property="og:type" content="video.other"><meta property="og:vid
 <meta name="twitter:description" content="${h(desc)}"><meta name="twitter:image" content="${h(origin + share)}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="preload" href="/differ-ui.woff2?v=24" as="font" type="font/woff2" crossorigin>`
+  if (page.reel) return reelFrame(head, page, assetVersion)
   if (page.ticket) return ticketFrame(head, page, assetVersion)
   return `${head}
 ${page.arcade ? '' : `
@@ -151,7 +154,7 @@ function weekendHome(catalog) {
           <p>${t.week} 측정 자료에는 영상과 같은 조건의 상영표가 없어요. 각자 보고 싶은 영화를 제안하고 투표해 보세요.</p>
           <div class="hero-actions"><a class="btn solid large" href="/new/movie?size=3">${icon('plus', 22)} 영화 모임 만들기</a>
           <a class="btn line large" href="/join">${icon('join', 21)} 초대 코드 입력</a></div>
-          <div class="hero-note">가입 없이 2~6명 <span></span><a href="/?zone=6#games" class="watch-link">친구와 한 판 ${icon('right', 17)}</a></div>
+          <div class="hero-note">가입 없이 2~6명 <span></span><a href="/arcade?zone=6#games" class="watch-link">친구와 한 판 ${icon('right', 17)}</a></div>
         </div>
         <div class="hero-art"><img src="/arcade/movie-night.webp" width="1536" height="1024" fetchpriority="high" alt="소파에 나란히 앉은 고양이 셋이 팝콘을 나눠 먹어요."></div>
       </section>`
@@ -429,7 +432,7 @@ const films = [
   },
   {
     video: feature, path: '/demo/arcade', label: '친구 게임',
-    actions: [['/arcade/telepathy', '친구와 카드 고르기'], ['/#games', '게임 24개 보기']],
+    actions: [['/arcade/telepathy', '친구와 카드 고르기'], ['/arcade#games', '게임 24개 보기']],
   },
   {
     video: short, path: '/demo/short', label: '카드 대결',
@@ -540,7 +543,7 @@ function about(catalog) {
     desc: '좋아하는 영화로 친구에게 문제를 내고 답을 확인하는 과정을 휴대폰 화면으로 보여 드려요. GenRank API 추천 기록을 쓰는 방법과 초대 링크의 공개 범위도 알아보세요.',
     body: `<div class="help-page arcade-wrap">
       <aside>
-        <a href="/" class="back-lobby">${icon('back', 16)} 오락실</a>
+        <a href="/arcade" class="back-lobby">${icon('back', 16)} 오락실</a>
         <h1>이용 방법</h1>
         <nav aria-label="도움말 목차">
           <a href="#film-guide">친구에게 영화 퀴즈 내기</a><a href="#letter-guide">영화 편지 쓰기</a><a href="#duo-guide">둘이 할 PC 게임</a><a href="#start">미니게임 24개</a><a href="#method">AI 추천 횟수</a>
@@ -643,8 +646,8 @@ function about(catalog) {
             <p>방을 나와도 화면 위쪽의 ‘내 기록’에서 다시 들어갈 수 있어요. 휴대폰에서 게임을 하다가 ‘내 기록’을 찾을 때는 사람 모양 아이콘을 누르세요.</p>
           </details>
           <details><summary>풀던 테스트나 저장한 게임은 어디 있나요?</summary>
-            <p>혼자 풀던 테스트는 같은 탭에서 <a href="/">홈</a>을 열고 ‘이어서 풀기’를 누르면 돼요. 다 풀었다면 이번 주 결과와 내 고양이가 보여요.</p>
-            <p>또 하고 싶은 게임은 책갈피를 누르세요. <a href="/#games">게임 찾기</a>에서 ‘저장’을 켜면 모아 볼 수 있어요.</p>
+            <p>혼자 풀던 테스트는 같은 탭에서 <a href="/arcade">오락실</a>을 열고 ‘이어서 풀기’를 누르면 돼요. 다 풀었다면 이번 주 결과와 내 고양이가 보여요.</p>
+            <p>또 하고 싶은 게임은 책갈피를 누르세요. <a href="/arcade#games">게임 찾기</a>에서 ‘저장’을 켜면 모아 볼 수 있어요.</p>
           </details>
         </section>
         <section id="method">
@@ -652,7 +655,7 @@ function about(catalog) {
           <p>GenRank.com은 매주 AI 서비스 6개에 같은 질문을 해요. THE ONE은 GenRank API로 최근 4주간의 답변을 모아요. 그래서 질문 하나에 답변이 24개씩 있어요.</p>
           ${aiList(catalogReport(catalog).models.map((m) => m.name))}
           <p>영화 한 편이 답변 24개 중 한 번만 나왔다면 <strong>1/24</strong>예요. 한 답변에 여러 영화가 나올 수 있고, 같은 영화도 질문에 따라 횟수가 달라져요. 영화의 관객 수나 평점과는 관계가 없어요.</p><p>화면에 적힌 기준일은 답변을 모은 4주 중 마지막 주가 시작된 날이에요.</p>
-          <a class="text-link" href="/#evidence">실제 질문과 답변 비교하기 ${icon('right', 16)}</a>
+          <a class="text-link" href="/arcade#evidence">실제 질문과 답변 비교하기 ${icon('right', 16)}</a>
           <details><summary>취향 테스트 점수는 어떻게 정하나요?</summary>
             <p>두 보기 중 AI가 덜 추천한 쪽을 고르면 점수가 올라가요. 두 보기의 추천 비율 차이가 클수록 점수에 더 크게 반영돼요. 이 점수와 어떤 주제에서 무엇을 골랐는지에 따라 24종 중 한 마리가 나와요. 결과에서 내가 고른 답과 AI별 추천 횟수를 다시 볼 수 있어요.</p>
             <a href="/types" class="text-link">고양이 24종 보기 ${icon('right',16)}</a>
@@ -966,7 +969,11 @@ export function pageFor(catalog, url, latest, verifyReceipt, extra = {}) {
   const suffix = params.get('week') === catalog.movie?.week ? '?week=' + catalog.movie.week : ''
   const stats = extra.diagnosisStats || { total: 0, byType: {} }
   const getReactions = extra.getReactions || (() => ({}))
-  if (path === '/') return lobby(catalog)
+  if (path === '/arcade' || (path === '/' && ['zone', 'quick', 'saved', 'day'].some((q) => params.has(q)))) return lobby(catalog)
+  if (path === '/' || route === 'reel') {
+    const page = reelPage(catalog.movie, path, latest !== catalog.movie.week ? suffix : '')
+    if (page) return page
+  }
   if (path === '/ticket') return ticketPage(catalog.movie)
   if (path === '/ticket/mail') return mailPage()
   if (route === 'ticket' && parts.length === 2 && /^[a-f0-9]{16}$/.test(key)) return ticketPage(catalog.movie, key)
@@ -1072,6 +1079,8 @@ export const errorPage = (status = 404) => ({
 export function sitemap(catalog, origin) {
   const paths = new Set([
     '/',
+    ...programmeFor(catalog.movie).keys(),
+    '/arcade',
     '/weekend',
     '/quiz',
     '/types',

@@ -128,7 +128,7 @@ test('HTTP diagnosis, reactions, and crew-to-room promise lifecycle work end-to-
   }
 
   // Public pages render cleanly without inline style attributes
-  for (const path of ['/', '/weekend', '/quiz', '/types', '/type/global-hongdae', '/explore']) {
+  for (const path of ['/', '/arcade', '/weekend', '/quiz', '/types', '/type/global-hongdae', '/explore']) {
     const res = await get(path)
     assert.equal(res.status, 200, path)
     const html = await res.text()

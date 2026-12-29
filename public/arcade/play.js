@@ -36,7 +36,7 @@ function finish(card) {
       </div>
       <a class="play-next" href="${h(card.nextUrl || next.href)}">${sprite(next.slug, 52)}<span><small>다음 추천 · ${next.people} · ${next.time} · ${next.price}</small>
         <b>${next.name}</b>${next.tip}</span>${icon('arrow', 22)}</a>
-      <div class="${showRetry ? 'grid2' : 'center'}">${!showRetry ? '' : `<a href="${h(card.retryUrl || config.href)}" class="ghost">${icon('reset', 16)} ${h(retry)}</a>`}<a href="/#games" class="ghost">모든 게임 ${icon('right', 16)}</a></div>
+      <div class="${showRetry ? 'grid2' : 'center'}">${!showRetry ? '' : `<a href="${h(card.retryUrl || config.href)}" class="ghost">${icon('reset', 16)} ${h(retry)}</a>`}<a href="/arcade#games" class="ghost">모든 게임 ${icon('right', 16)}</a></div>
     </div>`
   const url = card.url || new URL(config.href, location.origin).href
   end.querySelector('[data-share]').onclick = () => busy(() => share(card.text || card.title, url))
@@ -83,5 +83,5 @@ async function launch() {
 launch().catch((error) => {
   root.innerHTML = `<section class="panel stack" role="alert"><h2>이 판을 열 수 없어요</h2>
     <p>${h(error.message)}</p><div class="grid2"><a href="" class="primary">다시 시도</a>
-    <a href="/#games" class="secondary">다른 게임</a></div></section>`
+    <a href="/arcade#games" class="secondary">다른 게임</a></div></section>`
 })

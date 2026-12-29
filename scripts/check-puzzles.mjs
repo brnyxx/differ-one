@@ -169,7 +169,7 @@ export async function checkPuzzles({ page, site, capture }) {
   await go('sniper?vs=expired', 'practice', true)
   assert.match(await root.innerText(), /만료됐어요/)
 
-  await page.goto(site)
+  await page.goto(site + '/arcade')
   await page.locator('[data-special="sniper"]').filter({ hasText: '오늘 결과' }).waitFor()
   await page.locator('.quick-sniper').click()
   await button('practice').waitFor()

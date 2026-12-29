@@ -14,7 +14,7 @@ const token = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
   (byte) => byte.toString(16).padStart(2, '0')).join('')
 const valid = (key) => typeof key === 'string' && /^[\w-]{32}$/.test(key)
 
-if (location.pathname === '/' && location.hash === '#light-up') location.replace('/duo/start#light-up')
+if (location.pathname === '/arcade' && location.hash === '#light-up') location.replace('/duo/start#light-up')
 
 function read(name) {
   for (const kind of ['localStorage', 'sessionStorage']) {
@@ -356,7 +356,7 @@ function dateNotice(day) {
     if (document.hidden) return
     const today = kstDay()
     notice.hidden = today <= day
-    notice.href = '/?day=' + today
+    notice.href = '/arcade?day=' + today
     const midnight = Date.parse(today + 'T00:00:00+09:00') + 86400000
     timer = setTimeout(checkDay, Math.max(1000, midnight - Date.now() + 100))
   }
@@ -401,7 +401,7 @@ function play() {
     }
     const link = film.next ? `<a data-next-film href="${h(film.next)}">${nextTitle
       ? `<small>${nextTitle.length <= 8 ? '〈' + h(nextTitle) + '〉' : '정답 영화'}</small>이어 풀기 ${icon('arrow', 14)}`
-      : '한 문제 더'}</a>` : '<a href="/">오늘의 문제</a>'
+      : '한 문제 더'}</a>` : '<a href="/arcade">오늘의 문제</a>'
     result.innerHTML = `${owner ? '<nav data-inbox aria-label="친구가 보낸 답장" aria-live="polite" hidden></nav>' + shareTools() : ''}
       ${counts ? '<div class="fq-line fq-total"><b data-film-total aria-live="polite"></b><button type="button" data-refresh-film>새로고침</button></div>' : ''}
       ${resultRows(face, answer, pick, counts, view.hostPick)}

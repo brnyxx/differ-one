@@ -114,9 +114,9 @@ test('gap count distinguishes real alternatives from impossible changes', () => 
   assert.equal(pairStudy(three()).gaps, 0)
 })
 
-test('home launches all 24 games and weekend preserves the two-week movie bill in HTML', () => {
+test('arcade launches all 24 games and weekend preserves the two-week movie bill in HTML', () => {
   const catalog = three()
-  const home = pageFor(catalog, new URL('/', site))
+  const home = pageFor(catalog, new URL('/arcade', site))
   const homeHtml = frame({ ...home, week }, site)
   assert.ok(homeHtml.includes('AI 답변으로 즐기는 <strong>미니게임 24개</strong>'))
   assert.ok(homeHtml.includes('href="/quiz"'))
@@ -145,7 +145,7 @@ test('home launches all 24 games and weekend preserves the two-week movie bill i
     assert.ok(html.includes('href="https://www.genrank.com/ko-kr/q/' + slug + '"'))
   assert.ok(html.includes('href="https://www.genrank.com/ko-kr/e/ab"'))
   const map = sitemap(catalog, site)
-  const meta = ['/', '/weekend', '/quiz', '/types', '/explore', '/type/global-hongdae', '/discover', '/topic/movie', '/q/' + a, '/q/' + b, '/e/movie/ab'].map((path) => {
+  const meta = ['/', '/arcade', '/weekend', '/quiz', '/types', '/explore', '/type/global-hongdae', '/discover', '/topic/movie', '/q/' + a, '/q/' + b, '/e/movie/ab'].map((path) => {
     assert.ok(map.includes('<loc>' + site + path + '</loc>'))
     const page = pageFor(catalog, new URL(path, site))
     const view = frame({ ...page, week }, site)
@@ -234,7 +234,7 @@ test('score comparison counts each eligible card once, requires two complete que
   assert.equal(scoreStudy(catalog), study)
   const replacement = snapshot({ [a]: [card('yes', 2)], [b]: [card('yes', 18)] })
   assert.equal(scoreStudy(replacement).count, 0)
-  assert.doesNotMatch(pageFor(replacement, new URL('/', site)).body, /data-score-example/)
+  assert.doesNotMatch(pageFor(replacement, new URL('/arcade', site)).body, /data-score-example/)
   const fallback = pageFor(replacement, new URL('/arcade/telepathy', site)).body
   assert.match(fallback, /추천된 카드가 없어요/)
   assert.doesNotMatch(fallback, /class="score-focus"/)
@@ -247,7 +247,7 @@ test('public score examples match the game, link both questions and keep invitat
     [c]: [card('첫째', 15)],
   })
   const get = (path) => pageFor(catalog, new URL(path, site))
-  const preview = get('/').body.split('class="score-preview"')[1].split('</section>')[0]
+  const preview = get('/arcade').body.split('class="score-preview"')[1].split('</section>')[0]
   assert.match(preview, /첫째/)
   assert.match(preview, /19\/24회[\s\S]*25점[\s\S]*1\/24회[\s\S]*100점/)
   for (const q of [a, b]) assert.ok(preview.includes('https://www.genrank.com/ko-kr/q/' + q))

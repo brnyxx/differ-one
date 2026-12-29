@@ -35,7 +35,7 @@ function fit(c, text, size, weight, x, y, width) {
 }
 function barcode(ctx, url, game) {
   const original = inviteMatrix(url)
-  const cells = original || inviteMatrix(new URL(byGame.get(game)?.href || '/', location.origin).href)
+  const cells = original || inviteMatrix(new URL(byGame.get(game)?.href || '/arcade', location.origin).href)
   if (!cells) return
   ctx.fillStyle = '#fff'
   fit(ctx, original ? '링크 열기' : '게임 열기', 24, 670, 904, 1174, 130)
@@ -166,7 +166,7 @@ export async function png({ title, subtitle, lines = [], draw, filename, game = 
   fit(c, (week || currentWeek) + ' 기준  ·  출처: GenRank.com', 30, 620, 70, 1242, 785)
   c.fillStyle = '#fcfaf6'
   fit(c, location.host, 32, 780, 70, 1294, 785)
-  barcode(c, new URL(url || byGame.get(game)?.href || '/', location.origin).href, game)
+  barcode(c, new URL(url || byGame.get(game)?.href || '/arcade', location.origin).href, game)
   const file = await new Promise((resolve) => sheet.toBlob(resolve, 'image/png'))
   if (!file) throw new Error('이미지를 만들지 못했어요. 다시 시도해 주세요.')
   const anchor = document.createElement('a')

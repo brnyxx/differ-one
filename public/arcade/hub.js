@@ -291,7 +291,7 @@ function readFilters() {
 }
 function saveFilters(push = false) {
   const wasScrolled = library.getBoundingClientRect().top < -1
-  const url = new URL('/', location.href)
+  const url = new URL('/arcade', location.href)
   if (isOn(quick)) url.searchParams.set('quick', '1')
   if (zone) url.searchParams.set('zone', String(zone))
   if (isOn(saved)) url.searchParams.set('saved', '1')
@@ -396,7 +396,7 @@ for (const link of tabs) {
     event.preventDefault()
     clearFilters()
     if (sectionOf(link) === 'home') {
-      if (location.search || location.hash) history.pushState(null, '', '/')
+      if (location.search || location.hash) history.pushState(null, '', '/arcade')
       filter()
       window.scrollTo(0, 0)
       return

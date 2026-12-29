@@ -22,8 +22,8 @@ const duoOnly = process.argv.includes('--duo')
 const cards = []
 for (const url of routes) {
   const page = pageFor(catalog, url)
-  // The stationery has its own renderer with the two measured questions.
-  if (page.private || page.status || page.video || page.ticket) continue
+  // Movie letters and the main film pages have their own card renderers.
+  if (page.private || page.status || page.video || page.ticket || page.reel) continue
   if (duoOnly && !page.coverFile) continue
   const { hash, art } = pageMeta(page)
   const key = page.coverFile || hash
@@ -43,14 +43,14 @@ for (const url of routes) {
     couple ? page.title.replace(' 중 둘이 할 게임과 미션', '') : character ? character.name :
     parts[1] === 'type' ? page.title.split(' · ')[0] :
     page.path === '/weekend' ? '취향은 셋,\n영화는 두 편' :
-    page.path === '/' ? '친구에게 내는\n영화 퀴즈' :
+    page.path === '/arcade' ? '친구에게 내는\n영화 퀴즈' :
     page.path === '/duo/start' ? '토요일 밤, 둘이\n무슨 게임 할까?' :
     page.path === '/duo' ? '너는 벽을 쌓아.\n난 지붕을 올릴게.' :
     game ? game.title : name || page.title.replace(' · ' + snapshot.week + ' 기준', '')
   const subtitle = film ? 'GenRank API · ' + snapshot.week + ' 기준 4주' :
     couple ? '둘이 함께 할 게임을 고르고 미션을 나눠요.' : character ? '12번 고르면 나를 닮은 고양이가 나와요' :
     page.path === '/weekend' ? '이번 주와 다음 주, 어떤 영화부터 볼까요?' :
-    page.path === '/' ? '어떤 영화가 딱 한 번 함께 나왔을까?' :
+    page.path === '/arcade' ? '어떤 영화가 딱 한 번 함께 나왔을까?' :
     page.path === '/duo/start' ? '친구의 한마디로 정하는 PC 게임과 2인 미션' :
     page.path === '/duo' ? '게임 두 개를 고르고 미션을 나눠 보세요' :
     game ? game.subtitle : ({
@@ -66,7 +66,7 @@ for (const url of routes) {
     }[parts[1]] || '친구와 함께 다음 약속을 정해요.')
   const tag = film ? '영화 퀴즈' : couple ? '둘이 할 PC 게임' : character ? '취향 고양이  ' + String(character.code).padStart(2, '0') + ' / 24' :
     page.path === '/weekend' ? '주말 상영표' :
-    page.path === '/' ? '오늘의 한 문제' : page.coverFile ? '둘이 할 PC 게임' : game ? game.topic : topic?.name || 'AI 통계 오락실'
+    page.path === '/arcade' ? '오늘의 한 문제' : page.coverFile ? '둘이 할 PC 게임' : game ? game.topic : topic?.name || 'AI 통계 오락실'
   cards.push({ title: heading, subtitle, hash, art, topic: tag, coverFile: page.coverFile,
     pet: character && { ...portraitFrame(character.code), tier: character.tier },
     scene: game && sceneFrame(game.slug), path: url.pathname })
@@ -143,7 +143,7 @@ try {
         ctx.fillRect(0, 0, 1200, 630)
         ctx.imageSmoothingEnabled = false
         const light = !!scene || !!pet || path === '/weekend'
-        if (path === '/') {
+        if (path === '/arcade') {
           ctx.fillStyle = '#871e33'
           ctx.fillRect(0, 0, 1200, 630)
           ctx.fillStyle = '#77172c'
@@ -296,7 +296,7 @@ try {
   )
   if (process.argv.includes('--fallbacks')) {
     for (const key of ['home', 'room', ...Object.keys(catalog)]) {
-      const spec = key === 'home' ? cards.find((card) => card.path === '/') :
+      const spec = key === 'home' ? cards.find((card) => card.path === '/arcade') :
         key === 'room' ? {
           title: '같이 주말 약속을 정해요', subtitle: '링크를 열고 한 가지씩 골라 주세요.',
           art: 'home', topic: '우리 모임 초대장', frame: spriteFrame('escape'),

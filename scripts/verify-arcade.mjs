@@ -94,7 +94,7 @@ async function capture(page, name, fullPage = false) {
 async function covers({ page }) {
   for (const [width, height] of [[390,844],[320,640],[768,1024],[1366,850]]) {
     const p = width === 390 ? page : await newPage(width, height)
-    await p.goto(site + '/')
+    await p.goto(site + '/arcade')
     await p.waitForFunction(() => localStorage.getItem('theone:pass:1'))
     await p.locator('.fq-ticket .fq-art').evaluateAll((images) => Promise.all(images.map((img) => img.decode())))
     const start = p.locator('[data-film-pick]')
@@ -192,7 +192,7 @@ async function expectVisibleInDialog(p) {
 async function scoreCards({ page }) {
   for (const [width, height] of [[320,640], [390,844], [768,1024], [1366,874]]) {
     await page.setViewportSize({ width, height })
-    await page.goto(site)
+    await page.goto(site + '/arcade')
     await page.evaluate(() => document.fonts.ready)
     const shown = page.locator('[data-score-example]:visible')
     const total = await page.locator('[data-score-example]').count()
@@ -280,7 +280,7 @@ async function scoreArchive({ page }) {
 async function measurements({ page }) {
   for (const [width, height] of [[390,844], [320,568], [1366,850]]) {
     await page.setViewportSize({ width, height })
-    await page.goto(site)
+    await page.goto(site + '/arcade')
     const link = page.locator('.measure-link:visible')
     const modal = page.locator('#measure-dialog')
     await link.focus()
@@ -363,7 +363,7 @@ async function layouts({ page }) {
 
 async function guides({ page }) {
   await page.setViewportSize({ width: 320, height: 625 })
-  await page.goto(site + '/#games')
+  await page.goto(site + '/arcade#games')
   await page.waitForFunction(() => localStorage.getItem('theone:pass:1'))
   const pass = () => page.evaluate(() => localStorage.getItem('theone:pass:1'))
   const before = await pass()
@@ -400,9 +400,9 @@ async function guides({ page }) {
 }
 
 async function library({ page }) {
-  await page.goto(site + '/')
+  await page.goto(site + '/arcade')
   await page.locator('[data-tab=games]').click()
-  await page.waitForURL(/#games$/)
+  await page.waitForURL(site + '/arcade#games')
   await page.waitForFunction(() => [...document.querySelectorAll('[data-shelf="1"] img')].every((i) => i.naturalWidth))
   await capture(page, 'choose-game')
   await page.locator('[data-filter="7"]').click()
@@ -440,7 +440,7 @@ async function library({ page }) {
   await page.locator('#find-game').fill('')
   await page.locator('#game-count').tap()
   await page.locator('#game-hints').waitFor({ state: 'hidden' })
-  assert.equal(new URL(page.url()).pathname, '/', 'dismissing search must not open the game below')
+  assert.equal(new URL(page.url()).pathname, '/arcade', 'dismissing search must not open the game below')
   await page.locator('#find-game').tap()
   await page.locator('#game-hints').waitFor()
   await page.locator('#find-game').fill('')
@@ -478,6 +478,7 @@ async function library({ page }) {
   await page.locator('#invite-code').blur()
   await capture(page, 'party-find')
   await page.locator('[data-tab=home]').click()
+  assert.equal(page.url(), site + '/arcade')
   assert.equal(await page.locator('.tile:visible').count(), 24)
   await page.locator('.search-jump').click()
   await page.locator('#find-game').fill('한글')
@@ -556,7 +557,7 @@ async function compare({ page }) {
 }
 
 async function discovery({ page, newPage }) {
-  await page.goto(site)
+  await page.goto(site + '/arcade')
   await page.waitForFunction(() => localStorage.getItem('theone:pass:1'))
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('theone:pass:1')))
   const before = await read()
@@ -596,7 +597,7 @@ async function discovery({ page, newPage }) {
     await page.waitForTimeout(210)
     await page.locator('[data-pick="0"]').tap()
   }
-  await page.goto(site)
+  await page.goto(site + '/arcade')
   await page.locator('.quiz-resume progress[value="10"]').waitFor()
   await page.locator('[data-tile=quiz] > a').click()
   await page.locator('[data-continue-draft]').waitFor()
@@ -632,7 +633,7 @@ async function discovery({ page, newPage }) {
   await page.locator('[data-more-candidates]').click()
   assert.equal(await results.count(), 12)
   const desktop = await newPage(1366, 850)
-  await desktop.goto(site)
+  await desktop.goto(site + '/arcade')
   await desktop.locator('[data-nav=party]').click()
   await desktop.locator('[data-nav=party][aria-current]').waitFor()
   await desktop.locator('[data-nav=games]').click()
@@ -640,6 +641,7 @@ async function discovery({ page, newPage }) {
   assert.equal(await desktop.locator('.tile:visible').count(), 24)
   await desktop.locator('[data-nav=home]').click()
   await desktop.locator('[data-nav=home][aria-current]').waitFor()
+  assert.equal(desktop.url(), site + '/arcade')
   await desktop.context().close()
 }
 
@@ -654,7 +656,7 @@ async function onboarding({ page }) {
     await p.waitForURL(/\/type\/code-\d{2}\?r=/)
     await p.locator('.identity-ticket').waitFor()
   }
-  await page.goto(site)
+  await page.goto(site + '/arcade')
   await page.locator('[data-filter="6"]').click()
   assert.equal(await page.locator('.tile:visible').count(), 4)
   await page.locator('.toggle-search').click()
@@ -669,7 +671,7 @@ async function onboarding({ page }) {
   assert.ok((await source.innerText()).includes('출처: GenRank.com'))
   assert.ok((await source.innerText()).includes(await page.locator('body').getAttribute('data-week')))
   assert.match(await source.locator('a').first().getAttribute('href'), /^https:\/\/www\.genrank\.com\/ko-kr\/q\/.+/)
-  assert.equal(new URL(page.url()).pathname, '/')
+  assert.equal(new URL(page.url()).pathname, '/arcade')
   assert.equal(await page.locator('.first-chart .mine').getAttribute('data-answer'), '1')
   const detail = page.locator('.first-models')
   await detail.locator('summary').click()
@@ -695,7 +697,7 @@ async function onboarding({ page }) {
   await page.locator('.question-panel progress[value="3"]').waitFor()
   assert.equal(await page.locator('.quiz-cat').getAttribute('viewBox'), '724 0 362 362')
   await capture(page, 'quiz-resumed')
-  await page.goto(site)
+  await page.goto(site + '/arcade')
   await page.locator('.quiz-resume').waitFor()
   assert.equal(await page.locator('.quiz-resume p').innerText(), '2개 골랐어요. 10개만 더 고르면 끝이에요.')
   await capture(page, 'resume-home')
@@ -728,7 +730,7 @@ async function onboarding({ page }) {
   await page.locator('[data-react-btn]').first().click()
   await page.locator('[data-react-btn][aria-pressed=true]').waitFor()
   const reportUrl = page.url()
-  await page.goto(site)
+  await page.goto(site + '/arcade')
   await page.locator('.hero-return a').waitFor()
   assert.equal(new URL(await page.locator('.hero-return a').getAttribute('href'), site).href, reportUrl)
   await capture(page, 'home-identity')
@@ -762,7 +764,7 @@ async function onboarding({ page }) {
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('theone:pass:1')).stamps.includes('escape'))
   assert.equal((await pass(page)).nc, 750)
   const appointment = page.url()
-  await guest.goto(site)
+  await guest.goto(site + '/arcade')
   await guest.locator('.head-invite').tap()
   await guest.locator('#invite-code:focus').waitFor()
   await guest.locator('#invite-code').fill(new URL(appointment).pathname.split('/').at(-1).toLowerCase())
@@ -821,7 +823,7 @@ async function onboarding({ page }) {
   await page.goto(site + '/explore#shortlist')
   await page.locator('.saved-candidate [data-remove]').first().click()
   await page.waitForFunction(() => document.querySelector('[data-pick-count]').textContent === '0')
-  await page.goto(site)
+  await page.goto(site + '/arcade')
   await page.locator('.pass-summary').click()
   await page.locator('#rename').click()
   await page.locator('#player-name input:focus').waitFor()

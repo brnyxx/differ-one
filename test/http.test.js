@@ -49,14 +49,14 @@ async function setup(test) {
 }
 test('home and create routes use real topic keys and public content is present in the first HTML', async (test) => {
   const { get } = await setup(test)
-  for (const path of ['/', '/new', '/topics']) {
+  for (const path of ['/arcade', '/new', '/topics']) {
     const response = await get(path)
     const html = await response.text()
     assert.equal(response.status, 200)
     assert.ok(!html.includes('undefined'))
     for (const key of Object.keys(topics))
       assert.ok(
-        html.includes('href="' + { '/': '/try/', '/new': '/new/', '/topics': '/topic/' }[path] + key + '"')
+        html.includes('href="' + { '/arcade': '/try/', '/new': '/new/', '/topics': '/topic/' }[path] + key + '"')
       )
     assert.ok(html.includes('출처: GenRank.com'))
     assert.ok(html.includes('og:image'))
@@ -442,7 +442,7 @@ test('a slow GenRank check keeps games available without reporting a failure', a
     assert.equal(page.headers.get('cache-control'), 'no-store')
     const notice = (await page.text()).match(/<aside class="delayed" role="status">[\s\S]*?<\/aside>/)?.[0]
     assert.match(notice, /GenRank API에서 새 추천 기록을 확인하고 있어요/)
-    assert.ok(notice.includes(week) && notice.includes('게임을 계속'))
+    assert.ok(notice.includes(week) && notice.includes('계속 볼 수 있어요'))
     assert.doesNotMatch(notice, /오류|자동으로 다시 시도/)
   } finally {
     response.resolve(store.snapshot)

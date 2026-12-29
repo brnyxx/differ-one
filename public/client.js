@@ -262,7 +262,7 @@ async function request(url, { post, token = entered(), controller = new AbortCon
 function showError(error) {
   if (!host) return toast(error.message)
   host.innerHTML = `<div class="error-box">${logo}<h1>${h(error.message)}</h1>
-  <div class="actions"><a href="/" class="btn line">처음으로</a>
+  <div class="actions"><a href="/arcade" class="btn line">오락실로</a>
   ${error.status === 404 ? '<a href="/join" class="btn solid">코드 다시 입력</a>' : '<button class="btn solid" data-action="reload">다시 시도</button>'}</div></div>`
 }
 async function loadTopic(key, ids = []) {

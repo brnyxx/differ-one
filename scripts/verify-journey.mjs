@@ -572,7 +572,7 @@ try {
     await c.waitForSelector('.compare-table')
     await capture(c, 'compare')
     await c.locator('dialog [data-action=cancel]').first().click()
-    await c.goto(site + '/')
+    await c.goto(site + '/arcade')
     await c.setViewportSize({ width: 400, height: 820 })
     const initialHeight = await c
       .locator('.arcade-bar')
@@ -606,7 +606,7 @@ try {
         Array.from(v.textTracks[0].activeCues, (cue) => [cue.startTime, cue.line, cue.snapToLines]))
       assert.deepEqual(active, [[start, 2, false]])
     }
-    await a.goto(site + '/')
+    await a.goto(site + '/arcade')
     assert.equal(await a.locator('video').count(), 0)
     await a.locator('.watch-demo').click()
     for (const [path, name, expected] of [

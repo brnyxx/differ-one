@@ -22,11 +22,11 @@ const zoneCss = ['puzzles', 'puzzles', 'puzzles', 'market', 'market', 'party']
 
 // Keep navigation within thumb reach on long, browsable pages. Game controls need the full viewport.
 function mobileNav({ path }) {
-  if (!['/', '/types', '/explore'].includes(path)) return ''
+  if (!['/arcade', '/types', '/explore'].includes(path)) return ''
   return `<nav class="mobile-nav du-dock" aria-label="오락실 바로 가기">
-    <a href="/" data-tab="home" ${path === '/' ? 'aria-current="page"' : ''}>${icon('house', 21)}홈</a>
-    <a href="/#games" data-tab="games">${icon('grid', 21)}게임 찾기</a>
-    <a href="/?zone=6#games" data-tab="party">${icon('users', 22)}친구 게임</a>
+    <a href="/arcade" data-tab="home" ${path === '/arcade' ? 'aria-current="page"' : ''}>${icon('house', 21)}홈</a>
+    <a href="/arcade#games" data-tab="games">${icon('grid', 21)}게임 찾기</a>
+    <a href="/arcade?zone=6#games" data-tab="party">${icon('users', 22)}친구 게임</a>
     <a href="/explore" ${path === '/explore' ? 'aria-current="page"' : ''}>${icon('calendar', 21)}약속</a>
     <a href="/types" ${path === '/types' ? 'aria-current="page"' : ''}>${icon('pass', 22)}캐릭터</a>
   </nav>`
@@ -43,23 +43,23 @@ function guideButton(game, compact = false) {
 }
 
 export function arcadeHeader(page) {
-  const home = page.path === '/'
+  const home = page.path === '/arcade'
   const friends = parties.some((slug) => page.path?.startsWith('/arcade/' + slug))
   const calendar = ['/weekend', '/explore', '/new'].includes(page.path) || page.path?.startsWith('/new/')
   return `<header class="arcade-bar"><div class="arcade-wrap">
-    <a href="/" class="one-logo" aria-label="THE ONE 게임 홈">${mascot(1, 38)}${wordmark}</a>
+    <a href="/arcade" class="one-logo" aria-label="THE ONE 게임 홈">${mascot(1, 38)}${wordmark}</a>
     <nav aria-label="주요 메뉴">
-      <a href="/" data-nav="home" ${home ? 'aria-current="page"' : ''}>홈</a>
+      <a href="/arcade" data-nav="home" ${home ? 'aria-current="page"' : ''}>홈</a>
       <a href="/film" ${page.path?.startsWith('/film') ? 'aria-current="page"' : ''}>영화 퀴즈</a>
-      <a href="/#games" data-nav="games" ${(page.script === 'play' && !friends) || page.path === '/quiz' ? 'aria-current="location"' : ''}>게임 찾기</a>
-      <a href="/?zone=6#games" data-nav="party" ${friends ? 'aria-current="location"' : ''}>친구 게임</a>
+      <a href="/arcade#games" data-nav="games" ${(page.script === 'play' && !friends) || page.path === '/quiz' ? 'aria-current="location"' : ''}>게임 찾기</a>
+      <a href="/arcade?zone=6#games" data-nav="party" ${friends ? 'aria-current="location"' : ''}>친구 게임</a>
       <a href="/types" ${page.path === '/types' || page.path?.startsWith('/type/') ? 'aria-current="location"' : ''}>캐릭터 도감</a>
       <a href="/explore" ${calendar ? 'aria-current="location"' : ''}>주말 약속</a>
       <a href="/mine"${page.path === '/mine' ? ' aria-current="page"' : ''}>내 모임<span id="mine-count" hidden></span></a>
     </nav>
     <div class="account-tools">
-      ${home ? `<a class="head-invite" data-join href="/?zone=6#friend-guide">${icon('join', 18)} 초대 코드</a>` : ''}
-      <a class="search-jump" href="/#find-game" aria-label="게임 검색">${icon('search', 22)}<span>게임 검색</span></a>
+      ${home ? `<a class="head-invite" data-join href="/arcade?zone=6#friend-guide">${icon('join', 18)} 초대 코드</a>` : ''}
+      <a class="search-jump" href="/arcade#find-game" aria-label="게임 검색">${icon('search', 22)}<span>게임 검색</span></a>
       <button type="button" class="pass-summary" data-open-pass aria-label="내 기록과 보상 보기" aria-haspopup="dialog">
         ${!home && page.zoneStyle !== 'film' ? `<span class="wallet">${tokenIcon('coin', 18)} <b><span data-balance>500</span> NC</b></span>` : ''}
         ${icon('profile', 23)}<span>내 기록</span>
@@ -79,10 +79,10 @@ export function arcadeHeader(page) {
 export function arcadeFooter(week) {
   return `<footer class="one-footer"><div class="arcade-wrap">
     <div class="foot-index">
-      <a href="/" class="one-logo" aria-label="THE ONE 홈">${mascot(1, 32)}${wordmark}</a>
-      <nav aria-label="게임"><b>게임</b><a href="/#games">모든 게임</a><a href="/?zone=6#games">친구 게임</a><a href="/types">캐릭터 도감</a></nav>
+      <a href="/arcade" class="one-logo" aria-label="THE ONE 게임 홈">${mascot(1, 32)}${wordmark}</a>
+      <nav aria-label="게임"><b>게임</b><a href="/arcade#games">모든 게임</a><a href="/arcade?zone=6#games">친구 게임</a><a href="/types">캐릭터 도감</a></nav>
       <nav aria-label="친구와 약속"><b>친구와 약속</b><a href="/ticket">영화 편지 쓰기</a><a href="/duo/start">둘이 할 PC 게임 고르기</a><a href="/join">초대 코드 입력</a><a href="/mine">내 모임</a><a href="/explore">주말에 할 일 찾기</a><a href="/weekend">주말 상영표</a></nav>
-      <nav aria-label="서비스 안내"><b>더 알아보기</b><a href="/about">이용 방법</a><a href="/demo">소개 영상</a><a href="/discover">이번 주 추천 분석</a><a href="/topics">질문과 답변</a></nav>
+      <nav aria-label="서비스 안내"><b>더 알아보기</b><a href="/">남은 한 편</a><a href="/about">이용 방법</a><a href="/demo">소개 영상</a><a href="/discover">이번 주 추천 분석</a><a href="/topics">질문과 답변</a></nav>
     </div>
     <div class="foot-data"><a href="${source()}" ${ext}>출처: GenRank.com ${icon('open', 12)}</a> <span data-measured-week>${week ? h(week) + ' 기준' : ''}</span><span>NC는 게임 포인트예요. 현금으로 바꿀 수 없어요.</span></div>
   </div></footer>`
@@ -290,7 +290,7 @@ export function lobby(catalog) {
   const report = catalogReport(catalog)
   const marks = `<span aria-hidden="true">${report.models.map(({ name }) => aiMark(name, 16)).join('')}</span>`
   return {
-    home: true, coverFile: 'film-start', arcade: true, script: 'hub', path: '/', zoneStyle: 'home',
+    home: true, coverFile: 'film-start', arcade: true, script: 'hub', path: '/arcade', zoneStyle: 'home',
     title: `THE ONE · 친구에게 내는 영화 퀴즈와 미니게임 24개 · ${report.week} 기준`,
     desc: '한 문제를 풀고 친구와 답을 비교해 보세요. 같은 세 편으로 문제를 주고받다 보면 내 오답이 다음 문제의 정답이 돼요. GenRank API로 모은 AI 답변에서 직접 단서를 찾을 수 있어요.',
     body: `<div class="arcade-wrap lobby">
@@ -327,14 +327,14 @@ export function lobby(catalog) {
         <a class="measure-link" href="#evidence" aria-label="GenRank API로 모은 AI 서비스 ${report.totalModels}개의 답변 보기">
           ${marks}<b>GenRank API</b><span>AI별 추천 횟수 보기</span>${icon('right', 16)}
         </a>
-        <a class="invite-jump" data-join href="/?zone=6#friend-guide">${icon('join', 18)} 초대 코드 입력 ${icon('right', 16)}</a>
+        <a class="invite-jump" data-join href="/arcade?zone=6#friend-guide">${icon('join', 18)} 초대 코드 입력 ${icon('right', 16)}</a>
       </div>
       <section class="library" id="games" aria-label="게임 찾기">
         <div class="library-head">
         <div class="browse-line">
           <nav class="zone-tabs du-tabs du-tabs-border" aria-label="게임 종류">
-            <a href="/#games" class="du-tab du-tab-active" data-filter="0" aria-current="true">전체</a>
-            ${zones.map((zone, i) => `<a href="/?zone=${i + 1}#games" class="du-tab" data-filter="${i + 1}" aria-label="${zone}"><span>${zone}</span><span>${shortZones[i]}</span></a>`).join('')}
+            <a href="/arcade#games" class="du-tab du-tab-active" data-filter="0" aria-current="true">전체</a>
+            ${zones.map((zone, i) => `<a href="/arcade?zone=${i + 1}#games" class="du-tab" data-filter="${i + 1}" aria-label="${zone}"><span>${zone}</span><span>${shortZones[i]}</span></a>`).join('')}
           </nav>
           <div class="game-search" id="library-search">
             <label for="find-game">${icon('search', 19)}</label>
@@ -370,7 +370,7 @@ export function lobby(catalog) {
               '내 취향 알아보기', '힌트 보고 맞히기', '머리 쓰는 퍼즐', '예측과 경매', '카드 모으고 대결하기', '친구와 함께',
             ][i]}</h2>
             ${i === 0 ? `<a class="measure-link" href="#evidence">${marks} AI 답변 보기 ${icon('right', 14)}</a>` : ''}
-            ${i === 5 ? `<a href="/?zone=6#friend-guide" data-join>초대 코드 입력 ${icon('right', 16)}</a>` : ''}</div>
+            ${i === 5 ? `<a href="/arcade?zone=6#friend-guide" data-join>초대 코드 입력 ${icon('right', 16)}</a>` : ''}</div>
             <ul class="cartridges">${games.filter((g) => g.zone === i)
               .sort((a, b) => Number(b.slug === 'telepathy') - Number(a.slug === 'telepathy')).map(tile).join('')}</ul>
           </section>`).join('')}</div>
@@ -421,7 +421,7 @@ export function gamePage(catalog, slug, code, scores) {
     ...meta, private: !!code, path: meta.path + (code ? '/' + code : ''),
     script: teaser ? '' : 'play', zoneStyle: teaser ? '' : zoneCss[game.zone],
     body: `<div class="play-shell">
-      <div class="game-trail between"><a class="back-lobby" href="/?zone=${game.zone + 1}#games">${icon('back', 17)} ${zones[game.zone]}</a>
+      <div class="game-trail between"><a class="back-lobby" href="/arcade?zone=${game.zone + 1}#games">${icon('back', 17)} ${zones[game.zone]}</a>
         <div class="row">${teaser ? '' : guideButton(game)}${saveGame(game, true)}</div></div>
       <div class="game-banner">
         ${cover(game, true)}
@@ -796,7 +796,7 @@ export function crewPage(catalog, code) {
     path: '/crew/' + code, private: true, arcade: true, script: 'quiz', zoneStyle: 'taste',
     title: '친구들과 취향 비교방', desc: '친구와 답이 몇 개나 같을까요? 각자 고른 답을 비교하고 같이 할 일을 정해요.',
     body: `<div class="play-shell" id="crew-page" data-code="${code}" data-week="${catalog.movie.week}">
-      <a href="/" class="back-lobby">${icon('back', 17)} 오락실</a>
+      <a href="/arcade" class="back-lobby">${icon('back', 17)} 오락실</a>
       <div id="crew-body" class="stack"><p role="status">취향 비교방을 불러오고 있어요.</p></div></div>`,
   }
 }

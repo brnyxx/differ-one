@@ -182,7 +182,7 @@ const allThree = [...choiceGroups.values()].filter((winners) => [...winners.valu
 const quizzes = new Map(films.list.map((p) => [filmPath(p.anchor.slug), p]))
 function verifyFilmData(page, url) {
   const config = JSON.parse(page.body.split('id="film-data" type="application/json">')[1].split('</script>')[0])
-  const quiz = url.pathname === '/' ? dailyFilm(catalog.movie, config.day) : quizzes.get(url.pathname)
+  const quiz = url.pathname === '/arcade' ? dailyFilm(catalog.movie, config.day) : quizzes.get(url.pathname)
   assert.deepEqual(config.face, filmFace(catalog.movie, quiz), url.pathname)
   assert.deepEqual(config.clue, filmClue(quiz), url.pathname)
   assert.deepEqual(config.answer, filmAnswer(quiz), url.pathname)
@@ -243,7 +243,7 @@ if (rollover) {
   const page = pageFor(catalog, new URL('https://example.org/weekend'))
   assert.ok(!movieNight(catalog.movie)?.family)
   assert.doesNotMatch(page.body, /가족 셋이 볼|우리 집 상영표|우리 집 취향/)
-  const home = pageFor(catalog, new URL('https://example.org/'))
+  const home = pageFor(catalog, new URL('https://example.org/arcade'))
   assert.ok(home.title.includes(data.week))
   assert.ok(home.body.includes('/quiz'))
 }
@@ -476,7 +476,7 @@ for (const url of urls) {
     assert.deepEqual(new Set(results), new Set(byCard.keys()))
     if (results.length) assert.ok(guide.includes(comparable.length + '장') && guide.includes('>' + results.length + '장<'))
   }
-  if (url.pathname === '/') {
+  if (url.pathname === '/arcade') {
     if (films.list.length) verifyFilmData(page, url)
     const previews = [...page.body.matchAll(/<article data-score-example[^>]*>([\s\S]*?)<\/article>/g)]
     assert.equal(previews.length, new Set(contrasts.map((e) => e.topic)).size)
@@ -551,6 +551,7 @@ for (const url of urls) {
 }
 for (const path of seenPairs.keys()) assert.ok(rendered.has(path), path)
 for (const path of letterPages.keys()) assert.ok(rendered.has(path), path)
+assert.ok(rendered.has('/') && rendered.has('/arcade'))
 assert.ok(rendered.has('/ticket') && !rendered.has('/ticket/mail'))
 assert.deepEqual(linked, catalogPages)
 for (const path of catalogPages) assert.ok(rendered.has(path), path)

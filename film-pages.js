@@ -18,7 +18,7 @@ function unavailable() {
   return `<section class="fq-empty"><h1>오늘의 영화 퀴즈</h1>
     <p>아직 AI 답변을 다 받지 못했어요. 4주 동안의 답변이 모두 모이면 퀴즈가 열려요.</p>
     <a class="primary" href="/arcade/sniper">드문 답 찾기 ${icon('arrow', 18)}</a>
-    <a href="/#games">미니게임 24개 보기</a></section>`
+    <a href="/arcade#games">미니게임 24개 보기</a></section>`
 }
 
 function bill(title, lead, small = '') {
@@ -162,7 +162,7 @@ function publicRound(topic, puzzle, day = '', suffix = '') {
     ${data({ face, day, archived: !!suffix, clue: filmClue(puzzle), answer: filmAnswer(puzzle), replies, continuation, next: pick ? filmPath(pick.anchor.slug) + suffix : '' })}
     <nav class="fq-next" aria-label="영화 퀴즈">
       <a href="/film">좋아하는 영화로 문제 내기 ${icon('arrow', 17)}</a>
-      ${day ? '<span>매일 자정에 새 문제가 나와요.</span>' : '<a href="/">오늘의 문제</a>'}
+      ${day ? '<span>매일 자정에 새 문제가 나와요.</span>' : '<a href="/arcade">오늘의 문제</a>'}
     </nav>${day ? '' : recent}`
 }
 
@@ -270,7 +270,7 @@ function filmIndex(topic, book) {
       <select aria-label="영화 주제"><option value="">모든 주제</option>${groups.map((q) =>
         `<option value="${h(q.slug)}">${h(q.label)}</option>`).join('')}</select>
     </div>
-    <div class="fq-line"><h2 aria-live="polite">영화 ${book.list.length}편</h2><a href="/">오늘의 문제 풀기</a></div>
+    <div class="fq-line"><h2 aria-live="polite">영화 ${book.list.length}편</h2><a href="/arcade">오늘의 문제 풀기</a></div>
     <ul>${rendered.join('')}</ul>
     <p data-no-films hidden>조건에 맞는 영화가 없어요. <button type="button">전체 영화 보기</button></p>
     <button type="button" data-more-films ${book.list.length <= 12 ? 'hidden' : ''}>영화 더 보기</button>

@@ -253,8 +253,8 @@ function renderPass() {
       ${eligible(player) ? rescueButton : ''}
     </div>
     <div class="pass-shortcuts">
-      <a href="/?saved=1#games">${icon('bookmark', 16)} 저장한 게임 <b data-saved-total>${savedGames().size}</b> ${icon('right', 14)}</a>
-      <a href="/?zone=6#games">${icon('join', 17)} 게임방 찾기</a>
+      <a href="/arcade?saved=1#games">${icon('bookmark', 16)} 저장한 게임 <b data-saved-total>${savedGames().size}</b> ${icon('right', 14)}</a>
+      <a href="/arcade?zone=6#games">${icon('join', 17)} 게임방 찾기</a>
     </div>
     ${player.shortlist?.length ? `<a class="pass-picks" href="/explore#shortlist">${icon('calendar', 17)} 저장한 장소와 작품 ${player.shortlist.length}개 ${icon('right', 15)}</a>` : ''}
     ${active.length ? `<section class="pass-rooms"><h3>참여한 게임방</h3>${active.map((r) =>
