@@ -26,6 +26,14 @@
 
 [한국영상자료원 안내](https://www.koreafilm.or.kr/intro/inquiry/faq) · [〈하녀〉 1960년판 VOD 찾기](https://kmdb.or.kr/vod/main?view=list&keyword=하녀#vod-catalog) · [〈오발탄〉 본편](https://www.youtube.com/watch?v=LfxIfK8ThFc)
 
+## 12월 개막작을 고른 근거
+
+[역대 최고의 한국 영화](https://www.genrank.com/ko-kr/q/korean-films-all-time-ko) 2026년 12월 20일 주의 ChatGPT 답변은 김기영 감독의 1960년작을 명시했다. 12월 6일, 13일, 20일, 27일의 API 응답에서 ‘기생충’이 적힌 원문과 집계된 제목이 일치하는지 대조했다. 23개에 나왔고 이 한 번만 빠졌다. 답변 집계에는 [〈하녀〉와 〈살인의 추억〉](https://differ.brian-dev.cloud/?week=2026-12-27#fri=2027-01-01&titles=기생충)이 있다.
+
+‘계단’은 편집자가 덧붙인 관람 포인트다. 봉준호 감독이 [칸 회견](https://www.khan.co.kr/article/201905221927001)에서 〈기생충〉의 계단 연출을 설명하며 〈하녀〉와 〈충녀〉를 다시 봤다고 말했다. [쿨투라의 후속 인터뷰](https://www.cultura.co.kr/news/articleView.html?idxno=491)에서도 두 영화의 계단을 언급했다. AI가 이 관계를 알고 함께 추천했다고 해석하지 않는다.
+
+[한국영상자료원](https://kmdb.or.kr/vod/main)의 VOD 목록에 김기영 감독의 1960년판이 있다. 관람 조건은 [이용 안내](https://kmdb.or.kr/customer/guide)를 따른다. 검색 결과를 확인했으며 지역별 재생이나 비회원 시청을 보장하지 않는다.
+
 ## 제목과 판본을 구분한 기준
 
 - 〈하녀〉는 1960년 김기영 감독의 [영화](https://www.kmdb.or.kr/db/kor/detail/movie/K/00609)다. [작품의 VOD 탭](https://www.kmdb.or.kr/db/kor/detail/movie/K/00609)에서 한국영상자료원이 제공하는 111분 본편을 열 수 있다. 2010년 리메이크판과 구분한다.
