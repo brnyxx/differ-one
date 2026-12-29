@@ -1,12 +1,13 @@
 import { escapeHtml as h, source, ext } from './text.js'
-import { advance, coverStory, fridayPlan, openingEvidence } from './reel-discovery.js'
-import { openingPair, available, firstFriday, dateAt, readTicket, ticketCode } from './reel-model.js'
+import { advance, coverStory, fridayPlan, newOpening, openingEvidence } from './reel-discovery.js'
+import { openingPair, available, firstChoice, firstFriday, dateAt, readTicket, ticketCode } from './reel-model.js'
 import { festivalEntry, runningView, screeningDetails, makeTicket } from './reel-festival.js'
 import { calendarText, posterBlob } from './reel-export.js'
 import { programme } from './reel-programme.js'
-import { inspect, art, arrow } from './reel-view.js'
+import { actionLabel } from './reel-entry.js'
+import { inspect, art, arrow, time } from './reel-view.js'
 import { defaultLine, sampleLine, bindPencil } from './reel-pencil.js'
-import { makeCut, penPath } from './reel-cut-model.js'
+import { makeCut, cutCode, penPath } from './reel-cut-model.js'
 import { cut } from './reel-engine.js'
 import { readPin, pinKey, forgetEverywhere, savedProgrammes } from './reel-library.js'
 
@@ -29,7 +30,6 @@ export function playFestival(issue, book, storage) {
   const pair = openingPair(issue)
   const feature = coverStory(issue)
   const stage = document.getElementById('stage')
-  const base = stage.innerHTML
   const live = document.getElementById('live')
   const drawer = document.getElementById('drawer')
   const saved = document.getElementById('saved')
@@ -40,6 +40,8 @@ export function playFestival(issue, book, storage) {
   const eligible = Object.keys(issue.films).filter((key) => available(issue, key))
   const visible = (slug) => available(issue, slug)
   const seen = () => [...book.seen].filter(visible)
+  const quick = new Set(seen())
+  const strokes = new Map()
   const notice = (text) => {
     live.textContent = text
     live.className = 'festival-message'
@@ -48,7 +50,7 @@ export function playFestival(issue, book, storage) {
   }
   function focusTop() {
     stage.querySelector('#headline')?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }
   function showDialog(html, cls = '') {
     drawer.className = 'festival-dialog ' + cls
@@ -58,6 +60,7 @@ export function playFestival(issue, book, storage) {
   }
   function updateBadge() {
     saved.hidden = false
+    saved.setAttribute('aria-label', book.seen.size ? '내 기록, 본 영화 ' + book.seen.size + '편' : '내 기록')
     saved.querySelector('span').textContent = String(book.seen.size)
   }
   function writeBook() {
@@ -83,13 +86,14 @@ export function playFestival(issue, book, storage) {
   }
   function render(focus = false) {
     stage.innerHTML = runningView(issue, state, run)
+    if (state.reply) wireReply()
     if (focus) focusTop()
   }
   function begin(seeds, options = {}) {
-    if (!seeds.length || !seeds.every(visible)) return
+    if ((!seeds.length && (!options.first || options.first !== firstChoice(issue))) || !seeds.every(visible)) return
     const start = options.start || firstFriday()
     run = fridayPlan(issue, seeds, options.first)
-    const saved = !!sameTicket(pin, { week: issue.week, start, seeds, first: run.first })
+    const saved = !options.reply && !!sameTicket(pin, { week: issue.week, start, seeds, first: run.first })
     line = options.line || (saved && pin.line) || line
     state = { seeds: [...seeds], start, line, reply: options.reply, preview: !saved && !!options.preview, shared: !saved && !!options.shared,
       advanced: options.advanced, omit: false, saved, done: saved ? run.steps.map((row) => row.slug).filter((key) => pin.done.includes(key)) : [] }
@@ -104,19 +108,45 @@ export function playFestival(issue, book, storage) {
     }
     begin(pin.seeds, pin)
   }
-  function returning() {
+  function resetQuick() {
+    quick.clear()
+    strokes.clear()
+    for (const key of seen()) quick.add(key)
+  }
+  function paintQuick() {
+    const submit = stage.querySelector('[data-do="decide"]')
+    if (!submit) return
+    for (const button of stage.querySelectorAll('[data-pick]')) {
+      const key = button.dataset.pick
+      button.setAttribute('aria-pressed', quick.has(key))
+      button.querySelector('.drawn path').setAttribute('d', quick.has(key) ? penPath(strokes.get(key) || defaultLine) : '')
+    }
+    submit.querySelector('span').textContent = actionLabel(quick.size)
+    submit.querySelector('small').hidden = !!quick.size
+    submit.classList.toggle('ready', !!quick.size)
+    stage.querySelector('[data-selection]').textContent = quick.size ? quick.size + '편 선택 · 다시 누르면 취소' : '눌러서 선택 · 다시 눌러 취소'
+  }
+  function returning(expanded = false) {
     const slot = stage.querySelector('#returning')
     if (!slot) return
+    paintQuick()
+    const booth = stage.querySelector('.box-office')
+    if (booth) booth.hidden = !!pin && !expanded
     const old = pin?.week !== issue.week
     if (pin) {
       const plan = old ? [] : fridayPlan(issue, pin.seeds, pin.first).steps
-      const next = plan.findIndex((step) => !pin.done.includes(step.slug))
-      const progress = old ? pin.week + ' 기준' : `${pin.done.length} / ${plan.length}편 관람`
-      const nextFilm = next < 0 ? '' : `<span>${dateAt(pin.start, next).slice(5).replace('-', '.')} · 다음 영화 〈${h(programme[plan[next].slug].title)}〉</span>`
-      slot.innerHTML = `<strong>내 금요 영화제 · ${h(progress)}</strong>
-        <button data-do="resume">상영표 열기</button>${nextFilm}`
-    } else if (seen().length) {
-      slot.innerHTML = `이 기기에 본 영화 ${seen().length}편이 있어요. <button data-do="custom">이어서 고르기</button>`
+      const i = plan.findIndex(step => !pin.done.includes(step.slug))
+      const slug = plan[i]?.slug
+      const date = slug && dateAt(pin.start, i)
+      slot.innerHTML = `<div class="resume-bill">
+        ${slug ? art(slug) : ''}
+        <div role="heading" aria-level="1">${slug ? `<span>${time(date)} 금요일 저녁 8시</span><strong>다음 영화 〈${h(programme[slug].title)}〉</strong>` :
+          `<strong>${old ? h(pin.week) + ' 기준 상영표' : '마지막 영화까지 다 보셨어요'}</strong>`}
+        </div>
+        ${slug ? '<button data-do="next">관람 기록하기</button>' : ''}
+        <button data-do="resume">저장한 상영표 열기 ${arrow}</button>
+      </div>
+      <button class="new-choice" data-do="fresh" aria-controls="new-programme" aria-expanded="${expanded}">${expanded ? '새 영화 고르기 접기' : '다른 영화로 새 상영표 만들기'}</button>`
     }
     slot.insertAdjacentHTML('beforeend', savedProgrammes(issue.path))
   }
@@ -128,16 +158,15 @@ export function playFestival(issue, book, storage) {
       location.assign(issue.path)
       return
     }
-    stage.innerHTML = pair || feature ? festivalEntry(issue, pair, feature) : base
-    if (!pair && !feature) return location.assign(issue.path)
-    returning()
+    stage.innerHTML = festivalEntry(issue, pair, feature)
+    resetQuick()
+    returning(true)
     focusTop()
   }
   function choose() {
-    const actual = seen()
-    draft = new Set([...actual, ...(state?.seeds || [])])
+    draft = state ? new Set([...seen(), ...(state.shared ? [] : state.seeds)]) : new Set(quick)
     showDialog(`${heading('본 영화 고르기')}
-      <p>${h(issue.text)}<br>이 질문에 나온 영화 중 본 작품에 표시해 주세요.</p>
+      <p>${state?.preview ? '미리 보기에서 뺀 영화도 표시했어요. 보지 않은 작품은 다시 눌러 빼 주세요.' : '이미 본 영화를 모두 골라 주세요.'} ‘금요일에 볼 영화 찾기’를 누르면 이 기기에 관람 기록이 남아요.</p>
       <div class="selection">
         ${eligible.map((key) => `<button data-draft="${h(key)}" aria-pressed="${draft.has(key)}">
           ${art(key)}<span>${h(programme[key].title)}<small>${h(programme[key].year)} · ${h(programme[key].director)}</small></span>
@@ -152,12 +181,13 @@ export function playFestival(issue, book, storage) {
   }
   function draftLabel() {
     const submit = drawer.querySelector('[data-do="build"]')
-    submit.disabled = !draft.size
-    submit.textContent = draft.size ? '본 영화 ' + draft.size + '편으로 만들기' : '본 영화를 골라 주세요'
+    submit.disabled = !draft.size && !firstChoice(issue)
+    submit.textContent = draft.size ? actionLabel(draft.size) : '첫 영화 추천받기'
   }
   function showRecord() {
-    showDialog(`${heading('본 영화 ' + book.seen.size + '편')}
-      <p>‘본 영화 고르기’에서 선택하거나 관람 도장을 찍은 작품만 이 기기에 저장해요.</p>
+    showDialog(`${heading(book.seen.size ? '본 영화 ' + book.seen.size + '편' : '내 기록')}
+      <p>${book.seen.size ? '직접 고르거나 ‘봤어요’를 누른 영화예요.' : '아직 본 영화로 기록한 작품이 없어요.'} 상영표를 저장해도 관람 기록은 바뀌지 않아요.</p>
+      ${pin?.seeds.some(key => !book.seen.has(key)) ? `<p>상영표에서 뺀 영화 중 ${pin.seeds.filter(key => !book.seen.has(key)).map(key => '〈' + h(programme[key].title) + '〉').join(' ')}도 봤다면 아래에서 ‘본 영화 고르기’를 눌러 추가하세요.</p>` : ''}
       ${pin ? '<button class="primary" data-do="resume">저장한 상영표 열기</button>' : ''}
       ${savedProgrammes(issue.path)}
       <ul>${[...book.seen].reverse().map((key) => `<li><a href="${source('e', key)}" ${ext}>${h(programme[key].title)} ↗</a>
@@ -166,8 +196,10 @@ export function playFestival(issue, book, storage) {
       ${book.seen.size || pin || savedProgrammes(issue.path) ? '<button class="clear-book" data-do="reset">모든 관람 기록과 상영표 지우기</button>' : ''}`)
   }
   function manage() {
+    const left = run.steps.length - state.done.length
     showDialog(`${heading('내 금요 영화제')}
-      <p>${h(state.start)}부터 금요일마다 한 편씩, 총 ${run.steps.length}편이에요. 관람 도장은 이 기기에만 남아요. 이미지를 저장하면 도장도 함께 찍혀요.</p>
+      <p>${time(state.start)}부터 금요일마다 한 편씩, 모두 ${run.steps.length}편이에요. 관람 도장은 이 기기에만 남아요.</p>
+      ${left ? `<button class="primary" data-do="calendar">남은 ${left}편 달력 파일 받기</button><p>관람 도장을 찍은 영화는 빼고 일정 파일(.ics)을 내려받아요.</p>` : ''}
       <button class="primary" data-do="date">첫 금요일 바꾸기</button>
       <button class="clear-book" data-do="unpin">상영표만 지우기</button>`)
   }
@@ -181,7 +213,8 @@ export function playFestival(issue, book, storage) {
     drawer.close()
     if (!commitPin()) return
     render()
-    notice('상영표를 저장했어요. 다음에 이 기기에서 이어 볼 수 있어요.')
+    live.className = 'sr'
+    live.textContent = '이 기기에 상영표를 저장했어요.'
   }
   function firstDay() {
     const start = firstFriday()
@@ -197,13 +230,29 @@ export function playFestival(issue, book, storage) {
     activeRow = active[index]
     showDialog(screeningDetails(issue, state, active, index), 'programme-detail')
   }
+  async function wireReply() {
+    const button = stage.querySelector('[data-counter]')
+    if (!button) return
+    const clip = makeCut(issue, run.steps[0], state.start, state.line)
+    const feedback = stage.querySelector('.copy-feedback')
+    if (!clip) return
+    const link = location.origin + cutCode(issue, clip)
+    try {
+      const { bindCopy } = await import('./reel-trailer.js')
+      bindCopy(button, feedback, link, '답장 링크')
+      button.disabled = false
+    } catch {
+      button.hidden = true
+      feedback.textContent = '이 주소를 복사해 보내세요. ' + link
+    }
+  }
   async function trailer(row) {
     const clip = makeCut(issue, row, dateAt(state.start, run.steps.indexOf(row)), state.line)
     if (!clip) return notice('이번 작품은 예고편을 만들 수 없어요. 상영표를 공유해 보세요.')
     const current = state
     try {
       const { preview } = await import('./reel-trailer.js')
-      if (current === state && !drawer.open && !document.querySelector('.cut-dialog')) preview(issue, clip)
+      if (current === state && !drawer.open && !document.querySelector('.cut-dialog')) preview(issue, clip, state.reply)
     } catch {
       notice('예고편을 열지 못했어요. 연결을 확인하고 다시 시도해 주세요.')
     }
@@ -230,20 +279,27 @@ export function playFestival(issue, book, storage) {
       return
     }
     if (!commitPin()) return render()
-    render()
-    notice(wasSeen ? '관람 도장을 지웠어요.' : '〈' + programme[key].title + '〉 관람 도장을 찍었어요.')
+    render(true)
+    if (wasSeen) notice('관람 도장을 지웠어요.')
+    else {
+      live.className = 'sr'
+      live.textContent = '〈' + programme[key].title + '〉 관람을 기록했어요.'
+    }
     const next = run.steps.find((row) => !state.done.includes(row.slug))
-    if (!wasSeen && next) trailer(next)
+    if (stroke && !wasSeen && next) trailer(next)
   }
   async function exportTicket(which, button) {
     if (!run?.steps.length || state.omit) return
     const ticket = makeTicket(issue, state, run, location.origin)
-    const filename = '남은-한-편-' + ticket.steps[0].date
+    const pending = ticket.steps.filter(row => !row.seen)
+    const filename = which === 'calendar' && pending.length ? '금요-영화제-' + pending[0].date + '-부터-' + pending.length + '편' :
+      '남은-한-편-' + ticket.steps[0].date
     button.disabled = true
     try {
       if (which === 'calendar') {
         download(new Blob([calendarText(ticket)], { type: 'text/calendar;charset=utf-8' }), filename + '.ics')
-        notice('달력 앱에서 받은 파일을 열면 남은 날짜가 추가돼요.')
+        if (drawer.open) drawer.close()
+        notice('내려받은 파일을 달력 앱에서 열어 일정을 추가하세요.')
       } else {
         download(await posterBlob(ticket), filename + '.png')
         notice('금요 영화제 티켓을 이미지로 만들었어요.')
@@ -255,8 +311,8 @@ export function playFestival(issue, book, storage) {
   function share() {
     sharedLink = location.origin + ticketCode(issue, state.seeds, state.start, run.first)
     showDialog(`${heading('내 상영표 공유')}
-      <p>${state.seeds.map((key) => '〈' + h(programme[key].title) + '〉').join(' ')}에서 시작하는 ${run.steps.length}주 상영표예요.</p>
-      <p>받는 사람은 출발 영화와 날짜를 볼 수 있어요. 관람 도장은 공유하지 않아요.</p>
+      <p>${time(state.start)}부터 금요일마다 한 편씩, 모두 ${run.steps.length}편이에요.</p>
+      <p>${state.seeds.length ? '처음에 뺀 영화(' + state.seeds.map(key => '〈' + h(programme[key].title) + '〉').join(' ') + ')도 함께 보여요. ' : ''}관람 기록은 공유하지 않아요.</p>
       <button class="primary" data-do="copy">${navigator.share ? '공유하기' : '링크 복사'}</button><p id="feedback" role="status"></p>`)
   }
   async function copy() {
@@ -293,6 +349,7 @@ export function playFestival(issue, book, storage) {
     writeBook()
     if (state) render()
     else {
+      resetQuick()
       stage.querySelector('#returning')?.replaceChildren()
       returning()
     }
@@ -303,10 +360,20 @@ export function playFestival(issue, book, storage) {
     const b = event.target.closest('button')
     if (!b) return
     if (advancing) return
-    const { demo, seat, extra, draft: toggle, forget, day, film, teaser, stamp: mark, do: act } = b.dataset
-    if (seat != null) {
+    const { pick, demo, seat, extra, draft: toggle, forget, day, film, teaser, stamp: mark, do: act } = b.dataset
+    if (pick && visible(pick)) {
+      if (quick.has(pick)) {
+        quick.delete(pick)
+        strokes.delete(pick)
+      } else {
+        quick.add(pick)
+        if (stroke) strokes.set(pick, stroke)
+      }
+      line = [...strokes.values()].at(-1) || defaultLine
+      paintQuick()
+    } else if (seat != null) {
       const root = b.closest('.ledger')
-      const starts = state?.seeds || [feature?.slug || pair.b.slug]
+      const starts = state?.seeds || (feature || pair ? [feature?.slug || pair.b.slug] : issue.rows[issue.start].titles)
       const opening = run ? run.opening : feature?.run.opening
       const { cuts, pick } = opening ? openingEvidence(issue, starts, opening) :
         cut(issue, new Set(run?.first ? [...starts, run.first] : starts))
@@ -329,6 +396,16 @@ export function playFestival(issue, book, storage) {
           begin([demo], { preview: true })
         }, 630)
       } else begin([demo], { preview: true })
+    } else if (act === 'fresh') {
+      const booth = stage.querySelector('.box-office')
+      booth.hidden = !booth.hidden
+      b.setAttribute('aria-expanded', !booth.hidden)
+      b.textContent = booth.hidden ? '다른 영화로 새 상영표 만들기' : '새 영화 고르기 접기'
+      if (!booth.hidden) booth.querySelector('[data-pick]')?.focus()
+    } else if (act === 'familiar') {
+      begin(state.seeds, { start: state.start })
+    } else if (act === 'rare') {
+      begin(state.seeds, { first: newOpening(issue, state.seeds), start: state.start })
     } else if (act === 'advance') {
       const suggestion = advance(issue, state.seeds, run.steps)
       if (suggestion) {
@@ -364,7 +441,9 @@ export function playFestival(issue, book, storage) {
       b.textContent = '모든 목록에서 기록과 상영표를 지울까요?'
       b.dataset.do = 'reset-all'
     } else if (act === 'reset-all') manageRecord()
-    else if (act === 'build') {
+    else if (act === 'build' || act === 'decide') {
+      if (act === 'decide') draft = new Set(quick)
+      if (!draft.size) return begin([], { first: firstChoice(issue) })
       for (const key of eligible) {
         if (book.seen.has(key) && !draft.has(key)) {
           try { forgetEverywhere(key) } catch { notice('저장 공간을 확인해 주세요.') }
@@ -374,7 +453,7 @@ export function playFestival(issue, book, storage) {
       }
       for (const key of draft) book.seen.add(key)
       writeBook()
-      begin([...draft])
+      begin([...draft], { first: newOpening(issue, [...draft]) })
     } else if (act === 'clear') {
       draft.clear()
       for (const choice of drawer.querySelectorAll('[data-draft]')) choice.setAttribute('aria-pressed', false)
@@ -394,6 +473,11 @@ export function playFestival(issue, book, storage) {
     } else if (act === 'calendar' || act === 'poster') exportTicket(act, b)
     else if (act === 'pin') requestPin()
     else if (act === 'resume') resume()
+    else if (act === 'next') {
+      resume()
+      const next = run?.steps.find(row => !state.done.includes(row.slug))
+      if (next) showFilm(next.id)
+    }
     else if (act === 'replace') save()
     else if (act === 'share') share()
     else if (act === 'copy') copy()
@@ -413,8 +497,9 @@ export function playFestival(issue, book, storage) {
     const stroke = new URLSearchParams(location.hash.slice(1)).get('pen')
     const drawn = sampleLine(stroke) && link.seeds.length === 1
     begin(link.seeds, { reply: !!drawn, shared: !drawn, preview: !!drawn, line: drawn ? stroke : defaultLine, start: link.start, first: link.first })
+    requestAnimationFrame(focusTop)
   } else if (location.hash.startsWith('#fri=')) {
-    if (!pair && !feature) return location.replace(issue.path)
+    returning()
     const message = document.createElement('aside')
     message.className = 'delayed'
     message.setAttribute('role', 'status')

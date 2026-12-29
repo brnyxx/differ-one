@@ -13,10 +13,23 @@ const rental = {
   '올드보이': ['MV_EN01_EN000000059', 1540, '70024111', 'M000283736', ''],
   '명량': ['MV_EN01_EN000000011', 1540, '80011706', 'M000368664', 'mWzM9D5'],
 }
+// A title page is not proof that a particular subscription includes it.
+const screens = {
+  '국제시장': ['넷플릭스', 'https://www.netflix.com/kr/title/80025383', 'https://www.tving.com/contents/M000368655'],
+  '웰컴-투-동막골': ['넷플릭스', 'https://www.netflix.com/kr/title/70205148', 'https://www.tving.com/contents/M000276934'],
+  '과속스캔들': ['티빙', 'https://www.tving.com/contents/M000333433'],
+  '대부': ['넷플릭스', 'https://www.netflix.com/kr/title/60011152'],
+  '시민-케인': ['Apple TV', 'https://tv.apple.com/kr/movie/시민-케인/umc.cmc.42bh02qjj9pwomt79n7ci0g6e'],
+}
 const arrow = '<span aria-hidden="true">↗</span>'
 export function viewing(slug, now = Date.now()) {
   const film = programme[slug]
   if (!film) return
+  if (Object.hasOwn(screens, slug)) {
+    const [service, href] = screens[slug]
+    return { href, label: service + '에서 작품 보기', caption: service,
+      note: '작품 페이지에서 지금 이용할 수 있는지 확인하세요.' }
+  }
   if (slug === '하녀') {
     return {
       href: 'https://kmdb.or.kr/vod/main?view=list&keyword=' + encodeURIComponent(film.title) + '#vod-catalog',
@@ -41,11 +54,13 @@ export function viewing(slug, now = Date.now()) {
     }
   }
   return { href: film.watch, label: film.watchLabel, caption: film.watch.includes('netflix.com')
-    ? '넷플릭스 · 구독' : film.watch.includes('tving.com') ? '티빙' : '관람처 찾기',
+    ? '넷플릭스 · 구독' : film.watch.includes('tving.com') ? '티빙' : '저스트워치에서 찾기',
     note: '시청 가능한 지역과 요금은 제공처에 따라 달라요.' }
 }
 
 function subscriptions(slug) {
+  const extra = screens[slug]?.[2]
+  if (extra) return `<div class="subscriptions"><a href="${extra}" ${ext}>티빙 ${arrow}</a></div>`
   if (!Object.hasOwn(rental, slug)) return ''
   const [, , netflix, tving, watcha] = rental[slug]
   const links = [

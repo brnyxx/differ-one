@@ -18,7 +18,8 @@ function waiting(edition, week) {
 
 export function reelPage(topic, path, archive = '') {
   const issues = programmeFor(topic)
-  const issue = issues.get(path)
+  const issue = issues.has(path) ? { ...issues.get(path), routes: [...issues.keys()], archive } : undefined
+  const guided = issue && path !== '/reel/korean'
   const edition = issue || reels.find((entry) => entry.path === path)
   if (!edition) return
   const sample = issue?.rows[issue.start]
@@ -38,8 +39,8 @@ export function reelPage(topic, path, archive = '') {
   const state = issue ? `<script type="application/json" id="reel-data">${JSON.stringify(issue).replaceAll('<', '\\u003c')}</script>` : ''
   return {
     path, reel: true, art: 'movie', coverFile: edition.cover, ready: !!issue, week, desc,
-    title: pair || feature ? '남은 한 편 · 본 영화로 만드는 금요 영화제' : '남은 한 편 · ' + name + (sample && path !== '/reel/korean' ? ' ' + nFilms(sample.titles.length) + ', 다 보셨어요?' : ''),
-    body: `<div id="stage"${pair || feature ? ' data-festival' : ''}>${pair || feature ? festivalEntry(issue, pair, feature) : issue ? entryView(issue) : waiting(edition, week)}</div>
+    title: guided ? '남은 한 편 · ' + (path === '/' ? '본 영화로 만드는 금요 영화제' : name + ' · 금요일에 볼 영화 찾기') : '남은 한 편 · ' + name + (sample && path !== '/reel/korean' ? ' ' + nFilms(sample.titles.length) + ', 다 보셨어요?' : ''),
+    body: `<div id="stage"${guided ? ' data-festival' : ''}>${guided ? festivalEntry(issue, pair, feature) : issue ? entryView(issue) : waiting(edition, week)}</div>
       ${others.length ? `<nav class="more-issues" aria-label="다른 추천 목록">
         <h2>다른 목록에서 찾기</h2>
         ${others.map((entry) => `<a href="${entry.path}${archive}">${h(entry.name)} <span aria-hidden="true">↗</span></a>`).join('')}
@@ -65,13 +66,14 @@ export function reelFrame(head, page, version) {
     <script type="module" src="/demo-controls.js?v=${version}"></script>` : `<link rel="stylesheet" href="/reel-festival.css?v=${version}">
     <link rel="stylesheet" href="/reel-feature.css?v=${version}">
     <link rel="stylesheet" href="/reel-trailer.css?v=${version}">
+    <link rel="stylesheet" href="/reel-entry.css?v=${version}">
     <script type="module" src="/reel.js?v=${version}"></script>`}
     </head><body>
     <a href="#main" class="skip">본문으로</a>
     <header><a class="mast" href="/">${logo}<span>남은 한 편</span></a>
       ${page.video ? '<a class="screen-return" href="/">상영표 만들기 →</a>' : page.ready ? `<nav class="mast-links" aria-label="영화제">
         <a href="/demo/reel" aria-label="45초 소개 영상"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path fill="currentColor" d="M1 0v14l12-7z"/></svg>소개 영상</a>
-        <button id="saved" hidden>본 영화 <span>0</span></button></nav>` : ''}
+        <button id="saved" hidden>내 기록 <span hidden>0</span></button></nav>` : ''}
     </header>
     ${page.delayed ? `<aside class="delayed" role="status">
       <strong>${page.retryNotice ? 'GenRank API에서 새 추천 기록을 불러오는 중 오류가 났어요.' : 'GenRank API에서 새 추천 기록을 확인하고 있어요.'}</strong>

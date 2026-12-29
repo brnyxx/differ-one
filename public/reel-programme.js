@@ -13,13 +13,13 @@ function justWatch(slug, source) {
 export const programme = {
   // 한국 영화와 세계 영화의 첫 목록
   '기생충': {
-    title: '기생충', year: 2019, director: '봉준호', minutes: 133,
-    intro: '반지하에 사는 기우가 언덕 위 저택에 과외를 하러 갑니다. 얼마 뒤 기우의 가족이 저마다 다른 사연을 들고 그 집 초인종을 누릅니다.',
+    title: '기생충', age: '15세 이상', year: 2019, director: '봉준호', minutes: 133,
+    intro: '반지하에 사는 기우가 언덕 위 저택에 영어 과외를 하러 갑니다. 그 집 아들에게 미술 선생님이 필요하다는 말에 동생 기정을 떠올립니다.',
     ...justWatch('gisaengcung', kmdb('K/17748'))
   },
   '살인의-추억': {
-    title: '살인의 추억', year: 2003, director: '봉준호', minutes: 131,
-    intro: '얼굴만 보면 범인을 안다는 형사와 서류는 거짓말을 안 한다는 형사가 만납니다. 비가 내리는 밤이면 둘은 다시 논길을 달립니다.',
+    title: '살인의 추억', age: '15세 이상', year: 2003, director: '봉준호', minutes: 131,
+    intro: '얼굴만 봐도 범인을 안다는 박두만과 서류부터 뒤지는 서태윤이 연쇄 살인범을 쫓습니다. 두 형사가 찾은 단서는 비 오는 밤과 빨간 옷입니다.',
     ...justWatch('memories-of-murder', kmdb('K/05928'))
   },
   '올드보이': {
@@ -28,13 +28,13 @@ export const programme = {
     ...justWatch('oldeuboi', kmdb('K/06066'))
   },
   '시': {
-    title: '시', year: 2010, director: '이창동', minutes: 139,
-    intro: '난생처음 시를 쓰게 된 미자는 아름다운 것을 찾아 동네를 걷습니다. 그러다 차마 글로 옮길 수 없는 일과 마주합니다.',
+    title: '시', age: '15세 이상', year: 2010, director: '이창동', minutes: 139,
+    intro: '물건 이름을 자꾸 잊어버리는 미자가 난생처음 시를 쓰게 됩니다. 문화원에서 시 수업을 듣고 돌아와 사과 한 알을 한참 들여다봅니다.',
     ...justWatch('poetry', kobiz('20100191'))
   },
   '하녀': {
-    title: '하녀', year: 1960, director: '김기영', minutes: 111,
-    intro: '음악 선생 부부가 새로 지은 이층집에 집안일을 도울 여자를 들입니다. 그날부터 계단을 오르내리는 발소리마저 불길하게 들립니다.',
+    title: '하녀', age: '15세 이상', year: 1960, director: '김기영', minutes: 111,
+    intro: '음악 선생 동식이 새로 지은 이층집에 하녀를 들입니다. 어느 날 하녀가 발코니로 나가 동식의 피아노 수업을 엿봅니다.',
     ...viewing('https://www.kmdb.or.kr/db/kor/detail/movie/K/00609', 'KMDb에서 본편 보기', kobiz('19600018'))
   },
   '명량': {
@@ -49,7 +49,7 @@ export const programme = {
   },
   '오발탄': {
     title: '오발탄', year: 1961, director: '유현목', minutes: 107,
-    intro: '회계 사무소에서 일하는 철호는 하루 종일 남의 장부를 맞춥니다. 정작 온 식구가 매달린 자기 월급은 아무리 셈해도 모자랍니다.',
+    intro: '회계 사무소에서 일하는 철호는 하루 종일 남의 장부를 맞춥니다. 식구들 먹여 살리고 나면 썩은 이를 뽑을 돈도 남지 않습니다.',
     ...viewing('https://www.youtube.com/watch?v=LfxIfK8ThFc', '유튜브에서 본편 보기', kobiz('20100477'))
   },
   '공동경비구역-jsa': {
@@ -78,8 +78,8 @@ export const programme = {
     ...justWatch('miracle-in-cell-no-7', kmdb('K/13368'))
   },
   '국제시장': {
-    title: '국제시장', year: 2014, director: '윤제균', minutes: 126,
-    intro: '흥남부두에서 아버지와 헤어진 덕수는 어린 나이에 가장이 됩니다. 독일과 베트남을 오가면서도 마음은 늘 부산의 작은 가게에 가 있습니다.',
+    title: '국제시장', age: '12세 이상', year: 2014, director: '윤제균', minutes: 126,
+    intro: '흥남부두에서 아버지와 헤어진 덕수는 어린 나이에 가장이 됩니다. 동생의 학비를 벌려고 친구 달구와 서독의 탄광으로 떠납니다.',
     ...justWatch('ode-to-my-father', kmdb('K/14109'))
   },
   '아이-캔-스피크-2017년-영화': {
@@ -98,17 +98,17 @@ export const programme = {
     ...justWatch('riteul-poreseuteu', kmdb('K/16928'))
   },
   '시민-케인': {
-    title: '시민 케인', year: 1941, director: '오슨 웰스', minutes: 119,
+    title: '시민 케인', age: '12세 이상', year: 1941, director: '오슨 웰스', minutes: 119,
     intro: '신문 재벌 케인이 죽기 직전 남긴 말은 ‘로즈버드’였습니다. 그 뜻을 찾아 나선 기자에게 사람들은 저마다 다른 케인을 그려 보입니다.',
     ...justWatch('citizen-kane', kmdb('F/05726'))
   },
   '잔느-딜망': {
     title: '잔느 딜망', year: 1975, director: '샹탈 아커만', minutes: 201,
-    intro: '잔느는 감자를 깎고 아들의 저녁을 준비합니다. 사흘 동안 그 손길을 지켜보다 보면 매일 하던 일이 조금만 어긋나도 가슴이 철렁합니다.',
+    intro: '아들과 단둘이 사는 잔느의 사흘을 따라갑니다. 둘째 날 저녁, 감자를 너무 오래 삶은 잔느가 냄비를 들고 집 안을 서성입니다.',
     ...viewing('https://www.kmdb.or.kr/db/videos/1155912', '상암 영상도서관 소장 정보', 'https://chantalakerman.foundation/works/jeanne-dielman-23-rue-du-commerce-1080-bruxelles/')
   },
   '대부': {
-    title: '대부', year: 1972, director: '프랜시스 포드 코폴라', minutes: 175,
+    title: '대부', age: '청소년 관람불가', year: 1972, director: '프랜시스 포드 코폴라', minutes: 175,
     intro: '동생의 결혼식에서 마이클은 연인에게 아버지의 사업과 자신은 아무 상관이 없다고 말합니다. 얼마 뒤 아버지가 거리에서 총을 맞습니다.',
     ...justWatch('the-godfather', kmdb('F/01538'))
   },
@@ -156,12 +156,12 @@ export const programme = {
   },
   '가능한-사랑': {
     title: '가능한 사랑', year: 2026, director: '이창동', minutes: 164,
-    intro: '한 감독이 해고 노동자의 삶을 다큐멘터리로 담기 시작합니다. 카메라 앞과 뒤에 선 두 부부가 서로의 일상에 조금씩 끼어듭니다.',
+    intro: '다큐멘터리 감독 예지는 해고 노동자 호석과 그의 아내 미옥을 만납니다. 얼마 뒤 예지는 두 부부가 함께 여름휴가를 떠나자고 제안합니다.',
     ...viewing('https://www.netflix.com/kr/title/82106490', '넷플릭스에서 보기', kobiz('20254904'))
   },
   '바보들의-행진': {
     title: '바보들의 행진', year: 1975, director: '하길종', minutes: 105,
-    intro: '철학과 학생 병태는 미팅에서 만난 영자에게 마음을 빼앗깁니다. 친구 영철은 자꾸만 동해에 고래를 잡으러 가자고 합니다.',
+    intro: '철학과 학생 병태는 미팅에서 만난 영자에게 마음을 빼앗깁니다. 친구 영철은 술만 마시면 동해로 고래를 잡으러 떠나겠다고 합니다.',
     ...viewing('https://www.youtube.com/watch?v=4PvzT5WnNrA', '유튜브에서 본편 보기', kobiz('20100265'))
   },
   '타짜': {
@@ -176,12 +176,12 @@ export const programme = {
   },
   '돼지가-우물에-빠진-날': {
     title: '돼지가 우물에 빠진 날', year: 1996, director: '홍상수', minutes: 117,
-    intro: '극장 매표소에서 일하는 민재는 소설가 효섭의 원고를 챙기고, 효섭은 다른 사람을 기다립니다. 네 사람의 하루가 엇갈리며 같은 장면이 달리 보입니다.',
+    intro: '극장 매표원 민재는 소설가 효섭의 원고에서 오자를 찾아 주는 게 즐겁습니다. 효섭은 이미 결혼한 보경과 몰래 만납니다.',
     ...justWatch('the-day-a-pig-fell-into-the-well', kmdb('K/04824'))
   },
   '서울의-봄': {
     title: '서울의 봄', year: 2023, director: '김성수', minutes: 142,
-    intro: '1979년 12월 12일 저녁, 전두광이 이끄는 반란군이 서울로 향합니다. 수도경비사령관 이태신은 한 부대라도 더 막아 세우려 전화를 돌립니다.',
+    intro: '1979년 12월 12일 밤, 전두광이 군사 반란을 일으킵니다. 수도경비사령관 이태신은 병력을 보내 달라며 각 부대에 전화를 돌립니다.',
     ...justWatch('seoul-spring', kmdb('K/35416'))
   },
   '쉬리': {
@@ -191,7 +191,7 @@ export const programme = {
   },
   '신세계-2013년-영화': {
     title: '신세계', year: 2013, director: '박훈정', minutes: 134,
-    intro: '경찰 신분을 숨기고 범죄 조직에 들어간 자성이 어느덧 실세 정청의 오른팔이 됩니다. 8년 만에 복귀를 앞두고 조직의 회장이 갑자기 숨집니다.',
+    intro: '경찰 신분을 숨긴 자성은 8년 동안 범죄 조직의 실세 정청과 형제처럼 지냈습니다. 회장이 갑자기 숨지자 경찰이 후계자 싸움에 끼어듭니다.',
     ...justWatch('new-world-2013', kmdb('K/13394'))
   },
   '태극기-휘날리며': {
@@ -227,7 +227,7 @@ export const programme = {
     ...justWatch('the-way-home', kmdb('K/05555'))
   },
   '과속스캔들': {
-    title: '과속스캔들', year: 2008, director: '강형철', minutes: 108,
+    title: '과속스캔들', age: '12세 이상', year: 2008, director: '강형철', minutes: 108,
     intro: '라디오 진행자 현수는 아버지를 찾는다는 애청자에게 용기를 내라고 말합니다. 얼마 뒤 그 애청자가 아이 손을 잡고 현수의 집 초인종을 누릅니다.',
     ...justWatch('speed-scandal', kmdb('K/09869'))
   },
@@ -272,7 +272,7 @@ export const programme = {
     ...justWatch('sseoni', kmdb('K/12657'))
   },
   '웰컴-투-동막골': {
-    title: '웰컴 투 동막골', year: 2005, director: '박광현', minutes: 133,
+    title: '웰컴 투 동막골', age: '12세 이상', year: 2005, director: '박광현', minutes: 133,
     intro: '산골 마을 동막골에 국군과 인민군, 미군 조종사가 모입니다. 병사들은 서로 총을 겨누지만 정작 주민들은 총이 어디 쓰는 물건인지도 모릅니다.',
     ...justWatch('welcome-to-dongmakgol', kobiz('20050180'))
   },

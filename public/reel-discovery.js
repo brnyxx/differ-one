@@ -1,5 +1,6 @@
 import { cut } from './reel-engine.js'
-import { available, festival, screenings } from './reel-model.js'
+import { available, companion, firstChoice, festival, oncePerWeek, screenings } from './reel-model.js'
+export { oncePerWeek } from './reel-model.js'
 
 // A film's absence is observable before applying any programming rules.
 // Do not treat an empty measurement, an unknown work or a duplicated title as proof.
@@ -61,14 +62,12 @@ export function staircase(issue, gap) {
     gap.row.titles.length === 2 && gap.row.titles.includes('하녀') && gap.row.titles.includes('살인의-추억')
 }
 
-// Distinguish "four mentions" from a film that appeared exactly once *each*
-// week. Intersect whole answers, never just the films we have illustrated.
-export function oncePerWeek(issue, slug) {
-  if (!available(issue, slug) || issue.films[slug].count !== 4 || issue.rows.length !== 24) return
-  const rows = issue.rows.filter((row) => row.titles.includes(slug))
-  if (rows.length !== 4 || new Set(rows.map((row) => row.week)).size !== 4) return
-  const common = rows[0].titles.filter((key) => key !== slug && rows.every((row) => row.titles.includes(key)))
-  return { slug, rows, common }
+// Called only on a new selection. Printed links and local programmes carry
+// the chosen opener, so a previous Friday never changes on reopening.
+export function newOpening(issue, seeds) {
+  if (!seeds.length) return firstChoice(issue)
+  if (seeds.length === 1 && exception(issue, seeds[0])) return
+  return companion(issue, seeds)?.slug
 }
 
 // Offer the shortcut only if removing the common titles really moves the

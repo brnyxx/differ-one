@@ -16,6 +16,7 @@ if (location.pathname === '/' && lobby.includes(location.hash)) {
   location.replace('/duo/start#light-up')
 } else if (data) {
   const issue = JSON.parse(data.textContent)
+  if (/^#(fri|cut)=/.test(location.hash)) history.scrollRestoration = 'manual'
   // Switching between a shared single film and a festival can be a fragment-only navigation.
   window.addEventListener('hashchange', (event) => {
     if ([event.oldURL, event.newURL].some((url) => /^#(fri|reel|cut)=/.test(new URL(url).hash))) location.reload()
@@ -56,6 +57,7 @@ function mount(issue) {
   let copiedUrl = ''
   const refreshCount = () => {
     saved.hidden = false
+    saved.setAttribute('aria-label', book.seen.size ? '내 기록, 본 영화 ' + book.seen.size + '편' : '내 기록')
     saved.querySelector('span').textContent = String(book.seen.size)
   }
   const store = () => {

@@ -1,10 +1,13 @@
 import { escapeHtml as h, ext, source, endsInConsonant } from './text.js'
 import { aiMark, aiServices } from './ai.js'
 import { contactPlate } from './reel-art.js'
-import { art, brand, credit, film, ledger, time, arrow, recordedAnswer } from './reel-view.js'
-import { advance, exception, oncePerWeek, openingEvidence, staircase } from './reel-discovery.js'
+import { art, brand, credit, film, ledger, nFilms, time, arrow, recordedAnswer } from './reel-view.js'
+import { advance, exception, newOpening, oncePerWeek, openingEvidence, staircase } from './reel-discovery.js'
 import { programme } from './reel-programme.js'
-import { penLayer } from './reel-cut-model.js'
+import { dateAt } from './reel-model.js'
+import { evidence } from './reel-engine.js'
+import { penLayer, penPath } from './reel-cut-model.js'
+import { defaultLine } from './reel-pencil.js'
 import { viewing } from './reel-watch.js'
 
 const name = (key) => h(programme[key].title)
@@ -27,21 +30,20 @@ function contacts(issue, gap) {
   </span>`
 }
 
-export function featureEntry(issue, gap, custom) {
+export function featureEntry(issue, gap) {
   const { slug, count, row, run } = gap
   const lead = run.opening.slug
   const note = staircase(issue, gap)
-  return `<div class="sheet opening special">
+  return `<section class="sheet exhibition special" id="special">
     <div class="brief">
-      <p class="edition">집에서 여는 금요 영화제 · 매주 금요일 저녁 8시</p>
-      <h1 id="headline" tabindex="-1">본 영화는 빼고,<br>이번엔 뭘 볼까<span class="ink">?</span></h1>
-      <p class="dek">AI 추천 목록에서 본 영화를 지워 보세요.<br>금요일마다 볼 영화가 한 편씩 정해져요.</p>
-      <div id="returning"></div>
-      <div class="colophon">${credit(issue)}<br>GenRank가 AI 여섯 곳에 매주 같은 질문을 했어요.</div>
+      <p class="edition">${Number(issue.week.slice(5, 7))}월 특집 · ${h(issue.week)} 기준 4주</p>
+      <h2>〈${name(slug)}〉${suffix(slug, '이가')}<br>빠진 딱 한 번<span class="ink">.</span></h2>
+      <p class="dek">AI 여섯 곳에 매주 같은 질문을 했어요. 작은 그림 하나가 답변 하나예요. 물음표가 있는 칸에는 〈${name(slug)}〉${suffix(slug, '이가')} 없었어요.</p>
+      ${recordedAnswer(issue, row)}
     </div>
     <div class="playbill contact">
       <div class="stub"><a href="${source('q', issue.slug)}" ${ext}>${h(issue.text)} ↗</a><strong>${issue.rows.length}개 답변</strong></div>
-      <h2>${issue.rows.length}번 중 ${count}번 나온 〈${film(issue, slug)}〉.<br><em>나머지 한 번</em>엔 뭘 꼽았을까요?</h2>
+      <p class="contact-clue">${issue.rows.length}번 중 ${count}번 나온 〈${film(issue, slug)}〉.<br><strong>남은 한 번</strong>엔 어떤 영화를 꼽았을까요?</p>
       <div class="reveal">
         ${contacts(issue, gap)}
         <button class="premiere primary" data-demo="${h(slug)}" data-pencil aria-label="${name(slug)} 빼고 상영표 만들기">
@@ -50,15 +52,13 @@ export function featureEntry(issue, gap, custom) {
           ${penLayer}
         </button>
       </div>
-      ${custom}
       <noscript><p>아래에서 이번 상영표와 날짜별 답변을 열 수 있어요. 영화를 직접 고르려면 자바스크립트를 켜 주세요.</p></noscript>
     </div>
-  </div>
+  </section>
   <div class="entry-tail">
-    <div class="mobile-credit">${credit(issue)} · AI 여섯 곳</div>
     <details class="origin festival-origin"><summary>〈${name(slug)}〉${suffix(slug, '이가')} 빠진 답변과 상영표 보기</summary>
       <div class="details" id="festival-story">
-        <p>${credit(issue)} · 〈${film(issue, slug)}〉${suffix(slug, '이가')} 없는 답변은 ${answer(issue, row)} 하나예요. 여기에 나온 영화는 ${titles(issue, row.titles)} 두 편이에요.</p>
+        <p>${credit(issue)} · 〈${film(issue, slug)}〉${suffix(slug, '이가')} 없는 답변은 ${answer(issue, row)} 하나예요. 여기에 나온 영화는 ${titles(issue, row.titles)} 두 편이에요. ${recordedAnswer(issue, row)}</p>
         ${note ? `<p>${intro} ${interview} 〈살인의 추억〉은 봉준호 감독이 직접 만든 영화고요.</p>` : ''}
         <p>${openingText(issue, run.opening)} ${run.steps.length > 1 ? '첫 주에 볼 〈' + name(lead) + '〉도 지우고, 한 편만 남는 답변을 찾아 다음 작품을 정해요.' : '한 편만 남는 다음 답변이 없어 여기까지 편성했어요.'}</p>
         <ol class="origin-runs">${run.steps.map((step, i) => `<li>${i+1}주 차 · 〈${film(issue, step.slug)}〉 ${answer(issue, step)}
@@ -70,6 +70,11 @@ export function featureEntry(issue, gap, custom) {
 }
 
 export function openingText(issue, row) {
+  if (row.type === 'companion') {
+    const seen = row.hit.map(key => '〈' + name(key) + '〉').join(' ')
+    const n = issue.films[row.slug].count
+    return `${seen}${suffix(row.hit.at(-1), '이가')} 나온 답변 중에서 덜 자주 추천된 영화를 찾았어요. 〈${name(row.slug)}〉${suffix(row.slug, '은는')} ${n}번 나왔고, ${n}번 모두 ${seen}도 함께 나왔어요.`
+  }
   const label = row.type === 'absent' ? '이 답변' : row.type === 'other' ? '다른 답변' : '본 영화가 함께 나온 답변'
   const titles = row.left.filter((key) => issue.films[key].eligible)
   if (titles.length === 1) return `${label}에 남은 제목 중 작품 정보와 관람처를 확인한 영화는 〈${name(row.slug)}〉 한 편이에요.`
@@ -77,61 +82,96 @@ export function openingText(issue, row) {
   const tie = titles.some((key) => key !== row.slug && issue.films[key].count === n)
   if (titles.length === 2 && row.left.length === 2 && !tie) {
     const other = titles.find((key) => key !== row.slug)
-    return `4주 동안 〈${name(other)}〉${suffix(other, '은는')} ${issue.films[other].count}번, 〈${name(row.slug)}〉${suffix(row.slug, '은는')} ${n}번. 덜 나온 영화부터 볼게요.`
+    return `AI 여섯 곳의 답변 ${issue.rows.length}개에서 〈${name(other)}〉${suffix(other, '은는')} ${issue.films[other].count}번, 〈${name(row.slug)}〉${suffix(row.slug, '은는')} ${n}번 나왔어요. 두 작품 중 덜 나온 쪽을 골랐어요.`
   }
   return `${label}에서 ${row.left.length === titles.length ? '남은' : '관람처를 확인한'} ${titles.length}편 중 4주 동안 가장 적게 나온 작품이에요(${n}회).${tie ? ' 횟수가 같아서 먼저 적힌 작품을 골랐어요.' : ''}`
 }
 
-function doubleBill(issue, gap) {
-  const annotated = staircase(issue, gap)
-  return `<div class="two-prints">${gap.row.titles.map((key) =>
-    `<div>${art(key)}<strong>${film(issue, key)}</strong><span>${annotated ?
-      (key === '하녀' ? '봉준호가 다시 본 영화' : '봉준호가 만든 영화') :
-      programme[key].director + ' · ' + programme[key].year}</span></div>`).join('')}</div>`
-}
-
 export function fourWeeks(issue, note) {
+  const counts = new Map()
+  for (const row of note.rows) counts.set(row.ai, (counts.get(row.ai) || 0) + 1)
+  const services = [...counts].map(([ai, count]) => `${h(ai)} ${count}번`).join(', ')
   return `<div class="four-weeks">
-    <p>네 주 내내 AI 여섯 곳 중 <strong>딱 한 곳씩만</strong> 〈${film(issue, note.slug)}〉${suffix(note.slug, '을를')} 언급했어요.</p>
-    ${note.common.length ? `<p>네 번 모두 ${titles(issue, note.common)}${note.common.length > 1 ? '도 함께' : '도'} 나왔어요.</p>` : ''}
-    <div>${note.rows.map((row) => answer(issue, row)).join('')}</div>
+    <h3>4주 동안 누가 〈${film(issue, note.slug)}〉${suffix(note.slug, '을를')} 꼽았나요?</h3>
+    <p>${services}. <strong>답변 ${issue.rows.length}개 중 ${note.rows.length}번</strong>이에요. 매주 여섯 곳 중 딱 한 곳씩 추천했어요.</p>
+    ${note.common.length ? `<p>그 네 번 모두 ${titles(issue, note.common)}도 나왔어요.</p>` : ''}
+    <div>${note.rows.map(row => answer(issue, row)).join('')}</div>
     <span>${credit(issue)}</span>
   </div>`
 }
 
-export function firstFeature(issue, state, run) {
-  const { seeds } = state
-  const first = run.steps[0]
-  const opening = run.opening
-  const gap = opening?.type === 'absent' && exception(issue, seeds[0])
-  if (gap && gap.row.titles.length === 2) {
-    const story = staircase(issue, gap)
-    return `<p class="edition">${answer(issue, gap.row)} · 〈${name(gap.slug)}〉${suffix(gap.slug, '이가')} 빠진 유일한 답변</p>
-      <h1 id="headline" tabindex="-1">${story ? '〈기생충〉은 빠졌는데,<br>두 편 다 봉준호와 인연이 있어요' : '이 두 편이 나왔어요'}<span class="ink">.</span></h1>
-      ${doubleBill(issue, gap)}
-      <span class="measure">${credit(issue)} ${recordedAnswer(issue, gap.row) || '· 답변 ' + issue.rows.length + '개'}</span>
-      ${story ? `<p class="editorial"><strong>계단에 얽힌 이야기</strong> ${intro} ${interview}</p>` : ''}
-      <p class="opening-rule">${openingText(issue, opening)}</p>`
+export function firstFeature(issue, state, run, row = run.steps[0]) {
+  const movie = programme[row.slug]
+  const friday = dateAt(state.start, run.steps.indexOf(row))
+  const idea = !state.saved && !state.shared && !state.reply
+  const gap = row.type === 'absent' && exception(issue, state.seeds[0])
+  const writing = row.slug === '시' && row.hit?.includes('올드보이')
+  const description = writing ? '〈올드보이〉의 오대수는 기억을 더듬어 ‘악행의 자서전’을 씁니다. 〈시〉의 미자는 낱말을 잊어 가면서도 생애 첫 시를 씁니다.' : movie.intro
+  return `<div class="date-line"><p class="edition">${time(friday)} 금요일 저녁 8시${idea ? '에 어때요?' : state.done.length ? ' · 다음 영화' : ''}</p>
+    ${!state.reply && !state.done.length ? '<button data-do="date">날짜 바꾸기</button>' : ''}</div>
+    <h1 id="headline" tabindex="-1">〈${name(row.slug)}〉</h1>
+    ${row.hit?.length && row.titles.length <= 6 && (row.type === 'companion' || row.left.length === 1) ? `<div class="top-answer">${sequence(issue, row, state.line)}</div>` : ''}
+    ${staircase(issue, gap) ? `<p class="connection">봉준호 감독이 〈기생충〉의 계단을 구상할 때 다시 본 영화예요. ${interview}</p>` : ''}
+    ${row.type === 'companion' ? `<p class="connection">〈${name(row.hit[0])}〉${suffix(row.hit[0], '과와')} 함께 나온 영화 중 매주 한 번씩만 추천된 작품이에요.</p>` : ''}
+    ${row.starter ? `<p class="connection">AI 여섯 곳의 답변 ${issue.rows.length}개 중 ${issue.films[row.slug].count}개에 나온 영화예요. ${credit(issue)}</p>` : ''}
+    ${state.advanced ? `<div class="advanced">${state.advanced.add.map(key => '〈' + name(key) + '〉').join(' ')}도 빼니 ${state.advanced.index}번째 영화가 첫 순서로 왔어요. <button data-do="restore">되돌리기</button></div>` : ''}
+    <div class="single-print">${art(row.slug)}<div><b>${movie.year} · ${h(movie.director)} 감독${movie.minutes ? ' · ' + movie.minutes + '분' : ''}${movie.age ? ' · ' + h(movie.age) : ''}</b>
+      <p>${h(description)}</p></div></div>`
+}
+
+export function sequence(issue, row, line) {
+  const stroke = `<svg viewBox="0 0 240 56" class="pen-print" preserveAspectRatio="none" aria-hidden="true"><path d="${penPath(line || defaultLine)}"/></svg>`
+  return `<div class="answer-strip">${row.titles.map(key => {
+    const title = film(issue, key)
+    return row.hit?.includes(key) ? '<s>' + title + stroke + '</s>' :
+      key === row.slug ? '<b>' + title + '</b>' : `<span>${title}</span>`
+  }).join('')}</div>`
+}
+
+export function starterText(issue, row) {
+  return `처음이라면 〈${name(row.slug)}〉부터 어때요? 답변 ${issue.rows.length}개 중 ${issue.films[row.slug].count}개에 나왔어요. 보는 곳을 확인한 작품 중 가장 많아요.`
+}
+
+export function featureProof(issue, state, run, row) {
+  if (!row) return ''
+  const introLabel = `〈${name(row.slug)}〉${suffix(row.slug, '을를')} 고른 이유`
+  const index = run.steps.indexOf(row)
+  const note = oncePerWeek(issue, row.slug)
+  const gap = row.type === 'absent' && exception(issue, state.seeds[0])
+  let reason
+  if (gap) {
+    reason = `답변 ${issue.rows.length}개 중 딱 한 번, 〈${film(issue, gap.slug)}〉${suffix(gap.slug, '이가')} 빠졌어요. 그때 나온 영화는 이 두 편이에요.`
+  } else if (row.type === 'companion') reason = openingText(issue, row)
+  else if (row.starter) reason = starterText(issue, row)
+  else if (row.manual) reason = '한 편으로 좁혀지지 않아 이 답변에서 직접 고른 영화예요.'
+  else if (row.type) reason = openingText(issue, row)
+  else if (index > 0) reason = '앞에 나온 영화까지 차례로 지우면 이 답변에는 한 편만 남아요.'
+  else {
+    const { together, oneMore } = evidence(issue, new Set(state.seeds))
+    const unique = together.length > 1 && oneMore.length === 1
+    reason = `이 답변에 나온 ${nFilms(row.titles.length)} 중 본 영화 ${nFilms(row.hit.length)}을 지우니 <strong>〈${name(row.slug)}〉만 남았어요.</strong>`
+    if (unique && row.hit.length > 1) reason += ` 이 ${nFilms(row.hit.length)}이 함께 나온 답변 ${together.length}개 중 목록이 딱 ${nFilms(row.titles.length)}인 건 이 답변뿐이에요.`
   }
-  const note = oncePerWeek(issue, first.slug)
-  const movie = programme[first.slug]
-  return `<p class="edition">${time(state.start)} 금요일에 볼 영화</p>
-    <h1 id="headline" tabindex="-1">〈${name(first.slug)}〉</h1>
-    ${state.advanced ? `<div class="advanced">${state.advanced.add.map((key) => '〈' + name(key) + '〉').join(' ')}도 빼니 ${state.advanced.index}주 차 영화가 첫 주로 앞당겨졌어요. <button data-do="restore">되돌리기</button></div>` : ''}
-    <div class="single-print">${art(first.slug)}<div><b>${movie.year} · ${h(movie.director)} 감독${movie.minutes ? ' · ' + movie.minutes + '분' : ''}</b>
-      <p>${h(movie.intro)}</p></div></div>
-    ${note ? fourWeeks(issue, note) : `<div class="first-list">
-      ${answer(issue, first)}<p>${first.titles.map((key) => first.hit.includes(key) ? '<s>' + film(issue, key) + '</s>'
-        : key === first.slug ? '<b>' + film(issue, key) + '</b>' : film(issue, key)).join(' · ')}</p>
-      <p>${opening ? openingText(issue, opening) : '본 영화를 빼면 이 답변에는 이 작품만 남아요.'}</p>${credit(issue)}
-    </div>`}`
+  return `<section class="playbill why-ticket" aria-label="추천 근거">
+    <div class="stub"><span>${introLabel}</span>${answer(issue, row)}</div>
+    ${sequence(issue, row, state.line)}
+    <p>${reason}</p>
+    ${gap ? `<p>${openingText(issue, row)}</p>` : ''}
+    ${staircase(issue, gap) ? `<p class="editorial"><strong>두 집의 계단</strong> 〈기생충〉에서는 비를 맞으며 내려가는 계단을, 〈하녀〉에서는 거실 한가운데 놓인 계단을 눈여겨보세요.</p>` : ''}
+    ${note ? fourWeeks(issue, note) : ''}
+    <div class="proof-links">${note ? '' : credit(issue)} ${recordedAnswer(issue, row)}</div>
+  </section>`
 }
 
 export function stepShortcut(issue, seeds, steps) {
+  const featured = newOpening(issue, seeds)
+  if (featured && seeds.length) {
+    return `<button class="advance" data-do="rare">〈${name(featured)}〉부터 보기 ${arrow}</button>`
+  }
   const suggestion = advance(issue, seeds, steps)
   if (!suggestion) return ''
   return `<button class="advance" data-do="advance">
-    ${suggestion.add.map((key) => `〈${name(key)}〉`).join(' ')}도 봤다면? ${arrow}
+    <span>더 드물게 나온 영화가 궁금하세요?<small>${suggestion.add.map((key) => `〈${name(key)}〉`).join(' ')}도 빼고 보기</small></span> ${arrow}
   </button>`
 }
 

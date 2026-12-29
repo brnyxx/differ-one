@@ -1,12 +1,13 @@
-import { escapeHtml as h, ext, source } from './text.js'
-import { firstFriday, ticketCode } from './reel-model.js'
+import { escapeHtml as h, ext, source, endsInConsonant } from './text.js'
+import { firstFriday, ticketCode, openingTrio } from './reel-model.js'
 import { cutCode, readCut, penLayer } from './reel-cut-model.js'
 import { projector } from './reel-cut-art.js'
 import { bindPencil, defaultLine } from './reel-pencil.js'
 import { recordPreview, recordingType } from './reel-recording.js'
+import { sequence } from './reel-feature.js'
 import { programme } from './reel-programme.js'
 import { viewing } from './reel-watch.js'
-import { brand, film, time, credit, recordedAnswer } from './reel-view.js'
+import { art, info, brand, film, time, credit, nFilms, recordedAnswer } from './reel-view.js'
 
 function reference(issue, { row, kind, slug, gap }) {
   const list = row.titles.map(key => {
@@ -23,50 +24,116 @@ function reference(issue, { row, kind, slug, gap }) {
   </details>`
 }
 
-const controls = `<div class="projection">
+const controls = `<div class="projection"><div class="film-loading">10초 예고편을 불러오는 중이에요.</div>
   <canvas width="720" height="1280" role="img" aria-label="10초 금요 영화제 예고편. 영화 선정 근거는 답변 목록에서 읽을 수 있어요."></canvas>
   <div class="transport"><button data-play disabled>재생</button><progress max="10" value="0" aria-label="예고편 진행 시간"></progress><button data-sound disabled>소리 켜기</button></div>
 </div>`
 
-function panel(issue, clip, guest) {
-  const { slug, date } = clip
-  const title = h(programme[slug].title)
+const showtime = date => Number(date.slice(5, 7)) + '월 ' + Number(date.slice(-2)) + '일 금요일 저녁 8시'
+const copyNote = '<div class="copy-feedback" role="status" aria-atomic="true"></div>'
+
+function guestOffer(issue, clip) {
+  const { slug, row, kind, line, gap } = clip
+  const trio = row.titles.length === 4 && openingTrio(issue)
+  const companion = trio?.row?.id === row.id && trio.fourth === slug && trio.exact === 1
+  const movie = programme[slug]
   const offer = viewing(slug)
-  const share = `<div class="clip-actions">
-      <button class="primary" data-send>${navigator.share ? '예고편 공유' : '예고편 링크 복사'}</button>
-      <button data-save hidden>영상 저장</button>
-    </div>`
-  const result = `<div class="cut-info">
-    <p class="cut-date">${h(date)} 금요일 저녁 8시</p>
-    ${guest ? `<h1 id="cut-title">〈${title}〉 <br>같이 볼래요<span class="ink">?</span></h1>
-      <p>${h(programme[slug].intro)}</p>
-      <a href="${h(offer.href)}" class="primary" ${ext}>${h(offer.label)} ↗</a>
-      <p>${h(offer.note)}</p>
-      <button class="pass-on" data-pencil>〈${title}〉 봤다면 지워 보기 ${penLayer}</button>
-      <p>줄을 긋거나 누르면 다른 영화로 답장할 수 있어요.</p>` : `<h2 id="cut-title">〈${title}〉</h2>
-      <p>${clip.line !== defaultLine ? '직접 그은 선이 예고편에 들어갔어요.' : '답변에서 영화를 고른 과정을 담았어요.'} 같이 보고 싶은 사람에게 보내세요.</p>
-      ${share}
-      <p class="privacy">날짜와 영화, 선을 그은 답변만 공유돼요. 관람 목록과 도장은 이 기기에 남아요.</p>`}
-    <div role="status" class="cut-feedback"></div>
-    ${reference(issue, clip)}
-    ${guest ? '<a class="start-own" href="/">내가 본 영화로 다시 만들기</a>' : ''}
-  </div>`
-  return `<div class="cut-layout">${controls}${result}</div>`
+  const intro = movie.intro.match(/^.*?[.?!](?=\s|$)/)?.[0] || movie.intro
+  const access = offer.caption.split(' · ')[1]
+  return `<h1 id="cut-title">〈${h(movie.title)}〉 <span>같이 볼래요<span class="ink">?</span></span></h1>
+    ${(companion || kind === 's') && row.titles.length <= 6 ? `<div class="invited-answer">${sequence(issue, { ...row, slug, hit: kind === 's' ? row.titles.filter(key => key !== slug) : [] }, line)}
+      <small>${kind === 's' ? '추천 목록에서 ' + nFilms(row.titles.length - 1) + '을 지우고 남은 한 편이에요.' : '함께 추천된 네 편 중 가장 드물게 나온 영화예요.'}<br>
+        <a href="${source('q', issue.slug)}" ${ext}>${brand(row.ai)} ${time(row.week)} 답변 · GenRank.com ↗</a></small></div>` :
+      gap ? `<p class="invited-why">${issue.rows.length}개 중 〈${film(issue, gap.slug)}〉${endsInConsonant(issue.films[gap.slug]) ? '이' : '가'} 빠진 유일한 답변에서 골랐어요.<br>${credit(issue)}</p>` : ''}
+    <div class="cut-film">${art(slug)}
+      <div><strong>${info(movie)}</strong><p>${h(intro)}</p></div>
+    </div>
+    <a href="${h(offer.href)}" class="primary cut-venue" ${ext}>${h(offer.label)}
+      <span>${access ? h(access) + ' ' : ''}↗<span class="sr"> (새 창)</span></span>
+    </a>
+    <p class="cut-guide">${h(slug === '하녀' ? '〈하녀〉(1960) 옆 재생 버튼을 누르세요.' : offer.note)}</p>
+    <button class="primary accept-cut" data-reply>같이 볼게요 · 답장 복사</button>
+    ${copyNote}
+    <button class="pass-on" data-pencil aria-describedby="pen-help">이미 봤어요 · 다른 영화 제안하기 ${penLayer}</button>
+    <p id="pen-help" class="cut-guide">버튼을 누르거나 그 위에 가로로 선을 그어 보세요.</p>`
 }
 
-function play(root, issue, clip, guest) {
+function panel(issue, clip, guest, reply = false) {
+  const { slug, date } = clip
+  const title = h(programme[slug].title)
+  const invitation = guest ? guestOffer(issue, clip) : `<h2 id="cut-title">〈${title}〉 ${reply ? '어때요?' : '같이 볼래요?'}</h2>
+    <div class="clip-actions">
+      <button class="primary" data-send>${reply ? '답장' : '초대'} 링크 복사</button>
+      ${navigator.share ? '<button data-share>공유 메뉴</button>' : ''}
+      <button data-save hidden>영상 저장</button>
+    </div>
+    ${copyNote}
+    <p class="privacy">영화와 날짜, 답변${clip.line !== defaultLine ? '과 직접 그은 선' : ''}만 공유해요. 관람 목록과 도장은 이 기기에 남아요.</p>`
+  return `<div class="cut-layout">
+    <div class="cut-info">
+      <time class="cut-date" datetime="${h(date)}">${showtime(date)}</time>
+      ${invitation}
+    </div>
+    <div class="cut-player">
+      ${controls}
+      <div role="status" class="cut-feedback"></div>
+    </div>
+    <div class="cut-extra">
+      ${reference(issue, clip)}
+      ${guest ? '<a class="start-own" href="/">내가 본 영화로 다시 만들기</a>' : ''}
+    </div>
+  </div>`
+}
+
+function manualCopy(feedback, text, label, reason = '자동으로 복사하지 못했어요.') {
+  feedback.textContent = reason + ' 아래 내용을 선택해 복사해 주세요.'
+  const field = document.createElement('textarea')
+  field.readOnly = true
+  field.rows = 2
+  field.setAttribute('aria-label', label)
+  field.value = text
+  feedback.append(field)
+  field.onclick = () => field.select()
+  field.focus({ preventScroll: true })
+  field.select()
+  field.scrollIntoView({ block: 'nearest' })
+}
+
+export function bindCopy(button, feedback, text, label) {
+  const original = button.textContent
+  button.onclick = async () => {
+    if (button.getAttribute('aria-busy') === 'true') return
+    button.setAttribute('aria-busy', 'true')
+    try {
+      await navigator.clipboard.writeText(text)
+      button.textContent = label + ' 복사 완료'
+      button.dataset.copied = 'true'
+      feedback.textContent = (label === '답장' ? '“' + text + '”\n' : '') + '복사했어요. 대화창에 붙여 넣어 보내세요.'
+    } catch {
+      button.textContent = original
+      delete button.dataset.copied
+      if (button.isConnected) manualCopy(feedback, text, label)
+    } finally {
+      button.removeAttribute('aria-busy')
+    }
+  }
+}
+
+function play(root, issue, clip, guest, reply = false) {
   const $ = selector => root.querySelector(selector)
   const canvas = $('canvas')
   const play = $('[data-play]')
   const vol = $('[data-sound]')
   const save = $('[data-save]')
   const send = $('[data-send]')
+  const share = $('[data-share]')
+  const feedback = $('.copy-feedback')
   const progress = $('progress')
   const status = $('.cut-feedback')
   const url = location.origin + cutCode(issue, clip)
   const abort = new AbortController()
   const { signal } = abort
-  let frame, origin, elapsed = 0, last = -1, playing = false, recording = false
+  let frame, origin, observer, elapsed = 0, last = -1, playing = false, recording = false
   let context, audio, muted = true, track, file, objectUrl, draw
   const message = s => { status.textContent = s }
   const timeout = setTimeout(() => message('예고편을 준비하고 있어요. 잠시만 기다려 주세요.'), 2200)
@@ -127,6 +194,7 @@ function play(root, issue, clip, guest) {
   }
   function start() {
     if (playing || !draw || recording) return
+    observer?.disconnect()
     if (elapsed >= 10) elapsed = 0
     playing = true
     play.textContent = '일시 정지'
@@ -137,6 +205,7 @@ function play(root, issue, clip, guest) {
   function close() {
     abort.abort()
     clearTimeout(timeout)
+    observer?.disconnect()
     pause()
     if (context) context.close().catch(() => {})
     if (objectUrl) URL.revokeObjectURL(objectUrl)
@@ -192,28 +261,26 @@ function play(root, issue, clip, guest) {
     $('[data-dismiss]').onclick = () => root.close()
     root.addEventListener('close', close, { once: true })
     save.onclick = exportFile
-    send.onclick = async () => {
+    const label = reply ? '답장 링크' : '초대 링크'
+    bindCopy(send, feedback, url, label)
+    if (share) share.onclick = async () => {
+      const text = showtime(clip.date) + '에 〈' + programme[clip.slug].title + '〉 ' + (reply ? '어때요?' : '같이 볼래요?')
       try {
-        if (navigator.share) {
-          await navigator.share({ title: '금요 영화제', text: '〈' + programme[clip.slug].title + '〉 같이 볼래요?', url })
-        } else {
-          await navigator.clipboard.writeText(url)
-          message('예고편 링크를 복사했어요.')
-        }
+        await navigator.share({ title: '금요 영화제', text, url })
+        share.textContent = '공유 앱 열림'
+        feedback.textContent = '공유 앱에서 전송 여부를 확인해 주세요.'
       } catch (e) {
-        if (e.name === 'AbortError') return
-        message('주소를 복사해서 보내세요.')
-        const input = document.createElement('input')
-        input.readOnly = true
-        input.setAttribute('aria-label', '예고편 주소')
-        input.value = url
-        status.append(input)
-        input.select()
+        if (e.name === 'AbortError' || signal.aborted) return
+        share.textContent = '공유 메뉴'
+        manualCopy(feedback, url, label, '공유 메뉴를 열지 못했어요.')
       }
     }
   } else {
+    const answer = '좋아요! ' + showtime(clip.date) + '에 〈' + programme[clip.slug].title + '〉 같이 봐요.'
+    bindCopy($('[data-reply]'), feedback, answer, '답장')
     const next = (button, code) => {
       const friday = firstFriday()
+      window.scrollTo({ top: 0, behavior: 'instant' })
       location.assign(ticketCode(issue, [clip.slug], clip.date < friday ? friday : clip.date) + '&pen=' + code)
     }
     bindPencil(root, next)
@@ -235,24 +302,33 @@ function play(root, issue, clip, guest) {
     clearTimeout(timeout)
     draw = render
     draw(0)
+    $('.film-loading').remove()
     message('')
     play.disabled = vol.disabled = false
     if (save && recordingType(canvas)) save.hidden = false
-    if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) start()
+    if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!guest || !window.IntersectionObserver) return start()
+    // On a phone the invitation comes first. Do not finish the clip offscreen.
+    observer = new IntersectionObserver(entries => {
+      if (!signal.aborted && !document.hidden && entries.some(e => e.intersectionRatio >= .4)) start()
+    }, { threshold: .4 })
+    observer.observe(canvas)
   }).catch(() => {
     clearTimeout(timeout)
+    $('.film-loading')?.remove()
+    $('canvas').hidden = true
     message('이 화면에서 예고편을 재생하지 못했어요. 아래 답변에서 영화를 확인할 수 있어요.')
   })
 }
 
-export function preview(issue, clip) {
+export function preview(issue, clip, reply = false) {
   const modal = document.createElement('dialog')
   modal.className = 'cut-dialog'
   modal.setAttribute('aria-labelledby', 'cut-title')
-  modal.innerHTML = `<div class="dialog-head"><strong>금요 영화제 · 10초 예고편</strong><button data-dismiss>닫기</button></div>${panel(issue, clip, false)}`
+  modal.innerHTML = `<div class="dialog-head"><strong>10초 예고편으로 ${reply ? '답장' : '초대'}하기</strong><button data-dismiss>닫기</button></div>${panel(issue, clip, false, reply)}`
   document.body.append(modal)
   modal.showModal()
-  play(modal, issue, clip, false)
+  play(modal, issue, clip, false, reply)
 }
 
 export function receive(issue) {

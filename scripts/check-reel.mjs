@@ -11,7 +11,8 @@ import { programmeFor } from '../reel.js'
 import { checkCut } from './check-reel-cut.mjs'
 import { checkFestival } from './check-festival.mjs'
 import { coverStory } from '../public/reel-discovery.js'
-import { openingPair } from '../public/reel-model.js'
+import { fridayPlan, newOpening } from '../public/reel-discovery.js'
+import { openingPair, firstChoice, firstFriday, printedTicket, openingTrio } from '../public/reel-model.js'
 import { cut } from '../public/reel-engine.js'
 
 const engine = process.argv.includes('--webkit') ? 'webkit' : 'chromium'
@@ -22,8 +23,8 @@ const catalog = createCatalog(snapshot)
 const issues = programmeFor(catalog.movie)
 const root = issues.get('/')
 const pair = root && openingPair(root)
-const home = pair ? issues.get('/reel/korean') || issues.get('/reel/family') : root
-assert(home, 'No verified opening answer for the current measurement')
+const home = issues.get('/reel/korean')
+assert(root, 'No verified opening answer for the current measurement')
 const missing = createCatalog({ ...snapshot, answerWeeks: [] })
 const store = { snapshot, catalog: () => catalog, programme: (week) => week === snapshot.week ? catalog : undefined }
 const rooms = openRooms(':memory:')
@@ -75,7 +76,62 @@ async function expectChoice(issue, keys) {
 }
 async function testEditions() {
   if (pair) await checkFestival({ page, open, click, capture, browser, out, engine, site }, root, pair)
-  await open(home.path)
+  await checkBoxOffice()
+  if (home) await checkClassic()
+  await checkFailure()
+}
+
+async function checkBoxOffice() {
+  for (const issue of issues.values()) {
+    if (issue === home) continue
+    const { keys } = openingTrio(issue)
+    await open(issue.path, true)
+    assert.equal(await page.locator('[aria-current=page]').getAttribute('href'), issue.path)
+    assert.deepEqual(await page.locator('[data-pick]').evaluateAll(items => items.map(el => el.dataset.pick)), keys)
+    assert.equal(await page.locator('#saved span').isVisible(), false)
+    await capture(issue.cover, true)
+    await click('[data-do=decide]')
+    const first = firstChoice(issue)
+    assert.equal(await page.locator('#headline').innerText(), '〈' + issue.films[first].name + '〉')
+    assert.equal(await page.locator('.starting').count(), 0)
+    assert.equal(await page.evaluate(() => localStorage.length), 0)
+    await capture(issue.cover + '-starter')
+    await click('[data-do=pin]')
+    await page.reload()
+    assert.ok(await page.locator('.resume-bill').isVisible())
+    assert.ok(!await page.locator('.box-office').isVisible())
+    await click('[data-do=fresh]')
+    assert.ok(await page.locator('.box-office').isVisible())
+    await click('[data-do=resume]')
+    assert.equal(await page.locator('#headline').innerText(), '〈' + issue.films[first].name + '〉')
+    await open(printedTicket(issue, [], firstFriday(), first), true)
+    assert.equal(await page.locator('#headline').innerText(), '〈' + issue.films[first].name + '〉')
+    assert.equal(await page.evaluate(() => localStorage.length), 0)
+    await open(issue.path)
+    for (const key of keys) await click('[data-pick="' + key + '"]')
+    assert.equal(await page.locator('[data-pick][aria-pressed=true]').count(), keys.length)
+    assert.equal(await page.evaluate(() => localStorage.length), 0)
+    await capture(issue.cover + '-checked')
+    await click('[data-do=custom]')
+    assert.equal(await page.locator('[data-draft][aria-pressed=true]').count(), keys.length)
+    await click('[data-do=close]')
+    await click('[data-do=decide]')
+    const result = fridayPlan(issue, keys, newOpening(issue, keys)).steps[0]
+    if (result) {
+      assert.equal(await page.locator('#headline').innerText(), '〈' + issue.films[result.slug].name + '〉')
+      assert.ok(await page.locator('.why-ticket').isVisible())
+      assert.equal(await page.locator('.why-ticket .answer-strip a').count(), result.titles.length)
+      assert.equal(await page.locator('#saved span').innerText(), String(keys.length))
+    }
+    await capture(issue.cover + '-answer', true)
+    const legacy = issue.rows[issue.start].titles
+    await open(issue.path + '?week=' + issue.week + '#reel=' + encodeURIComponent(legacy.join(',')), true)
+    await expectChoice(issue, legacy)
+  }
+}
+
+async function checkClassic() {
+  await open(home.path, true)
   const all = home.rows[home.start].titles
   await capture('list')
   await capture('list-full', true)
@@ -133,7 +189,7 @@ async function testEditions() {
   await capture('partial-result')
 
   for (const issue of issues.values()) {
-    if (issue === root && pair) continue
+    if (issue !== home) continue
     const path = issue.path
     await open(path, true)
     await capture(issue.cover, true)
@@ -151,6 +207,9 @@ async function testEditions() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
   }
   await page.setViewportSize({ width: 390, height: 844 })
+}
+
+async function checkFailure() {
   // Each failure fixture must pass the browser's normal 60-second document cache.
   store.refreshStartedAt = Date.now() - 4000
   await open('/?week=' + snapshot.week, true)
@@ -166,8 +225,8 @@ async function testEditions() {
     await click('.premiere')
     assert.equal(await page.locator('.showing').count(), coverStory(root)?.run.steps.length || pair.b.count)
   } else {
-    await click('#reveal')
-    await expectChoice(home, all)
+    await click('[data-do=decide]')
+    assert.equal(await page.locator('#headline').innerText(), '〈' + root.films[firstChoice(root)].name + '〉')
   }
   store.delayed = false
   store.catalog = () => missing
@@ -183,7 +242,7 @@ async function testEditions() {
   store.snapshot = snapshot
   store.retryAt = null
   await click('a[href=""]')
-  await page.locator(pair ? '.premiere' : '#reveal').first().waitFor()
+  await page.locator('[data-pick]').first().waitFor()
   assert.deepEqual([...new Set(faults)], [])
   console.log(engine, snapshot.week, issues.size, 'editions passed. Input, replay, history, sources, 7 widths, missing/slow/saved/503/recovery checked.')
 }

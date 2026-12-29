@@ -65,7 +65,8 @@ export async function checkCut({ page, open, click, capture, browser, out, engin
   await click('[data-dismiss]')
   assert.equal(await page.locator('#saved span').innerText(), '0')
   assert.equal(await page.evaluate(() => localStorage.length), 0)
-  const guest = await browser.newPage({ locale: 'ko-KR', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+  const guest = await browser.newPage({ locale: 'ko-KR', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce',
+    ...(engine === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) })
   guest.setDefaultTimeout(5000)
   try {
     await guest.goto(site + code)
@@ -78,9 +79,30 @@ export async function checkCut({ page, open, click, capture, browser, out, engin
       assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       if (engine === 'chromium') await guest.screenshot({ path: join(out, 'guest-' + width + '.png'), caret: 'initial' })
     }
+    await guest.setViewportSize({ width: 375, height: 667 })
+    if (engine === 'chromium') {
+      await guest.locator('[data-reply]').click()
+      await guest.locator('[data-reply][data-copied]').waitFor()
+      assert.ok((await guest.evaluate(() => navigator.clipboard.readText())).includes('〈' + issue.films[steps[0].slug].name + '〉 같이 봐요.'))
+    }
     await stroke(guest, '[data-pencil]')
     await guest.locator('.festival-result').waitFor()
     assert.match(await guest.locator('.cut-launch').innerText(), /답장/)
+    const reply = guest.locator('[data-counter]:enabled')
+    await reply.waitFor()
+    assert.equal(await guest.locator('.showing,[data-do=pin]').count(), 0)
+    assert.equal(await guest.evaluate(() => scrollY), 0)
+    assert.ok(await reply.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
+    if (engine === 'chromium') {
+      await reply.click()
+      await guest.locator('[data-counter][data-copied]').waitFor()
+      const address = await guest.evaluate(() => navigator.clipboard.readText())
+      const alternate = readCut(issue, new URL(address).hash)
+      assert.equal(alternate.date, firstFriday())
+      assert.notEqual(alternate.slug, steps[0].slug)
+      assert.equal(await guest.locator('#headline').innerText(), '〈' + issue.films[alternate.slug].name + '〉')
+      await guest.screenshot({ path: join(out, 'guest-counter.png'), caret: 'initial' })
+    }
     assert.equal(new URLSearchParams(new URL(guest.url()).hash.slice(1)).get('fri'), firstFriday())
     assert.equal(await guest.locator('#saved span').innerText(), '0')
     assert.ok(!await guest.locator('.feature-title strong').allTextContents().then(all => all.includes(issue.films[steps[0].slug].name)))
@@ -92,7 +114,7 @@ export async function checkCut({ page, open, click, capture, browser, out, engin
     await stroke(page, '[data-stamp]')
     await page.locator('[data-play]:enabled').waitFor()
     assert.ok((await page.locator('#cut-title').innerText()).includes(issue.films[steps[1].slug].name))
-    assert.ok((await page.locator('.cut-date').innerText()).includes(dateAt(firstFriday(), 1)))
+    assert.equal(await page.locator('.cut-date').getAttribute('datetime'), dateAt(firstFriday(), 1))
     await capture('cut-stamped')
     if (await page.locator('[data-save]').isVisible()) await click('[data-save]')
     await click('[data-dismiss]')

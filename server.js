@@ -50,6 +50,8 @@ const assets = new Set([
   'reel-player.js',
   'reel-model.js',
   'reel-discovery.js',
+  'reel-entry.js',
+  'reel-entry.css',
   'reel-feature.js',
   'reel-feature.css',
   'reel-pencil.js',

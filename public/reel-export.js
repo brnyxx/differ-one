@@ -73,7 +73,7 @@ export function calendarText(ticket) {
       step.label + ' · ' + watch,
       ...(!library && step.note ? [step.note] : []),
       '',
-      (step.manual ? '직접 고른 개막작 · ' : '') + opening(ticket.seeds) + ' · ' + ticket.link,
+      (step.manual && ticket.seeds.length ? '직접 고른 개막작 · ' : '') + opening(ticket) + ' · ' + ticket.link,
       'GenRank.com · ' + step.week + ' 측정 주 · ' + step.ai,
       ticket.question,
       ticket.source,
@@ -115,7 +115,8 @@ async function frame(slug, width, height) {
   return image
 }
 
-function opening(seeds) {
+function opening({ seeds, steps }) {
+  if (!seeds.length) return '처음 고른 영화 ' + title(steps[0].slug)
   const first = title(seeds[0])
   if (seeds.length === 1) return first + ' 한 편에서 시작한 상영표'
   const names = seeds.length === 2 ? first + ', ' + title(seeds[1]) : first + ' 외 ' + (seeds.length - 1) + '편'
@@ -221,8 +222,8 @@ export async function posterBlob(ticket) {
   block(margin, 92, span, 3, ink)
   text('금요 영화제', margin - 4, 184, 132, 920, ink, 700)
   text(n + '주', right, 184, 130, 910, red, 255, 'right')
-  const entry = qr ? ticket.seeds.map(title).join(' ') + ' 빼고 만든 상영표' : opening(ticket.seeds)
-  text(entry + (rows[0].manual ? ' · 첫 주는 직접 선택' : ''), margin, 272, 39, 690, ink, span)
+  const entry = qr && ticket.seeds.length ? ticket.seeds.map(title).join(' ') + ' 빼고 만든 상영표' : opening(ticket)
+  text(entry + (rows[0].manual && ticket.seeds.length ? ' · 첫 주는 직접 선택' : ''), margin, 272, 39, 690, ink, span)
 
   const filmWidth = short ? span : strip
   const filmHeight = short ? imageHeight + 42 : body

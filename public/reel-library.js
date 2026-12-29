@@ -9,7 +9,7 @@ export const pinKey = (issue) => 'the-one.festival.1' + issue.path
 export function readPin(issue) {
   try {
     const { week, start, seeds, first, done, line } = JSON.parse(localStorage.getItem(pinKey(issue))) || {}
-    if (!Array.isArray(seeds) || !seeds.length || !Array.isArray(done) ||
+    if (!Array.isArray(seeds) || (!seeds.length && !first) || !Array.isArray(done) ||
       !/^20\d\d-\d\d-\d\d$/.test(week) || !/^20\d\d-\d\d-\d\d$/.test(start) ||
       seeds.length > 100 || done.length > 100 || new Set(seeds).size !== seeds.length ||
       new Date(start).getUTCDay() !== 5 || dateAt(start, 0) !== start ||
@@ -28,7 +28,9 @@ export function savedProgrammes(except) {
     const pin = readPin({ path })
     if (!pin) continue
     const link = ticketCode({ path, week: pin.week }, pin.seeds, pin.start, pin.first)
-    const label = '〈' + programme[pin.seeds[0]].title + '〉' + (pin.seeds.length > 1 ? ' 외 ' + (pin.seeds.length - 1) + '편' : '')
+    const label = pin.seeds.length
+      ? '〈' + programme[pin.seeds[0]].title + '〉' + (pin.seeds.length > 1 ? ' 외 ' + (pin.seeds.length - 1) + '편' : '')
+      : '처음 고른 영화 〈' + programme[pin.first].title + '〉'
     items.push(`<a href="${h(link)}">${h(label)} · ${h(pin.start)} 시작 ↗</a>`)
   }
   return items.length ? '<div class="pinned"><b>저장한 금요 상영표</b>' + items.join('') + '</div>' : ''

@@ -104,7 +104,10 @@ export async function checkFestival({ page, open, click, capture, browser, out, 
     await open('/')
     await open(ticketCode(issue, [a.slug], firstFriday()))
   }
-  else await seed(a.slug)
+  else {
+    await open('/')
+    await seed(a.slug)
+  }
   await expectRun(fridayPlan(issue, [a.slug]).steps)
   await capture('other', true)
   if (await page.locator('[data-extra]').count()) {
@@ -148,6 +151,13 @@ export async function checkFestival({ page, open, click, capture, browser, out, 
   const movie = run.steps[0].slug
   assert.ok(decodeURIComponent(record).includes('/e/movie/' + movie))
   await click('[data-stamp]')
+  assert.equal(await page.locator('dialog[open]').count(), 0)
+  if (run.steps.length > 1) {
+    assert.ok(await page.locator('.attended [data-do=calendar]').isVisible())
+    await see('manage')
+    assert.ok(await page.locator('dialog[open] [data-do=calendar]').isVisible())
+    await see('close')
+  }
   await count(2)
   await page.reload()
   await capture('return-stamped')

@@ -31,7 +31,7 @@ export const credit = (issue) => `${external(source('q', issue.slug), 'GenRank.c
 const rowCredit = (issue, row) => external(source('q', issue.slug), by(row))
 const titles = (issue, list) => list.map((key) => `<span class="cut">${name(issue, key)}</span>`).join('')
 const watch = (m, cls = '') => external(m.watch, h(m.watchLabel), cls)
-export const info = (m) => [m.director + ' 감독', m.year, m.minutes && m.minutes + '분'].filter(Boolean).map(h).join(' · ')
+export const info = (m) => [m.director + ' 감독', m.year, m.minutes && m.minutes + '분', m.age].filter(Boolean).map(h).join(' · ')
 const sourceLink = (m) => external(m.source, '작품 정보')
 const listLink = (issue, slug) => `<a href="/e/movie/${encodeURIComponent(slug)}?week=${h(issue.week)}">〈${name(issue, slug)}〉 언급 기록</a>`
 const heading = 'id="headline" tabindex="-1"'
@@ -138,6 +138,7 @@ export function ledger(issue, data) {
 }
 
 function openingNotes(issue, row) {
+  if (row.type === 'companion') return `<p>본 영화만 지워서는 한 편으로 좁혀지지 않았어요. 첫 화면의 세 작품에 한 편만 더 나온 답변을 찾았어요. 그 한 편인 〈${film(issue, row.slug)}〉부터 시작해요. 줄을 긋지 않은 영화는 나중에 다시 나올 수 있어요.</p>`
   const why = row.type === 'absent' ? '본 영화가 빠진 답변이 딱 하나라서 그 안에서 첫 영화를 골랐어요.' :
     '본 영화와 많이 겹치는 답변에서 첫 편을 골라요. 겹치는 수가 같다면 남은 제목이 더 적은 쪽을 택해요.'
   return `<p>${why} 후보가 여럿이면 작품 정보와 관람처를 확인한 영화 가운데 네 주 동안 더 적게 나온 영화를 골라요. 그래도 같다면 최근 답변, 위 표의 왼쪽, 답변에 적힌 순서로 정해요.</p>
